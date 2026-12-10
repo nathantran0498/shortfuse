@@ -1,0 +1,65 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://arena.gd" id="1"]
+[ext_resource type="PackedScene" path="res://models/Arena.glb" id="2"]
+
+[ext_resource type="PackedScene" path="res://models/Hands.glb" id="3"]
+
+[sub_resource type="Environment" id="Sky"]
+background_mode = 1
+background_color = Color(0.54, 0.74, 0.76, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.95, 1, 1)
+ambient_light_energy = 0.85
+
+[sub_resource type="CapsuleShape3D" id="Capsule"]
+radius = 0.32
+height = 1.7
+
+[node name="Lumen" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Architecture" parent="." instance=ExtResource("2")]
+
+[node name="Atmosphere" type="WorldEnvironment" parent="."]
+environment = SubResource("Sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-54, -32, 0)
+light_energy = 1.3
+shadow_enabled = true
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0.87, 9)
+
+[node name="Collider" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Capsule")
+
+[node name="Eye" type="Camera3D" parent="Player"]
+position = Vector3(0, 0.76, 0)
+current = true
+
+[node name="Hands" parent="Player/Eye" instance=ExtResource("3")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 16.0
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 21
+
+[node name="Aim" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+theme_override_constants/outline_size = 3
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1

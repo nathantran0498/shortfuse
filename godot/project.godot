@@ -1,0 +1,9 @@
+config_version=5
+[application]
+config/name="Shortfuse · Trường Tập Bắn"
+run/main_scene="res://Arena.tscn"
+[display]
+window/size/viewport_width=1100
+window/size/viewport_height=680
+[rendering]
+renderer/rendering_method="gl_compatibility"
