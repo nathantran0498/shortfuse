@@ -10,7 +10,11 @@ Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **�
 
 Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl hoặc C để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
 
-Ở góc trên trái, mũi tên trắng chỉ vị trí và hướng nhìn của bạn. Các chấm màu đánh dấu đồng đội còn sống. Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đồ cho biết đối thủ ở xa đến đâu có thể nghe thấy. Nếu vừa chạy vừa bắn, bản đồ hiển thị âm thanh có tầm nghe xa nhất. Khi bạn đi êm và tiếng động cũ đã tắt, vòng biến mất.
+Ở góc trên trái, mũi tên trắng chỉ vị trí và hướng nhìn của bạn. Các chấm màu đánh dấu đồng đội còn sống. Dấu **×** ở nơi đồng đội bị hạ sẽ biến mất khi họ hồi sinh hoặc sang ván mới.
+
+**Hình thoi đỏ** đánh dấu địch mà bạn hoặc một đồng đội còn sống đang nhìn thấy. Khi cả đội mất dấu, **?** màu vàng giữ nguyên ở vị trí nhìn thấy cuối cùng trong 2 giây. Nếu ai đó nhìn thấy địch trở lại, hình thoi cập nhật ngay. Tiếng động sau vật cản không làm lộ địch trên bản đồ.
+
+Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đồ cho biết đối thủ ở xa đến đâu có thể nghe thấy. Nếu vừa chạy vừa bắn, bản đồ hiển thị âm thanh có tầm nghe xa nhất. Khi bạn đi êm và tiếng động cũ đã tắt, vòng biến mất.
 
 Giữ **Tab** trong TDM hoặc Đặt Bom 3v3 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 

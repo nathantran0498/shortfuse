@@ -60,7 +60,7 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
-  function draw(player,roster,yaw,objective,buying) {
+  function draw(player,roster,yaw,objective,buying,contacts=[]) {
     const s=player.team?-1:1,unit=extent/33;
     const title=layout.targets?'Tập bắn':!objective?'Đội xanh':player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
@@ -97,6 +97,33 @@ export function createRadar(layout) {
     }
     for(const t of layout.targets||[]) if(t.visible)
       disk(t.position.x,t.position.z,.68,'#ffbc70','#241610',.22);
+    // A dead teammate stays at the point of death until spawn resets hp and position.
+    for(const p of roster) if(p.team===player.team && !p.hp && p!==player) {
+      ctx.save();
+      ctx.translate(p.x,p.z);ctx.scale(unit,unit);
+      ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-1.6,-1.6);ctx.lineTo(1.6,1.6);
+      ctx.moveTo(-1.6,1.6);ctx.lineTo(1.6,-1.6);
+      ctx.strokeStyle='#06131e';ctx.lineWidth=1.8;ctx.stroke();
+      ctx.strokeStyle='#e0edf3';ctx.lineWidth=.98;ctx.stroke();
+      ctx.restore();
+    }
+    for(const mark of contacts) {
+      ctx.save();
+      ctx.translate(mark.x,mark.z);ctx.scale(s*unit,s*unit);
+      if(mark.lost) {
+        disk(0,0,2.95,'#171e27','#ffcd72',.46);
+        ctx.fillStyle='#ffda84';ctx.textAlign='center';
+        ctx.font='800 5px "Be Vietnam", sans-serif';
+        ctx.fillText('?',0,1.7);
+      } else {
+        ctx.rotate(Math.PI/4);
+        ctx.fillStyle='#ff394f';ctx.fillRect(-1.8,-1.8,3.6,3.6);
+        ctx.strokeStyle='#310d1a';ctx.lineWidth=.9;ctx.strokeRect(-1.8,-1.8,3.6,3.6);
+        ctx.strokeStyle='#fff3ec';ctx.lineWidth=.4;ctx.strokeRect(-1.8,-1.8,3.6,3.6);
+      }
+      ctx.restore();
+    }
     for(const p of roster) if(p.team===player.team && p.hp && p!==player) {
       const color=p.team?'#ff777d':'#55dcff';
       ctx.save();

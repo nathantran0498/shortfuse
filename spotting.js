@@ -1,0 +1,60 @@
+import {Ray,Vector3} from './vendor/three.module.min.js';
+
+const sample=new Vector3(),screen=new Vector3(),hit=new Vector3(),ray=new Ray();
+// Use the actual view (including recoil, chase camera and zoom). Test several
+// heights so a visible head can be spotted even with the torso behind cover.
+export function cameraSees(camera,scoped,boxes,target) {
+  const {x,z,height,duck}=target;
+  ray.origin.copy(camera.position);
+  for(const y of [1.68-.44*duck,1.2-.34*duck,.5-.14*duck]) {
+    sample.set(x,height+y,z);
+    screen.copy(sample).project(camera);
+    if(Math.abs(screen.z)>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) continue;
+    if(scoped && Math.hypot(screen.x*camera.aspect,screen.y)>.88*Math.min(1,camera.aspect)) continue;
+    ray.direction.subVectors(sample,ray.origin);
+    const distanceSq=ray.direction.lengthSq();
+    ray.direction.normalize();
+    if(!boxes.some(box=>ray.intersectBox(box,hit) && hit.distanceToSquared(ray.origin)<distanceSq)) return true;
+  }
+  return false;
+}
+
+// The two squads share separate maps. Copy positions, never expose a moving
+// actor to a teammate who only has a last-known location.
+export function createSpotting() {
+  const teams=[new Map(),new Map()];
+  function clear() {
+    for(const team of teams) team.clear();
+  }
+  function forget(target) {
+    teams[1-target.team].delete(target.slot);
+  }
+  function update(roster,canSee,dt,buying=false) {
+    if(buying) {clear();return;}
+    for(const target of roster) {
+      const team=teams[1-target.team];
+      if(!target.hp) {forget(target);continue;}
+      const mark=team.get(target.slot);
+      const seen=roster.some(p=>p.hp && p.team!==target.team && canSee(p,target));
+      if(seen) {
+        const contact=mark || {};
+        contact.x=target.x;
+        contact.z=target.z;
+        contact.lost=0;
+        if(!mark) team.set(target.slot,contact);
+      } else if(mark) {
+        mark.lost+=dt;
+        if(mark.lost>=2-1e-8) forget(target);
+      }
+    }
+  }
+  function nearest(p) {
+    let best,range=Infinity;
+    for(const mark of teams[p.team].values()) {
+      const d=Math.hypot(mark.x-p.x,mark.z-p.z);
+      if(d<range) {range=d;best=mark;}
+    }
+    return best;
+  }
+  return {clear,forget,update,nearest,contacts:team=>teams[team].values()};
+}

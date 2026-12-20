@@ -97,14 +97,18 @@ export function turnError(angle,yaw) {
   return Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
 }
 
+export function botSees(p,q,arena,range=distance(p,q)) {
+  return range<35 && Math.abs(turnError(angleTo(p,q),p.group.rotation.y))<=1.22 && arena.open(p,q);
+}
+
 export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
   let target,closest=maxRange;
   for(const q of roster) {
     if(q.team===p.team || !q.hp || q.shield) continue;
     const d=distance(p,q);
     if(d>=closest) continue;
-    if(d>1.5 && Math.abs(turnError(angleTo(p,q),p.group.rotation.y))>1.22) continue;
-    if(!arena.open(p,q)) continue;
+    // The close-range reflex can turn a bot around, but cannot spot behind it.
+    if(d<=1.5 ? !arena.open(p,q) : !botSees(p,q,arena,d)) continue;
     target=q;
     closest=d;
   }

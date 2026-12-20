@@ -1,6 +1,7 @@
 import {audibility} from './acoustics.js?v=radar1';
-import {createRadar} from './radar.js?v=radar1';
-import {angleTo,bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=ai1';
+import {createRadar} from './radar.js?v=spot1';
+import {cameraSees,createSpotting} from './spotting.js?v=spot1';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=spot1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
 import {plantSounds} from './case-motion.js?v=names1';
 import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
@@ -69,7 +70,10 @@ if(defuse) {
 }
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
-const wallBoxes=[];
+const wallBoxes=[],spotting=createSpotting();
+function canSee(observer,target) {
+  return observer===player ? cameraSees(camera,scope.active,wallBoxes,target) : botSees(observer,target,arena);
+}
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
 let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0;
@@ -176,6 +180,7 @@ function chooseSide() {
 }
 
 function reset() {
+  spotting.clear();
   objective?.reset();
   if(solo) changeTeam(player,1);
   score.fill(0);
@@ -333,6 +338,7 @@ function damage(p,by,value,zone='body',contact=null) {
   if(by===player) hit=.19;
   if(p.hp>0) return;
   p.dead=2.5;
+  spotting.forget(p);
   for(const bot of roster) if(bot.brain && bot.team!==p.team) bot.brain.tracks.delete(p.slot);
   if(p===player) {
     held=false;
@@ -571,7 +577,7 @@ function fight(p,target,ranged,dt) {
 }
 
 function navigate(p,mission,ranged,dt) {
-  const clue=bestClue(p,elapsed,arena);
+  const clue=bestClue(p,elapsed,arena) || spotting.nearest(p);
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
   const urgent=defuse && (objective.site?!p.team:!!p.team && remaining()<22);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
@@ -721,6 +727,7 @@ function tick(dt) {
     if(state!=='play' && state!=='shop') return;
     if(defuse && !intermission && objective.winner!==null) break;
   }
+  spotting.update(roster,canSee,dt,match?.buying);
   if(!defuse) return;
   if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);
@@ -771,7 +778,7 @@ function hud() {
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
-  radar.draw(player,roster,yaw,objective,match?.buying);
+  radar.draw(player,roster,yaw,objective,match?.buying,spotting.contacts(player.team));
   $('#blue').textContent=match?match.score[0]:defuse?alive(0).length:score[0];
   $('#orange').textContent=match?match.score[1]:defuse?alive(1).length:score[1];
   caseView?.update(camera,solo);
