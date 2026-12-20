@@ -69,10 +69,10 @@ test('Crossing either rim updates distance and danger without changing the radiu
   }
 });
 
-test('Only MIRA devices notify allies and opponents, regardless of distance',()=>{
+test('Only Miro devices notify allies and opponents, regardless of distance',()=>{
   const {zone,owner,observer}=demo('Miro');
-  assert.equal(zoneLabel(zone,owner),'MIRA ĐỒNG MINH');
-  assert.equal(zoneLabel(zone,{...owner,x:100}),'MIRA ĐỒNG MINH');
-  assert.equal(zoneLabel(zone,observer),'MIRA ĐỐI PHƯƠNG');
+  assert.equal(zoneLabel(zone,owner),'MIRO ĐỒNG MINH');
+  assert.equal(zoneLabel(zone,{...owner,x:100}),'MIRO ĐỒNG MINH');
+  assert.equal(zoneLabel(zone,observer),'MIRO ĐỐI PHƯƠNG');
   assert.equal(zoneLabel(demo('Bastion').zone,observer),null);
 });

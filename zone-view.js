@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {lockHealth,zoneState,zoneLabel} from './zones.js?v=lock1';
+import {lockHealth,zoneState,zoneLabel} from './zones.js?v=lock2';
 
 const floor=new T.PlaneGeometry(2,2);
 const fence=new T.CylinderGeometry(1,1,1,128,1,true);

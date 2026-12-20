@@ -1,8 +1,8 @@
 import {duration as effectDuration} from './status-effects.js';
 import {createSmokePass} from './smoke.js';
 import {createSkills,metre} from './skills.js?v=lock1';
-import {skillView} from './skill-view.js?v=lock1';
-import {casting,remoteView,botCast} from './casting.js?v=lock1';
+import {skillView} from './skill-view.js?v=lock2';
+import {casting,remoteView,botCast} from './casting.js?v=lock2';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
 import {chooseRoster} from './draft.js?v=place1';
 import {dress,sleeves} from './uniforms.js?v=place1';

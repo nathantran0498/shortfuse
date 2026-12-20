@@ -18,5 +18,6 @@ export function zoneState(o,pov) {
 // Only the lockdown device needs a timer above the ability bar.
 export function zoneLabel(o,pov) {
   if(o.kind!=='lock') return null;
-  return o.owner.team===pov.team?'MIRA ĐỒNG MINH':'MIRA ĐỐI PHƯƠNG';
+  const side=o.owner.team===pov.team?'ĐỒNG MINH':'ĐỐI PHƯƠNG';
+  return o.owner.hero.toUpperCase()+' '+side;
 }

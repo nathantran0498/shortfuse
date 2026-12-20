@@ -1,7 +1,7 @@
 import {effectBar} from './status-effects.js';
 import {placementView} from './placement-view.js?v=lock1';
 import {isZone} from './zones.js';
-import {attachZone} from './zone-view.js?v=lock1';
+import {attachZone} from './zone-view.js?v=lock2';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=place1';
 import {abilityBar} from './skill-icons.js';
