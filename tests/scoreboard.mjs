@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {killMedal} from '../hud.js';
 import {beginRound,visibleCash,recordHit} from '../scoreboard.js';
 import {rewardKill,purchase,newAccount} from '../loadout.js';
 
@@ -40,4 +41,18 @@ test('One assist per contributor and life, no self assist, KDA persists across r
   assert.equal(helper.stats.assists,1);
   beginRound(helper,true);
   assert.equal(helper.stats.assists,0);
+});
+
+test('Third, fourth and fifth enemy kills each earn a separate round badge',()=>{
+  const killer=actor(0),enemy=actor(1),ally=actor(0),rows=[];
+  killer.stats.kills=12;
+  for(let i=1;i<=6;i++) {
+    rewardKill(killer);
+    rows.push(killMedal(killer,enemy));
+    assert.equal(killMedal(killer,ally),'');
+  }
+  beginRound(killer,false);
+  assert.equal(killMedal(killer,enemy),'');
+  assert.equal(rows[0]+rows[1]+rows[5],'');
+  for(const n of [3,4,5]) assert(rows[n-1].includes('data-kills="'+n+'"'));
 });

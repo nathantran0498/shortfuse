@@ -59,6 +59,27 @@ export function createWeaponPanel(panel) {
   };
 }
 
+// Snapshot the round counter when the kill is credited. Older rows must keep
+// their own badge when another kill arrives during the four-second display.
+const milestones={
+  3:{color:'#81f4ed',digit:'M18 12h12v4l-4 4 4 2v6l-3 3H17v-4h8v-4h-5v-3l5-4h-7z'},
+  4:{color:'#d7a5ff',digit:'M23 12h-5l-3 11v4h9v4h5v-4h3v-4h-3v-8h-5v8h-4z'},
+  5:{color:'#ffd264',digit:'M18 12h13v4h-9v3h6l3 3v6l-3 3H17v-4h9v-4h-9z'}
+};
+export function killMedal(killer,victim) {
+  const count=killer.kills,medal=milestones[count];
+  if(!medal || killer.team===victim.team) return '';
+  return `<svg class="killMedal" data-kills="${count}" viewBox="0 0 48 42" role="img"
+    aria-label="${count} mạng trong ván" fill="${medal.color}">
+    <path d="M1 13 9 16 10 23 4 20z M47 13 39 16 38 23 44 20z"/>
+    ${count>=4?'<path d="M3 23 10 26 15 33 7 29z M45 23 38 26 33 33 41 29z"/>':''}
+    <path d="M24 5 38 11 36 29 24 40 12 29 10 11Z"/>
+    <path fill="#0a1827" d="M24 8 35 13 33 28 24 36 15 28 13 13Z"/>
+    ${count===5?'<path d="M11 1 20 5 24 0 28 5 37 1 35 9 24 5 13 9z"/>':''}
+    <path fill="#fff" d="${medal.digit}"/>
+  </svg>`;
+}
+
 export function createKillFeed(container,viewer) {
   container.setAttribute('role','log');
   container.setAttribute('aria-label','Hạ gục');
@@ -87,6 +108,7 @@ export function createKillFeed(container,viewer) {
       art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';
     }
     if(killer===viewer || victim===viewer) row.className='involved';
+    row.innerHTML=killMedal(killer,victim);
     row.append(avatar(killer.hero),tag(killer),art);
     if(gun && zone==='head') {
       row.insertAdjacentHTML('beforeend',`<svg class="headshot" viewBox="0 0 24 24" role="img" aria-label="Hạ gục bằng phát bắn vào đầu">

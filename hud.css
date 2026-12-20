@@ -52,17 +52,18 @@
 #feed{position:absolute;right:var(--edge);top:var(--top);display:grid;justify-items:end;gap:4px}
 #feed>div{display:flex;align-items:center;gap:7px;font-size:clamp(12px,.94vw,16px);font-weight:800;
   text-shadow:0 1px 2px #06111d,0 0 4px #06111d;filter:drop-shadow(0 1px 2px #030f19)}
+#feed .killMedal{width:clamp(36px,3.2vw,52px);flex:none;margin-right:-3px;filter:drop-shadow(0 1px 2px #00111add)}
 #feed .agentIcon{width:clamp(30px,2.5vw,46px);height:clamp(35px,3vw,55px);object-fit:contain;flex:none;margin:0}
 #feed .agentIcon:last-child{transform:scaleX(-1)}
 #feed .self{text-decoration:underline var(--gold) 2px;text-underline-offset:4px}
 #feed .involved .agentIcon{filter:drop-shadow(0 0 1px #ffcb69)}
-#feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(84px,calc(21vw - 154px),156px)}
+#feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(78px,calc(23vw - 207px),156px)}
 #feed .blue{color:var(--blue)}
 #feed .red{color:var(--rival)}
 #feed .killWeapon{display:block;transform:scaleX(-1)}
 #feed .headshot{width:21px;height:21px;color:#ffcb69;margin-left:-5px;flex:none}
 .killWeapon img,.killWeapon svg{width:62px;height:21px;object-fit:contain;display:block;margin:0;fill:currentColor;filter:brightness(0) invert(1)}
-@media(max-width:1080px){#feed{top:calc(var(--top) + 60px)}}
+@media(max-width:1210px){#feed{top:calc(var(--top) + 60px)}}
 @media(max-width:950px){#feed{top:calc(var(--top) + 102px)}}
 #board td:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #notice{top:62%}

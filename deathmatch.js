@@ -16,7 +16,7 @@ import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=avatars1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=skillfeed1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=medals1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';

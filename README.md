@@ -22,7 +22,7 @@ Khi đội công đã đặt bom và không còn ai sống, người chơi bên 
 
 Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đồ cho biết đối thủ ở xa đến đâu có thể nghe thấy. Nếu vừa chạy vừa bắn, bản đồ hiển thị âm thanh có tầm nghe xa nhất. Khi bạn đi êm và tiếng động cũ đã tắt, vòng biến mất.
 
-Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải. Chính giữa là hình vũ khí hoặc biểu tượng của kỹ năng gây đòn kết liễu.
+Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải. Chính giữa là hình vũ khí hoặc biểu tượng của kỹ năng gây đòn kết liễu. Khi cùng một người hạ đối thủ thứ 3, 4 hoặc 5 trong ván, huy hiệu tương ứng hiện ở mép trái thông báo.
 
 Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
