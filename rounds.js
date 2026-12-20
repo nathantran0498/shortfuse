@@ -1,6 +1,11 @@
 import {settleRound} from './loadout.js?v=armory1';
 
-export const buySeconds=30, breakSeconds=5, winTarget=5;
+export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5;
+export function roundCall(scores) {
+  if(scores.every(score=>score===winTarget-1)) return 'sudden-death';
+  if(scores.includes(winTarget-1)) return 'match-point';
+}
+
 // One boundary across every exit, including the narrow paths by the dock rail.
 // Indexed like the roster, blue (defenders) first and red (attackers) second.
 export const gates=[24,-23];

@@ -38,11 +38,14 @@ export function createHandMotion({scene, animations}, companion) {
       queued = number;
       return;
     }
-    if (slot === number && !force) return;
+    if (slot === number && (!force || slot===4)) return;
+    // The case owns its draw, two-hand grip and interaction, independently
+    // of the pistol mixer. Restore the bind pose before handing it control.
+    if(number===4) reset();
     queued=undefined;
     slot = number;
     motion.onEquip?.(slot);
-    play(draw[slot]);
+    if(slot!==4) play(draw[slot]);
   }
   function attack(heavy) {
     if (slot !== 3 || name() !== 'KnifeHold') return false;
@@ -58,7 +61,6 @@ export function createHandMotion({scene, animations}, companion) {
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
       else if (hold[slot]) play(hold[slot]);
-      else if(slot===4) {mixer.stopAllAction();current=undefined;}
       else reset();
     }
     if (contact) return strike;

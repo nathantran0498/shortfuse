@@ -1,4 +1,4 @@
-import {currentGun} from './loadout.js?v=armory1';
+import {currentGun,guns} from './loadout.js?v=armory1';
 
 export function reload(p) {
   const {motion}=p, item=p.guns[motion.slot];
@@ -35,4 +35,13 @@ export function advanceWeapon(p,dt,speed=0) {
   }
   if(!item.ammo && !['AKFire','Fire'].includes(motion.active)) reload(p);
   return strike;
+}
+
+export function refillInventory(p) {
+  for(const item of Object.values(p.guns)) {
+    if(!item) continue;
+    const gun=guns[item.id];
+    item.ammo=gun.capacity;
+    item.reserve=gun.reserve;
+  }
 }

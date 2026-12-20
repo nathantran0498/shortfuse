@@ -58,3 +58,22 @@ p{font-size:clamp(14px,1.06vw,19px);margin:9px 0 18px;color:#d2dfe3;line-height:
 
 #map h2{font-size:clamp(25px,3vw,53px)}
 @media(max-width:410px){nav a{font-size:11px;padding:6px}.bottom{font-size:13px}}
+
+[hidden]{display:none!important}
+button{font:700 16px var(--ui);color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #ffad75;outline-offset:4px}
+#profile{color:#ffb477;padding:10px 14px;max-width:23vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#profile:after,#edit:after{content:"";display:inline-block;margin-left:9px;width:13px;height:5px;border-left:2px solid currentColor;border-right:2px solid currentColor;background:currentColor;transform:rotate(-45deg) translateY(-2px);border-radius:2px}
+#welcome{width:min(100%,520px)}
+#headline{overflow-wrap:anywhere}
+#nickname{width:min(100%,420px);border:1px solid #a8c5d18f;background:#081b29de;color:#fff8e0;
+  font:700 21px var(--ui);padding:13px 18px;border-radius:8px;outline:none}
+#nickname:focus{border-color:#ff9859;box-shadow:0 0 0 3px #ff985924}
+#nickname::placeholder{color:#acbfca;font-weight:400}
+#welcome p{font-size:14px;min-height:auto;margin:12px 0 28px}
+.actions{display:flex;gap:24px;align-items:center}
+#enter{display:flex;align-items:center;gap:56px;justify-content:space-between;background:#ff914b;color:#102030;
+  padding:13px 23px 15px;border-radius:7px;font-size:18px;font-weight:800}
+#enter:after{content:"→";font-size:24px;line-height:1}
+#enter:hover{background:#ffb076}
+#edit:hover,#profile:hover{color:white}

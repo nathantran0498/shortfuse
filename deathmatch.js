@@ -1,26 +1,28 @@
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=hud1';
-import {createWeaponPanel,createRadar,showClock,showVitals} from './hud.js?v=hud1';
+import {plantSounds} from './case-motion.js?v=names1';
+import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=names1';
+import {createKillFeed,createWeaponPanel,createRadar,showClock,showVitals} from './hud.js?v=names1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates} from './rounds.js';
+import {DefuseMatch,winTarget,gates,roundSeconds,roundCall} from './rounds.js?v=names1';
 import {createBarriers} from './barriers.js';
-import {createCase,signs} from './quay.js?v=hud1';
-import {gait,footsteps} from './movement.js';
+import {createCase,signs} from './quay.js?v=names1';
+import {gait,footsteps,jump,advanceJump} from './movement.js?v=names1';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=rounds1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=rounds1';
+import {createWeaponAudio} from './weapon-audio.js?v=names1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload} from './inventory.js?v=quay1';
+import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=armory1';
 import {createDrops} from './drops.js?v=rounds1';
 import {loadModel} from './game-assets.js?v=rounds1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=quay1';
-import {createScout,colors,recolor} from './scout.js?v=quay1';
+import {createHandMotion} from './hand-motion.js?v=names1';
+import {createScout,colors,recolor} from './scout.js?v=names1';
 import {createArena,distance} from './arena.js?v=rounds1';
 
 const $=selector=>document.querySelector(selector);
@@ -40,7 +42,9 @@ const audio=createWeaponAudio($('#menu'),camera);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
-const player={name:'Bạn',team:defuse?1:0,slot:0};
+const player={name:'',team:defuse?1:0,slot:0};
+const confirmProfile=matchProfile(play);
+const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,defuse);
 let objective,caseView,match,barriers,solo=false,clickToAim=false;
 if(defuse) {
@@ -59,11 +63,11 @@ if(defuse) {
   role.onchange();
 }
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
-const remaining=()=>objective?.site?objective.fuse:Math.max(0,180-elapsed);
+const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
 const wallBoxes=[];
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
-let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0,feed=0;
+let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0;
 
 function setupLights(map) {
   world.background=new T.Color(0xb4def2);
@@ -100,7 +104,7 @@ function addBot(asset,team,slot) {
   mark.position.y=2.09;
   group.add(shadow,mark);
   world.add(group);
-  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:(team?(defuse?'Đỏ ':'Cam '):'Xanh ')+(slot+1),group,mark,shadow,model,motion:model.motion};
+  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -110,7 +114,7 @@ function spawn(p) {
   const side=p.team?-1:1;
   const goal={x:side*[4.25,-14.85,14.85][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
-    contributors:new Set(),hp:100,duck:0,stride:0,lastPosition:null,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
+    contributors:new Set(),hp:100,duck:0,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.chest.rotation.x=0;
   p.model.reaction.reset();
@@ -135,10 +139,7 @@ function spawn(p) {
 function changeTeam(p,team) {
   p.team=team;
   recolor(p.model.scene,team);
-  if(p.mark) {
-    p.mark.material.color.setHex(colors[team]);
-    p.name=(team?'Đỏ ':'Xanh ')+(p.slot+1);
-  }
+  if(p.mark) p.mark.material.color.setHex(colors[team]);
 }
 
 function chooseSide() {
@@ -158,7 +159,7 @@ function reset() {
   objective?.reset();
   if(solo) changeTeam(player,1);
   score.fill(0);
-  elapsed=feed=toastTime=0;
+  elapsed=toastTime=0;
   drops.clear();
   marks.clear();
   sparks.clear();
@@ -177,8 +178,11 @@ function reset() {
       }
     }
   }
-  $('#feed').textContent='';
-  roster.forEach(spawn);
+  feed.clear();
+  for(const p of roster) {
+    refillInventory(p);
+    spawn(p);
+  }
   hud();
 }
 
@@ -186,11 +190,11 @@ function reset() {
 const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
   scope.update(state==='play' && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy);
-  eye.set(player.x,1.63-.44*player.duck,player.z);
+  eye.set(player.x,1.63-.44*player.duck+player.height,player.z);
   camera.position.copy(eye);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');
   const avatar=player.model.scene;
-  avatar.position.set(player.x,0,player.z);
+  avatar.position.set(player.x,player.height,player.z);
   avatar.rotation.y=yaw;
   const interacting=objective?.worker===player;
   player.chest.rotation.x=interacting?-.58*player.duck:pitch*.7;
@@ -278,7 +282,7 @@ function deathCamera() {
 }
 
 function damage(p,by,value,zone='body',contact=null) {
-  if(p.hp<=0||p.shield>0) return;
+  if(p.hp<=0||p.shield>0||match?.phase==='break') return;
   applyDamage(p,value);
   recordHit(p,by);
   const facing=p===player?yaw:p.group.rotation.y;
@@ -302,7 +306,7 @@ function damage(p,by,value,zone='body',contact=null) {
     const offset=zone==='body'?.25:.17;
     const surface=contact || new T.Vector3(
       p.x+offset*Math.sin(angle)+leg*Math.cos(facing),
-      (zone==='head'?1.68:zone==='body'?1.25:.47)-p.duck*(zone==='legs'?.21:.44),
+      p.height+(zone==='head'?1.68:zone==='body'?1.25:.47)-p.duck*(zone==='legs'?.21:.44),
       p.z+offset*Math.cos(angle)-leg*Math.sin(facing));
     sparks.burst(surface,zone,angle);
   }
@@ -319,9 +323,11 @@ function damage(p,by,value,zone='body',contact=null) {
   p.armor=0;
   const bonus=rewardKill(by);
   if(by===player) notify('Hạ đối thủ  +'+money(bonus));
-  if(!defuse) score[by.team]++;
-  $('#feed').textContent=by.name+'  ▸  '+p.name;
-  feed=2.3;
+  if(!defuse) {
+    score[by.team]++;
+    if(score[by.team]===limit-1) audio.announce('match-point');
+  }
+  feed.add(by,p);
   if(score[by.team]>=limit) {
     ending=1.35;
     state='finishing';
@@ -387,8 +393,8 @@ function shoot(heavy=false,repeat=false) {
     if(p.team===player.team||!p.hp) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
     for(const [bottom,top,width,part] of [[head,head+.33,.18,'head'],[waist,head,.29,'body'],[.03,waist,.24,'legs']]) {
-      targetBox.min.set(p.x-width,bottom,p.z-width);
-      targetBox.max.set(p.x+width,top,p.z+width);
+      targetBox.min.set(p.x-width,bottom+p.height,p.z-width);
+      targetBox.max.set(p.x+width,top+p.height,p.z+width);
       if(!ray.intersectBox(targetBox,point)) continue;
       const d=point.distanceTo(ray.origin);
       if(d<closest) {closest=d;victim=p;zone=part;contact=point.clone();}
@@ -409,13 +415,17 @@ function restoreWeapon(p) {
   p.motion.equip(p.guns[1]?1:p.guns[2]?2:3,true);
 }
 function operate(p,dt) {
+  const before=objective.worker===p?objective.progress:0;
   const result=objective.hold(p,dt,p===player?yaw:p.group.rotation.y);
   if(!result) return false;
-  if(result==='plant' && p.motion.slot!==4) p.motion.equip(4,true);
+  if(result==='plant') {
+    if(p.motion.slot!==4) p.motion.equip(4,true);
+    plantSounds(before,objective.progress,name=>audio.play(name,0,p===player?null:p));
+  }
   if(result==='planted') {
     restoreWeapon(p);
-    audio.play('lock',0,p);
-    audio.announcePlant();
+    audio.play('deploy',0,p);
+    audio.announce('planted');
     if(solo) {
       changeTeam(player,0);
       keys.delete('Digit4');
@@ -428,8 +438,9 @@ function operate(p,dt) {
 }
 const usingCase=()=>keys.has('Digit4')||keys.has('Numpad4');
 function control(dt) {
-  const working=defuse && !match?.buying && usingCase() && operate(player,dt);
-  const speed=gait(player,keys,dt,working && objective.worker===player && !player.team);
+  advanceJump(player,dt);
+  const working=defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
+  const speed=gait(player,keys,dt,working);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   const length=working?0:Math.hypot(dx,dz);
@@ -441,11 +452,11 @@ function control(dt) {
   bob=T.MathUtils.damp(bob,length?1:0,10,dt);
   step+=dt*speed*1.9;
   const travel=Math.hypot(player.x-x,player.z-z);
-  footsteps(player,travel,speed>3,audio);
-  recoil.advance(dt,travel/dt);
-  player.model.update(dt,travel/dt,player.duck);
+  footsteps(player,travel,!player.height && speed>3,audio);
+  recoil.advance(dt,player.height?6.6:travel/dt);
+  player.model.update(dt,player.height?0:travel/dt,player.duck);
   const strike=advanceWeapon(player,dt);
-  if(!working && player.motion.slot===1 && (held||keys.has('Space'))) shoot(false,true);
+  if(!working && player.motion.slot===1 && held) shoot(false,true);
   if(strike && !working) melee(player,strike);
   const impulse=Math.max(0,(hurt-.38)/.62);
   const lower=working && !player.team?player.duck:0;
@@ -485,7 +496,7 @@ function destination(p) {
 function bot(p,dt) {
   const goalPoint=defuse?destination(p):null;
   const working=defuse && (objective.worker===p || (objective.action(p) && distance(p,goalPoint)<(p.team?1.5:1.2))) && operate(p,dt);
-  p.duck=T.MathUtils.clamp(p.duck+(working && !p.team?dt:-dt)*5,0,1);
+  p.duck=T.MathUtils.clamp(p.duck+(working?dt:-dt)*5,0,1);
   p.mark.position.y=2.09-.44*p.duck;
   if(defuse) p.chest.rotation.x=working?-.58*p.duck:0;
   if(working) {
@@ -571,6 +582,8 @@ function advancePhase(dt) {
   if(next==='buy') {
     state='play';
     reset();
+    const call=roundCall(match.score);
+    if(call) audio.announce(call);
   } else if(next==='live') {
     arena.setGates(null);
     barriers.show(false,player,roster);
@@ -591,20 +604,22 @@ function advancePhase(dt) {
 
 function tick(dt) {
   animateHits(dt);
+  if(!player.hp && (player.height || player.rise)) {
+    advanceJump(player,dt);
+    player.model.scene.position.y=player.height;
+  }
   marks.update(dt);
   if(state==='finishing') {
     drops.update(dt,player);
     if(!player.hp) player.dead=Math.max(0,player.dead-dt);
     hurt=Math.max(0,hurt-dt*2.2);
     hit-=dt;
-    if(match?.phase==='break') advancePhase(dt);
-    else {
-      ending-=dt;
-      if(ending<=0) pause(true);
-    }
+    ending-=dt;
+    if(ending<=0) pause(true);
     return;
   }
-  if(!match?.buying) elapsed+=dt;
+  const intermission=match?.phase==='break';
+  if(!match?.buying && !intermission) elapsed+=dt;
   if(!defuse && !remaining()) {pause(true);return;}
   const planted=objective?.site;
   const fuse=objective?.fuse;
@@ -617,7 +632,7 @@ function tick(dt) {
   }
   hurt=Math.max(0,hurt-dt*2.2);
   hit-=dt;
-  feed-=dt;
+  feed.advance(dt);
   toastTime-=dt;
   const pickup=drops.update(dt,player,state==='play' && objective?.worker!==player);
   if(pickup) notify(pickup);
@@ -630,13 +645,21 @@ function tick(dt) {
     p.cooldown=Math.max(0,p.cooldown)-dt;
     p.shield=Math.max(0,p.shield-dt);
     if(p===player) control(dt);
-    else if(match?.buying) advanceWeapon(p,dt);
-    else bot(p,dt);
+    else if(match?.buying || intermission) {
+      if(intermission) {
+        p.duck=Math.max(0,p.duck-dt*5);
+        p.chest.rotation.x=0;
+        p.mark.position.y=2.09-.44*p.duck;
+      }
+      advanceWeapon(p,dt);
+    } else bot(p,dt);
 
+    if(p.motion.slot===4) p.animateCase?.(dt);
     if(state!=='play' && state!=='shop') return;
-    if(defuse && objective.winner!==null) break;
+    if(defuse && !intermission && objective.winner!==null) break;
   }
   if(!defuse) return;
+  if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);
   if(taken===player) {
     notify('Đã nhặt bom  ·  Ô 4');
@@ -652,6 +675,10 @@ function tick(dt) {
     if(objective.fuse<1e-8) {audio.play('boom',0);hurt=1;}
     if(match) match.award(objective.winner,roster,player);
     else score[objective.winner]=1;
+    if(match?.phase==='break') {
+      for(const p of roster) if(p.hp && p.motion.slot===4) restoreWeapon(p);
+      return;
+    }
     scope.update(false);
     state='finishing';
     ending=1.35;
@@ -678,7 +705,7 @@ function hud() {
   const intermission=match?.phase==='break';
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
-  showClock(time,!!objective?.site && state!=='finishing');
+  showClock(time,!!objective?.site && !intermission && state!=='finishing');
   showRadar(player,roster,yaw,objective,match?.buying);
   $('#blue').textContent=match?match.score[0]:defuse?alive(0).length:score[0];
   $('#orange').textContent=match?match.score[1]:defuse?alive(1).length:score[1];
@@ -691,11 +718,15 @@ function hud() {
       barriers.update(match.seconds);
       $('#clockLabel').textContent='MUA ĐỒ · VÁN '+round;
       $('#mission').textContent=player.team && !objective.carrier?'Chạy qua bom để nhặt':'Mua đồ trước khi rào mở';
-      if(state==='shop') $('#round').textContent='Ván '+round+' · Còn '+time+' giây mua đồ';
+      const call=roundCall(match.score);
+      const title=call==='sudden-death'?'Sudden Death!':call?'Match point!':'';
+      if(title) $('#mission').textContent=title;
+      if(state==='shop') $('#round').textContent=(title||'Ván '+round)+' · Còn '+time+' giây mua đồ';
     }
     if(clickToAim) $('#mission').textContent='Nhấp vào sân để ngắm';
-    $('#result').hidden=state!=='finishing';
-    if(state==='finishing') {
+    if(intermission) $('#clockLabel').textContent='VÁN TIẾP THEO';
+    $('#result').hidden=!intermission && state!=='finishing';
+    if(intermission || state==='finishing') {
       const won=objective.winner===player.team;
       $('#result').dataset.won=won;
       $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
@@ -715,7 +746,6 @@ function hud() {
   $('#cross').classList.toggle('hit',hit>0);
   $('#cross').hidden=!player.hp||scope.active||state==='finishing';
   $('#damage').style.opacity=player.hp?hurt*.55:.28;
-  if(feed<=0) $('#feed').textContent='';
   $('#notice').textContent=player.hp||state==='finishing'?'':defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
 
@@ -759,9 +789,18 @@ function resize() {
 }
 
 play.onclick=()=>{
+  if(state==='ready') {
+    player.name=confirmProfile();
+    if(!player.name) return;
+    if(defuse) chooseSide();
+  }
+  if((state==='ready'||state==='end') && !solo) {
+    const names=nextBots(player.name,roster.length-1);
+    for(const bot of roster) if(bot!==player) bot.name=names.pop();
+  }
   audio.start();
   if(state==='ready') {
-    if(defuse) {chooseSide();reset();}
+    if(defuse) reset();
     audio.play('lift',player.motion.slot);
   }
   if(state==='end') {
@@ -773,7 +812,7 @@ play.onclick=()=>{
   }
   $('dialog').open=false;
   $('#hud').hidden=false;
-  state=match?.phase==='break'?'finishing':'play';
+  state='play';
   clickToAim=false;
   previous=performance.now();
   cancelAnimationFrame(frameId);
@@ -813,12 +852,15 @@ window.onkeydown=e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') pause();
-  if(e.code==='Space') shoot();
   if(!player.hp) return;
+  if(e.code==='Space') {
+    if(objective?.worker!==player) jump(player);
+    return;
+  }
   if(e.code==='KeyV') {thirdPerson=!thirdPerson;syncCamera();}
-  if(defuse && (e.code==='Digit4'||e.code==='Numpad4')) {
+  if(defuse && match?.phase!=='break' && (e.code==='Digit4'||e.code==='Numpad4')) {
     if(objective.carrier===player) player.motion.equip(4,true);
-    if(objective.action(player)) {
+    if(!player.height && !player.rise && objective.action(player)) {
       if(objective.worker && objective.worker!==player) objective.interrupt(objective.worker);
       objective.hold(player,0);
     }
@@ -949,7 +991,7 @@ try {
   resize();
   window.addEventListener('resize',resize);
   play.disabled=false;
-  play.textContent='Vào trận';
+  play.textContent=savedName()?'Tiếp tục':'Vào trận';
 } catch(error) {
   console.error(error);
   const message=stage==='webgl'

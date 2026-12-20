@@ -1,3 +1,4 @@
+import {bindCase,taps} from './case-motion.js?v=names1';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
 import {plantTime,defuseTime} from './objective.js';
@@ -63,27 +64,20 @@ export function createCase(world,asset,o,player) {
   ctx.fillText('BOM',256,129,485);
   world.add(device,ring,marker.mesh);
   function attach(p,...rigs) {
-    const cases=rigs.map(rig=>{
-      const model=device.clone();
-      model.position.set(.105,-.15,-.585);
-      model.rotation.x=.94;
-      model.scale.setScalar(.62);
-      rig.getObjectByName('Presentation').add(model);
-      return {model,pistol:rig.getObjectByName('USP')};
-    });
-    p.showCase=active=>{
-      for(const {model,pistol} of cases) {
-        model.visible=active;
-        pistol.visible=!active;
-      }
+    const cases=rigs.map(rig=>bindCase(rig,device.clone()));
+    p.showCase=active=>cases.forEach(c=>c.show(active));
+    p.animateCase=dt=>{
+      const t=o.worker===p && !o.site?o.progress:0;
+      for(const c of cases) c.update(dt,t);
     };
-    p.showCase(false);
   }
   const el=id=>document.getElementById(id);
   let last;
   function update(camera,solo) {
     const carrying=o.carrier===player,working=o.worker===player;
-    const value=o.site?o.winner===0?'SAFE':o.fuse.toFixed(1):'SF 04';
+    const count=taps.filter(at=>o.progress+1e-8>=at).length;
+    const display=o.progress>=3.27?'OK':count?'•'.repeat(count):'SF 04';
+    const value=o.site?o.winner===0?'SAFE':o.fuse.toFixed(1):display;
     if(last!==value) {
       const c=screen.ctx;
       c.fillStyle='#091f2b';c.fillRect(0,0,256,134);

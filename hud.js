@@ -115,3 +115,41 @@ export function createRadar(layout) {
     ctx.closePath();ctx.fill();ctx.stroke();
   };
 }
+
+export function createKillFeed(container,viewer) {
+  container.setAttribute('role','log');
+  container.setAttribute('aria-label','Hạ gục');
+  function tag(p) {
+    const node=document.createElement('span');
+    node.textContent=p.name;
+    node.className=p.team?'red':'blue';
+    if(p===viewer) node.classList.add('self');
+    return node;
+  }
+  function add(killer,victim) {
+    const row=document.createElement('div'), gun=currentGun(killer);
+    const art=document.createElement('span');
+    art.className='killWeapon';
+    if(gun) {
+      const icon=new Image();
+      icon.alt='';
+      icon.src='models/'+gun.id+'.webp?v=rounds1';
+      art.append(icon,gun.name);
+    } else {
+      art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>Dao găm';
+    }
+    if(killer===viewer || victim===viewer) row.className='involved';
+    row.append(tag(killer),art,tag(victim));
+    row.remaining=4;
+    container.prepend(row);
+    if(container.childElementCount>4) container.lastElementChild.remove();
+  }
+  function advance(dt) {
+    for(let i=container.childElementCount-1;i>=0;i--) {
+      const row=container.children[i];
+      row.remaining-=dt;
+      if(row.remaining<=0) row.remove();
+    }
+  }
+  return {add,advance,clear:()=>container.replaceChildren()};
+}

@@ -1,13 +1,14 @@
-import {createWeaponPanel,showClock} from './hud.js?v=hud1';
+import {matchProfile,savedName} from './profile.js?v=names1';
+import {createWeaponPanel,showClock} from './hud.js?v=names1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=rounds1';
 import {createMarks} from './surface-marks.js';
-import {gait,footsteps} from './movement.js';
-import {createWeaponAudio} from './weapon-audio.js?v=rounds1';
+import {gait,footsteps,jump,advanceJump} from './movement.js?v=names1';
+import {createWeaponAudio} from './weapon-audio.js?v=names1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload} from './inventory.js?v=quay1';
+import {fireGun,advanceWeapon,reload} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns} from './loadout.js?v=armory1';
 import {loadModel} from './game-assets.js?v=rounds1';
 import * as T from 'three';
@@ -29,6 +30,7 @@ const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
 const scope=createScope(camera,canvas);
 const recoil=new Recoil();
 const audio=createWeaponAudio(dialog,camera);
+const confirmProfile=matchProfile(button);
 let renderer, hands, motion, architecture, marks;
 let state='ready', time=60, score=0, step=0, bob=0, dragged=false;
 let yaw=0,pitch=0, previous=performance.now();
@@ -40,7 +42,7 @@ function reset(){
   marks.clear();
   recoil.reset();
   camera.position.set(0,1.63,9); yaw=pitch=score=bob=step=0; time=60;
-  Object.assign(practice,{motion,duck:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
+  Object.assign(practice,{motion,duck:0,height:0,rise:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
   motion.reset();motion.equip(1);
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
@@ -100,13 +102,14 @@ function frame(now){
     let x=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
     const moving=Math.hypot(x,z),speed=gait(practice,keys,dt);
     const pos=camera.position,ox=pos.x,oz=pos.z;
-    pos.y=1.63-.44*practice.duck;
+    advanceJump(practice,Math.min(elapsed,.5));
+    pos.y=1.63-.44*practice.duck+practice.height;
     if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
     aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
     bob=T.MathUtils.damp(bob,moving?1:0,10,dt);step+=dt*speed*1.9;
     const travel=Math.hypot(pos.x-ox,pos.z-oz);
     movementSpeed=dt?travel/dt:0;
-    footsteps(practice,travel,speed>3,audio);
+    footsteps(practice,travel,!practice.height && speed>3,audio);
     updateHUD();
   }
   if (state === 'play' || state === 'end') {
@@ -116,10 +119,10 @@ function frame(now){
     while(left>1e-8) {
       const step=Math.min(.033,left);
       practice.cooldown=Math.max(0,practice.cooldown)-step;
-      recoil.advance(step,movementSpeed);
+      recoil.advance(step,practice.height?6.6:movementSpeed);
       const strike=advanceWeapon(practice,step);
       if(strike && state==='play') checkHit(strike.range,strike.kind);
-      if(motion.slot===1 && (held||keys.has('Space'))) shoot(false,true);
+      if(motion.slot===1 && held) shoot(false,true);
       left-=step;
     }
     updateHUD();
@@ -143,6 +146,7 @@ function closeShop() {
   button.onclick();
 }
 button.onclick=()=>{
+  if(state==='ready' && !confirmProfile()) return;
   audio.start();
   if(state==='end'||state==='ready')reset();
   state='play';hud.hidden=false;dialog.open=false;previous=performance.now();
@@ -170,7 +174,7 @@ window.onkeydown=e=>{
   keys.add(e.code);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape')pause();
-  if(e.code==='Space'&&!e.repeat)shoot();
+  if(e.code==='Space'&&!e.repeat)jump(practice);
   if (['Digit1','Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
   if(e.code==='KeyR') reload(practice);
 };
@@ -191,5 +195,5 @@ try{
   practice.motion=motion;
   bindArsenal(practice,assets[3].scene,hands);
   audio.bind(motion);
-  reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent='Bắt đầu tập';requestAnimationFrame(frame);
+  reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent=savedName()?'Tiếp tục':'Bắt đầu tập';requestAnimationFrame(frame);
 }catch(err){console.error(err);message.textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';}

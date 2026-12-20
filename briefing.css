@@ -12,3 +12,6 @@ dialog#menu{background:linear-gradient(130deg,#142f3cfa,#081523fa);border:1px so
 #menu nav a:hover{color:#ffad72}
 @media(max-height:620px){#menu img{display:none}}
 @media(max-width:520px){dialog#menu{left:4vw}}
+.matchName:not([hidden]){display:flex;align-items:center;gap:12px;font-weight:700;font-size:14px;margin-top:15px}
+.matchName input{font:700 15px var(--ui);color:#fff8e0;background:#091a26;padding:7px 10px;flex:1;min-width:0;border:1px solid #86adb680;border-radius:5px}
+.matchName input:focus{outline:2px solid #ff9859}

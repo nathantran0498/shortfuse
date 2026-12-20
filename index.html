@@ -6,18 +6,32 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=rounds1">
+  <link rel="stylesheet" href="lobby.css?v=names1">
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
   <header>
     <img src="shortfuse.png" alt="Shortfuse">
-    <nav>
+    <nav hidden>
+      <button id="profile" title="Đổi tên"></button>
       <a href="range.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>Trường tập bắn</a>
       <a href="scout.html"><svg viewBox="0 0 24 24"><path d="M3 21v-2q0-4 5-4h8q5 0 5 4v2M7 7a5 5 0 0 1 10 0v1a5 5 0 0 1-10 0Z"/></svg>Nhân vật</a>
     </nav>
   </header>
   <main>
+    <form id="welcome">
+      <div class="eyebrow" id="greeting">Hồ sơ người chơi</div>
+      <h1 id="headline">Bạn tên gì?</h1>
+      <div id="editor">
+        <input id="nickname" aria-label="Tên trong game" placeholder="Nhập tên trong game" maxlength="16" autocomplete="nickname" required>
+        <p>Tối đa 16 ký tự. Tên được lưu trên trình duyệt này.</p>
+      </div>
+      <div class="actions">
+        <button id="enter" type="submit">Vào sảnh</button>
+        <button id="edit" type="button" hidden>Đổi tên</button>
+      </div>
+    </form>
+    <div id="choices" hidden>
     <div id="modes">
       <div class="eyebrow">Chơi cùng bot</div>
       <h1>Chơi kiểu nào?</h1>
@@ -48,8 +62,40 @@
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
     </div>
+    </div>
   </main>
-  <script>
+  <script type="module">
+    import {nameField,savedName} from './profile.js?v=names1';
+    const el=id=>document.getElementById(id);
+    const input=el('nickname'),confirm=nameField(input);
+    const nav=document.querySelector('nav');
+    function welcome(edit=false) {
+      const name=savedName();
+      const returning=!!name && !edit;
+      nav.hidden=el('choices').hidden=true;
+      el('welcome').hidden=false;
+      el('editor').hidden=returning;
+      input.disabled=returning;
+      el('edit').hidden=!returning;
+      el('greeting').textContent=returning?'Chào mừng trở lại':'Hồ sơ người chơi';
+      el('headline').textContent=returning?name:edit?'Đổi tên':'Bạn tên gì?';
+      el('enter').textContent=returning?'Tiếp tục':edit?'Lưu tên':'Vào sảnh';
+      if(returning) el('enter').focus();
+      else {input.value=name;input.select();}
+    }
+    function enter(name) {
+      el('profile').textContent=name;
+      el('profile').setAttribute('aria-label','Đổi tên '+name);
+      nav.hidden=el('choices').hidden=false;
+      el('welcome').hidden=true;
+      selectMode();
+    }
+    el('edit').onclick=el('profile').onclick=()=>welcome(true);
+    el('welcome').onsubmit=event=>{
+      event.preventDefault();
+      const name=input.disabled?savedName():confirm();
+      if(name) enter(name);
+    };
     const modes=document.querySelector('#modes'),maps=document.querySelector('#maps');
     const map=document.querySelector('#map');
     function selectMode() {
@@ -71,7 +117,8 @@
       maps.querySelector('h1').focus({preventScroll:true});
     }
     window.addEventListener('hashchange',selectMode);
-    selectMode();
+    if(location.hash && savedName()) enter(savedName());
+    else welcome();
   </script>
 </body>
 </html>

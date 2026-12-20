@@ -69,6 +69,14 @@ export function synthesize(name,rate=44100) {
     case 'step':
       layer(0,.119,.27,152,58);air(.004,.125,.47,79,710);
       air(.033,.127,.21,630,3800,.008);break;
+    case 'tap':
+      air(0,.028,.34,850,7800);layer(0,.046,.18,453,188);
+      layer(.009,.099,.19,1560,1550);break;
+    case 'confirm':
+      layer(0,.135,.22,990,990);layer(.112,.16,.21,1485,1485);break;
+    case 'deploy':
+      layer(0,.21,.57,147,58);air(0,.185,.82,100,1640);
+      metal(.024,.5,.82);metal(.093,.24,1.12);break;
     case 'beep': layer(0,.099,.13,1190,1170);break;
     case 'boom':
       layer(0,.71,.95,133,32);air(0,.82,1.35,50,1200);air(0,.23,.9,450,4900);break;
@@ -105,7 +113,8 @@ export function synthesize(name,rate=44100) {
 }
 
 export function createWeaponAudio(menu,camera) {
-  let context,output,disabled=false,announcement;
+  let context,output,disabled=false;
+  const announcements=new Map();
   const buffers=new Map();
   const label=document.createElement('label');
   label.className='sensitivity';
@@ -129,10 +138,6 @@ export function createWeaponAudio(menu,camera) {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
-        if(document.body.dataset.mode==='defuse') {
-          announcement=new Audio('./audio/planted.mp3');
-          context.createMediaElementSource(announcement).connect(output);
-        }
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
@@ -189,10 +194,16 @@ export function createWeaponAudio(menu,camera) {
       }
     };
   }
-  function announcePlant() {
-    if(!announcement || disabled || !input.valueAsNumber) return;
-    announcement.currentTime=0;
-    announcement.play().catch(()=>{});
+  function announce(name) {
+    if(!context || disabled || !input.valueAsNumber) return;
+    if(!announcements.has(name)) {
+      const voice=new Audio('./audio/'+name+'.mp3');
+      context.createMediaElementSource(voice).connect(output);
+      announcements.set(name,voice);
+    }
+    const voice=announcements.get(name);
+    voice.currentTime=0;
+    voice.play().catch(()=>{});
   }
-  return {start,play,bind,announcePlant};
+  return {start,play,bind,announce};
 }

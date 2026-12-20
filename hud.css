@@ -38,7 +38,7 @@
 .training span{width:108px;font-size:14px}
 #hits{letter-spacing:3px;color:var(--gold)}
 .training time{padding:4px 11px 7px;background:#0003}
-#task,#notice:not(:empty),#toast:not(:empty),#pickup:not(:empty),#feed:not(:empty){
+#task,#notice:not(:empty),#toast:not(:empty),#pickup:not(:empty){
   background:#091b27df;padding:7px 14px 8px;text-align:center;font-size:13px;
   border-radius:3px;box-shadow:0 2px 7px #00101c22;max-width:90vw;width:max-content}
 #task{top:calc(var(--top) + 62px)}
@@ -49,7 +49,18 @@
 #work::-webkit-progress-bar{background:#587180}
 #work::-webkit-progress-value{background:var(--progress)}
 .track:has(.defusing:not([hidden])):after{content:"";position:absolute;left:50%;inset-block:-2px;width:2px;background:white}
-#feed{position:absolute;right:var(--edge);top:var(--top);border-right:3px solid var(--rival)}
+#feed{position:absolute;right:var(--edge);top:var(--top);display:grid;justify-items:end;gap:4px}
+#feed>div{display:flex;align-items:center;gap:10px;padding:4px 12px 5px;background:var(--glass);
+  border:1px solid #e1eeff27;border-radius:4px;font-size:13px;font-weight:800;box-shadow:0 2px 9px #07162440}
+#feed .involved{border-color:var(--gold)}
+#feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(90px,11vw,168px)}
+#feed .blue{color:var(--blue)}
+#feed .red{color:var(--rival)}
+#feed .killWeapon{display:grid;justify-items:center;color:#edeeee;font-size:10px;line-height:1.15}
+.killWeapon img,.killWeapon svg{width:62px;height:21px;object-fit:contain;display:block;margin:0;fill:currentColor;filter:brightness(0) invert(1)}
+@media(max-width:1080px){#feed{top:calc(var(--top) + 60px)}}
+@media(max-width:950px){#feed{top:calc(var(--top) + 102px)}}
+#board td:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #notice{top:62%}
 #pickup{bottom:27%}
 #toast{bottom:17%;color:var(--gold)}
@@ -126,7 +137,7 @@
 @media(max-width:790px),(max-height:540px){
   #hud header{transform:translateX(-50%) scale(.81);transform-origin:top center}
   #task{top:calc(var(--top) + 51px)}
-  #task,#feed:not(:empty),#toast:not(:empty),#pickup:not(:empty),#notice:not(:empty){font-size:11px;padding:6px 10px}
+  #task,#toast:not(:empty),#pickup:not(:empty),#notice:not(:empty){font-size:11px;padding:6px 10px}
   .map{width:90px}
   .loadout,#hud>#score{transform-origin:bottom right;transform:scale(.86)}
   .vitals{transform-origin:bottom left;transform:scale(.86)}

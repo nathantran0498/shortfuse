@@ -1,6 +1,6 @@
 import {createReaction} from './reactions.js';
 import * as T from 'three';
-import {createHandMotion} from './hand-motion.js?v=quay1';
+import {createHandMotion} from './hand-motion.js?v=names1';
 
 export const colors=[0x159cd1, 0xff5024];
 
