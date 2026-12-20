@@ -47,6 +47,13 @@ export async function loadModel(loader,renderer,name) {
     try {
       const asset=await loader.loadAsync(attempt ? url+'&retry='+Date.now() : url);
       validateModel(name,asset);
+      if(name==='Hands') {
+        // Draw starts below the camera. Three caches the skinned bounds from
+        // that first pose, even after the wrists have moved into the frame.
+        asset.scene.traverse(mesh=>{
+          if(mesh.isSkinnedMesh) mesh.frustumCulled=false;
+        });
+      }
       if(!renderer.capabilities.isWebGL2) asset.scene.traverse(adaptSkinning);
       return asset;
     } catch(error) {
