@@ -26,7 +26,8 @@ Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người c�
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Ba chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
 - Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Bạn có thể đi lại và nhặt bom trong khu xuất phát. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
-- Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Tỉ số, K/D/A và trang bị còn lại đi theo người chơi. Mọi người bắt đầu lượt mua đồ với 800$. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.
+- Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Ván 4 không cộng thưởng sang ván 5 vì hai đội đổi phe.
+- Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Tỉ số, K/D/A và súng còn lại đi theo người chơi. Mọi người bắt đầu lượt mua đồ với 800$ và 0 giáp. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.
 - Khi một đội có 4 điểm, ván kế tiếp bắt đầu với thông báo “Match point!”. Khi hai đội hòa 4–4, bạn sẽ nghe “Sudden Death!”.
 - Đội đỏ có 1 phút 30 giây sau khi rào mở để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả cho đồng đội. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Nhân vật tự ngồi xuống và bấm phím kích hoạt. Thả phím sớm sẽ hủy thao tác. Sau đó bảo vệ bom trong 40 giây.
 - Khi bom được đặt, hai đội nghe “Bomb has been planted!”. Ban đầu bom kêu mỗi giây. Từ mốc 20, 10 và 5 giây còn lại, khoảng cách giữa các tiếng tít lần lượt là 0,5 giây, 0,25 giây và 0,125 giây.
@@ -66,7 +67,7 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 - **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
 - Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
-- **B** mở cửa hàng, tạm dừng trận với bot. Chọn thẻ vũ khí để xem chỉ số, rồi nhấn Mua. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
+- **B** mở cửa hàng, tạm dừng trận với bot. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh. Thẻ xám báo thiếu tiền hoặc không thể đổi. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
 - **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
@@ -81,6 +82,8 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 ## Cửa hàng và thưởng round
 
 Mỗi trận Cảng Đôi là một round. Bắt đầu với 800$, USP miễn phí và dao. Khi bị hạ, người chơi mất giáp và đánh rơi các súng đang có. Hồi sinh với USP và dao. Giáp mới thay giáp cũ và hấp thụ 66% sát thương cho tới khi hết điểm giáp. Giáp nhẹ giá 450$ có 25 điểm, giáp nặng giá 1.000$ có 50 điểm.
+
+Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau, trừ khi đổi phe. Giáp nhẹ còn đủ 25/25 nâng lên giáp nặng chỉ cần bù 550$. Đổi giáp nặng vừa mua về giáp nhẹ trong cùng ván được hoàn 550$. Giáp đã mất dù chỉ một điểm vẫn dùng được, nhưng mua lại hoặc đổi sang loại khác sẽ tính đủ giá. Giáp nặng còn 25/50 vẫn là giáp đã mất điểm.
 
 | Nhóm | Súng | Giá | Băng / Dự trữ | Đầu | Thân | Chân | Phát/giây |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

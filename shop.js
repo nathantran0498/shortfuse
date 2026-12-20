@@ -1,4 +1,4 @@
-import {guns,store,money} from './loadout.js?v=armory1';
+import {guns,store,money,offer} from './loadout.js?v=shop2';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');
@@ -35,6 +35,7 @@ export function createShop(player,{practice=false,buy,close}) {
     <div class="shop-head">
       <img src="shortfuse.png" alt="Shortfuse">
       <div><div id="round"></div><h2 id="shopTitle">${practice?'Chọn vũ khí':'Mua trang bị'}</h2></div>
+      <span class="quickHint">Nhấp đúp để ${practice?'dùng thử':'mua nhanh'}</span>
       <strong id="balance"></strong>
       <button id="closeShop" aria-label="Đóng cửa hàng">Trở lại <kbd>B</kbd></button>
     </div>
@@ -50,17 +51,19 @@ export function createShop(player,{practice=false,buy,close}) {
   let selected;
   function select(id,message='') {
     selected=id;
-    const item=store[id],gun=guns[id],owned=gun?player.guns[item.slot]?.id===id:player.armor>=item.armor;
-    const cash=player.cash,missing=item.price-cash;
+    const item=store[id],gun=guns[id];
+    const {cost,owned,blocked,exchange,missing}=offer(player,id);
     for(const button of shop.querySelectorAll('[data-item]')) {
-      const key=button.dataset.item,product=store[key];
-      const has=product.slot?player.guns[product.slot]?.id===key:player.armor>=product.armor;
-      button.classList.toggle('owned',has);
-      button.classList.toggle('unaffordable',!practice && cash<product.price && !has);
+      const key=button.dataset.item,deal=offer(player,key);
+      button.classList.toggle('owned',deal.owned);
+      button.classList.toggle('unaffordable',!practice && (deal.missing>0 || deal.blocked));
       button.setAttribute('aria-pressed',id===key);
-      button.querySelector('i').textContent=has?'✓':'';
+      button.querySelector('i').textContent=deal.owned?'✓':'';
+      button.querySelector('span').textContent=deal.blocked?'Đã có giáp nặng':
+        deal.cost<0?'Hoàn '+money(-deal.cost):deal.exchange?'Bù '+money(deal.cost):money(deal.cost);
     }
-    el('#balance').textContent=practice?'Thử miễn phí':money(cash);
+    el('#balance').textContent=practice?'Thử miễn phí':money(player.cash);
+    const armorStatus=player.armor ? number(player.armor)+' / '+store[player.armorTier].armor : '0';
     const stats=gun?`<h4>Sát thương</h4>
       <div class="damage">${['Đầu','Thân','Chân'].map((label,i)=>{
         const value=[gun.damage.head,gun.damage.body,gun.damage.legs][i];
@@ -69,34 +72,46 @@ export function createShop(player,{practice=false,buy,close}) {
       <div class="spec"><span>Băng / Dự trữ</span><b>${gun.capacity} / ${gun.reserve}</b></div>
       <div class="spec"><span>Tốc độ bắn</span><b>${number(gun.rate)} phát/s</b></div>
       <div class="spec"><span>${modes[gun.mode]}</span><b>${gun.mode==='auto'?'Giữ chuột':'Nhấn từng phát'}</b></div>`:
-      `<div class="spec"><span>Điểm giáp</span><b>+${item.armor}</b></div>
+      `<div class="spec"><span>Điểm giáp sau khi mua</span><b>${item.armor}</b></div>
       <div class="spec"><span>Hấp thụ sát thương</span><b>66%</b></div>
-      <div class="spec"><span>Giáp hiện tại</span><b>${Math.ceil(player.armor)} / 50</b></div>`;
+      <div class="spec"><span>Giáp hiện tại</span><b>${armorStatus}</b></div>`;
     el('#detail').innerHTML=`<div class="kind">${gun?gun.zone+'　/　Ô '+gun.slot:'Bảo hộ'}</div>
       <h2>${item.name}</h2><div class="hero">${art(id)}</div>${stats}`;
     const action=el('#buyAction');
     const short=!practice&&missing>0;
-    action.disabled=(!practice&&owned)||short;
+    action.disabled=(!practice&&(owned||blocked))||short;
     action.textContent=practice?(owned?'Nạp đầy và dùng':'Dùng thử'):
-      owned?'Đã trang bị':short?'Thiếu '+money(missing):'Mua　·　'+money(item.price);
+      owned?'Đã trang bị':blocked?'Đã có giáp nặng':short?'Thiếu '+money(missing):
+      cost<0?'Đổi giáp · Hoàn '+money(-cost):exchange?'Nâng giáp · Bù '+money(cost):'Mua　·　'+money(cost);
     action.dataset.buy=id;
     const previous=gun&&player.guns[gun.slot];
-    el('#receipt').textContent=message||(id==='acr'?'ACR có sẵn ống giảm thanh.':id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
-      'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':!gun&&player.armor?'Giáp mới thay giáp hiện tại.':''):'');
+    const armorNote=!gun && !owned && !blocked && player.armor>0 ?
+      (exchange?'Đổi giáp chỉ tính phần chênh lệch.':'Giáp đã mất điểm. Mua giáp mới tính đủ giá.'):'';
+    el('#receipt').textContent=message||armorNote||(id==='acr'?'ACR có sẵn ống giảm thanh.':id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
+      'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':''):'');
     el('.belt').innerHTML=[1,2,3].map(slot=>{
       const held=player.guns[slot];
       return `<span><kbd>${slot}</kbd>${slot===3?'Dao găm':held?guns[held.id].name:'Trống'}</span>`;
-    }).join('')+(practice?'':'<span>Giáp　'+Math.ceil(player.armor)+'/50</span>');
+    }).join('')+(practice?'':'<span>Giáp　'+armorStatus+'</span>');
   }
-  for(const b of shop.querySelectorAll('[data-item]')) b.onclick=()=>{
-    select(b.dataset.item);
-    if(innerWidth<=790) el('.inspect').scrollIntoView({block:'end'});
-  };
-  el('#buyAction').onclick=()=>{
-    if(!shop.open||!buy(selected)) return;
-    if(practice) close();
-    else select(selected,'Đã mua '+store[selected].name+'.');
-  };
+  function buySelected() {
+    if(!shop.open || el('#buyAction').disabled) return;
+    const {cost,exchange}=offer(player,selected);
+    if(!buy(selected)) return;
+    if(practice) {close();return;}
+    const receipt=cost<0?'Đã hoàn '+money(-cost)+'.':exchange?'Đã bù '+money(cost)+'.':'Đã mua '+store[selected].name+'.';
+    select(selected,receipt);
+  }
+  for(const b of shop.querySelectorAll('[data-item]')) {
+    b.onclick=()=>{
+      select(b.dataset.item);
+      if(innerWidth<=790) el('.inspect').scrollIntoView({block:'end'});
+    };
+    b.ondblclick=()=>{
+      if(selected===b.dataset.item) buySelected();
+    };
+  }
+  el('#buyAction').onclick=buySelected;
   el('#closeShop').onclick=close;
   shop.oncancel=e=>{e.preventDefault();close();};
   return {

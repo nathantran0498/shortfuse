@@ -20,9 +20,11 @@ assert.equal(account.losses,1);
 const initial=account.cash;
 assert(purchase(account,'heavy'));
 assert.equal(account.armor,50);
-assert(!purchase(account,'light'));
 assert(!purchase(account,'heavy'));
-assert.equal(initial-account.cash,1000);
+assert.equal(initial-account.cash,550);
+assert(purchase(account,'light'));
+assert.equal(initial-account.cash,0);
+assert(purchase(account,'heavy'));
 
 assert.deepEqual(guns.ak.damage,{head:160,body:40,legs:33});
 assert.deepEqual(guns.usp.damage,{head:78,body:26,legs:22});
@@ -50,7 +52,7 @@ assert.deepEqual(account.guns[1],{id:'acr',slot:1,ammo:0,reserve:60});
 assert(!pickup(account,drop).taken);
 assert.equal(takeGun(account,2).ammo,12);
 assert(purchase(account,'usp'));
-assert.equal(initial-account.cash,3900);
+assert.equal(initial-account.cash,3450);
 
 assert(purchase(account,'p228'));
 assert.equal(account.guns[2].id,'p228');

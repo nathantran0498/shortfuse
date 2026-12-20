@@ -1,4 +1,4 @@
-import {settleRound} from './loadout.js?v=armory1';
+import {settleRound,clearArmor} from './loadout.js?v=shop2';
 
 export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5;
 export function roundCall(scores) {
@@ -17,6 +17,7 @@ export class DefuseMatch {
     this.phase='buy';
     this.seconds=buySeconds;
     this.winner=null;
+    this.nextBonus=[0,0];
   }
   // Players retain their squad identity while the HUD indexes scores by side.
   sideFor(startTeam) {
@@ -38,7 +39,17 @@ export class DefuseMatch {
     }
     return this.phase;
   }
-  award(team,roster,player) {
+  // Credit all squad members before opening balances and bot purchases.
+  startEconomy(roster) {
+    for(const p of roster) {
+      if(this.round===switchRound) {
+        p.cash=800;
+        clearArmor(p);
+      } else p.cash+=this.nextBonus[p.team];
+    }
+    this.nextBonus.fill(0);
+  }
+  award(team,roster,player,objective) {
     if(this.phase!=='live') return;
     this.score[team]++;
     for(const p of roster) {
@@ -49,6 +60,11 @@ export class DefuseMatch {
       this.winner=team;
       this.phase='over';
     } else {
+      // A planted bomb can only result in a defender win by defusal.
+      if(this.round+1!==switchRound && objective?.site) {
+        this.nextBonus[1]=300;
+        if(team===0) this.nextBonus[0]=300;
+      }
       this.phase='break';
       this.seconds=breakSeconds;
     }

@@ -1,26 +1,26 @@
 import {audibility} from './acoustics.js?v=radar1';
 import {createRadar} from './radar.js?v=spot1';
 import {cameraSees,createSpotting} from './spotting.js?v=spot1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=spot1';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=shop2';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
 import {plantSounds} from './case-motion.js?v=names1';
 import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=awards1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=shop2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=radar1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates,roundSeconds,switchRound} from './rounds.js?v=awards1';
+import {DefuseMatch,winTarget,gates,roundSeconds} from './rounds.js?v=shop2';
 import {createBarriers} from './barriers.js';
 import {createCase,signs} from './quay.js?v=names1';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=ai1';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=rounds1';
+import {createShop} from './shop.js?v=shop2';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=ai1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
-import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=awards1';
+import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
 import {createDrops} from './drops.js?v=rounds1';
 import {loadModel} from './game-assets.js?v=rounds1';
 import {createSparks,incoming} from './reactions.js';
@@ -194,8 +194,8 @@ function reset() {
     for(const p of roster) {
       const side=match.sideFor(p.startTeam);
       if(p.team!==side) changeTeam(p,side);
-      if(round===switchRound) p.cash=800;
     }
+    match.startEconomy(roster);
     arena.setGates(gates);
     barriers.show(true,player,roster);
   }
@@ -347,7 +347,7 @@ function damage(p,by,value,zone='body',contact=null) {
   objective?.drop(p);
   p.showCase?.(false);
   drops.onDeath(p);
-  p.armor=0;
+  clearArmor(p);
   const bonus=rewardKill(by);
   if(by===player) notify('Hạ đối thủ  +'+money(bonus));
   if(!defuse) {
@@ -744,7 +744,7 @@ function tick(dt) {
   if(objective.winner!==null) {
     if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
     if(match) {
-      match.award(objective.winner,roster,player);
+      match.award(objective.winner,roster,player,objective);
       for(const award of roundHonors(roster,objective.winner)) announcer.add(award);
     } else score[objective.winner]=1;
     if(match?.phase==='break') {
@@ -799,7 +799,8 @@ function hud() {
       const won=objective.winner===player.team;
       $('#result').dataset.won=won;
       $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
-      $('#why').textContent=objective.reason+' · +'+money(match.reward);
+      const bonus=match.nextBonus[player.team];
+      $('#why').textContent=objective.reason+' · +'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':'');
       $('#nextRound').textContent=intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận';
     }
   }

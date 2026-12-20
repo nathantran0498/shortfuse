@@ -5,6 +5,7 @@ export function beginRound(p,newMatch) {
   if(newMatch) p.stats={kills:0,deaths:0,assists:0};
   p.startCash=p.cash;
   p.spent=0;
+  p.armorBought=false;
   p.boughtPrimary=false;
   p.kills=0;
 }

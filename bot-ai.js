@@ -1,5 +1,5 @@
 import {distance} from './arena.js?v=rounds1';
-import {store,purchase} from './loadout.js?v=awards1';
+import {store,offer,purchase} from './loadout.js?v=shop2';
 import {switchRound,winTarget} from './rounds.js?v=awards1';
 import {audibility} from './acoustics.js?v=ai1';
 
@@ -18,7 +18,7 @@ export function buyForBot(p,team,match) {
   // On a save keep enough for a rifle and light armor even after a loss.
   const reserve=save?fullKit-nextLoss:0;
   function buy(id) {
-    return p.cash>=store[id].price+reserve && purchase(p,id);
+    return p.cash>=offer(p,id).cost+reserve && purchase(p,id);
   }
   if(!p.guns[1] && !save && !pistolRound) {
     const choice=preferred[p.slot];
@@ -29,7 +29,7 @@ export function buyForBot(p,team,match) {
   }
   const basic=!p.guns[2] || p.guns[2].id==='usp';
   if(!p.guns[1] && basic && p.slot===2) buy('deagle') || buy('p228');
-  if(!buy('heavy')) buy('light');
+  if(!buy('heavy') && p.armor<store.light.armor) buy('light');
   if(!p.guns[1] && basic && p.slot!==2) buy('deagle') || buy('p228');
 }
 

@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DefuseMatch} from '../rounds.js';
+import {applyDamage,clearArmor,newAccount,offer,purchase} from '../loadout.js';
+import {beginRound} from '../scoreboard.js';
+import {buyForBot} from '../bot-ai.js';
+
+function account(cash) {
+  const p={...newAccount(),cash,hp:100};
+  beginRound(p,true);
+  return p;
+}
+
+test('only one vest, exact exchange price, no profit from swapping back and forth',()=>{
+  const p=account(1000);
+  assert(purchase(p,'light'));
+  assert(!purchase(p,'light'));
+  assert.equal(offer(p,'heavy').cost,550);
+  for(let i=0;i<5;i++) {
+    assert(purchase(p,'heavy'));
+    assert.equal(offer(p,'light').cost,-550);
+    assert(!offer(p,'light').owned);
+    assert.deepEqual([p.armor,p.cash,p.spent],[50,0,1000]);
+    assert(!purchase(p,'heavy'));
+    assert(purchase(p,'light'));
+    assert.deepEqual([p.armor,p.cash,p.spent],[25,550,450]);
+  }
+  assert(purchase(p,'p228'));
+  assert.equal(offer(p,'heavy').missing,400);
+  assert(!purchase(p,'heavy'));
+  assert.deepEqual([p.armor,p.cash,p.spent],[25,150,850]);
+});
+
+test('intact armor carries across rounds, upgrade credit survives but old heavy cannot be cashed out',()=>{
+  const p=account(1000);
+  assert(purchase(p,'light'));
+  beginRound(p,false);
+  assert.equal(offer(p,'light').owned,true);
+  assert(purchase(p,'heavy'));
+  assert.deepEqual([p.armor,p.cash,p.spent],[50,0,550]);
+  assert(purchase(p,'light'));
+  assert.deepEqual([p.armor,p.cash,p.spent],[25,550,0]);
+  assert(purchase(p,'heavy'));
+  beginRound(p,false);
+  assert(!purchase(p,'heavy'));
+  assert(!purchase(p,'light'));
+  assert.deepEqual([p.armor,p.cash,p.spent],[50,0,0]);
+  clearArmor(p);
+  assert.deepEqual([p.armor,p.armorTier,offer(p,'heavy').cost],[0,null,1000]);
+});
+
+test('damage forfeits all exchange credit, including heavy at exactly 25 armor',()=>{
+  for(const [id,loss,left] of [['heavy',1,49],['heavy',25,25],['light',1,24]]) {
+    const p=account(3000);
+    assert(purchase(p,id));
+    applyDamage(p,loss/.66);
+    assert.equal(offer(p,'light').cost,450);
+    beginRound(p,false);
+    assert.equal(p.armor,left);
+    assert(!offer(p,'light').owned);
+    assert(!offer(p,'heavy').owned);
+    assert.equal(offer(p,'heavy').cost,1000);
+    assert(purchase(p,'heavy'));
+    assert.deepEqual([p.armor,p.spent],[50,1000]);
+  }
+});
+
+test('bots budget for an intact light vest upgrade and cannot downgrade damaged heavy by accident',()=>{
+  for(const [tier,expect] of [['light',50],['heavy',49]]) {
+    const p=account(4000);
+    purchase(p,'mp5');
+    purchase(p,tier);
+    if(tier==='heavy') applyDamage(p,1/.66);
+    p.cash=550;
+    beginRound(p,false);
+    buyForBot(p,[],{round:4,score:[3,0]});
+    assert.equal(p.armor,expect);
+    assert.equal(p.cash,expect===50?0:550);
+  }
+});
+
+test('plant and defuse bonuses go to all three team members exactly once before shopping',()=>{
+  for(const [winner,planted,bonus] of [[1,true,[0,300]],[0,true,[300,300]],[1,false,[0,0]],[0,false,[0,0]]]) {
+    const m=new DefuseMatch();
+    const roster=Array.from({length:6},(_,i)=>({...account(800),team:i%2,hp:i>1?100:0}));
+    m.advance(30);
+    m.award(winner,roster,roster[0],{site:planted?{name:'A'}:null});
+    assert.deepEqual(m.nextBonus,bonus);
+    const before=roster.map(p=>p.cash);
+    m.advance(5);
+    m.startEconomy(roster);
+    m.startEconomy(roster);
+    for(const [i,p] of roster.entries()) {
+      beginRound(p,false);
+      assert.equal(p.cash,before[i]+bonus[p.team]);
+      assert.equal(p.startCash,p.cash);
+      assert.equal(p.spent,0);
+      assert.equal(p.losses,p.team===winner?0:1);
+    }
+  }
+});
+
+test('switch cancels objective rewards, resets money and clears both intact and damaged armor',()=>{
+  const m=new DefuseMatch();
+  const roster=[0,1].map(team=>({...account(4000),team}));
+  for(const p of roster) purchase(p,'heavy');
+  applyDamage(roster[0],1/.66);
+  m.round=4;
+  m.advance(30);
+  m.award(0,roster,roster[0],{site:{name:'B'}});
+  assert.deepEqual(m.nextBonus,[0,0]);
+  m.advance(5);
+  for(const p of roster) p.team=1-p.team;
+  m.startEconomy(roster);
+  for(const p of roster) assert.deepEqual([p.cash,p.armor,p.armorTier],[800,0,null]);
+});

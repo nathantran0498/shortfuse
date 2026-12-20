@@ -27,21 +27,42 @@ export function freshGun(id) {
 }
 
 export function newAccount() {
-  return {cash:800,losses:0,kills:0,armor:0,guns:{2:freshGun('usp')}};
+  return {cash:800,losses:0,kills:0,armor:0,armorTier:null,armorBought:false,guns:{2:freshGun('usp')}};
+}
+
+export function clearArmor(p) {
+  p.armor=0;
+  p.armorTier=null;
+  p.armorBought=false;
+}
+
+// A damaged heavy vest at 25/50 is not an intact light vest. Only a new
+// purchase can be reversed, but an intact light vest always earns upgrade credit.
+export function offer(p,id) {
+  const item=store[id];
+  const intact=!item.slot && p.armorTier && store[p.armorTier].armor===p.armor;
+  const owned=item.slot ? p.guns[item.slot]?.id===id : !!intact && p.armorTier===id;
+  const blocked=!!intact && item.armor<p.armor && !p.armorBought;
+  const exchange=!!intact && !owned && !blocked;
+  const cost=item.price-(exchange?store[p.armorTier].price:0);
+  const missing=owned||blocked?0:Math.max(0,cost-(p.cash??0));
+  return {cost,owned,blocked,exchange,missing};
 }
 
 export function purchase(p,id) {
   const item=store[id];
-  if(!item || p.cash<item.price) return false;
+  if(!item) return false;
+  const {cost,owned,blocked,missing}=offer(p,id);
+  if(owned || blocked || missing) return false;
   if(item.slot) {
-    if(p.guns[item.slot]?.id===id) return false;
     p.guns[item.slot]=freshGun(id);
   } else {
-    if(p.armor>=item.armor) return false;
+    p.armorTier=id;
+    p.armorBought=true;
     p.armor=item.armor;
   }
-  p.cash-=item.price;
-  p.spent=(p.spent||0)+item.price;
+  p.cash-=cost;
+  p.spent=(p.spent||0)+cost;
   if(item.slot===1) p.boughtPrimary=true;
   return true;
 }
