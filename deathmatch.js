@@ -1,7 +1,8 @@
+import {loadModel} from './game-assets.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js';
-import {createScout,colors} from './scout.js';
+import {createScout,colors} from './scout.js?v=assets2';
 import {createArena,distance} from './arena.js';
 
 const $=selector=>document.querySelector(selector);
@@ -371,14 +372,21 @@ window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>pause();
 document.onvisibilitychange=()=>{if(document.hidden) pause();};
 
+let stage='webgl';
 try {
-  renderer=new T.WebGLRenderer({canvas,antialias:true});
+  const context=canvas.getContext('webgl2',{antialias:true}) || canvas.getContext('webgl2') ||
+    canvas.getContext('webgl');
+  if(!context) throw new Error('WebGL unavailable');
+  renderer=new T.WebGLRenderer({canvas,context});
+  if(!renderer.capabilities.floatVertexTextures) throw new Error('Missing float vertex textures');
+  stage='models';
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.autoClear=false;
-  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const [port,scout,grip]=await Promise.all(['Port','Scout','Hands'].map(n=>loader.loadAsync('./models/'+n+'.glb')));
+  const [port,scout,grip]=await Promise.all(['Port','Scout','Hands'].map(n=>loadModel(loader,renderer,n)));
+  stage='scene';
   setupLights(port.scene);
   arena=createArena(port.scene.getObjectByName('Port').userData);
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
@@ -400,5 +408,11 @@ try {
   play.textContent='Vào trận';
 } catch(error) {
   console.error(error);
-  $('#message').textContent='Không tải được sân. Hãy kiểm tra WebGL và tải lại trang.';
+  const message=stage==='webgl'
+    ? 'Không khởi tạo được WebGL. Trong Cốc Cốc, mở Cài đặt → Hệ thống, bật tăng tốc đồ họa rồi khởi động lại trình duyệt.'
+    : stage==='models' ? error.message : 'Không dựng được sân. '+error.message;
+  $('#message').textContent=message;
+  play.textContent='Tải lại';
+  play.disabled=false;
+  play.onclick=()=>location.reload();
 }

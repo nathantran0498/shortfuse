@@ -1,3 +1,4 @@
+import {loadModel,modelURL} from './game-assets.js';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { createHandMotion } from './hand-motion.js';
@@ -66,8 +67,8 @@ new ResizeObserver(fit).observe(canvas);
 try {
   const loader = new GLTFLoader();
   const [{ scene: hands }, gripAsset] = await Promise.all([
-    loader.loadAsync('./models/Hands-Base.glb'),
-    loader.loadAsync('./models/Hands.glb'),
+    loadModel(loader,renderer,'Hands-Base'),
+    loadModel(loader,renderer,'Hands'),
   ]);
   const grip = gripAsset.scene;
   const motion = createHandMotion(gripAsset);
@@ -131,13 +132,13 @@ try {
     if (showGrip) {
       previewRadius = .38;
       mode.textContent = 'Thử khung xương tay';
-      download.href = './models/Hands.glb';
+      download.href = modelURL('Hands');
       download.textContent = 'Tải tay cầm USP (.glb)';
       focus.set(.13, -.137, -.51);
       orbit.set(.38, 1.29, -1.08);
     } else {
       mode.textContent = 'Xem tay cầm USP';
-      download.href = './models/Hands-Base.glb';
+      download.href = modelURL('Hands-Base');
       download.textContent = 'Tải mẫu tay có rig (.glb)';
       focus.set(0, 0, -.04);
       orbit.set(.56, .29, 0);

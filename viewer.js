@@ -1,6 +1,7 @@
+import {loadModel,modelURL} from './game-assets.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor} from './scout.js';
+import {recolor} from './scout.js?v=assets2';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -9,7 +10,7 @@ try {
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
   const loader=new GLTFLoader();
-  const [body,hands]=await Promise.all(['Scout','Hands'].map(name=>loader.loadAsync('./models/'+name+'.glb')));
+  const [body,hands]=await Promise.all(['Scout','Hands'].map(name=>loadModel(loader,renderer,name)));
   const model=body.scene;
   const fpCamera=new T.PerspectiveCamera(60,1,.02,3);
   hands.scene.visible=false;
@@ -106,7 +107,7 @@ try {
     hands.scene.visible=first;
     bones.visible=!first && $('#bones').checked;
     $('#bones').parentElement.hidden=$('#tools').hidden=first;
-    $('#file').href=first?'models/Hands.glb':'models/Scout.glb';
+    $('#file').href=modelURL(first?'Hands':'Scout');
     $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
     $('#first').setAttribute('aria-pressed',first);
     $('#third').setAttribute('aria-pressed',!first);

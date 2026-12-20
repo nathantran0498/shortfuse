@@ -31,7 +31,13 @@ export function createScout(asset,team) {
       copy.bind(skeletons.get(source),original.bindMatrix);
       copy.frustumCulled=false;
     }
-    if(copy.material?.name==='Team') copy.material=copy.material.clone();
+    if(copy.material?.name==='Team') {
+      // Material.clone() omits the WebGL 1 shader callbacks.
+      const material=copy.material;
+      copy.material=material.clone();
+      copy.material.onBeforeCompile=material.onBeforeCompile;
+      copy.material.customProgramCacheKey=material.customProgramCacheKey;
+    }
   }
   recolor(scene,team);
   const locomotion=new T.AnimationMixer(scene);

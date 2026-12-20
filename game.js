@@ -1,3 +1,4 @@
+import {loadModel} from './game-assets.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js';
@@ -120,7 +121,7 @@ try{
   const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=viewCamera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();};
   resize();window.addEventListener('resize',resize);
   world.background=new T.Color(0xb5d5d1);light(world);light(view);
-  const assets=await Promise.all(['Arena','Beacon','Hands'].map(n=>loader.loadAsync('./models/'+n+'.glb')));
+  const assets=await Promise.all(['Arena','Beacon','Hands'].map(n=>loadModel(loader,renderer,n)));
   architecture=assets[0].scene;world.add(architecture);
   for(const [x,z] of stations){const t=assets[1].scene.clone();t.position.set(x,0,z);world.add(t);targets.push(t);}
   hands=assets[2].scene;view.add(hands);
