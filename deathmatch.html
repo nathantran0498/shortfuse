@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="sensitivity.css">
 <link rel="stylesheet" href="shop.css?v=rounds1">
 <link rel="stylesheet" href="briefing.css?v=names1">
-<link rel="stylesheet" href="hud.css?v=awards1">
+<link rel="stylesheet" href="hud.css?v=radar1">
 <body>
 <canvas></canvas>
 <div id="hud" hidden>
@@ -23,7 +23,10 @@
   <div id="feed"></div>
   <div id="cross"></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
-  <div class="map"><canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas><div id="side"></div></div>
+  <div class="map">
+    <canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas>
+    <div class="mapInfo"><span id="side"></span><span id="noise" aria-label="Bán kính âm thanh"></span></div>
+  </div>
   <footer>
     <div class="vitals">
       <div class="health" aria-label="Máu"><svg viewBox="0 0 24 24"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/></svg><b id="hp"></b><div class="bar"></div></div>
@@ -53,6 +56,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=ai1"></script>
+<script type="module" src="deathmatch.js?v=radar1"></script>
 </body>
 </html>

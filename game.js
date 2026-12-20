@@ -1,5 +1,6 @@
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {createWeaponPanel,showClock} from './hud.js?v=names1';
+import {createWeaponPanel,showClock} from './hud.js?v=radar1';
+import {createRadar} from './radar.js?v=radar1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
@@ -29,7 +30,9 @@ const stations = [[-5,-7],[-2,-4],[0,-9],[3,-6],[6,-3]];
 const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
 const scope=createScope(camera,canvas);
 const recoil=new Recoil();
-const audio=createWeaponAudio(dialog,camera);
+const bounds=[8.1,11.25],caseSize=[2.82,1.88];
+const radar=createRadar({bounds,walls:cases.map(([x,z])=>[x,z,...caseSize]),targets});
+const audio=createWeaponAudio(dialog,camera,kind=>{radar.emit(kind);});
 const confirmProfile=matchProfile(button);
 let renderer, hands, motion, architecture, marks;
 let state='ready', time=60, score=0, step=0, bob=0, dragged=false;
@@ -39,6 +42,7 @@ function light(scene) {
   const sun = new T.DirectionalLight(0xfff1d4,2); sun.position.set(-6,12,7); scene.add(sun);
 }
 function reset(){
+  radar.clear();
   marks.clear();
   recoil.reset();
   camera.position.set(0,1.63,9); yaw=pitch=score=bob=step=0; time=60;
@@ -50,6 +54,7 @@ function syncCamera(){
   scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();}
 function updateHUD(){
+  radar.draw(camera.position,[],yaw);
   showWeapon(practice);
   showClock(Math.ceil(time),false);
   document.querySelector('#targets').textContent=score+' / '+targets.length+' bia';
@@ -86,7 +91,7 @@ function checkHit(range,kind,id){
 }
 function move(dx,dz){
   const p=camera.position;
-  const clear=(x,z)=> Math.abs(x)<8.1&&Math.abs(z)<11.25&&cases.every(([cx,cz])=>Math.abs(cx-x)>1.41||Math.abs(cz-z)>.94);
+  const clear=(x,z)=> Math.abs(x)<bounds[0]&&Math.abs(z)<bounds[1]&&cases.every(([cx,cz])=>Math.abs(cx-x)>caseSize[0]/2||Math.abs(cz-z)>caseSize[1]/2);
   if(clear(p.x+dx,p.z))p.x+=dx;
   if(clear(p.x,p.z+dz))p.z+=dz;
 }
@@ -110,7 +115,6 @@ function frame(now){
     const travel=Math.hypot(pos.x-ox,pos.z-oz);
     movementSpeed=dt?travel/dt:0;
     footsteps(practice,travel,!practice.height && speed>3,audio);
-    updateHUD();
   }
   if (state === 'play' || state === 'end') {
     marks.update(elapsed);

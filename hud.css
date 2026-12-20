@@ -69,12 +69,19 @@
 #cross.hit{outline:2px solid white;outline-offset:6px}
 
 /* The overview rotates with the team's starting side, never with the camera. */
-.map{position:absolute;left:var(--edge);top:var(--top);background:var(--ink);border:1px solid #d7eff054;
-  width:clamp(104px,min(12.2vw,22vh),204px);border-radius:4px;overflow:hidden;box-shadow:0 4px 14px #08151c29}
+.map{--team:var(--blue);position:absolute;left:var(--edge);top:var(--top);background:var(--ink);border:1px solid #d7eff054;
+  width:clamp(138px,min(15vw,26vh),245px);border-radius:5px;overflow:hidden;box-shadow:0 4px 14px #08151c44}
+.map.attack{--team:var(--rival)}
 #radar{width:100%;height:auto;display:block}
-#side{--team:var(--blue);text-align:center;color:var(--team);background:#07121b9c;padding:6px 0 7px;
-  text-transform:uppercase;font-size:clamp(9px,.8vw,12px);letter-spacing:.07em;font-weight:800;border-bottom:2px solid currentColor}
-.attack #side{--team:var(--rival)}
+.mapInfo{display:flex;align-items:center;justify-content:space-between;color:var(--team);background:#07121bba;
+  padding:7px 6%;font-size:clamp(10px,.86vw,13px);font-weight:800;border-bottom:2px solid currentColor}
+#side{text-transform:uppercase;letter-spacing:.055em}
+#noise{display:flex;align-items:center;gap:6px;color:#9cb3be}
+#noise.audible{color:#76ffda}
+#noise::before{content:"";width:15px;height:13px;--bar:linear-gradient(currentColor,currentColor);
+  background:var(--bar) left center/2px 3px,var(--bar) 25% center/2px 8px,var(--bar) center/2px 100%,
+    var(--bar) 75% center/2px 8px,var(--bar) right center/2px 3px;background-repeat:no-repeat}
+#noise:not(.audible)::before{height:3px}
 
 /* Shared lower corners */
 #hud footer{position:absolute;inset:auto var(--edge) var(--base);display:flex;justify-content:space-between;align-items:flex-end}
@@ -138,7 +145,8 @@
   #hud header{transform:translateX(-50%) scale(.81);transform-origin:top center}
   #task{top:calc(var(--top) + 51px)}
   #task,#toast:not(:empty),#pickup:not(:empty),#notice:not(:empty){font-size:11px;padding:6px 10px}
-  .map{width:90px}
+  .map{width:124px}
+  .mapInfo{font-size:9px}
   .loadout,#hud>#score{transform-origin:bottom right;transform:scale(.86)}
   .vitals{transform-origin:bottom left;transform:scale(.86)}
   #feed{top:calc(var(--top) + 92px)}
@@ -146,7 +154,8 @@
 }
 @media(max-width:555px){
   .map{top:calc(var(--top) + 103px);width:78px}
-  #side{font-size:8px;letter-spacing:0}
+  #side{display:none}
+  .mapInfo{justify-content:center}
   #hud footer{display:block}
   .loadout{position:absolute;bottom:0;right:0}
   .vitals{width:max-content}

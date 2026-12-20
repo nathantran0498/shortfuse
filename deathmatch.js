@@ -1,10 +1,11 @@
-import {audibility} from './acoustics.js?v=ai1';
+import {audibility} from './acoustics.js?v=radar1';
+import {createRadar} from './radar.js?v=radar1';
 import {angleTo,bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=ai1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
 import {plantSounds} from './case-motion.js?v=names1';
 import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=awards1';
-import {createKillFeed,createWeaponPanel,createRadar,showClock,showVitals} from './hud.js?v=names1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=radar1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,switchRound} from './rounds.js?v=awards1';
@@ -32,7 +33,7 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
 const showWeapon=createWeaponPanel($('#score'));
-let library,showRadar;
+let library,radar;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
@@ -75,6 +76,7 @@ let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0;
 
 function worldSound(kind,source) {
   const emitter=source||player;
+  if(emitter===player && player.hp && state==='play') radar.emit(kind);
   if(state==='play' && (!match || match.phase==='live') && emitter.team!==undefined) {
     for(const bot of roster) if(bot!==player) hear(bot,emitter,kind,elapsed,arena);
   }
@@ -135,6 +137,7 @@ function spawn(p) {
   p.guns[2]??=freshGun('usp');
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
+    radar.clear();
     recoil.reset();
     yaw=p.team?Math.PI:0;
     pitch=bob=step=hurt=hit=flinch=tilt=0;
@@ -442,6 +445,7 @@ function operate(p,dt) {
   }
   if(result==='planted') {
     restoreWeapon(p);
+    if(p===player) radar.emit('bomb');
     audio.play('deploy',0,objective.position);
     audio.announce('planted');
     if(solo) {
@@ -451,7 +455,10 @@ function operate(p,dt) {
       notify('Đã chuyển sang đội thủ');
     }
   }
-  if(result==='defused') audio.play('defused',0,objective.position);
+  if(result==='defused') {
+    if(p===player) radar.emit('bomb');
+    audio.play('defused',0,objective.position);
+  }
   return true;
 }
 const usingCase=()=>keys.has('Digit4')||keys.has('Numpad4');
@@ -764,7 +771,7 @@ function hud() {
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
-  showRadar(player,roster,yaw,objective,match?.buying);
+  radar.draw(player,roster,yaw,objective,match?.buying);
   $('#blue').textContent=match?match.score[0]:defuse?alive(0).length:score[0];
   $('#orange').textContent=match?match.score[1]:defuse?alive(1).length:score[1];
   caseView?.update(camera,solo);
@@ -1003,7 +1010,7 @@ try {
   marks=createMarks(world,grip.animations,architecture);
   const layout=port.scene.getObjectByName(map).userData;
   arena=createArena(layout);
-  showRadar=createRadar(layout);
+  radar=createRadar(layout);
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});

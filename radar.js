@@ -1,0 +1,124 @@
+import {soundMeters,soundRadius} from './acoustics.js?v=radar1';
+import {gates} from './rounds.js';
+
+// A step remains visible until the next footfall. A shot lasts a little longer.
+// Keep both ranges independently when running and firing at the same time.
+export function createNoiseTrail() {
+  const until=new Map();
+  function emit(kind,now=performance.now()) {
+    const end=now+(kind==='step'?390:kind==='jump'?550:kind==='land'?640:820);
+    until.set(kind,Math.max(end,until.get(kind)||0));
+  }
+  function read(now=performance.now()) {
+    let kind,expires=0;
+    for(const [key,end] of until) {
+      if(end<=now) {until.delete(key);continue;}
+      if(!kind || soundMeters[key]>soundMeters[kind] ||
+         (soundMeters[key]===soundMeters[kind] && end>expires)) {
+        kind=key;
+        expires=end;
+      }
+    }
+    return kind && {meters:soundMeters[kind],radius:soundRadius(kind),opacity:Math.min(1,(expires-now)/160)};
+  }
+  return {emit,read,clear:()=>until.clear()};
+}
+
+const circle=Math.PI*2;
+export function createRadar(layout) {
+  const canvas=document.getElementById('radar'),ctx=canvas.getContext('2d');
+  const side=document.getElementById('side'),noise=document.getElementById('noise');
+  const trail=createNoiseTrail();
+  const [w,h]=layout.bounds;
+  // Leave space outside small arenas so even a 23 m ring can be seen at centre.
+  const extent=Math.max(w,soundRadius('shot'))+2;
+  const scale=480/(2*extent);
+  const base=document.createElement('canvas'),map=base.getContext('2d');
+  canvas.width=base.width=480;
+  canvas.height=base.height=Math.round(scale*2*Math.max(extent,h+2));
+  const cx=canvas.width/2,cy=canvas.height/2;
+  // Cache the floor, grid and cover. A single uniform scale preserves distances.
+  map.setTransform(scale,0,0,scale,cx,cy);
+  map.fillStyle='#1c3441';
+  map.fillRect(-w,-h,2*w,2*h);
+  map.strokeStyle='#9bbdc3aa';map.lineWidth=.28;
+  map.strokeRect(-w,-h,2*w,2*h);
+  map.fillStyle='#cbeef321';
+  for(let i=-5;i<=5;i++) {
+    map.fillRect(i*extent/4,-cy/scale,.12,canvas.height/scale);
+    map.fillRect(-extent,i*extent/4,2*extent,.12);
+  }
+  for(const [x,z,width,depth] of layout.walls) {
+    map.fillStyle='#637e8b';
+    map.fillRect(x-width/2,z-depth/2,width,depth);
+    map.fillStyle='#a1bac3';
+    map.fillRect(x-width/2,z-depth/2,width,.32);
+  }
+
+  function disk(x,z,r,fill,stroke,width) {
+    ctx.beginPath();ctx.arc(x,z,r,0,circle);
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+  }
+  function draw(player,roster,yaw,objective,buying) {
+    const s=player.team?-1:1,unit=extent/33;
+    const title=layout.targets?'Tập bắn':!objective?'Đội xanh':player.team?'Tấn công':'Phòng thủ';
+    if(side.textContent!==title) side.textContent=title;
+    canvas.parentElement.classList.toggle('attack',!!player.team);
+    ctx.setTransform(s,0,0,s,cx,cy);
+    ctx.clearRect(-cx,-cy,2*cx,2*cy);
+    ctx.drawImage(base,-cx,-cy);
+    ctx.scale(scale,scale);
+    if(buying) {
+      ctx.fillStyle=player.team?'#ff9755':'#67f2ff';
+      ctx.fillRect(-w,gates[player.team]-.35,w*2,.7);
+    }
+    if(player.hp===0) trail.clear();
+    const pulse=trail.read();
+    const label=pulse?pulse.meters+' m':'—';
+    if(noise.textContent!==label) {
+      noise.textContent=label;
+      noise.classList.toggle('audible',!!pulse);
+    }
+    if(pulse) {
+      ctx.globalAlpha=pulse.opacity;
+      disk(player.x,player.z,pulse.radius,'#53ffca1c','#071923a0',1.05*unit);
+      ctx.lineWidth=.56*unit;ctx.strokeStyle='#76ffda';ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+    for(const t of layout.sites||[]) {
+      ctx.fillStyle=t.name==='A'?'#ffbf63':'#6cecf1';
+      ctx.fillRect(t.x-3,t.z-3,6,6);
+      ctx.save();
+      ctx.translate(t.x,t.z);ctx.scale(s,s);
+      ctx.fillStyle='#082530';ctx.font='800 5px "Be Vietnam", sans-serif';ctx.textAlign='center';
+      ctx.fillText(t.name,0,1.8);
+      ctx.restore();
+    }
+    for(const t of layout.targets||[]) if(t.visible)
+      disk(t.position.x,t.position.z,.68,'#ffbc70','#241610',.22);
+    for(const p of roster) if(p.team===player.team && p.hp && p!==player) {
+      const color=p.team?'#ff777d':'#55dcff';
+      ctx.save();
+      ctx.translate(p.x,p.z);ctx.rotate(-p.group.rotation.y);ctx.scale(unit,unit);
+      ctx.fillStyle=color;
+      ctx.beginPath();ctx.moveTo(0,-2.9);ctx.lineTo(-1.26,-1);ctx.lineTo(1.26,-1);ctx.fill();
+      disk(0,0,1.65,color,'#071927',.5);
+      ctx.restore();
+    }
+    if(objective && (objective.site || player.team===1)) {
+      const p=objective.carrier||objective.position;
+      ctx.strokeStyle='#ffb532';ctx.lineWidth=.75;
+      ctx.strokeRect(p.x-2,p.z-2,4,4);
+    }
+    if(player.hp===0) return;
+    ctx.translate(player.x,player.z);ctx.rotate(-yaw);ctx.scale(unit,unit);
+    const cone=ctx.createLinearGradient(0,0,0,-12);
+    cone.addColorStop(0,'#ffffff70');cone.addColorStop(1,'#ffffff00');
+    ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,14,-2.18,-.96);ctx.fill();
+    ctx.fillStyle='#fff';ctx.strokeStyle='#071927';ctx.lineWidth=.55;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(0,-3.4);ctx.lineTo(2.4,2.4);ctx.lineTo(0,1.5);ctx.lineTo(-2.4,2.4);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  return {draw,emit:trail.emit,clear:trail.clear};
+}
