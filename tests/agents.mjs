@@ -345,7 +345,7 @@ test('Smoke clips only the part between the eye and the sampled body point',()=>
 });
 
 test('Each V2 ultimate has distinct allied and enemy voices, relative to the listener',()=>{
-  for(const hero of ['Scout','Myth','Miro','Bastion']) {
+  for(const hero of heroes) {
     const {a,b,c}=match(hero);
     const ally=ultimateVoice(a,a),enemy=ultimateVoice(a,b);
     assert.equal(ally,'ultimate-v2/'+hero.toLowerCase()+'-ally');

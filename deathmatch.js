@@ -11,14 +11,14 @@ import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=suture1';
 import {cameraSees,createSpotting} from './spotting.js?v=suture1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=suture1';
-import {createAnnouncer,roundHonors} from './announcer.js?v=thrifty3';
+import {createAnnouncer} from './announcer.js?v=roundend1';
 import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=thrifty2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=decider1';
+import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=switch2';
 import {createBarriers} from './barriers.js';
 import {createCase,signs} from './quay.js?v=case2';
 import {createBombCamera} from './bomb-camera.js';
@@ -411,9 +411,8 @@ function damage(p,by,value,zone='body',contact=null,skill=null) {
   if(enemy && by===player) notify('Hạ đối thủ  +'+money(bonus));
   if(enemy && !defuse) {
     score[by.team]++;
-    if(score[by.team]===limit-1) announcer.add({id:'match-point',team:by.team});
+    if(score[by.team]===limit-1) announcer.matchPoint(by.team);
   }
-  if(enemy && match && by.kills===3) announcer.add({id:'ace',team:by.team,name:by.name});
   feed.add(by,p,zone,skill);
   if(score[by.team]>=limit) {
     ending=1.35;
@@ -912,7 +911,7 @@ function tick(dt) {
     if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
     if(match) {
       match.award(objective.winner,roster,player,objective);
-      for(const award of roundHonors(roster,objective.winner,match.round)) announcer.add(award);
+      announcer.finishRound(roster,objective,match.round);
     } else score[objective.winner]=1;
     if(match?.phase==='break') {
       caster.cancel();
@@ -1063,7 +1062,7 @@ function resume() {
   audio.start();
   if(state==='ready') {
     reset();
-    for(const p of roster) if(p.hero!=='Suture') audio.preloadAnnouncement(ultimateVoice(p,player));
+    for(const p of roster) audio.preloadAnnouncement(ultimateVoice(p,player));
     audio.play('lift',player.motion.slot);
   }
   $('dialog').open=false;
@@ -1327,7 +1326,7 @@ try {
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});
     },
-    onUltimate:p=>p.hero==='Suture'?audio.play('echo',0):audio.announce(ultimateVoice(p,player)),
+    onUltimate:p=>audio.announce(ultimateVoice(p,player)),
     fx:visual.effect,sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();

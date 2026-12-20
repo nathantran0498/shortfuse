@@ -1,4 +1,4 @@
-import {settleRound,clearArmor} from './loadout.js?v=shop2';
+import {settleRound,clearArmor,newAccount} from './loadout.js?v=shop2';
 
 export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5, suddenDeathCash=5000;
 export function roundCall(scores) {
@@ -44,7 +44,9 @@ export class DefuseMatch {
   startEconomy(roster) {
     for(const p of roster) {
       if(this.round===switchRound) {
-        p.cash=800;
+        const initial=newAccount();
+        p.cash=initial.cash;
+        p.guns=initial.guns;
         clearArmor(p);
       } else if(this.suddenDeath) p.cash=suddenDeathCash;
       else p.cash+=this.nextBonus[p.team];

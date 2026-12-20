@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {openingCalls,roundHonors} from '../announcer.js';
+import {createAnnouncer,openingCalls,roundHonors} from '../announcer.js';
+import {Objective} from '../objective.js';
 import {beginRound} from '../scoreboard.js';
 import {newAccount,pickup,purchase,freshGun,takeGun} from '../loadout.js';
 
@@ -113,5 +114,42 @@ test('Pistol rounds suppress only Thrifty, including the round after switching s
     const honors=round=>roundHonors(roster,winner,round).map(a=>a.id);
     for(const round of [1,5]) assert.deepEqual(honors(round),['flawless']);
     for(const round of [2,4,6,9]) assert.deepEqual(honors(round),['flawless','thrifty']);
+  }
+});
+
+test('Round text and audio wait for a completed defuse or explosion after the third kill',t=>{
+  const previous=globalThis.document;
+  t.after(()=>{
+    if(previous===undefined) delete globalThis.document;
+    else globalThis.document=previous;
+  });
+  globalThis.document={createElement:()=>({dataset:{},append(){},setAttribute(){}})};
+  for(const defuse of [true,false]) {
+    const roster=players(),defender=roster[3];
+    const objective=new Objective({bomb:[0,0]},{open:()=>true});
+    objective.site={name:'A'};
+    Object.assign(defender,{x:0,z:0,kills:3});
+    for(const p of roster) if(p.team===1) p.hp=0;
+    const audio=[];
+    const announcer=createAnnouncer(document.createElement('div'),{announce:id=>audio.push(id)});
+    const finish=()=>announcer.finishRound(roster,objective,1);
+    objective.advance(.1,roster,0,false);
+    for(const dt of [0,3.5,3.49]) {
+      objective.hold(defender,dt);
+      finish();
+      assert.equal(objective.winner,null);
+      assert.equal(announcer.title,'');
+      assert.deepEqual(audio,[]);
+    }
+    if(defuse) objective.hold(defender,.01);
+    else objective.advance(40,roster,0,false);
+    assert.equal(objective.winner,defuse?0:1);
+    finish();
+    assert.equal(announcer.title,'ACE!');
+    assert.deepEqual(audio,['ace']);
+    announcer.advance(3);
+    finish();
+    assert.equal(announcer.title,'');
+    assert.deepEqual(audio,['ace']);
   }
 });

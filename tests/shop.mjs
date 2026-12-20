@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DefuseMatch} from '../rounds.js';
-import {applyDamage,clearArmor,newAccount,offer,purchase} from '../loadout.js';
+import {applyDamage,clearArmor,freshGun,newAccount,offer,purchase} from '../loadout.js';
 import {beginRound} from '../scoreboard.js';
 import {buyForBot} from '../bot-ai.js';
 
@@ -113,6 +113,34 @@ test('switch cancels objective rewards, resets money and clears both intact and 
   for(const p of roster) p.team=1-p.team;
   m.startEconomy(roster);
   for(const p of roster) assert.deepEqual([p.cash,p.armor,p.armorTier],[800,0,null]);
+});
+
+test('only the side switch replaces carried guns with a fresh USP before the buy phase',()=>{
+  const m=new DefuseMatch();
+  const roster=Array.from({length:6},(_,i)=>({...account(5000),team:i%2}));
+  m.round=3;
+  for(const p of roster) {
+    if(p.team) purchase(p,'ak');
+    else p.guns[1]=freshGun('acr'); // picked up
+    purchase(p,'deagle');
+  }
+  for(const round of [4,5]) {
+    m.advance(30);
+    m.award(0,roster,roster[0]);
+    m.advance(5);
+    assert.equal(m.round,round);
+    m.startEconomy(roster);
+    for(const p of roster) {
+      beginRound(p,false);
+      assert.equal(p.startedWithPrimary,round===4);
+      if(round===4) {
+        assert.equal(p.guns[1].id,p.team?'ak':'acr');
+        assert.equal(p.guns[2].id,'deagle');
+      } else assert.deepEqual(p.guns,{2:freshGun('usp')});
+    }
+  }
+  roster[0].guns[2].ammo--;
+  assert.equal(roster[1].guns[2].ammo,12);
 });
 
 test('4–4 gives both squads exactly $5000 before any purchases, independent of bank, losses and bomb',()=>{

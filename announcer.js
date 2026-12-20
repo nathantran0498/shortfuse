@@ -7,8 +7,7 @@ const titles={
 };
 const side=team=>team?'Attacker Side':'Defender Side';
 
-// In defuse each opponent has a single life. An ace can happen before a
-// defusal. Wait for the result before deciding between team ace and flawless.
+// Compute all honors from the final roster, including kills before a defusal.
 export function roundHonors(roster,winner,round) {
   const winners=roster.filter(p=>p.team===winner);
   const others=roster.filter(p=>p.team!==winner);
@@ -74,5 +73,11 @@ export function createAnnouncer(hud,audio) {
   function advance(dt) {
     if(left && (left-=dt)<=0) next();
   }
-  return {start,add,advance,get title(){return banner.hidden?'':title.textContent;},get duration(){return left+queue.length*2.25;}};
+  function finishRound(roster,objective,round) {
+    // Eliminating the last attacker does not end a round with a live bomb.
+    if(objective.winner===null) return;
+    for(const award of roundHonors(roster,objective.winner,round)) add(award);
+  }
+  const matchPoint=team=>add({id:'match-point',team});
+  return {start,matchPoint,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},get duration(){return left+queue.length*2.25;}};
 }
