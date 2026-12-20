@@ -16,14 +16,18 @@ export function footsteps(p,travel,running,audio,source=null) {
 }
 
 // Vertical motion never bypasses the arena's horizontal collision checks.
-export function jump(p) {
+export function jump(p,audio) {
   if(p.height>0 || p.rise>0) return;
   p.rise=5.2;
+  audio?.play('jump',0);
 }
-export function advanceJump(p,dt) {
+export function advanceJump(p,dt,audio) {
   if(!p.height && !p.rise) return;
   const gravity=19;
   p.height+=dt*(p.rise-.5*gravity*dt);
   p.rise-=gravity*dt;
-  if(p.height<=0) p.height=p.rise=0;
+  if(p.height<=0) {
+    p.height=p.rise=p.stride=0;
+    audio?.play('land',0);
+  }
 }

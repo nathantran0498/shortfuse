@@ -1,3 +1,4 @@
+import {noiseKind} from './acoustics.js?v=ai1';
 // Cue times in seconds on the actual hand clips. Crossing a marker triggers
 // just that sound, so interrupted reloads cannot keep playing future cues.
 export const cues={
@@ -66,6 +67,17 @@ export function synthesize(name,rate=44100) {
       air(.005,.14,.84,90,1300);
       metal(.012,.31,1.55);metal(.066,.34,1.21);
       break;
+    case 'jump':
+      air(0,.128,.25,100,1260);air(.021,.16,.29,750,5200,.022);
+      layer(.008,.092,.16,144,82);break;
+    case 'land':
+      // A short heel impact followed by sole contact and a scuff.
+      layer(0,.205,.46,188,51);
+      air(0,.165,.65,76,880);
+      air(.008,.078,.30,930,6900);
+      layer(.052,.17,.24,132,59);
+      air(.049,.215,.43,115,1200);
+      air(.076,.193,.21,680,3740,.016);break;
     case 'step':
       layer(0,.119,.27,152,58);air(.004,.125,.47,79,710);
       air(.033,.127,.21,630,3800,.008);break;
@@ -84,6 +96,7 @@ export function synthesize(name,rate=44100) {
     case 'slide': air(0,.25,.46,1500,7800,.045);metal(.026,.19,2);break;
     case 'catch': metal(0,.47,1.55);metal(.024,.24,2.05);break;
     case 'remove': metal(0,.56,.83);air(.012,.22,.66,420,6600,.028);metal(.086,.29,1.18);break;
+    case 'defused':
     case 'seat': metal(0,.82,.82);layer(0,.12,.35,186,115);metal(.039,.55,1.48);break;
     case 'rack': air(0,.145,.79,770,9600,.026);metal(.08,.59,.68);break;
     case 'lock': metal(0,.97,1.08);metal(.016,.61,.69);air(.02,.19,.43,180,2800);break;
@@ -112,7 +125,7 @@ export function synthesize(name,rate=44100) {
   return samples;
 }
 
-export function createWeaponAudio(menu,camera) {
+export function createWeaponAudio(menu,camera,worldSound) {
   let context,output,disabled=false;
   const announcements=new Map();
   const buffers=new Map();
@@ -152,13 +165,16 @@ export function createWeaponAudio(menu,camera) {
     }
   }
   function play(name,slot,source=null,weaponId) {
-    if(!context||disabled||!input.valueAsNumber) return;
-    if(name==='rifle' && weaponId==='acr') name='suppressed';
+    // Muting the speakers must never make a player silent to bots.
+    const kind=noiseKind(name,weaponId);
+    const gainAtListener=kind && worldSound?worldSound(kind,source):undefined;
+    if(!context||disabled||!input.valueAsNumber||gainAtListener===0) return;
+    if(kind==='suppressed') name='suppressed';
     let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;
       const distance=Math.hypot(dx,dz);
-      if(name==='beep') level*=.38+.62/(1+.12*distance);
+      if(gainAtListener!==undefined) level*=gainAtListener;
       else {
         if(distance>40) return;
         level*=.86/(1+.21*distance);

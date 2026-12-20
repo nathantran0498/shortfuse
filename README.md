@@ -40,6 +40,13 @@ Trong Đặt Bom 3v3, HUD hiện tên thành tích kèm giọng đọc tiếng A
 
 Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc lệch tối đa của tia đạn khỏi tâm ngắm. Khi di chuyển, góc này tăng theo tốc độ thực tế sau khi tính va chạm. Giữ Shift để đi chậm sẽ ít tản hơn chạy. Bot vẫn dùng xác suất trúng theo khoảng cách.
 
+## Âm thanh và cách bot phản ứng
+
+- Tiếng súng thường, chạy, bật nhảy, tiếp đất và tiếng bom có bán kính **23 m**. USP-Silencer và Remington ACR có giảm thanh nên chỉ nghe được trong **20 m**. Âm nhỏ dần theo khoảng cách và nghe nhỏ hơn sau vật cản. Giọng thông báo trận đấu phát toàn bản đồ.
+- Giữ **Shift** để đi bộ hoặc **Ctrl** để ngồi và di chuyển không gây tiếng bước chân. Nếu nhảy, bạn vẫn phát ra tiếng lúc bật lên và tiếp đất.
+- Bot nghe theo cùng bán kính dù bạn tắt loa. Chúng ước lượng hướng di chuyển từ các tiếng động liên tiếp, đi chậm khi áp sát và chỉ bắn khi nhìn thấy đối thủ. Sau vài giây mất dấu, bot quay về nhiệm vụ.
+- Bot bắn loạt ngắn khi ở xa và cân nhắc tiền của cả đội trước khi mua. Chúng ưu tiên giữ tiền cho ván sau khi thiếu trang bị, trừ ván chót trước khi đổi bên hoặc khi một đội chỉ còn cách chiến thắng một điểm.
+
 ## Vết đạn, vết dao và âm thanh
 
 AK-47 để lại lỗ lớn có mép sứt, USP có vết nhỏ hơn. Khi đứng sát tường hoặc cúi nhìn sàn, chém nhẹ tạo vết xước theo đường mũi dao, đâm mạnh tạo vết ngắn. Mỗi sân giữ tối đa 96 vết gần nhất và xóa khi bắt đầu lượt mới.

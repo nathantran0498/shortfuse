@@ -5,8 +5,8 @@ import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=rounds1';
 import {createMarks} from './surface-marks.js';
-import {gait,footsteps,jump,advanceJump} from './movement.js?v=names1';
-import {createWeaponAudio} from './weapon-audio.js?v=names1';
+import {gait,footsteps,jump,advanceJump} from './movement.js?v=ai1';
+import {createWeaponAudio} from './weapon-audio.js?v=ai1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns} from './loadout.js?v=armory1';
@@ -102,7 +102,7 @@ function frame(now){
     let x=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
     const moving=Math.hypot(x,z),speed=gait(practice,keys,dt);
     const pos=camera.position,ox=pos.x,oz=pos.z;
-    advanceJump(practice,Math.min(elapsed,.5));
+    advanceJump(practice,Math.min(elapsed,.5),audio);
     pos.y=1.63-.44*practice.duck+practice.height;
     if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
     aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
@@ -174,7 +174,7 @@ window.onkeydown=e=>{
   keys.add(e.code);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape')pause();
-  if(e.code==='Space'&&!e.repeat)jump(practice);
+  if(e.code==='Space'&&!e.repeat)jump(practice,audio);
   if (['Digit1','Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
   if(e.code==='KeyR') reload(practice);
 };
