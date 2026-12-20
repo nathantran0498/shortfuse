@@ -1,9 +1,9 @@
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  return './models/'+name+'.glb?v=75f415a';
+  return './models/'+name+'.glb?v=ak4';
 }
 
-const weaponClips=['Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
+const weaponClips=['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
   if(name==='Hands'||name==='Scout') {
     const required=name==='Scout'?[...weaponClips,'Walk','Hold']:weaponClips;

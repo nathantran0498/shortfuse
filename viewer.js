@@ -1,7 +1,7 @@
-import {loadModel,modelURL} from './game-assets.js?v=hands3';
+import {loadModel,modelURL} from './game-assets.js?v=ak4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor} from './scout.js?v=assets2';
+import {recolor} from './scout.js?v=ak4';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -79,11 +79,12 @@ try {
     e.target.style.color=team?'#ff9769':'#74d9ff';
   };
   const clips={
+    AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
     Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Bước đi',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
-  let active, mixer, first=false, knife=false, current='Hold', rest=0;
+  let active, mixer, first=false, slot=1, current='AKHold', rest=0;
   function select(name) {
     current=name;
     rest=0;
@@ -92,7 +93,7 @@ try {
     const clip=(first?hands:body).animations.find(c=>c.name===name);
     active=clip && mixer.clipAction(clip);
     if(active) {
-      if(!['Hold','Walk','KnifeHold'].includes(name)) {
+      if(!['Hold','Walk','KnifeHold','AKHold'].includes(name)) {
         active.setLoop(T.LoopOnce,1);
         active.clampWhenFinished=true;
       }
@@ -111,10 +112,10 @@ try {
     $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
     $('#first').setAttribute('aria-pressed',first);
     $('#third').setAttribute('aria-pressed',!first);
-    $('#knife').setAttribute('aria-pressed',knife);
-    $('#usp').setAttribute('aria-pressed',!knife);
-    const names=knife?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
-    if(!first&&!knife) names.push('Walk');
+    for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).setAttribute('aria-pressed',slot===i+1);
+    const names=slot===1?['AKHold','AKDraw','AKFire','AKReload']:
+      slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
+    if(!first&&slot===2) names.push('Walk');
     $('.clips').replaceChildren(...names.map(name=>{
       const b=document.createElement('button');
       b.dataset.clip=name;
@@ -126,14 +127,15 @@ try {
   }
   $('#first').onclick=()=>{first=true;updatePanel();};
   $('#third').onclick=()=>{first=false;updatePanel();};
-  $('#knife').onclick=()=>{knife=true;updatePanel();};
-  $('#usp').onclick=()=>{knife=false;updatePanel();};
+  for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).onclick=()=>{slot=i+1;updatePanel();};
   window.onkeydown=e=>{
-    if(e.code==='Digit2'||e.code==='Digit3') {knife=e.code==='Digit3';updatePanel();}
+    if(['Digit1','Digit2','Digit3'].includes(e.code)) {slot=Number(e.code.at(-1));updatePanel();}
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onmousedown=e=>{
-    if(first && knife) select(e.button===2?'Stab':'Slash');
+    if(!first) return;
+    if(slot===3) select(e.button===2?'Stab':'Slash');
+    else if(e.button===0) select(slot===1?'AKFire':'Fire');
   };
   updatePanel();
   const clock=new T.Clock();

@@ -38,8 +38,8 @@ for(let i=0;i<3;i++) {
 const body=metadata('Scout'),hands=metadata('Hands');
 assert.equal(body.skins[0].joints.length,61);
 for(const asset of [body,hands]) {
-  for(const weapon of ['USP','Dagger']) assert(asset.nodes.some(n=>n.name===weapon));
-  for(const clip of ['Draw','Fire','Reload','KnifeDraw','KnifeHold','Slash','Stab']) {
+  for(const weapon of ['AK47','AKMagazine','USP','Dagger']) assert(asset.nodes.some(n=>n.name===weapon));
+  for(const clip of ['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeDraw','KnifeHold','Slash','Stab']) {
     const action=asset.animations.find(a=>a.name===clip);
     assert(action?.channels.length>0);
     const duration=Math.max(...action.samplers.map(s=>asset.accessors[s.input].max[0]));

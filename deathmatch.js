@@ -1,12 +1,20 @@
-import {loadModel} from './game-assets.js?v=hands3';
+import {sensitivityControl} from './sensitivity.js';
+import {fireGun,advanceWeapon,reload} from './inventory.js';
+import {guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js';
+import {createDrops} from './drops.js';
+import {loadModel} from './game-assets.js?v=ak4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js';
-import {createScout,colors} from './scout.js?v=assets2';
+import {createHandMotion} from './hand-motion.js?v=ak4';
+import {createScout,colors} from './scout.js?v=ak4';
 import {createArena,distance} from './arena.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
+const mouseScale=sensitivityControl($('#menu'));
+const shop=$('#shop');
+let held=false,drops,toast='',toastTime=0,round=0,frameId;
+function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
 const camera=new T.PerspectiveCamera(68,1,.025,125);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
@@ -16,7 +24,7 @@ const remaining=()=>Math.max(0,180-elapsed);
 const wallBoxes=[];
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
-let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0,feed=0,kills=0,deaths=0;
+let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0,feed=0,deaths=0;
 
 function setupLights(map) {
   world.background=new T.Color(0xb4def2);
@@ -58,10 +66,11 @@ function spawn(p) {
   const side=p.team?-1:1;
   const goal={x:side*[4.25,-14.85,14.85][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
-    hp:100,ammo:12,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
+    hp:100,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.motion.reset();
-  p.motion.play('Draw');
+  p.guns[2]??=guns[2].capacity;
+  p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
     yaw=pitch=bob=step=hurt=hit=0;
     syncCamera();
@@ -75,7 +84,18 @@ function spawn(p) {
 
 function reset() {
   score.fill(0);
-  elapsed=kills=deaths=feed=0;
+  elapsed=deaths=feed=toastTime=0;
+  drops.clear();
+  round++;
+  for(const p of roster) {
+    p.kills=0;
+    if(p!==player) {
+      purchase(p,'ak');
+      if(round===1||p.guns[1]!==undefined) {
+        if(!purchase(p,'heavy')) purchase(p,'light');
+      }
+    }
+  }
   $('#feed').textContent='';
   roster.forEach(spawn);
   hud();
@@ -84,7 +104,7 @@ function reset() {
 // Shorten the chase camera arm near cover. In a tight corner use the eye camera.
 const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
-  const kick=player.motion.active==='Fire'?Math.max(0,1-Math.abs(player.motion.time-.07)/.07):0;
+  const kick=player.motion.kick;
   eye.set(player.x,1.63,player.z);
   camera.position.copy(eye);
   camera.rotation.set(pitch+kick*.021,yaw,0,'YXZ');
@@ -113,45 +133,51 @@ function pause(end=false) {
   if(state!=='play') return;
   state=end?'end':'paused';
   keys.clear();
-  drag=false;
+  drag=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   const title=score[0]===score[1]?'Hòa':score[0]>score[1]?'Chiến thắng':'Thất bại';
   $('h1').textContent=end?title:'Tạm dừng';
-  $('#message').textContent='Xanh '+score[0]+' – '+score[1]+' Cam. Bạn hạ '+kills+' đối thủ và bị hạ '+deaths+' lần.';
-  play.textContent=end?'Chơi lại':'Tiếp tục';
+  let reward=0;
+  if(end) {
+    for(const p of roster) {
+      const cash=settleRound(p,score[p.team]-score[1-p.team]);
+      if(p===player) reward=cash;
+    }
+  }
+  $('#message').textContent='Xanh '+score[0]+' – '+score[1]+' Cam · '+player.kills+' hạ gục · '+deaths+' lần bị hạ.'+
+    (end?' Thưởng round +'+money(reward)+'. Số dư '+money(player.cash)+'.':'');
+  play.textContent=end?'Round tiếp theo':'Tiếp tục';
   $('dialog').open=true;
   $('#hud').hidden=true;
 }
 
 function damage(p,by,value) {
   if(p.hp<=0||p.shield>0) return;
-  p.hp=Math.max(0,p.hp-value);
+  applyDamage(p,value);
   if(p===player) hurt=1;
   if(by===player) hit=.19;
   if(p.hp>0) return;
   p.dead=2.5;
   if(p===player) {
     deaths++;
+    held=false;
     player.model.scene.visible=false;
   }
   else p.group.visible=false;
-  if(by===player) kills++;
+  drops.onDeath(p);
+  p.armor=0;
+  const bonus=rewardKill(by);
+  if(by===player) notify('Hạ gục  +'+money(bonus));
   score[by.team]++;
   $('#feed').textContent=by.name+'  ▸  '+p.name;
   feed=2.3;
   if(score[by.team]>=limit) pause(true);
 }
 
-function reload(p) {
-  if(p.motion.slot===2 && p.hp && p.ammo<12 && !['Draw','Reload'].includes(p.motion.active)) p.motion.play('Reload');
-}
 function fire(p) {
-  if(p.motion.slot!==2 || !p.hp || p.cooldown>0 || ['Reload','Draw'].includes(p.motion.active)) return false;
-  if(!p.ammo) {reload(p); return false;}
-  p.motion.play('Fire');
+  if(!p.hp || !fireGun(p)) return false;
   p.shield=0;
-  p.cooldown=p===player ? .16 : .35+Math.random()*.24;
-  p.ammo--;
+  if(p!==player) p.cooldown=p.motion.slot===1 ? .24+Math.random()*.23 : .38+Math.random()*.25;
   return true;
 }
 
@@ -183,12 +209,13 @@ function shoot(heavy=false) {
   ray.origin.copy(camera.position);
   camera.getWorldDirection(ray.direction);
   let closest=Infinity, victim, value;
+  const damageTable=guns[player.motion.slot].damage;
   for(const box of wallBoxes) {
     if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
   }
   for(const p of roster) {
     if(p.team===player.team||!p.hp) continue;
-    for(const [bottom,top,width,damageValue] of [[1.53,1.86,.18,100],[.06,1.53,.29,34]]) {
+    for(const [bottom,top,width,damageValue] of [[1.53,1.86,.18,damageTable.head],[.82,1.53,.29,damageTable.body],[.03,.82,.24,damageTable.legs]]) {
       targetBox.min.set(p.x-width,bottom,p.z-width);
       targetBox.max.set(p.x+width,top,p.z+width);
       if(!ray.intersectBox(targetBox,point)) continue;
@@ -216,7 +243,8 @@ function control(dt) {
   bob=T.MathUtils.damp(bob,length?1:0,10,dt);
   step+=dt*(run?12:8);
   player.model.update(dt,length?(run?6.6:4.2):0);
-  const strike=player.motion.advance(dt);
+  const strike=advanceWeapon(player,dt);
+  if(player.motion.slot===1 && (held||keys.has('Space'))) shoot();
   if(strike) melee(player,strike);
   hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
   syncCamera();
@@ -232,7 +260,7 @@ function bot(p,dt) {
     if(p.target!==target) p.cooldown=Math.max(p.cooldown,.38+Math.random()*.35);
     const range=distance(p,target);
     if(range<2.2) p.motion.equip(3);
-    else if(range>3.6) p.motion.equip(2);
+    else if(range>3.6) p.motion.equip(p.guns[1]!==undefined?1:2);
     if(p.motion.slot===3) {
       if(range<1.65) p.motion.attack(Math.random()<.48);
       else arena.move(p,(target.x-p.x)*dt*3/range,(target.z-p.z)*dt*3/range);
@@ -242,11 +270,14 @@ function bot(p,dt) {
       const dx=(target.x-p.x)/range, dz=(target.z-p.z)/range;
       arena.move(p,(dx*advance-dz*strafe)*dt,(dz*advance+dx*strafe)*dt);
     }
-    if(range<21 && fire(p)&&Math.random()<Math.max(.21,.66-range*.018)) damage(target,p,23);
+    if(range<21 && fire(p)&&Math.random()<Math.max(.16,.52-range*.016)) {
+      const roll=Math.random(), zone=roll<.045?'head':roll<.29?'legs':'body';
+      damage(target,p,guns[p.motion.slot].damage[zone]);
+    }
   } else {
     if(p.goal&&distance(p,p.goal)<.3) p.goal=null;
     const goal=p.goal||enemies[0];
-    if(!goal || distance(p,goal)>4) p.motion.equip(2);
+    if(!goal || distance(p,goal)>4) p.motion.equip(p.guns[1]!==undefined?1:2);
     if(goal) {
       p.plan-=dt;
       if(p.plan<=0||!p.waypoint||distance(p,p.waypoint)<.04) {
@@ -268,7 +299,7 @@ function bot(p,dt) {
     p.group.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*16);
   }
   p.group.position.set(p.x,0,p.z);
-  const strike=p.model.update(dt,Math.hypot(oldX-p.x,oldZ-p.z)/dt);
+  const strike=advanceWeapon(p,dt,Math.hypot(oldX-p.x,oldZ-p.z)/dt);
   if(strike) melee(p,strike);
 }
 
@@ -278,6 +309,9 @@ function tick(dt) {
   hurt=Math.max(0,hurt-dt*2.2);
   hit-=dt;
   feed-=dt;
+  toastTime-=dt;
+  const pickup=drops.update(dt,player);
+  if(pickup) notify(pickup);
   for(const p of roster) {
     if(!p.hp) {
       p.dead-=dt;
@@ -286,11 +320,9 @@ function tick(dt) {
     }
     p.cooldown-=dt;
     p.shield=Math.max(0,p.shield-dt);
-    const loading=p.motion.active==='Reload';
     if(p===player) control(dt);
     else bot(p,dt);
-    if(loading&&!p.motion.active) p.ammo=12;
-    if(!p.ammo&&!p.motion.active) reload(p);
+
     if(state!=='play') return;
   }
 }
@@ -300,12 +332,18 @@ function hud() {
   $('time').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0');
   $('#blue').textContent=score[0];
   $('#orange').textContent=score[1];
-  $('#hp').textContent='+ '+player.hp;
+  $('#hp').textContent='+ '+Math.ceil(player.hp);
+  $('#armor').textContent='Giáp '+Math.ceil(player.armor);
+  $('#cash').textContent=money(player.cash);
+  const item=player.hp && drops.hovered(player,camera);
+  $('#pickup').textContent=item?'[F]  '+guns[item.slot].name+'  ·  '+item.ammo+' viên':'';
+  $('#toast').textContent=toastTime>0?toast:'';
   $('meter').value=player.hp;
   const knife=player.motion.slot===3;
-  $('#weapon').textContent=knife?'3　/　DAO GĂM':'2　/　USP PHỤ';
+  const slot=player.motion.slot;
+  $('#weapon').textContent=slot+'　/　'+(knife?'DAO GĂM':guns[slot].name);
   $('#ammo').textContent=knife ? ({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[player.motion.active]||'Sẵn sàng')
-    : player.motion.active==='Reload'?'Đang nạp…':player.ammo+' / 12';
+    : player.motion.reloading?'Đang nạp…':player.guns[slot]+' / '+guns[slot].capacity;
   $('#cross').classList.toggle('hit',hit>0);
   $('#cross').hidden=!player.hp;
   $('#damage').style.opacity=player.hp?hurt:.8;
@@ -330,7 +368,7 @@ function frame(now) {
     renderer.clearDepth();
     renderer.render(view,viewCamera);
   }
-  if(state==='play') requestAnimationFrame(frame);
+  if(state==='play') frameId=requestAnimationFrame(frame);
 }
 
 function resize() {
@@ -342,35 +380,88 @@ function resize() {
 }
 
 play.onclick=()=>{
-  if(state!=='paused') reset();
+  if(state==='end') reset();
   $('dialog').open=false;
   $('#hud').hidden=false;
   state='play';
   previous=performance.now();
-  requestAnimationFrame(frame);
+  cancelAnimationFrame(frameId);
+  frameId=requestAnimationFrame(frame);
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
 };
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement) pause();});
 document.addEventListener('mousemove',e=>{
-  if(state==='play'&&(document.pointerLockElement===canvas||drag)) aim(e.movementX,e.movementY);
+  if(state==='play'&&(document.pointerLockElement===canvas||drag)) aim(e.movementX*mouseScale(),e.movementY*mouseScale());
 });
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onmousedown=e=>{if(e.button===0||e.button===2){drag=true;shoot(e.button===2);}};
-window.onmouseup=()=>drag=false;
+canvas.onmousedown=e=>{if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}};
+window.onmouseup=()=>drag=held=false;
 window.onkeydown=e=>{
+  if(state==='shop' && ['KeyB','Escape'].includes(e.code) && !e.repeat) {
+    e.preventDefault(); closeShop();return;
+  }
   if(state!=='play') return;
   keys.add(e.code);
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') pause();
   if(e.code==='Space') shoot();
+  if(!player.hp) return;
+  if(e.code==='KeyB') openShop();
   if(e.code==='KeyR') reload(player);
+  if(e.code==='KeyG') drops.discard(player,yaw);
+  if(e.code==='KeyF') {
+    const result=drops.collect(player,drops.hovered(player,camera),true,yaw);
+    if(result) notify(result);
+  }
   if(e.code==='KeyV') {thirdPerson=!thirdPerson;syncCamera();}
-  if(player.hp && ['Digit2','Digit3'].includes(e.code)) player.motion.equip(Number(e.code.at(-1)));
+  if(['Digit1','Digit2','Digit3'].includes(e.code)) {
+    const slot=Number(e.code.at(-1));
+    if(slot===3 || player.guns[slot]!==undefined) player.motion.equip(slot);
+    else notify('B  ·  Mua '+guns[slot].name+'  '+money(guns[slot].price));
+  }
 };
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>pause();
 document.onvisibilitychange=()=>{if(document.hidden) pause();};
+
+function renderShop() {
+  $('#round').textContent='CẢNG ĐÔI　/　ROUND '+round;
+  $('#balance').textContent=money(player.cash);
+  for(const button of shop.querySelectorAll('[data-buy]')) {
+    const item=store[button.dataset.buy];
+    const owned=item.slot ? player.guns[item.slot]!==undefined : player.armor>=item.armor;
+    button.disabled=owned || player.cash<item.price;
+    button.querySelector('em').textContent=money(item.price);
+    button.querySelector('i').textContent=owned?'Đã trang bị':button.disabled?'Thiếu '+money(item.price-player.cash):'Mua';
+  }
+}
+function openShop() {
+  state='shop';
+  held=drag=false;
+  keys.clear();
+  if(document.pointerLockElement===canvas) document.exitPointerLock();
+  $('#hud').hidden=true;
+  $('#receipt').textContent='Giáp hiện tại '+Math.ceil(player.armor)+' / 50. Mua giáp mới sẽ thay giáp cũ.';
+  renderShop();
+  shop.showModal();
+}
+function closeShop() {
+  shop.close();
+  hud();
+  play.onclick();
+}
+shop.oncancel=e=>{e.preventDefault();closeShop();};
+$('#closeShop').onclick=closeShop;
+for(const button of shop.querySelectorAll('[data-buy]')) {
+  button.onclick=()=>{
+    const id=button.dataset.buy;
+    if(state!=='shop'||!purchase(player,id)) return;
+    if(store[id].slot) player.motion.equip(store[id].slot,true);
+    $('#receipt').textContent='Đã mua '+store[id].name+'  ·  Giáp hiện tại '+Math.ceil(player.armor)+' / 50';
+    renderShop();
+  };
+}
 
 let stage='webgl';
 try {
@@ -391,6 +482,7 @@ try {
   arena=createArena(port.scene.getObjectByName('Port').userData);
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,0,b.near),new T.Vector3(b.right,b.height,b.far)));
+  drops=createDrops(world,grip.scene,arena);
   hands=grip.scene;
   view.add(hands);
   player.model=createScout(scout,0);
@@ -399,6 +491,7 @@ try {
   player.motion=createHandMotion(grip,player.model.motion);
   roster.push(player);
   for(let i=1;i<6;i++) addBot(scout,Math.floor(i/3),i%3);
+  for(const p of roster) Object.assign(p,newAccount());
   reset();
   camera.position.set(12,10,20);
   camera.lookAt(-3,1,0);

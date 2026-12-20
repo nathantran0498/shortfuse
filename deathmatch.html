@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shortfuse · Sinh tử đội</title>
 <link rel="icon" href="shortfuse.png">
-<link rel="stylesheet" href="team.css">
+<link rel="stylesheet" href="team.css?v=ak4">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="sensitivity.css">
 <body>
 <canvas></canvas>
 <div id="hud" hidden>
@@ -13,21 +14,40 @@
   <header><strong id="blue">0</strong><div><time>03:00</time><small>15 ĐIỂM</small></div><strong id="orange">0</strong></header>
   <div id="feed"></div>
   <div id="cross"></div>
-  <div id="notice"></div>
+  <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
+  <div class="wallet"><strong id="cash"></strong> <kbd>B</kbd> Mua</div>
   <footer>
-    <div><small>BẠN　/　ĐỘI XANH</small><b id="hp"></b><meter min="0" max="100" value="100"></meter></div>
+    <div><small>BẠN　/　ĐỘI XANH</small><b id="hp"></b> <span id="armor"></span><meter min="0" max="100" value="100"></meter></div>
     <div><small id="weapon">2　/　USP PHỤ</small><b id="ammo"></b></div>
   </footer>
 </div>
-<dialog open>
+<dialog open id="menu">
   <img src="shortfuse.png" alt="Shortfuse">
   <div class="label">SINH TỬ ĐỘI　 /　 3 ĐẤU 3</div>
   <h1>Cảng Đôi</h1>
-  <p id="message">Cùng hai bot đội xanh đấu với ba bot đội cam. Chạm 15 điểm hoặc dẫn trước khi hết 3 phút để thắng.</p>
-  <section>WASD di chuyển　·　Shift chạy<br>Chuột ngắm và bắn　·　R thay băng<br>2 USP phụ　·　3 Dao găm　·　Esc dừng<br>Dao găm · Trái chém nhẹ, phải đâm mạnh<br>V đổi góc nhìn<br>Hoặc dùng phím mũi tên và Space</section>
+  <p id="message">Cùng hai bot đội xanh đấu với ba bot đội cam. Chạm 15 điểm hoặc dẫn trước sau 3 phút để thắng. Khởi đầu với USP và 800$.</p>
+  <section>WASD di chuyển　·　Shift chạy<br>Chuột ngắm và bắn　·　R thay băng<br>1 AK-47　·　2 USP　·　3 Dao găm<br>B mua　·　F nhặt　·　G vứt súng<br>Dao găm · Trái chém nhẹ, phải đâm mạnh<br>V đổi góc nhìn　·　Esc cài đặt<br>Hoặc dùng phím mũi tên và Space</section>
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="scout.html">Xem nhân vật</a><a href="./">Trường Tập Bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=hands3"></script>
+<dialog id="shop" aria-labelledby="shopTitle">
+  <div class="shop-head">
+    <div><small id="round"></small><h2 id="shopTitle">Mua trang bị</h2></div>
+    <strong id="balance"></strong>
+  </div>
+  <div class="products">
+    <button data-buy="ak"><span>01　/　SÚNG CHÍNH</span><img src="models/ak.webp" alt=""><b>AK-47</b><em></em><small>30 viên · Liên thanh</small><i></i></button>
+    <button data-buy="usp"><span>02　/　SÚNG PHỤ</span><img src="models/usp.webp" alt=""><b>USP</b><em></em><small>12 viên · Giảm thanh</small><i></i></button>
+    <button data-buy="light"><span>GIÁP NHẸ</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M11 18 29 10Q50 42 71 10L89 18 80 47 85 91H15L20 47Z"/><path d="M24 39H76L69 79H31Z" fill="#416273"/><path d="M30 54H70M31 62H69M32 70H68"/></svg>
+      <b>+25 giáp</b><em></em><small>Hấp thụ 66% sát thương</small><i></i></button>
+    <button data-buy="heavy"><span>GIÁP NẶNG</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 35 8 14 34 7Q50 23 66 7L92 14 94 35 83 42 90 92H10L17 42Z"/><path d="M20 27 50 34 80 27 76 82H24Z" fill="#416273"/><path d="M23 42 50 50 77 42M23 52 50 60 77 52M21 64H79V84H21ZM40 65V84M60 65V84"/></svg>
+      <b>+50 giáp</b><em></em><small>Hấp thụ 66% sát thương</small><i></i></button>
+  </div>
+  <p id="receipt" role="status"></p>
+  <button class="primary" id="closeShop">Trở lại trận　·　B</button>
+</dialog>
+<script type="module" src="deathmatch.js?v=ak4"></script>
 </body>
 </html>

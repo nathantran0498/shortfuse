@@ -1,0 +1,3 @@
+.sensitivity{display:flex;align-items:center;gap:12px;margin-top:14px;color:#e3f0ef;font-size:14px;font-weight:600}
+.sensitivity input{flex:1;min-width:40px;accent-color:#ffad65;cursor:pointer}
+.sensitivity output{width:44px;color:#8fe4f6;text-align:right}

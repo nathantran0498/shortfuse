@@ -13,7 +13,7 @@ canvas:active{cursor:grabbing}
 .clips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:17px 0}
 .clips button:first-child:nth-last-child(odd){grid-column:span 2}
 .switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-.switch button[aria-pressed=true]{color:#90ebfa;box-shadow:inset 0 -2px #90ebfa}
+.weapons{grid-template-columns:repeat(3,1fr)}.weapons button{padding-inline:3px}.switch button[aria-pressed=true]{color:#90ebfa;box-shadow:inset 0 -2px #90ebfa}
 [hidden]{display:none!important}
 @media(max-height:780px){aside img{width:55%;margin-bottom:10px}.label{display:none}aside{padding:16px}h1{font-size:28px;margin:4px 0 10px}button{padding:7px 6px}.clips,nav{margin-block:9px}#load{font-size:12px}}
 .clips button[aria-pressed=true]{background:#ffad65;color:#13272a}
@@ -39,7 +39,7 @@ input{height:17px;width:17px;accent-color:#ffad65}
   <div class="label">NHÂN VẬT　/　01</div>
   <h1>Scout</h1>
   <div class="switch"><button id="third" aria-pressed="true">Toàn thân</button><button id="first">Góc nhìn FPS</button></div>
-  <div class="switch"><button id="usp" aria-pressed="true">2　USP phụ</button><button id="knife">3　Dao găm</button></div>
+  <div class="switch weapons"><button id="ak">1 AK-47</button><button id="usp">2 USP</button><button id="knife">3 Dao</button></div>
   <div class="clips"></div>
   <label>Hiện khung xương <input id="bones" type="checkbox"></label>
   <label>Phát chậm 4 lần <input id="slow" type="checkbox"></label>
@@ -49,6 +49,6 @@ input{height:17px;width:17px;accent-color:#ffad65}
   <nav><a href="deathmatch.html">Vào Cảng Đôi</a><a href="./">Menu</a></nav>
 </aside>
 <canvas></canvas>
-<script type="module" src="viewer.js?v=hands3"></script>
+<script type="module" src="viewer.js?v=ak4"></script>
 </body>
 </html>

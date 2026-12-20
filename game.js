@@ -1,10 +1,16 @@
-import {loadModel} from './game-assets.js?v=hands3';
+import {sensitivityControl} from './sensitivity.js';
+import {fireGun,advanceWeapon,reload} from './inventory.js';
+import {guns} from './loadout.js';
+import {loadModel} from './game-assets.js?v=ak4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js';
+import {createHandMotion} from './hand-motion.js?v=ak4';
 
 const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
 const button = dialog.querySelector('button'), message = document.querySelector('#message');
+const mouseScale=sensitivityControl(dialog);
+const practice={};
+let held=false;
 const hud = document.querySelector('#score'), dot = document.querySelector('#dot');
 const world = new T.Scene(), camera = new T.PerspectiveCamera(68,1,.025,80);
 const view = new T.Scene(), viewCamera = new T.PerspectiveCamera(60,1,.02,3);
@@ -12,26 +18,26 @@ const loader = new GLTFLoader(), keys = new Set(), ray = new T.Raycaster();
 const stations = [[-5,-7],[-2,-4],[0,-9],[3,-6],[6,-3]];
 const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
 let renderer, hands, motion, architecture;
-let state='ready', time=60, score=0, ammo=12, kick=0, step=0, bob=0, lastShot=-1, dragged=false;
+let state='ready', time=60, score=0, kick=0, step=0, bob=0, dragged=false;
 let yaw=0,pitch=0, previous=performance.now();
 function light(scene) {
   scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
   const sun = new T.DirectionalLight(0xfff1d4,2); sun.position.set(-6,12,7); scene.add(sun);
 }
 function reset(){
-  camera.position.set(0,1.63,9); yaw=pitch=score=kick=bob=step=0; time=60;ammo=12;
-  lastShot = -Infinity;
-  motion.reset();
+  camera.position.set(0,1.63,9); yaw=pitch=score=kick=bob=step=0; time=60;
+  Object.assign(practice,{motion,cooldown:0,guns:{1:30,2:12}});
+  motion.reset();motion.equip(1);
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
 function syncCamera(){camera.rotation.set(pitch+kick*.02,yaw,0,'YXZ');camera.updateMatrixWorld();}
 function updateHUD(){
-  const weapon=motion.slot===3 ? '3 · Dao găm' : motion.active==='Reload'?'Đang nạp…':'2 · USP '+ammo+'/12';
+  const weapon=motion.slot===3 ? '3 · Dao găm' : motion.reloading?'Đang nạp…':guns[motion.slot].name+' '+practice.guns[motion.slot]+'/'+guns[motion.slot].capacity;
   hud.textContent=score+'/5 bia　·　'+Math.ceil(time)+' s　·　'+weapon;
 }
 function pause(end=false){
   if(state!=='play')return;
-  state=end?'end':'paused';keys.clear();dragged=false;
+  state=end?'end':'paused';keys.clear();dragged=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   message.textContent=end?(score===5?'Trúng cả 5 bia!':'Hết giờ · '+score+'/5 bia'):'Đã tạm dừng';
   button.textContent=end?'Chơi lại':'Tiếp tục';dialog.open=true;
@@ -39,10 +45,7 @@ function pause(end=false){
 function shoot(heavy=false){
   if(state!=='play') return;
   if(motion.slot===3){motion.attack(heavy);return;}
-  if(heavy||motion.active==='Draw'||motion.active==='Reload'||!ammo||performance.now()-lastShot<160)return;
-  lastShot=performance.now();
-  ammo--;
-  motion.play('Fire');
+  if(heavy||!fireGun(practice))return;
   checkHit(Infinity);
 }
 function checkHit(range){
@@ -77,15 +80,12 @@ function frame(now){
     updateHUD();
   }
   if (state === 'play' || state === 'end') {
-    const wasReloading = motion.active === 'Reload';
-    const strike=motion.advance(elapsed);
+    practice.cooldown-=elapsed;
+    const strike=advanceWeapon(practice,elapsed);
     if(strike && state==='play') checkHit(strike.range);
-    if (wasReloading && !motion.active) {
-      ammo = 12;
-      updateHUD();
-    }
-    const impulse = (motion.time - .052) / .1;
-    kick = motion.active === 'Fire' && impulse > 0 ? Math.max(0, 1 - impulse) : 0;
+    if(motion.slot===1 && (held||keys.has('Space'))) shoot();
+    kick=motion.kick;
+    updateHUD();
   }
   hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
   syncCamera();dot.style.opacity=state==='play'?'1':'0';
@@ -97,21 +97,18 @@ button.onclick=()=>{
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
 };
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause();});
-document.addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||dragged))aim(e.movementX,e.movementY);});
+document.addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||dragged))aim(e.movementX*mouseScale(),e.movementY*mouseScale());});
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;shoot(e.button===2);}};
-window.onmouseup=()=>dragged=false;
+canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;held=e.button===0;shoot(e.button===2);}};
+window.onmouseup=()=>dragged=held=false;
 window.onkeydown=e=>{
   if(state!=='play')return;
   keys.add(e.code);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape')pause();
   if(e.code==='Space'&&!e.repeat)shoot();
-  if (['Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
-  if (e.code === 'KeyR' && motion.slot===2 && ammo < 12 && !['Reload','Draw'].includes(motion.active)) {
-    motion.play('Reload');
-    updateHUD();
-  }
+  if (['Digit1','Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
+  if(e.code==='KeyR') reload(practice);
 };
 window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>pause();
 document.onvisibilitychange=()=>{if(document.hidden)pause();};
