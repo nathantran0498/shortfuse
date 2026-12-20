@@ -1,38 +1,43 @@
-export const keys=['Q','C','E','R'];
+export const keys=['Q','C','E','X'];
 const ability=(name,price,text,max=1)=>({name,price,text,max});
 export const agents={
   Scout:{role:'Initiator',color:'#76ebe0',
     Q:ability('Túi Mù',250,'Ném túi dính lên bề mặt. Sau 5 giây, đẩy lùi và choáng 2,25 giây trong 4,5 m. Bấm Q để kích nổ sớm sau khi bám 0,5 giây.'),
     C:ability('Drone Do Thám',300,'Lái drone mặt đất bằng WASD trong 8 giây. Rê chuột để quan sát. Drone có thể bị bắn hạ. Bấm C để thoát.'),
     E:ability('Bẫy Ảnh',0,'Bẫy ẩn sau 1,25 giây. Địch giẫm lên sẽ làm lộ những kẻ ở gần trong 2 giây sau 0,5 giây. Bán kính 5 m, hồi 45 giây.'),
-    R:ability('Laser Bộc Phá',0,'Bắn trong 10 giây. Sau 1,5 giây, tia laser gây 100 sát thương và làm lộ địch trong 2 giây. Đồng đội trúng tia mất 65 máu.',8)},
+    X:ability('Laser Bộc Phá',0,'Bắn trong 10 giây. Sau 1,5 giây, tia laser gây 100 sát thương và làm lộ địch trong 2 giây. Đồng đội trúng tia mất 65 máu.',8)},
   Bastion:{role:'Controller',color:'#ffb86b',
     Q:ability('Giáp Hợp Kim',300,'Kích hoạt ngay lớp hợp kim giảm 50% sát thương nhận vào trong 6 giây.'),
     C:ability('Kiên Cố',300,'Dựng tường dài 7 m, cao 2 m với 600 máu trong 45 giây. Súng gây sát thương thân lên tường.'),
     E:ability('Hạ Khói',250,'Chọn tối đa hai điểm trong 16 m rồi nhấn chuột phải. Khói bán kính 3,75 m tồn tại 16 giây. Một lượt miễn phí, hồi 45 giây.',2),
-    R:ability('Vùng Chiến Tranh',0,'Chọn vùng bán kính 5,25 m trong tầm 16 m rồi nhấn chuột phải. Sau 2 giây, pháo kích 3 lần/giây trong 4 giây. Mỗi đòn gây 30 sát thương, đồng đội nhận 15.',8)},
+    X:ability('Vùng Chiến Tranh',0,'Chọn vùng bán kính 5,25 m trong tầm 16 m rồi nhấn chuột phải. Sau 2 giây, pháo kích 3 lần/giây trong 4 giây. Mỗi đòn gây 30 sát thương, đồng đội nhận 15.',8)},
   Myth:{role:'Vanguard',color:'#ffe56b',
     Q:ability('Hành Cước',300,'Kích hoạt giày công nghệ để tăng 35% tốc độ di chuyển trong 6 giây.'),
     C:ability('Bom Choáng',250,'Loé sáng sau khi va chạm 0,85 giây hoặc sau 2 giây trên không. Nhìn trực diện bị choáng 2,25 giây, quay đi giảm còn 0,65 giây.'),
-    E:ability('Phi Bộ',0,'Sau 1,25 giây, bật lên cao 3 m. Hạ hai đối thủ để dùng lại.'),
-    R:ability('Găng Tay Tăng Lực',0,'Tăng 35% tốc độ bắn và hồi 5 máu/giây đến hết ván. Sau khi trúng đòn, hồi máu tạm dừng 2 giây.',7)},
+    E:ability('Phi Bộ',0,'Sau 0,33 giây, bật lên cao 3 m. Hạ hai đối thủ để dùng lại.'),
+    X:ability('Găng Tay Tăng Lực',0,'Tăng 35% tốc độ bắn và hồi 5 máu/giây đến hết ván. Sau khi trúng đòn, hồi máu tạm dừng 2 giây.',7)},
   Miro:{role:'Defender',color:'#d2adff',
     Q:ability('Robot Báo Động',250,'Ẩn sau 1,25 giây. Phát hiện địch ở 4,5 m, báo cả đội rồi nổ sau 2,5 giây. Trong 3,75 m, gây tối đa 75 sát thương, đồng đội nhận tối đa 35.'),
     C:ability('Lựu Đạn Nổ',200,'Khi chạm đất, tạo vùng bán kính 4,5 m trong 5 giây. Cứ 0,5 giây gây 2 sát thương cho địch, 1 cho đồng đội.',2),
     E:ability('Máy Quay Trộm',0,'Gắn lên tường ở độ cao tối đa 2,75 m. Bấm E để xem hoặc thoát. Góc xoay 90°. Hồi 45 giây sau khi bị phá.'),
-    R:ability('Thiết Bị Khoá Chân',0,'Đặt thiết bị 400 máu. Sau 10 giây, giảm 80% tốc độ di chuyển và tốc độ bắn của địch trong 24 m suốt 4 giây.',8)}
+    X:ability('Thiết Bị Khoá Chân',0,'Đặt thiết bị 400 máu. Sau 10 giây, giảm 80% tốc độ di chuyển và tốc độ bắn của địch trong 24 m suốt 4 giây.',8)},
+  Suture:{role:'Defender',color:'#bd9aff',
+    Q:ability('Bẻ Cong Không Gian',250,'Bắn tia xuyên tường 8 m theo tâm ngắm. Làm lộ địch trong 1 giây và áp chế mọi người trúng tia trong 4 giây.'),
+    C:ability('Bức Tường Vô Định',300,'Gắn vết rách lên tường. Địch đi qua sẽ báo động cả đội và dựng tường trong suốt không thể phá trong 6 giây.'),
+    E:ability('Sợi Dây Thực Tại',0,'Neo tại chỗ. Chuột trái nối đồng đội trong 5 m, chuột phải nối bản thân. Trong 10 giây, bấm F để kéo người được nối về neo. Hồi 45 giây.'),
+    X:ability('Thực Tế Ảo',0,'Đặt bản sao nhìn theo tâm ngắm. Sau 1,5 giây, nó canh gác trong 24 m. Khi thấy địch, bản sao bắn giả, làm lộ mục tiêu 2 giây rồi biến mất.',8)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
-  p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,R:old?.R??(defuse?3:0),
-    placed:{},cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+  p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
+    placed:{},suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
-export const full=p=>agents[p.hero].R.max;
+export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
   const k=p.kit;
-  k.R=Math.min(full(p),k.R+1);
+  k.X=Math.min(full(p),k.X+1);
   if(event==='kill' && p.hero==='Myth' && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
 }
 export function purchaseSkill(p,key) {
@@ -44,9 +49,10 @@ export function purchaseSkill(p,key) {
 }
 export function useSkill(p,key) {
   const k=p.kit;
-  if(key==='R') k.R=0;
+  if(key==='X') k.X=0;
   else {
     k[key]--;
+    if(key==='E' && p.hero==='Suture') k.cooldown=45;
     if(key==='E' && p.hero==='Bastion') {
       if(k.extra) k.extra=false;
       else k.cooldown=45;
@@ -55,7 +61,7 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  for(const key of ['wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);

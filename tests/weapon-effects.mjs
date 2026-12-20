@@ -3,6 +3,23 @@ import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
 import {bladePath,indexSurfaces,projectMark} from '../surface-marks.js';
 import {cues,synthesize} from '../weapon-audio.js';
+import {audibility,noiseKind} from '../acoustics.js';
+import test from 'node:test';
+
+test('Smoke audio has two distinct samples and the same 23 m falloff at both cues',()=>{
+  const listener={x:0,z:0};
+  for(const cue of ['smokeDrop','smokeWarning']) {
+    const kind=noiseKind(cue);
+    assert.equal(kind,'smoke');
+    assert(audibility(listener,{x:10,z:0},kind)>0);
+    assert.equal(audibility(listener,{x:23*1.82/1.70,z:0},kind),0);
+    const data=synthesize(cue);
+    assert(data.every(sample=>Math.abs(sample)<=1));
+    assert(data.some(sample=>Math.abs(sample)>.1));
+    assert(Math.abs(data.at(-1))<.001);
+  }
+  assert.notEqual(synthesize('smokeDrop').length,synthesize('smokeWarning').length);
+});
 
 const bytes=readFileSync(new URL('../models/Hands.glb',import.meta.url));
 const end=20+bytes.readUInt32LE(12);
@@ -63,3 +80,15 @@ for(let i=0;i<position.count;i++) {
 }
 assert.equal(sides.size,2);
 console.log('Weapon audio cues, blade direction and clipping across panels passed');
+
+test('Spatial reveal pulse, echo and warp are distinct generated sounds',()=>{
+  const samples=['revealed','warp','echo'].map(name=>synthesize(name));
+  for(const s of samples) {
+    assert(s.some(v=>Math.abs(v)>.1));
+    assert(s.every(v=>Math.abs(v)<=1));
+  }
+  assert.equal(new Set(samples.map(s=>s.length)).size,3);
+  assert.equal(noiseKind('revealed'),'scan');
+  assert(audibility({x:0,z:0},{x:20,z:0},'scan')>0);
+  assert.equal(audibility({x:0,z:0},{x:25,z:0},'scan'),0);
+});

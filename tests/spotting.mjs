@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,PerspectiveCamera,Vector3} from '../vendor/three.module.min.js';
+import {Box3,PerspectiveCamera,Vector3,Ray} from '../vendor/three.module.min.js';
 import {cameraSees,createSpotting} from '../spotting.js';
 import {botSees} from '../bot-ai.js';
 
@@ -93,4 +93,16 @@ test('bot spotting requires facing, sight range and a clear angle, independent o
   assert(!botSees(bot,target,clear));
   bot.group.rotation.y=Math.PI;
   assert(botSees(bot,target,clear));
+});
+
+test('A transparent Suture barrier intersects shots but allows normal vision',()=>{
+  const camera=new PerspectiveCamera(68,16/9,.025,125);
+  camera.position.y=1.63;camera.updateMatrixWorld();
+  const target=actor(1,0,0,-6);
+  const box=new Box3(new Vector3(-3,0,-3.1),new Vector3(3,2.5,-3));
+  assert(!cameraSees(camera,false,[box],target));
+  box.transparent=true;
+  assert(new Ray(camera.position,new Vector3(0,0,-1)).intersectsBox(box));
+  assert(cameraSees(camera,false,[box],target));
+  assert(!cameraSees(camera,false,[box],target,()=>true));
 });

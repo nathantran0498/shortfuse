@@ -1,5 +1,5 @@
 import {isZone,zoneState} from './zones.js';
-import {soundMeters,soundRadius} from './acoustics.js?v=radar1';
+import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
 import {gates} from './rounds.js';
 
 // A step remains visible until the next footfall. A shot lasts a little longer.

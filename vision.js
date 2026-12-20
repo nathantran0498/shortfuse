@@ -1,0 +1,85 @@
+import * as T from './vendor/three.module.min.js';
+import {adaptSkinning} from './game-assets.js?v=suture1';
+
+// Reuse the exact bones, morphs and weapon pose from this frame. Draw only
+// revealed opponents into a clean depth buffer after world fog and smoke.
+export function thermalPass(renderer,world,camera,roster) {
+  const layer=30,materials=new Map(),clock={value:0};
+  function heat(mesh) {
+    const legacy=mesh.isSkinnedMesh && !renderer.capabilities.isWebGL2;
+    const key=legacy?mesh.skeleton.boneTexture.image.width:0;
+    if(materials.has(key)) return materials.get(key);
+    const proxy={material:new T.MeshNormalMaterial(),isSkinnedMesh:mesh.isSkinnedMesh,skeleton:mesh.skeleton};
+    if(legacy) adaptSkinning(proxy);
+    const mat=proxy.material,skin=mat.onBeforeCompile;
+    mat.customProgramCacheKey=()=>'thermal-'+key;
+    mat.onBeforeCompile=shader=>{
+      skin(shader);
+      shader.uniforms.scanTime=clock;
+      shader.fragmentShader='uniform float scanTime;\n'+shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        float face=abs(normal.z);
+        float stripe=.5+.5*cos(gl_FragCoord.y*1.85);
+        float scan=pow(.5+.5*cos(.048*gl_FragCoord.y-5.*scanTime),12.);
+        vec3 tint=mix(vec3(.86,.055,.19),vec3(1.,.49,.06),smoothstep(.06,.86,face));
+        tint=mix(tint,vec3(1.,.97,.58),.88*smoothstep(.73,1.,face));
+        tint+=vec3(.24,.21,.12)*scan;
+        gl_FragColor=vec4(tint*(.85+.15*stripe),1.);
+        return;`);
+    };
+    materials.set(key,mat);
+    return mat;
+  }
+  return (team,buying)=>{
+    if(buying) return;
+    const active=[];
+    for(const p of roster) if(p.hp && p.team!==team && p.kit.reveal>0) {
+      p.model.scene.traverseVisible(mesh=>{
+        if(!mesh.isMesh) return;
+        active.push([mesh,mesh.material,mesh.layers.mask]);
+        mesh.material=heat(mesh);
+        mesh.layers.enable(layer);
+      });
+    }
+    if(!active.length) return;
+    const mask=camera.layers.mask,background=world.background;
+    try {
+      clock.value=performance.now()/1000;
+      camera.layers.set(layer);
+      world.background=null;
+      renderer.clearDepth();
+      renderer.render(world,camera);
+    } finally {
+      camera.layers.mask=mask;
+      world.background=background;
+      for(const [mesh,material,mask] of active) {mesh.material=material;mesh.layers.mask=mask;}
+    }
+  };
+}
+
+export function cameraOverlay(hud) {
+  const feed=document.createElement('div');
+  feed.id='remoteFeed';feed.hidden=true;
+  feed.innerHTML=`<canvas width="320" height="180"></canvas><div class="finder">
+    <b></b><span></span><i></i><div class="pan"><em></em></div></div>`;
+  hud.prepend(feed);
+  const ctx=feed.querySelector('canvas').getContext('2d');
+  const pixels=ctx.createImageData(320,180),words=new Uint32Array(pixels.data.buffer);
+  const name=feed.querySelector('b'),status=feed.querySelector('span'),marker=feed.querySelector('em');
+  let last=-1;
+  return o=>{
+    feed.hidden=!o;
+    if(!o) return;
+    const drone=o.kind==='drone';
+    feed.dataset.device=o.kind;
+    name.textContent=drone?'SCOUT   /   DRONE':'MIRO   /   CAM 01';
+    const deg=Math.round((o.yaw-o.base)*180/Math.PI);
+    status.textContent=drone?Math.max(0,8-o.age).toFixed(1)+' s':(deg>0?'−':deg<0?'+':'')+Math.abs(deg)+'°';
+    if(!drone) marker.style.left=(50-deg*100/90)+'%';
+    const frame=Math.floor(performance.now()/70);
+    if(frame===last) return;
+    last=frame;
+    for(let i=0;i<words.length;i++) words[i]=0xff000000|Math.floor(Math.random()*256)*0x010101;
+    ctx.putImageData(pixels,0,0);
+  };
+}

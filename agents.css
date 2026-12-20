@@ -74,8 +74,7 @@
 #glare{position:absolute;inset:0;background:#fffbe8;pointer-events:none;opacity:0;z-index:5}
 #hud #tablet{position:fixed;inset:0;transform:none;z-index:3;pointer-events:none;background:#04152650}
 #tablet canvas{display:block;width:100vw;height:100vh}
-.revealed{position:absolute;transform:translate(-50%,-50%);border:2px solid #ff744a;background:#ff342934;box-shadow:0 0 14px #fc664477;font-size:12px;padding:6px 12px}
-#hud:has(#board:not([hidden])) :is(#tablet,#status,#kit,.revealed){visibility:hidden}
+#hud:has(#board:not([hidden])) :is(#tablet,#status,#kit){visibility:hidden}
 #hud.armored{box-shadow:inset 0 0 90px #47baff96}
 #hud.fast{box-shadow:inset 0 0 72px #ffca44a8}
 .skillKill{font-size:.9em;color:#ffcb77}
@@ -123,3 +122,30 @@
 #effects span{color:#fff;font-weight:700}
 #hud:has(#board:not([hidden])) #effects{visibility:hidden}
 @media(max-height:540px){#effects{bottom:calc(86% + 6px)}}
+
+/* Optical feed sits behind the game HUD so score and map stay sharp. */
+#remoteFeed{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#adffec;background:radial-gradient(ellipse,#0449540a 38%,#05111e8c 105%),repeating-linear-gradient(transparent 0 3px,#00151526 3px 4px)}
+#remoteFeed canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.055;image-rendering:pixelated}
+#remoteFeed[data-device=drone] canvas{opacity:.105}
+#remoteFeed[data-device=camera]{color:#e2cdff;background:radial-gradient(ellipse,#32105709 40%,#09082494 105%),repeating-linear-gradient(transparent 0 4px,#14082617 4px 5px)}
+#remoteFeed[data-device=drone]:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#b7fff926);height:5%;animation:syncLoss 4.3s linear infinite;backdrop-filter:contrast(1.15)}
+@keyframes syncLoss{0%,90%,96%,100%{opacity:0;top:12%}91%{opacity:.8;top:21%}93%{opacity:.4;top:69%}95%{opacity:.8;top:77%}}
+body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSlip 4.3s steps(1) infinite;filter:saturate(.72) contrast(1.06)}
+@keyframes signalSlip{0%,91%,94%,100%{transform:none}92%{transform:translateX(2px)}93%{transform:translateX(-1px)}}
+#remoteFeed .finder{position:absolute;inset:21% 22%;font:700 12px var(--ui);letter-spacing:.14em;text-shadow:0 1px 5px black;background:linear-gradient(currentColor,currentColor) top left,linear-gradient(currentColor,currentColor) top right,linear-gradient(currentColor,currentColor) bottom left,linear-gradient(currentColor,currentColor) bottom right;background-size:28px 2px;background-repeat:no-repeat}
+.finder:before,.finder:after{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(currentColor 26px,transparent 26px calc(100% - 26px),currentColor 0)}
+.finder:after{left:auto;right:0}
+#remoteFeed b,#remoteFeed span{position:absolute;top:10px;padding:4px 9px;background:#08112099;border-radius:2px}
+#remoteFeed b{left:12px}
+#remoteFeed b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff646b;margin-right:9px}
+#remoteFeed span{right:12px;font-variant-numeric:tabular-nums}
+.finder i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;border:1px dashed currentColor;opacity:.82}
+.finder .pan{position:absolute;bottom:12%;left:37%;width:26%;height:7px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10%);border-right:1px solid;border-bottom:1px solid}
+.finder em{position:absolute;width:2px;height:16px;background:white;bottom:-2px;box-shadow:0 0 5px currentColor}
+[data-device=drone] .pan{display:none}
+
+.skillSlot svg.tetherHint{
+  position:absolute;bottom:calc(100% + .42em);left:50%;transform:translateX(-50%);
+  width:10.6em;height:auto;color:#fff;pointer-events:none;filter:drop-shadow(0 2px 4px #04081785)
+}
+#kit:has(.tetherHint){padding-top:4em}

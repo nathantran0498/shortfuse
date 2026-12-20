@@ -9,10 +9,10 @@ function demo(hero) {
   const observer={...owner,team:1};
   const roster=[owner,observer],damage=[];
   for(const p of roster) startKit(p,true,true);
-  owner.kit.R=full(owner);
+  owner.kit.X=full(owner);
   const s=createSkills({roster,arena:{clear:()=>true,open:()=>true},walls:[],
     damage:(q,p,amount)=>damage.push(amount),fx:()=>{},sound:()=>{}});
-  assert(s.cast(owner,'R',0,-.6,false,{x:0,z:0}));
+  assert(s.cast(owner,'X',0,-.6,false,{x:0,z:0}));
   return {owner,observer,damage,s,zone:[...s.objects][0]};
 }
 

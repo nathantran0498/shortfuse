@@ -100,6 +100,12 @@ export function sleeves(rig,hero,team) {
         part(palm,box,0xffbf2e,side==='R'?.029:-.029,.048,0,.006,.061,.069);
         gauntlet.visible=palm.visible=false;
         rig.userData.power.push(gauntlet,palm);
+      } else if(hero==='Suture') {
+        part(group,cloth,'Team',0,-.16,0,.068,.245,.068);
+        band(-.047,.055,.07,0x20253d);
+        band(-.022,.056,.005,steel);
+        band(-.066,.059,.009,0xbb83ff);
+        band(-.089,.069,.009,0x20253d);
       } else if(hero==='Miro') {
         part(group,cloth,'Team',0,-.16,0,.068,.245,.068);
         band(-.053,.058,.051,0xffedd6);band(-.035,.058,.004,0xe1ba87);

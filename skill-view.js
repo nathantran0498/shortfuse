@@ -1,13 +1,15 @@
+import {sutureRig,isSutureAction} from './suture-motion.js?v=suture1';
+import {cameraOverlay} from './vision.js?v=suture1';
 import {centreHeight,smokeOpacity,smokeShading} from './smoke.js?v=fade1';
-import {effectBar} from './status-effects.js';
-import {placementView} from './placement-view.js?v=lock1';
+import {effectBar} from './status-effects.js?v=suture1';
+import {placementView} from './placement-view.js?v=suture1';
 import {isZone} from './zones.js';
 import {attachZone} from './zone-view.js?v=lock2';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=place1';
-import {abilityBar} from './skill-icons.js';
+import {bindCase} from './case-motion.js?v=suture1';
+import {abilityBar} from './skill-icons.js?v=suture1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js';
+import {tacticalMap} from './tactical-map.js?v=suture1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -44,6 +46,7 @@ function line(root,o,r,c) {
 const torus=new T.TorusGeometry(1,.085,8,28);
 const faceted=new T.CylinderGeometry(1,.93,1,8);
 const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
+let orbMaterial;
 const isGrenade=kind=>kind==='grenade'||kind==='flash';
 function gadget(kind,c) {
   const g=new T.Group();
@@ -56,7 +59,64 @@ function gadget(kind,c) {
     mesh(g,ball,col,x,y,z-.029,r*.59,r*.59,r*.26,true);
     mesh(g,ball,ivory,x-r*.21,y+r*.21,z-.041,r*.13,r*.13,r*.09,true);
   };
-  if(kind==='laser') {
+  if(kind==='warp') {
+    const core=mesh(g,ball,0x8254ff,0,.047,0,.05,.05,.05,true);
+    core.material=orbMaterial??=new T.ShaderMaterial({
+      vertexShader:`varying vec3 local;
+        void main(){local=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 local;
+        void main(){
+          vec3 n=normalize(local);
+          float seam=pow(.5+.5*sin(16.*n.y+4.*sin(6.*n.x+n.z)),8.);
+          float rim=pow(1.-max(0.,n.z),1.6);
+          vec3 color=mix(vec3(.21,.025,.6),vec3(.5,.23,1.),.5+.5*n.y);
+          gl_FragColor=vec4(color+seam*vec3(.26,.16,.48)+rim*vec3(.6,.82,.9),1.);
+        }`
+    });
+    glow(g,0x995aff,0,.047,0,.24);
+    const arcs=[];
+    for(let i=0;i<3;i++) {
+      const r=.055+i*.009;
+      arcs.push(mesh(g,torus,[ice,ivory,violet][i],0,.047,0,r,r,r*.62,true));
+    }
+    const motes=Array.from({length:18},(_,i)=>mesh(g,ball,i%2?ice:violet,0,0,0,.0023,.0023,.0023,true));
+    let age=0;
+    g.userData.animate=dt=>{
+      age+=dt;
+      core.rotation.z=age*.55;
+      core.scale.setScalar(.048*Math.min(1,age*3)+.003*Math.sin(age*6));
+      arcs.forEach((m,i)=>m.rotation.set(age+i,age*(i+1),i));
+      motes.forEach((m,i)=>{
+        const a=i*2.4+age*3,r=.05+.105*((i/18+1-age%1)%1);
+        m.position.set(r*Math.sin(a),.05+r*Math.cos(a),.65*r*Math.sin(i*4));
+      });
+    };
+  } else if(kind==='rift') {
+    for(const side of [-1,1]) {
+      const blade=mesh(g,cube,side===1?violet:ice,side*.009,0,0,.006,.154,.006,true);
+      blade.rotation.z=side*.11;
+    }
+    for(let i=0;i<3;i++) mesh(g,cube,ivory,0,(i-1)*.052,0,.014,.014,.014,true).rotation.z=.785;
+    glow(g,violet,0,0,0,.19);
+  } else if(kind==='tether') {
+    for(const side of [-1,1]) disc(0,side*.051,0,.034,.01,steel);
+    disc(0,0,0,.025,.1,dark);
+    for(let i=-3;i<=3;i++) disc(0,i*.009,0,.027,.005,i%2?ice:violet,true);
+    const cord=mesh(g,cylinder,ice,.09,.032,.016,.002,.185,.002,true);
+    g.userData.thread=cord;
+  } else if(kind==='echo') {
+    band(0,.027,black,.125);
+    for(let i=-3;i<3;i++) disc(0,i*.012,0,.028,.004,steel);
+    for(const y of [-.061,.049,.077]) disc(0,y,0,.045,.009,steel);
+    disc(0,.063,0,.042,.019,violet,true);
+    for(let i=0;i<4;i++) {
+      const a=i*Math.PI/2;
+      part(steel,.036*Math.sin(a),.085,.036*Math.cos(a),.016,.06,.016);
+    }
+    const gem=mesh(g,cube,c,0,.1,0,.035,.035,.035,true);
+    gem.rotation.x=.78;
+    g.userData.animate=dt=>gem.rotation.y+=dt*3;
+  } else if(kind==='laser') {
     part(dark,0,.14,-.18,.32,.29,.87);
     for(const s of [-1,1]) {
       part(steel,s*.16,.15,-.19,.083,.23,.92);
@@ -162,8 +222,25 @@ function gadget(kind,c) {
 }
 export function holdDevice(rig) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
-  let last;
-  return (kind,team,dt)=>{
+  let last,suture;
+  return (kind,team,dt,release=0)=>{
+    if(isSutureAction(kind) || isSutureAction(last)) {
+      suture??=sutureRig(rig,holder);
+      if(kind!==last) {
+        if(isSutureAction(last)) suture.show(false);
+        holder.clear();
+        if(isSutureAction(kind)) {
+          holder.add(gadget(kind,palette[team]));
+          suture.show(true);
+        }
+        last=kind;
+      }
+      if(kind) {
+        holder.children[0].userData.animate?.(dt);
+        suture.update(kind,dt,release);
+      }
+      return;
+    }
     const small=isGrenade(kind)||kind==='satchel';
     if(kind!==last) {
       if(small) holder.scale.setScalar(1);
@@ -178,6 +255,7 @@ export function holdDevice(rig) {
       binding.show(!!kind);
       last=kind;
     }
+    holder.children[0]?.userData.animate?.(dt);
     if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage',small?kind:null,['wall','alarm','camera','trap'].includes(kind));
   };
 }
@@ -230,9 +308,76 @@ function glow(g,color,x,y,z,size) {
   light.position.set(x,y,z);light.scale.setScalar(size);g.add(light);return light;
 }
 
-function createDevice(o) {
+function createDevice(o,createEcho) {
   const g=new T.Group(),c=palette[o.owner.team];
   switch(o.kind) {
+    case 'warp': {
+      line(g,o,.042,violet);
+      line(g,o,.019,ice);
+      const dir=o.end.clone().sub(o.start);
+      for(let i=1;i<=8;i++) {
+        const p=o.start.clone().lerp(o.end,i/8);
+        const m=mesh(g,torus,i%2?violet:ice,p.x,p.y-.22*(1-i/8),p.z,.13,.13,.12,true);
+        m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.normalize());
+      }
+      glow(g,violet,o.end.x,o.end.y,o.end.z,.78);
+      return g;
+    }
+    case 'rift': {
+      const seam=o.seam,high=o.seamHeight;
+      const alongX=o.w>o.d;
+      const split=new T.Group();g.add(split);split.position.copy(seam).sub(pos(o));split.position.y=0;
+      if(alongX) split.rotation.y=Math.PI/2;
+      for(let i=0;i<8;i++) {
+        const dy=high/8;
+        const slit=mesh(split,cube,i%2?ice:violet,0,(i+.5)*dy,0,.044,dy*1.13,.025,true);
+        slit.rotation.z=(i%2?-1:1)*.31;
+      }
+      glow(split,violet,0,high*.55,0,.97);
+      const panel=new T.Group();g.add(panel);
+      const w=Math.max(o.w,o.d);
+      if(!alongX) panel.rotation.y=Math.PI/2;
+      const glass=mesh(panel,cube,0x833cf8,0,o.h/2,0,w,o.h,.095,true);
+      glass.material=glass.material.clone();
+      Object.assign(glass.material,{opacity:.22,transparent:true,depthWrite:false});
+      g.userData.dispose=()=>glass.material.dispose();
+      for(const n of [-1,1]) {
+        mesh(panel,cube,ice,0,n<0?.03:o.h,0,w,.034,.115,true);
+        mesh(panel,cube,violet,n*w/2,o.h/2,0,.033,o.h,.115,true);
+      }
+      const sweep=mesh(panel,cube,violet,0,0,0,w,.019,.12,true);
+      g.userData.animate=()=>{
+        panel.visible=!!o.barrier;
+        panel.scale.y=Math.min(1,o.age*6);
+        sweep.position.y=(o.age*.7%1)*o.h;
+      };
+      break;
+    }
+    case 'tether': {
+      circle(g,.44,violet);circle(g,.33,ice);
+      glow(g,violet,0,.12,0,.84);
+      const thread=mesh(g,cylinder,ice,0,0,0,.012,1,.012,true);
+      g.userData.animate=()=>{
+        const q=o.target,d=pos(q).sub(pos(o));d.y=q.height+.85-.32*q.duck;
+        thread.position.copy(d).multiplyScalar(.5);
+        thread.scale.y=d.length();
+        thread.quaternion.setFromUnitVectors(up,d.normalize());
+      };
+      break;
+    }
+    case 'echo': {
+      const pod=gadget('echo',c);g.add(pod);pod.position.y=.055;
+      const ring=circle(g,.32,violet);
+      let clone;
+      g.userData.animate=dt=>{
+        pod.visible=ring.visible=!o.active;
+        if(!o.active) {ring.scale.setScalar(.12+o.age*.22);return;}
+        if(!clone) {clone=createEcho(o);g.add(clone.scene);}
+        clone.update(dt);
+        if(o.fired) clone.scene.scale.y=Math.min(1,(o.fired+.26-o.age)*12);
+      };
+      break;
+    }
     case 'wall': {
       const width=Math.max(o.w,o.d),w=width/7;
       if(o.d>o.w) g.rotation.y=Math.PI/2;
@@ -260,7 +405,7 @@ function createDevice(o) {
   g.position.copy(pos(o));return g;
 }
 
-export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false) {
+export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
   const hud=document.getElementById('hud');
   hud.insertAdjacentHTML('beforeend',`
     <div id="abilityStack">
@@ -274,7 +419,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const updateBar=abilityBar(el('kit'));
   const updateEffects=effectBar(el('effects'));
   const project=placementView(world,kind=>gadget(kind,ice));
-  const devices=new Map(),effects=[],tags=new Map();
+  const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
   const ice='#8bf6ec';
   function effect(kind,o,r) {
     const g=new T.Group(),sparks=[];
@@ -319,7 +464,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     devices.clear();
     for(const e of effects) world.remove(e.g);
     effects.length=0;
-    for(const tag of tags.values()) tag.hidden=true;
+    showFeed(null);
   }
   function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
     for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying) {
@@ -328,13 +473,14 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     for(const o of skills.objects) {
       if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
-        const g=createDevice(o);
+        const g=createDevice(o,createEcho);
         g.userData.flying=o.flying;
         if(isZone(o)) attachZone(g,o,el('zones'));
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();
         world.add(g);devices.set(o,g);
       }
       const g=devices.get(o);
+      g.userData.animate?.(dt);
       if(o.flying || o.kind==='drone'||o.kind==='camera') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
       }
@@ -395,32 +541,21 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       shell.material.color.setHex(palette[p.team]);
       p.aura.rotation.y+=dt*2;
       p.aura.children[2].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
-      const marked=p.hp && p.team!==pov.team && p.kit.reveal>0 && !buying;
-      if(marked && !tags.has(p)) {
-        const tag=document.createElement('span');tag.className='revealed';
-        tag.textContent=p.hero;tags.set(p,tag);hud.append(tag);
-      }
-      const tag=tags.get(p);
-      if(!tag) continue;
-      tag.hidden=!marked;
-      if(marked) {
-        const pt=new T.Vector3(p.x,p.height+1.15-p.duck*.4,p.z).project(camera);
-        tag.hidden=Math.abs(pt.z)>1;
-        tag.style.left=(pt.x+1)*50+'%';tag.style.top=(1-pt.y)*50+'%';
-      }
     }
+    showFeed(remote);
     const k=pov.kit;
     hud.classList.toggle('armored',!!(k.armor&&pov.hp));
     hud.classList.toggle('fast',!!(k.haste&&pov.hp));
     updateBar(pov,skills,active,remote);
-    const placing=pov===player && player.hp && !remote && ['wall','trap','alarm','camera'].includes(active?.kind);
+    if(active?.release) active=null;
+    const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera'].includes(active?.kind);
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
     project(active?.kind,preview,dt);
     const labels=[];
-    if(preview) {
+    if(preview && active.kind!=='rift') {
       const action=active.kind==='trap'?'Ném':'Đặt';
       labels.push(preview.valid?'Chuột trái · '+action+'　/　Chuột phải · Huỷ':preview.reason);
-    } else if(active && !active.map) {
+    } else if(active && !active.map && !isSutureAction(active.kind)) {
       labels.push(active.kind==='laser'?'Bắn laser · '+Math.ceil(active.time)+'s':
         active.kind==='drone'?'Chuột trái · Điều khiển':active.kind==='lock'?'Chuột trái · Đặt':'Chuột trái · Ném');
     }

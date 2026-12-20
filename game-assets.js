@@ -1,7 +1,7 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Quay'?'divider1':name==='Arsenal'?'finish2':['Scout','Hands','Hands-Base','Outfits'].includes(name)?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Outfits'?'suture1':name==='Quay'?'divider1':name==='Arsenal'?'finish2':['Scout','Hands','Hands-Base','Outfits'].includes(name)?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
@@ -19,7 +19,7 @@ function validateModel(name,asset) {
 
 // Three r160's skinning shader reads integer texels. WebGL 1 needs normalized
 // coordinates at the centers of the same four texels per bone.
-function adaptSkinning(mesh) {
+export function adaptSkinning(mesh) {
   if(!mesh.isSkinnedMesh) return;
   const skeleton=mesh.skeleton;
   if(!skeleton.boneTexture) skeleton.computeBoneTexture();

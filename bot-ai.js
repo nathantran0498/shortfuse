@@ -2,7 +2,7 @@ import {runSpeed,walkSpeed,crouchSpeed} from './movement.js?v=pace1';
 import {distance} from './arena.js?v=rounds1';
 import {store,offer,purchase} from './loadout.js?v=shop2';
 import {switchRound,winTarget} from './rounds.js?v=awards1';
-import {audibility} from './acoustics.js?v=ai1';
+import {audibility} from './acoustics.js?v=suture1';
 
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
 const preferred=['ak','mp5','acr'];

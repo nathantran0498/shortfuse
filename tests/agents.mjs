@@ -10,7 +10,7 @@ import {smokeOpacity} from '../smoke.js';
 import {ultimateVoice} from '../weapon-audio.js';
 import {botCast} from '../casting.js';
 
-function match(hero='Scout',walls=[]) {
+function match(hero='Scout',walls=[],sound=()=>{}) {
   const layout={bounds:[40,40],walls,spawns:[]};
   const arena=createArena(layout);
   const roster=[hero,'Scout','Miro'].map((hero,i)=>{
@@ -19,7 +19,7 @@ function match(hero='Scout',walls=[]) {
   });
   const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,onUltimate:p=>ultimates.push(p),damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound:()=>{},fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onUltimate:p=>ultimates.push(p),damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -31,7 +31,7 @@ function match(hero='Scout',walls=[]) {
 }
 
 test('A lock excludes only allies. Each hero can be mirrored and has four abilities',()=>{
-  assert.equal(heroes.length,4);
+  assert.equal(heroes.length,5);
   for(const h of heroes) {
     assert(!available([[h],[]],0).includes(h));
     assert(available([[h],[]],1).includes(h));
@@ -41,14 +41,14 @@ test('A lock excludes only allies. Each hero can be mirrored and has four abilit
 test('Points cap, transfer between rounds and reset with bought charges at the switch',()=>{
   for(const h of heroes) {
     const {a}=match(h);
-    assert.equal(a.kit.R,3);
+    assert.equal(a.kit.X,3);
     for(const action of ['kill','death','plant','defuse']) pointFor(a,action);
-    assert.equal(a.kit.R,7);
+    assert.equal(a.kit.X,7);
     assert(purchaseSkill(a,'Q'));assert(!purchaseSkill(a,'Q'));
-    startKit(a,false,true);assert.equal(a.kit.Q,1);assert.equal(a.kit.R,7);
-    pointFor(a,'kill');pointFor(a,'death');assert.equal(a.kit.R,full(a));
-    startKit(a,true,true);assert.equal(a.kit.R,3);assert(!a.kit.Q);
-    startKit(a,true,false);assert(!a.kit.R);
+    startKit(a,false,true);assert.equal(a.kit.Q,1);assert.equal(a.kit.X,7);
+    pointFor(a,'kill');pointFor(a,'death');assert.equal(a.kit.X,full(a));
+    startKit(a,true,true);assert.equal(a.kit.X,3);assert(!a.kit.Q);
+    startKit(a,true,false);assert(!a.kit.X);
   }
 });
 test('Buy phase keeps charges inert, F returns deployables only in range',()=>{
@@ -94,9 +94,9 @@ test('Trap arms, triggers after half a second, reveals moving enemies, recharges
 });
 test('Laser is delayed, strikes along the original line, reveals enemies and deals reduced allied damage',()=>{
   const {b,c,k,cast,step,events}=match();
-  k.R=8;cast('R');Object.assign(b,{x:0,z:-10});Object.assign(c,{x:0,z:-5});
+  k.X=8;cast('X');Object.assign(b,{x:0,z:-10});Object.assign(c,{x:0,z:-5});
   step(1.49);assert(!events.length);step(.01);
-  assert.deepEqual(events,[[b,100],[c,65]]);assert.equal(b.kit.reveal,2);assert.equal(k.R,0);
+  assert.deepEqual(events,[[b,100],[c,65]]);assert.equal(b.kit.reveal,2);assert.equal(k.X,0);
 });
 test('Alloy armor duration and 600 HP wall collision, removal and expiry',()=>{
   const {a,b,k,cast,step,s,arena}=match('Bastion');
@@ -107,6 +107,38 @@ test('Alloy armor duration and 600 HP wall collision, removal and expiry',()=>{
   step(6.02);assert(!k.armor);
   a.cash+=300;purchaseSkill(a,'C');cast('C');step(45);assert(arena.open(a,b));
 });
+test('Each Bastion cloud plays one drop and one spatial warning exactly two seconds before expiry',()=>{
+  const cues=[];
+  const {a,s,cast}=match('Bastion',[],(name,o)=>cues.push([name,o.x,o.z]));
+  assert(purchaseSkill(a,'E'));
+  assert(!s.cast(a,'E',0,0,false,{x:30,z:0}));
+  assert.deepEqual(cues,[]);
+  cast('E',0,false,{x:5,z:1});
+  s.tick(.5,false);
+  cast('E',0,false,{x:-6,z:3});
+  assert.deepEqual(cues.splice(0),[['smokeDrop',5,1],['smokeDrop',-6,3]]);
+  s.tick(13.49,false);
+  assert.equal(cues.length,0);
+  s.tick(.01,false);
+  assert.deepEqual(cues.splice(0),[['smokeWarning',5,1]]);
+  s.tick(.51,false);
+  assert.deepEqual(cues.splice(0),[['smokeWarning',-6,3]]);
+  s.tick(1.2,false);
+  s.tick(.8,false);
+  assert.equal(s.objects.size,0);
+  assert.equal(cues.length,0);
+});
+
+test('Clearing the round cancels pending smoke warnings',()=>{
+  const cues=[];
+  const {s,cast}=match('Bastion',[],name=>cues.push(name));
+  cast('E',0,false,{x:4,z:0});
+  s.tick(13.9,false);
+  s.clear();
+  s.tick(.2,false);
+  assert.deepEqual(cues,['smokeDrop']);
+});
+
 test('The two-second warning leaves smoke opaque until the last 350 ms',()=>{
   for(const age of [0,14,14.5,15,15.64,15.65]) assert.equal(smokeOpacity(age),1);
   for(let i=0;i<=350;i++) {
@@ -143,14 +175,14 @@ test('Two smokes cost one extra charge and the free charge returns after 45 seco
 });
 test('Barrage warns two seconds then hits 12 times with allied scaling',()=>{
   const {k,cast,step,events,b,c}=match('Bastion');
-  k.R=8;c.x=14;cast('R',0,false,b);step(1.98);assert(!events.length);step(4.02);
+  k.X=8;c.x=14;cast('X',0,false,b);step(1.98);assert(!events.length);step(4.02);
   assert.equal(events.length,24);assert(events.every(([p,n])=>n===(p===b?30:15)));
 });
 test('Myth accelerates, jumps after delay, restores E with two kills and regenerates',()=>{
   const {a,k,cast,step}=match('Myth');purchaseSkill(a,'Q');cast('Q');
-  assert.equal(pace(a),1.35);cast('E');step(1.24);assert.equal(a.rise,0);step(.02);assert(a.rise>10);
+  assert.equal(pace(a),1.35);cast('E');step(.32);assert.equal(a.rise,0);step(.01);assert(a.rise>10);
   pointFor(a,'kill');assert(!k.E);pointFor(a,'kill');assert.equal(k.E,1);
-  k.R=7;cast('R');assert.equal(rate(a),1.35);
+  k.X=7;cast('X');assert.equal(rate(a),1.35);
   a.hp=50;k.regen=2;step(1.98);assert.equal(a.hp,50);step(1.02);assert(Math.abs(a.hp-55)<.11);
   step(4);assert.equal(pace(a),1);
 });
@@ -168,7 +200,7 @@ test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
   const grenade=cast('C',-.55);step(1);b.z=grenade.z;step(5);
   assert.equal(events.filter(([p,n])=>p===b && n===2).length,10);
   assert(!s.cast(a,'E',0,.24));const cam=cast('E');s.hitObject(cam,50);assert.equal(k.cooldown,45);
-  k.R=8;const lock=cast('R');assert.equal(lock.hp,400);step(10);
+  k.X=8;const lock=cast('X');assert.equal(lock.hp,400);step(10);
   assert.equal(pace(b),.2);assert.equal(rate(b),.2);assert(!k.slow);step(4.02);assert.equal(rate(b),1);
 });
 
@@ -182,7 +214,7 @@ test('No extra purchases while a refundable charge is on the ground',()=>{
 
 test('Lockdown can be destroyed before activation. Stealth detection differs by device.',()=>{
   const {a,b,k,cast,s,step}=match('Miro');
-  k.R=8;b.x=7;const lock=cast('R');s.hitObject(lock,399);step(9.99);
+  k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,399);step(9.99);
   assert(!b.kit.slow);s.hitObject(lock,1);step(.1);assert(!b.kit.slow);
   purchaseSkill(a,'Q');const robot=cast('Q',-.6);step(1.26);
   assert(s.detectable(robot,0,{x:5.24*metre,z:robot.z}));
@@ -223,12 +255,12 @@ test('Movement drops only stale marks without spending or restoring them on retu
   assert.deepEqual(targets,[keep]);
 });
 test('16 m placement, 3.75 m smoke sight boundary and unchanged 5.25 m barrage',()=>{
-  for(const key of ['E','R']) {
+  for(const key of ['E','X']) {
     const {a,k,s,cast}=match('Bastion');
-    k.R=8;
+    k.X=8;
     assert(!s.cast(a,key,0,0,false,{x:16*metre+.01,z:0}));
     const o=cast(key,0,false,{x:16*metre,z:0});
-    assert.equal(o.radius,(key==='R'?5.25:3.75)*metre);
+    assert.equal(o.radius,(key==='X'?5.25:3.75)*metre);
     if(key==='E') {
       const check=d=>s.blocked({x:0,y:.48,z:d*metre},{x:22,y:.48,z:d*metre});
       assert(check(3.74));assert(!check(3.76));
@@ -313,7 +345,7 @@ test('Smoke clips only the part between the eye and the sampled body point',()=>
 });
 
 test('Each V2 ultimate has distinct allied and enemy voices, relative to the listener',()=>{
-  for(const hero of heroes) {
+  for(const hero of ['Scout','Myth','Miro','Bastion']) {
     const {a,b,c}=match(hero);
     const ally=ultimateVoice(a,a),enemy=ultimateVoice(a,b);
     assert.equal(ally,'ultimate-v2/'+hero.toLowerCase()+'-ally');
@@ -331,19 +363,153 @@ test('Only a successful ultimate triggers a voice, once for players and bots',()
   for(const hero of heroes) {
     for(const bot of [false,true]) {
       const {a,b,k,s,ultimates,step}=match(hero);
-      assert(!s.cast(a,'R',0,0,false,b));
-      k.R=full(a);
-      assert(!s.cast(a,'R',0,0,true,b));
-      if(hero==='Bastion') assert(!s.cast(a,'R',0,0,false,{x:35,z:0}));
+      assert(!s.cast(a,'X',0,0,false,b));
+      k.X=full(a);
+      assert(!s.cast(a,'X',0,0,true,b));
+      if(hero==='Bastion') assert(!s.cast(a,'X',0,0,false,{x:35,z:0}));
       assert.deepEqual(ultimates,[]);
       if(bot) {
         k.wait=0;
         botCast(a,s,b,null,.016);
-      } else assert(s.cast(a,'R',0,0,false,b));
-      assert.equal(k.R,0);
-      assert(!s.cast(a,'R',0,0,false,b));
+      } else assert(s.cast(a,'X',0,0,false,b));
+      assert.equal(k.X,0);
+      assert(!s.cast(a,'X',0,0,false,b));
       step(11);
       assert.deepEqual(ultimates,[a]);
     }
   }
+});
+
+test('Q C E X are the only skill keys on every agent',()=>{
+  assert.deepEqual(keys,['Q','C','E','X']);
+  for(const hero of heroes) {
+    const {a,k,s}=match(hero);
+    assert.equal(k.X,3);
+    assert.equal(k.R,undefined);
+    assert(!s.cast(a,'R',0,0));
+  }
+});
+
+test('Warp pierces cover, suppresses both teams and only reveals enemies, ending at 8 m',()=>{
+  const {a,b,c,s,k,cast,step,events}=match('Suture',[[0,-2,5,.45,4]]);
+  assert(purchaseSkill(a,'Q'));assert.equal(a.cash,550);
+  Object.assign(b,{x:0,z:-7*metre});Object.assign(c,{x:0,z:-4});
+  b.remote={kind:'camera'};
+  const beam=cast('Q');
+  assert.equal(beam.start.distanceTo(beam.end),8*metre);
+  assert.equal(b.remote,null);
+  assert.equal(k.suppressed,0);
+  assert.equal(b.kit.suppressed,4);assert.equal(c.kit.suppressed,4);
+  assert.equal(c.kit.reveal,0);assert.equal(b.kit.reveal,1);
+  step(1);assert(!b.kit.reveal);
+  assert(!s.cast(b,'E',0,0));step(3);assert(s.cast(b,'E',0,0));
+  b.z=-9*metre;k.Q=1;cast('Q');assert(!b.kit.suppressed);
+  step(4);k.Q=1;cast('Q',.65);assert(!c.kit.suppressed);
+  assert(!events.length);
+});
+
+test('Rift waits for an opponent, is indestructible and releases the route after 6 s',()=>{
+  const {a,b,c,s,cast,alerts,arena,step}=match('Suture',[[0,-5,8,.5,5]]);
+  assert(purchaseSkill(a,'C'));assert.equal(a.cash,500);
+  assert(!s.cast(a,'C',Math.PI,0));
+  const o=cast('C');
+  assert(o.d<=7*metre && o.seam);
+  Object.assign(c,{x:o.x,z:o.z});step(2);
+  assert(!alerts.length);assert(!o.barrier);
+  Object.assign(b,{x:o.x,z:o.z});step(.02);
+  assert.deepEqual(alerts,[a.team]);assert(o.barrier.transparent);
+  assert(arena.clear(b.x,b.z));assert(!arena.open({x:-2,z:o.z},{x:2,z:o.z}));
+  s.hitObject(o,5000);step(5.99);assert(s.objects.has(o));
+  step(.01);assert(!s.objects.has(o));assert(arena.clear(o.x,o.z));
+});
+
+test('Reality tether respects aim, cover, range, cooldown, expiry and either endpoint pulling',()=>{
+  for(const who of ['caster','ally','self']) {
+    const {a,b,c,k,s,step}=match('Suture');
+    Object.assign(c,{x:0,z:-5.1*metre});
+    assert(!s.cast(a,'E',0,0));
+    c.z=-5*metre;assert(!s.cast(a,'E',.5,0));assert.equal(k.E,1);
+    const q=who==='self'?a:c;
+    assert(s.cast(a,'E',0,0,false,q));
+    assert.equal(k.cooldown,45);assert.equal(q.kit.tether,10);
+    q.x=3;step(9.6);assert(!s.pull(b));
+    assert(s.pull(who==='ally'?c:a));
+    step(.16);assert(q.x<3 && q.x>0);
+    step(.16);assert.equal(q.x,0);assert.equal(q.z,0);assert(!q.kit.tether);
+    step(35.08);assert.equal(k.E,1);
+    assert(s.cast(a,'E',0,0,false,a));step(10);assert(!s.pull(a));
+  }
+  const {a,c,s}=match('Suture',[[0,-2,5,.35,5]]);
+  Object.assign(c,{x:0,z:-4});assert(!s.cast(a,'E',0,0,false,c));
+});
+
+test('Echo locks the best gun and facing at placement and fires once with no actual damage',()=>{
+  const sounds=[];
+  const {a,b,k,s,events,cast,step}=match('Suture',[[0,-3,1,.5,5]],(...args)=>sounds.push(args));
+  k.X=8;a.guns={1:{id:'acr'},2:{id:'usp'}};
+  const o=cast('X');a.guns={};a.x=9;
+  Object.assign(b,{x:0,z:-6});
+  step(1.49);assert(!o.active);step(.01);assert(o.active && !o.fired);
+  b.z=4;step(.1);assert(!o.fired);
+  b.x=8;b.z=-25*metre;step(.1);assert(!o.fired);
+  b.x=3;b.z=-6;step(.01);
+  assert(o.fired);assert.equal(b.kit.reveal,2);assert(!events.length);
+  step(.27);assert(!s.objects.has(o));
+  assert.deepEqual(sounds.filter(([n])=>n==='rifle').map(([n,p,id])=>[p.x,p.z,id]),[[0,0,'acr']]);
+});
+
+test('Reveal sounds once at the affected player, not on refresh, for both agents',()=>{
+  for(const hero of ['Scout','Suture']) {
+    const cues=[];
+    const {a,b,c,k,cast,step}=match(hero,[],(name,p)=>{if(name==='revealed') cues.push(p);});
+    Object.assign(b,{x:0,z:-4});
+    Object.assign(c,{x:0,z:-2});
+    if(hero==='Scout') {
+      k.X=8;cast('X');step(1.5);
+      assert.deepEqual(cues,[b]);
+    } else {
+      k.Q=1;cast('Q');step(.5);k.Q=1;cast('Q');
+      assert.deepEqual(cues,[b]);
+      step(1);k.Q=1;cast('Q');
+      assert.deepEqual(cues,[b,b]);
+    }
+    assert(!a.kit.reveal && !c.kit.reveal);
+  }
+});
+
+test('Rift preview and recall use the wall seam, even before a round goes live',()=>{
+  const {a,b,k,s,cast,step,alerts}=match('Suture',[[0,-35,8,.5,4]]);
+  a.z=-29;
+  assert(purchaseSkill(a,'C'));
+  const ghost=s.preview(a,'rift',0,0,true);
+  assert(ghost.valid);
+  const o=cast('C',0,true);
+  assert.deepEqual(o.seam,ghost.at.seam);
+  Object.assign(b,{x:o.x,z:o.z});step(2,true);
+  assert(!o.barrier && !alerts.length);
+  const camera=new PerspectiveCamera();
+  camera.position.set(0,1.6,a.z);
+  assert.equal(s.recallable(a,camera),o);
+  s.remove(o,true);
+  assert.equal(k.C,1);assert(!k.placed.C);
+});
+
+test('Echo cannot scan a target in smoke and resolves only when smoke clears',()=>{
+  const {a,b,c,k,s,cast,step}=match('Suture');
+  c.hero='Bastion';c.x=6;
+  assert(s.cast(c,'E',0,0,false,{x:0,z:-5}));
+  Object.assign(b,{x:0,z:-10});k.X=8;
+  const o=cast('X');step(15);
+  assert(o.active && !o.fired && !b.kit.reveal);
+  step(1);assert(o.fired && b.kit.reveal);
+});
+
+test('Suppression prevents early recall until expiry. A dead ally leaves no active tether.',()=>{
+  const {a,c,k,s,step}=match('Suture');
+  Object.assign(c,{x:0,z:-3});assert(s.cast(a,'E',0,0));
+  k.suppressed=4;
+  assert(!s.pull(a));
+  step(4);assert(s.tetherFor(a));
+  c.hp=0;step(.01);
+  assert(!s.tetherFor(a));assert(!c.kit.tether);assert(!s.pull(a));
 });

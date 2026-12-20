@@ -1,4 +1,4 @@
-import {agents,heroes,available,keys} from './agents.js';
+import {agents,heroes,available,keys} from './agents.js?v=suture1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -39,7 +39,7 @@ export function chooseRoster(name,defuse,solo) {
     el('h1').textContent=selected;
     el('.abilities').innerHTML=keys.map(key=>{
       const a=info[key];
-      const tag=key==='R'?a.max+' điểm':key==='E'?'Đặc trưng':a.price+'$'+(a.max>1?' × '+a.max:'');
+      const tag=key==='X'?a.max+' điểm':key==='E'?'Đặc trưng':a.price+'$'+(a.max>1?' × '+a.max:'');
       return `<article><kbd>${key}</kbd><div><b>${a.name}</b> <i>${tag}</i><p>${a.text}</p></div></article>`;
     }).join('');
     rows.forEach((row,i)=>{

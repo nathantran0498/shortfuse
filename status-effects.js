@@ -1,7 +1,9 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
-export const duration={shield:1.25,armor:6,haste:6,flight:1.25,slow:4,reveal:2,regen:2,stun:2.25,glance:.65};
+export const duration={suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,glance:.65};
 const effects=[
+  ['suppressed','Áp chế',false,'M3 3l18 18 M5 9a8 8 0 0 0 10 10 M9 5a8 8 0 0 1 10 10 M13 4l-2 5 M13 15l-2 5'],
+  ['tether','Dây neo',true,'M12 3l3 3-3 3-3-3z M12 9v12 M3 13q9 15 18 0 M4 17l-1-4 4 1 M17 14l4-1-1 4'],
   ['shield','Bảo hộ',true,'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6'],
   ['boost','Tăng lực',true,'M13 2 4 14h7l-1 8 10-13h-8Z'],
   ['armor','Giáp',true,'M12 2 3 6l2 10 7 6 7-6 2-10Z M12 7v9 M8 11h8'],
@@ -19,7 +21,7 @@ export function effectFraction(p,key) {
   if(key==='boost') return Number(k.boost);
   if(key==='regen' && !k.boost) return 0;
   const seconds=key==='shield'?p.shield:k[key];
-  const total=key==='stun' && k.stunDuration?k.stunDuration:duration[key];
+  const total=key==='reveal' && k.revealDuration?k.revealDuration:key==='stun' && k.stunDuration?k.stunDuration:duration[key];
   return seconds>0?Math.min(1,seconds/total):0;
 }
 

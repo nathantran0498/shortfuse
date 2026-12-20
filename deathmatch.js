@@ -1,17 +1,18 @@
-import {duration as effectDuration} from './status-effects.js';
-import {createSmokePass} from './smoke.js?v=fade1';
-import {createSkills,metre} from './skills.js?v=fade1';
-import {skillView} from './skill-view.js?v=fade1';
-import {casting,remoteView,botCast} from './casting.js?v=fade1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
-import {chooseRoster} from './draft.js?v=place1';
-import {dress,sleeves} from './uniforms.js?v=place1';
-import {audibility} from './acoustics.js?v=radar1';
-import {createRadar} from './radar.js?v=zones1';
-import {cameraSees,createSpotting} from './spotting.js?v=place1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=agents1';
+import {thermalPass} from './vision.js?v=suture1';
+import {duration as effectDuration} from './status-effects.js?v=suture1';
+import {createSmokePass} from './smoke.js?v=smokesfx1';
+import {createSkills,metre} from './skills.js?v=suture1';
+import {skillView,holdDevice} from './skill-view.js?v=suture1';
+import {casting,remoteView,botCast} from './casting.js?v=suture1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=suture1';
+import {chooseRoster} from './draft.js?v=suture1';
+import {dress,sleeves} from './uniforms.js?v=suture1';
+import {audibility} from './acoustics.js?v=suture1';
+import {createRadar} from './radar.js?v=suture1';
+import {cameraSees,createSpotting} from './spotting.js?v=suture1';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=suture1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=thrifty3';
-import {plantSounds} from './case-motion.js?v=place1';
+import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=thrifty2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
@@ -24,14 +25,14 @@ import {createBombCamera} from './bomb-camera.js';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=agents1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=agents1';
+import {createShop} from './shop.js?v=suture1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio,ultimateVoice} from './weapon-audio.js?v=ult2';
+import {createWeaponAudio,ultimateVoice} from './weapon-audio.js?v=suture1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
 import {createDrops} from './drops.js?v=rounds1';
-import {loadModel} from './game-assets.js?v=place1';
+import {loadModel} from './game-assets.js?v=suture1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -65,7 +66,7 @@ const board=createBoard(player,roster,defuse);
 let objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
 solo=defuse && location.hash==='#solo';
-let selection,skills,visual,caster,smokePass;
+let selection,skills,visual,caster,smokePass,thermal;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
 const wallBoxes=[],spotting=createSpotting();
@@ -183,6 +184,7 @@ function restockBot(p,team,match) {
 }
 function reset() {
   caster.cancel();
+  for(const p of roster) p.endCast?.();
   skills.clear();
   visual.clear();
   spotting.clear();
@@ -336,7 +338,13 @@ function deathCamera(dt=0) {
       sleeves(observer.hands,p.hero,p.team);
     }
     observer.guns=p.guns;
-    observer.motion.mirror(p.motion);
+    if(p.action) {
+      observer.motion.reset();
+      observer.pose(p.action.kind,p.team,dt,Math.max(0,(p.action.time-.34)/.31));
+    } else {
+      observer.pose(null);
+      observer.motion.mirror(p.motion);
+    }
     observer.cycleBolt(p.bolt||0);
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.x=objective.worker===p && !p.team?-.44*p.duck:0;
@@ -381,6 +389,7 @@ function damage(p,by,value,zone='body',contact=null,skill=null) {
   }
   if(by===player) hit=.19;
   if(p.hp>0) return;
+  p.endCast?.();
   p.dead=2.5;
   if(p===player) caster.cancel();
   p.remote=null;
@@ -535,7 +544,7 @@ function operate(p,dt) {
 const usingCase=()=>keys.has('Digit4')||keys.has('Numpad4');
 function control(dt) {
   advanceJump(player,dt,audio);
-  const disabled=player.kit.stun>0;
+  const disabled=player.kit.stun>0 || player.kit.pulling;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
   const speed=gait(player,keys,dt,working)*pace(player);
@@ -710,10 +719,38 @@ function attackDevice(p,slot,dt) {
   return false;
 }
 
+// A bot uses its own Suture rig while the ability resolves. Its gun is
+// holstered until the wrist and finger release has finished.
+function bindBotSuture(p) {
+  p.pose=holdDevice(p.model.scene);
+  p.onSkill=kind=>{
+    p.action={kind,slot:p.motion.slot,time:0};
+    p.motion.reset();
+    p.motion.onEquip(2);
+    p.pose(kind,p.team,0);
+  };
+  p.endCast=()=>{
+    if(!p.action) return;
+    p.pose(null);
+    p.motion.equip(p.action.slot,true);
+    p.action=null;
+  };
+}
 function bot(p,dt) {
   advanceJump(p,dt);
   p.group.position.y=p.height;
-  if(p.kit.stun) {
+  if(p.action) {
+    const action=p.action;
+    action.time+=dt;
+    if(action.time>=.65 || p.kit.suppressed || p.kit.stun) p.endCast();
+    else {
+      p.model.update(dt,0,p.duck);
+      p.pose(action.kind,p.team,dt,Math.max(0,(action.time-.34)/.31));
+      syncBotEyes(p);
+      return;
+    }
+  }
+  if(p.kit.stun || p.kit.pulling) {
     objective?.interrupt(p);
     p.group.position.set(p.x,p.height,p.z);
     syncBotEyes(p);advanceWeapon(p,dt);return;
@@ -744,6 +781,7 @@ function bot(p,dt) {
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
   botCast(p,skills,target,bestClue(p,elapsed,arena)||spotting.nearest(p),dt);
+  if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
   p.aimingDevice=!target && !rushing && attackDevice(p,ranged,dt);
@@ -830,7 +868,7 @@ function tick(dt) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{armor:0,haste:0,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
+        Object.assign(p.kit,{armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         spawn(p);
       }
       continue;
@@ -953,7 +991,8 @@ function hud() {
   }
   const item=player.hp && objective?.worker!==player && drops.hovered(player,camera);
   const retrieve=player.hp && match?.buying && skills.recallable(player,camera,item);
-  $('#pickup').textContent=retrieve?'[F] Thu hồi '+agents[player.hero][retrieve.key].name:item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
+  const tether=player.hp && skills.tetherFor(player);
+  $('#pickup').textContent=tether?'[F] Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?'[F] Thu hồi '+agents[player.hero][retrieve.key].name:item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
   $('#toast').textContent=toastTime>0?toast:'';
   showWeapon(pov);
   if(caster.active || pov.remote) $('#score').hidden=true;
@@ -998,6 +1037,7 @@ function frame(now) {
   if(hidden) following.group.visible=false;
   if(smokePass) smokePass(world,camera,skills.objects);
   else renderer.render(world,camera);
+  thermal((following||player).team,match?.buying);
   if(hidden) following.group.visible=true;
   for(const p of roster) p.model.reaction.restore();
   if(!(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
@@ -1012,7 +1052,7 @@ function frame(now) {
 
 function resize() {
   renderer.setSize(innerWidth,innerHeight,false);
-  remoteLens.aspect=camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
+  player.aspect=remoteLens.aspect=camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   viewCamera.updateProjectionMatrix();remoteLens.updateProjectionMatrix();
   if(!animating()) frame(performance.now());
@@ -1023,7 +1063,7 @@ function resume() {
   audio.start();
   if(state==='ready') {
     reset();
-    for(const p of roster) audio.preloadAnnouncement(ultimateVoice(p,player));
+    for(const p of roster) if(p.hero!=='Suture') audio.preloadAnnouncement(ultimateVoice(p,player));
     audio.play('lift',player.motion.slot);
   }
   $('dialog').open=false;
@@ -1088,6 +1128,11 @@ window.onkeydown=e=>{
     caster.press(key,yaw,pitch);
     return;
   }
+  if(player.remote && e.code!=='KeyF') return;
+  if(e.code==='KeyF' && !match?.buying && skills.tetherFor(player)) {
+    if(!skills.pull(player)) notify(player.kit.suppressed?'Đang bị áp chế':'Điểm neo bị chắn');
+    return;
+  }
   if(player.remote) return;
   if(e.code==='KeyF' && match?.buying) {
     const o=skills.recallable(player,camera,drops.hovered(player,camera));
@@ -1096,7 +1141,7 @@ window.onkeydown=e=>{
       notify('Đã thu hồi '+agents[player.hero][o.key].name);return;
     }
   }
-  if(caster.active && ['KeyB','Digit1','Digit2','Digit3','Digit4','Numpad4','KeyF','KeyG','KeyT'].includes(e.code)) {
+  if(caster.active && ['KeyB','Digit1','Digit2','Digit3','Digit4','Numpad4','KeyF','KeyG','KeyR'].includes(e.code)) {
     if(caster.active.time) return;
     caster.cancel();
   }
@@ -1119,7 +1164,7 @@ window.onkeydown=e=>{
     if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }
-  if(e.code==='KeyT') reload(player);
+  if(e.code==='KeyR') reload(player);
   if(e.code==='KeyG') {
     if(player.motion.slot===4) {objective.drop(player);restoreWeapon(player);}
     else drops.discard(player,yaw);
@@ -1227,6 +1272,7 @@ try {
     view.add(rig);
     observer={hands:rig,motion:createHandMotion({scene:rig,animations:grip.animations})};
     bindArsenal(observer,library,rig);
+    observer.pose=holdDevice(rig);
     caseView.attach(observer,rig);
   }
   player.model=createScout(scout,player.team);
@@ -1246,6 +1292,7 @@ try {
     p.name=selection.names[enemy*3+p.slot];
     dress(p.model.scene,outfits.scene,p.hero,p.team);
     if(p===player) sleeves(hands,p.hero,p.team);
+    else if(p.hero==='Suture') bindBotSuture(p);
     if(defuse) {
       if(p===player) caseView.attach(p,hands,p.model.scene);
       else caseView.attach(p,p.model.scene);
@@ -1253,15 +1300,35 @@ try {
     }
   }
   smokePass=createSmokePass(renderer);
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass);
+  thermal=thermalPass(renderer,world,camera,roster);
+  function createEcho(o) {
+    const model=createScout(scout,o.owner.team);
+    dress(model.scene,outfits.scene,'Suture',o.owner.team);
+    const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon}}};
+    bindArsenal(copy,library,model.scene);
+    model.motion.equip(o.slot,true);
+    model.update(1,0);
+    const chest=model.scene.getObjectByName('Chest');
+    let fired=false;
+    return {scene:model.scene,update(dt) {
+      if(o.fired && !fired) {
+        fired=true;
+        model.motion.play(o.slot===1?'AKFire':'Fire');
+      }
+      model.update(dt,0);
+      model.scene.rotation.y=o.yaw;
+      chest.rotation.x=o.pitch*.7;
+    }};
+  }
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
   skills=createSkills({roster,arena,layout,objective,walls:wallBoxes,
     damage:(target,source,value,key)=>damage(target,source,value,'body',null,agents[source.hero][key].name),
     alert:(team,text,o)=>{
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});
     },
-    onUltimate:p=>audio.announce(ultimateVoice(p,player)),
-    fx:visual.effect,sound:(name,source)=>audio.play(name,0,source)});
+    onUltimate:p=>p.hero==='Suture'?audio.play('echo',0):audio.announce(ultimateVoice(p,player)),
+    fx:visual.effect,sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();
   window.addEventListener('resize',resize);

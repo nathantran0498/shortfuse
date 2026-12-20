@@ -15,7 +15,7 @@ export function cameraSees(camera,scoped,boxes,target,blocked) {
     ray.direction.subVectors(sample,ray.origin);
     const distanceSq=ray.direction.lengthSq();
     ray.direction.normalize();
-    if(!boxes.some(box=>ray.intersectBox(box,hit) && hit.distanceToSquared(ray.origin)<distanceSq)) return true;
+    if(!boxes.some(box=>!box.transparent && ray.intersectBox(box,hit) && hit.distanceToSquared(ray.origin)<distanceSq)) return true;
   }
   return false;
 }

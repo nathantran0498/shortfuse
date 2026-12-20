@@ -13,7 +13,7 @@ export function plantSounds(from,to,play) {
 
 // Both hand rigs use the same finger lengths. The full body also needs the
 // elbow to stay connected to the shoulder as the chest leans forward.
-function bindArm(rig,side) {
+export function bindArm(rig,side) {
   const find=name=>rig.getObjectByName(name+side);
   const upper=find('UpperArm'),fore=find('forearm'),wrist=find('wrist');
   const sign=side==='R'?1:-1;
@@ -119,7 +119,7 @@ function bindArm(rig,side) {
       bone.quaternion.copy(q);
     }
   }
-  return {pose,carry,restore};
+  return {pose,carry,restore,aim,bend};
 }
 
 export function bindCase(rig,model) {

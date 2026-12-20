@@ -1,8 +1,10 @@
 // Distances in metres. The Scout's 1.82 scene units represent 1.70 m.
-export const soundMeters={suppressed:20,step:23,jump:23,land:23,shot:23,bomb:23};
+export const soundMeters={scan:23,suppressed:20,step:23,jump:23,land:23,shot:23,bomb:23,smoke:23};
 export const soundRadius=kind=>soundMeters[kind]*1.82/1.70;
 export function noiseKind(name,id) {
+  if(name==='revealed') return 'scan';
   if(name==='step'||name==='jump'||name==='land'||name==='suppressed') return name;
+  if(name==='smokeDrop'||name==='smokeWarning') return 'smoke';
   if(['tap','confirm','deploy','defuseStart','defuseHalf','defused','beep','boom'].includes(name)) return 'bomb';
   if(name==='pistol'||name==='rifle') return id==='usp'||id==='acr'?'suppressed':'shot';
 }

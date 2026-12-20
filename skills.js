@@ -1,18 +1,21 @@
-import {duration} from './status-effects.js';
-import {obscured,smokeDuration} from './smoke.js?v=fade1';
+import {cameraSees} from './spotting.js?v=suture1';
+import {normalFov} from './scope.js';
+import {duration} from './status-effects.js?v=suture1';
+import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=smokesfx1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
-import {Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js';
+import {PerspectiveCamera,Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
+import {agents,full,useSkill,tickKit} from './agents.js?v=suture1';
 import {distance} from './arena.js?v=agents1';
 
 export const metre=1.82/1.7;
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=MathUtils.clamp;
 const type={
-  Scout:{Q:'satchel',C:'drone',E:'trap',R:'laser'},
-  Bastion:{Q:'armor',C:'wall',E:'smoke',R:'barrage'},
-  Myth:{Q:'haste',C:'flash',E:'jump',R:'boost'},
-  Miro:{Q:'alarm',C:'grenade',E:'camera',R:'lock'}
+  Suture:{Q:'warp',C:'rift',E:'tether',X:'echo'},
+  Scout:{Q:'satchel',C:'drone',E:'trap',X:'laser'},
+  Bastion:{Q:'armor',C:'wall',E:'smoke',X:'barrage'},
+  Myth:{Q:'haste',C:'flash',E:'jump',X:'boost'},
+  Miro:{Q:'alarm',C:'grenade',E:'camera',X:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
 const strength={wall:600,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
@@ -44,8 +47,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     return false;
   };
   function rebuild() {
-    const blocks=[...objects].filter(o=>o.kind==='wall');
-    walls.splice(base,Infinity,...blocks.map(o=>o.box));
+    const blocks=[...objects].filter(o=>o.kind==='wall' || o.barrier);
+    walls.splice(base,Infinity,...blocks.map(o=>o.barrier||o.box));
     arena.setWalls(blocks.map(o=>[o.x,o.z,o.w,o.d,o.h]));
     for(const p of roster) p.plan=0;
   }
@@ -53,14 +56,18 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(!objects.delete(o)) return;
     const p=o.owner;
     if(p.remote===o) p.remote=null;
-    if(o.kind==='wall') rebuild();
+    if(o.kind==='wall' || o.barrier) rebuild();
+    if(o.kind==='tether') {
+      o.target.kit.tether=0;
+      o.target.kit.pulling=false;
+    }
     if(o.reserved) p.kit.placed[o.key]--;
     if(refund) p.kit[o.key]=Math.min(agents[p.hero][o.key].max,p.kit[o.key]+1);
     else if(o.kind==='trap'||o.kind==='camera') p.kit.cooldown=45;
     if(o.hp!==undefined && !refund) fx('break',o,.48);
   }
   function clear() {
-    for(const p of roster) p.remote=null;
+    for(const p of roster) {p.remote=null;if(p.kit) {p.kit.tether=0;p.kit.pulling=false;}}
     objects.clear();
     if(walls.length>base) rebuild();
   }
@@ -89,7 +96,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         const horizontal=Math.abs(contact.y-box.max.y)<.001;
         const yaw=Math.abs(contact.x-box.max.x)<.001?-Math.PI/2:Math.abs(contact.x-box.min.x)<.001?Math.PI/2:
           Math.abs(contact.z-box.max.z)<.001?Math.PI:0;
-        nearest={pos:contact.clone(),yaw,horizontal};
+        nearest={pos:contact.clone(),yaw,horizontal,box};
       }
     }
     return nearest;
@@ -106,8 +113,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function recallable(p,view,gun=false) {
     let best,score=-Infinity;
     const dir=view.getWorldDirection(new Vector3());
-    for(const o of objects) if(o.owner===p && within(p,o,8) && !o.flying) {
-      const delta=vec(o).add(v(0,o.h/2,0)).sub(view.position);
+    for(const o of objects) if(o.owner===p && within(p,o.seam||o,8) && !o.flying) {
+      const delta=vec(o.seam||o).add(v(0,(o.seamHeight||o.h)/2,0)).sub(view.position);
       const n=dir.dot(delta.clone().normalize())-.003*delta.length();
       if(n>score && (!gun || n>.96)) {best=o;score=n;}
     }
@@ -115,6 +122,22 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   // Resolve both the hologram and the real click against current obstacles.
   function placement(p,kind,yaw,pitch,buying) {
+    if(kind==='rift') {
+      const hit=wallHit(eyes(p),forward(yaw,pitch),12*metre);
+      const reason='Ngắm vào mặt tường trong 12 m';
+      if(!hit || hit.horizontal || hit.box.transparent) return {valid:false,reason};
+      const axis=forward(hit.yaw),seam=hit.pos.addScaledVector(axis,.04);
+      seam.y=.15;
+      const alongX=Math.abs(axis.x)>.5;
+      const edge=alongX?layout.bounds[0]-axis.x*seam.x:layout.bounds[1]-axis.z*seam.z;
+      const limit=Math.min(edge,7*metre),next=wallHit(seam,axis,limit);
+      const length=next?seam.distanceTo(next.pos):limit;
+      const mid=seam.clone().addScaledVector(axis,length/2);
+      const at={x:mid.x,z:mid.z,y:0,h:2.35*metre,w:alongX?length:.11,d:alongX?.11:length,
+        seam,seamHeight:Math.min(hit.box.max.y,2.35*metre)};
+      const allowed=!buying || (p.team?seam.z<-23:seam.z>24);
+      return {at,valid:allowed && length>.7,reason:allowed?'Chọn khoảng trống rộng hơn':'Ngoài khu vực mua đồ'};
+    }
     if(kind==='camera') {
       const start=eyes(p),hit=wallHit(start,forward(yaw,pitch),12*metre);
       if(!hit) return {valid:false,reason:'Ngắm vào tường trong phạm vi 12 m'};
@@ -160,13 +183,13 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   // Human and bot casts share this point, after targeting and placement checks.
   function commit(p,key) {
     useSkill(p,key);
-    if(key==='R') onUltimate?.(p);
+    if(key==='X') onUltimate?.(p);
   }
   function cast(p,key,yaw,pitch,buying=false,target) {
     const k=p.kit,kind=kindOf(p,key);
-    if(!type[p.hero][key] || (key==='R' && k.boost)) return false;
-    if(!p.hp || k.stun || !k[key] || (key==='R' && k.R<full(p))) return false;
-    if(buying && !['wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) return false;
+    if(!type[p.hero][key] || (key==='X' && k.boost)) return false;
+    if(!p.hp || k.suppressed || k.stun || !k[key] || (key==='X' && k.X<full(p))) return false;
+    if(buying && !['rift','wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) return false;
     if(['armor','haste','jump','boost'].includes(kind)) {
       if(kind==='boost') k.boost=true;
       else if(kind==='jump') k.flight=duration.flight;
@@ -176,7 +199,29 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     const o={kind,key,owner:p,x:p.x,z:p.z,y:.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
       hp:strength[kind],w:.48,h:.34,d:.48};
     const start=eyes(p),dir=forward(yaw,pitch);
-    if(['smoke','barrage'].includes(kind)) {
+    if(kind==='warp') {
+      o.start=start;
+      o.end=start.clone().addScaledVector(dir,8*metre);
+      for(const q of roster) if(q!==p && q.hp && aimed(start,dir,q,8*metre)) {
+        q.kit.suppressed=duration.suppressed;
+        if(q.team!==p.team) reveal(q,1);
+        if(q.remote?.kind==='drone') remove(q.remote);
+        q.remote=null;
+      }
+    } else if(kind==='tether') {
+      const ally=target===p?p:aimedAlly(p,yaw,pitch);
+      if(!ally || ally.kit.tether || p.height>.05 || !arena.clear(p.x,p.z)) return false;
+      o.target=ally;
+      ally.kit.tether=duration.tether;
+    } else if(kind==='echo') {
+      if(p.height>.05 || !arena.clear(p.x,p.z)) return false;
+      o.pitch=pitch;
+      o.slot=p.guns?.[1]?1:2;
+      o.weapon=p.guns?.[o.slot]?.id||'usp';
+      o.lens=new PerspectiveCamera(normalFov,p.eyes?.aspect||p.aspect||16/9,.025,125);
+      o.lens.position.copy(start);o.lens.position.y=1.63;
+      o.lens.rotation.set(pitch,yaw,0,'YXZ');o.lens.updateMatrixWorld();
+    } else if(['smoke','barrage'].includes(kind)) {
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return false;
       o.x=target.x;o.z=target.z;o.ticks=0;
     } else if(kind==='laser') {
@@ -198,10 +243,73 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       k.placed[key]=(k.placed[key]||0)+1;
     }
     objects.add(o);
+    p.onSkill?.(kind);
     if(kind==='wall') rebuild();
     if(kind==='drone') p.remote=o;
-    sound('deploy',o);
+    sound(kind==='smoke'?'smokeDrop':kind==='warp'?'warp':'deploy',o);
     return true;
+  }
+  function reveal(q,seconds) {
+    if(!q.kit.reveal) sound('revealed',q);
+    if(q.kit.reveal>seconds) return;
+    q.kit.reveal=q.kit.revealDuration=seconds;
+  }
+  function aimed(start,dir,q,range) {
+    const box=boxFor({...q,y:q.height,w:.62,d:.62,h:1.86-.44*q.duck});
+    return aimRay.set(start,dir).intersectBox(box,contact) && start.distanceTo(contact)<=range+1e-8;
+  }
+  function aimedAlly(p,yaw,pitch) {
+    const start=eyes(p),dir=forward(yaw,pitch);
+    return roster.filter(q=>q!==p && q.hp && q.team===p.team && within(p,q,5) &&
+      aimed(start,dir,q,5*metre) && arena.open(p,q) && !blocked(p,q))
+      .sort((a,b)=>distance(p,a)-distance(p,b))[0];
+  }
+  function tetherFor(p) {
+    for(const o of objects) if(o.kind==='tether' && !o.from && (o.target===p || o.owner===p)) return o;
+  }
+  function pull(p) {
+    const o=tetherFor(p);
+    if(!o || !p.hp || p.kit.suppressed || !o.target.hp || !arena.clear(o.x,o.z)) return false;
+    const q=o.target;
+    objective?.interrupt(q);
+    q.remote=null;q.kit.pulling=true;
+    o.from=vec(q);o.age=0;
+    sound('warp',q);
+    return true;
+  }
+  function raiseRift(o) {
+    o.age=0;
+    o.barrier=boxFor(o);
+    o.barrier.transparent=true;
+    rebuild();
+    // Move straddling actors just outside the new collision plane.
+    const axis=o.w>o.d?'z':'x';
+    for(const q of roster) if(q.hp && !arena.clear(q.x,q.z)) {
+      const sign=Math.sign(q[axis]-o[axis])||1;
+      for(const delta of [.41,-.41,.6,-.6]) {
+        const test={x:q.x,z:q.z};
+        test[axis]=o[axis]+sign*delta;
+        if(arena.clear(test.x,test.z)) {q[axis]=test[axis];break;}
+      }
+    }
+    alert(o.owner.team,'Vết rách phát hiện địch',o);
+    sound('beep',o);
+  }
+  function scanEcho(o) {
+    let target,range=24*metre;
+    for(const q of roster) {
+      const d=distance(o,q);
+      if(q.hp && q.team!==o.owner.team && d<=range && cameraSees(o.lens,false,walls,q,blocked)) {
+        range=d;target=q;
+      }
+    }
+    if(!target) return;
+    o.fired=o.age;
+    o.yaw=Math.atan2(o.x-target.x,o.z-target.z);
+    o.pitch=Math.atan2(eyes(target).y-1.63,range);
+    reveal(target,2);
+    const emitter={x:o.x,z:o.z,team:o.owner.team,slot:'echo',hp:1};
+    sound(o.weapon==='usp'?'pistol':'rifle',emitter,o.weapon);
   }
   function moveProjectile(o,dt,buying) {
     o.velocity.y-=17*dt;
@@ -299,9 +407,39 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(buying) continue;
       const p=o.owner,t=o.age+1e-8;
       switch(o.kind) {
+        case 'warp': if(t>=.28) remove(o);break;
+        case 'rift':
+          if(o.barrier) {
+            if(t>=6) remove(o);
+          } else if(roster.some(q=>q.hp && q.team!==p.team && Math.abs(q.x-o.x)<o.w/2+.33 &&
+            Math.abs(q.z-o.z)<o.d/2+.33 && q.height<o.h)) raiseRift(o);
+          break;
+        case 'tether': {
+          const q=o.target;
+          if(!q.hp || (!o.from && t>=duration.tether)) {remove(o);break;}
+          if(o.from) {
+            const u=MathUtils.smoothstep(t,0,.32);
+            q.x=MathUtils.lerp(o.from.x,o.x,u);q.z=MathUtils.lerp(o.from.z,o.z,u);
+            if(u>=1) {
+              if(!arena.clear(q.x,q.z)) {q.x=o.from.x;q.z=o.from.z;}
+              q.height=q.rise=0;remove(o);
+            }
+          }
+          break;
+        }
+        case 'echo':
+          if(o.fired) {if(t>=o.fired+.26) remove(o);}
+          else if(t>=1.5) {o.active=true;scanEcho(o);}
+          break;
         case 'drone': if(t>=8 || !p.hp) remove(o);break;
         case 'wall': if(t>=45) remove(o);break;
-        case 'smoke': if(t>=smokeDuration) remove(o);break;
+        case 'smoke':
+          if(t>=smokeDuration) remove(o);
+          else if(t>=smokeWarningAt && !o.warned) {
+            o.warned=true;
+            sound('smokeWarning',o);
+          }
+          break;
         case 'satchel': if(t>=5) burst(o);break;
         case 'flash': if(t>=.85) burst(o);break;
         case 'grenade':
@@ -318,7 +456,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           if(t>=o.trigger) {
             if(trap) {
-              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) q.kit.reveal=duration.reveal;
+              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) reveal(q,duration.reveal);
             } else area(o,75,35,true);
             fx(trap?'pulse':'burst',o,o.radius);sound(trap?'confirm':'boom',o);remove(o);
           }
@@ -336,7 +474,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
               const center=v(q.x,q.height+.85-q.duck*.2,q.z);
               const near=o.line.closestPointToPoint(center,true,new Vector3());
               if(distance(near,q)>.68 || near.y<q.height-.35 || near.y>q.height+2.15-.44*q.duck) continue;
-              if(q.team!==p.team) q.kit.reveal=duration.reveal;
+              if(q.team!==p.team) reveal(q,duration.reveal);
               damage(q,p,q.team===p.team?65:100,o.key);
             }
             const beam=new Ray(o.start,o.end.clone().sub(o.start).normalize());
@@ -353,5 +491,5 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       }
     }
   }
-  return {objects,preview,detectable,owned,blocked,intersect,hitObject,cast,remove,clear,tick,burst,drive,recallable};
+  return {objects,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,remove,clear,tick,burst,drive,recallable};
 }

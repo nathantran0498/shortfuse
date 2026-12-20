@@ -1,4 +1,4 @@
-import {agents,keys} from './agents.js';
+import {agents,keys} from './agents.js?v=suture1';
 
 // Original monochrome silhouettes. All cutouts are transparent, including
 // those inside the lenses, so the same asset works directly over the scene.
@@ -6,6 +6,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Suture:{
+    Q:eye(19,27,11)+solid('M11 34 18 24 46 3 25 31z M4 17 9 7 15 6 10 15z M30 39l10-9-1 7-9 6z'),
+    C:solid('M4 10 21 4 15 21 21 25 14 42 4 38z M44 10 28 4 24 19 31 23 21 44 44 38z')+line('M24 8l-5 12 7 4-6 11',2),
+    E:line('M6 29c0 16 26 20 26 2S14 22 14 12 29 2 34 9',4)+solid('M6 19l7 7-7 7-6-7z M35 3l10 10-10 10-10-10z M35 9l4 4-4 4-4-4z'),
+    X:solid('M8 33l8-5 2-4-4-5V9l5-5h10l5 5v10l-4 5 2 4 8 5-16 10z M17 13v4l7 3 7-3v-4l-7 3z')+line('M9 9l-4 5v10l3 3M39 9l4 5v10l-3 3')
+  },
   Scout:{
     Q:solid('M9 16h30v22l-4 4H13l-4-4z M13 20v4h7l4 4 4-4h7v-4H27l-3 3-3-3z M21 32h6v5h-6z')+
       line('M17 12l-4-5m11 4V3m7 9 4-5M5 20v11m38-11v11'),
@@ -13,7 +19,7 @@ const symbols={
       line('M13 14 8 7m27 7 5-7m-20 5h8M2 24v8m44-8v8'),
     E:solid('M2 22Q24-3 46 22 24 47 2 22Z M14 22a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M24 15l6 7-6 7-6-7z')+
       line('M9 35l15 8 15-8M24 4v3'),
-    R:solid('M2 27 10 14h20l-8 8h-8l-5 8z M11 34 18 25h13l-5 5h-6l-2 11h-7l3-7z M25 22 44 3l-9 17z')+
+    X:solid('M2 27 10 14h20l-8 8h-8l-5 8z M11 34 18 25h13l-5 5h-6l-2 11h-7l3-7z M25 22 44 3l-9 17z')+
       line('M31 11l1-7m8 20 5-1m-14 8 4 4')
   },
   Bastion:{
@@ -21,14 +27,14 @@ const symbols={
     C:solid('M2 15l11-5v29L2 34z M16 9l8-4 8 4v31l-8 3-8-3z M35 10l11 5v19l-11 5z M6 19l4-2v4l-4 2z M20 15l4-2 4 2v4l-4-2-4 2z M38 17l4 2v4l-4-2z M22 30h4v7h-4z'),
     E:solid('M3 34c-1-7 4-11 9-11 0-9 11-15 18-8 7-2 13 4 12 10 6 3 5 12 0 14H8z M8 30q10-8 20 0-11-3-20 3z M20 35q11-9 21-4-12 0-17 5z')+
       line('M6 17q1-10 12-11m7 0q6 0 10 4'),
-    R:solid('M23 3h6l-6 23h-4zM36 7h5l-9 16h-4zM11 7h6l-3 14h-4z M7 21l10 10 7-3 6 3 12-10-7 14-11 4-11-4z')+
+    X:solid('M23 3h6l-6 23h-4zM36 7h5l-9 16h-4zM11 7h6l-3 14h-4z M7 21l10 10 7-3 6 3 12-10-7 14-11 4-11-4z')+
       line('M8 31C-7 43 17 44 24 44s31-1 16-13')
   },
   Myth:{
     Q:solid('M18 6h16l-6 15 7 6 8 2 3 6H24l-11-9z M20 23l5 4 3-2-5-4z M2 10h13l-1 4H6z M4 18h9l-1 4H8z M10 29l12 9h23l-3 4H20L7 33z'),
     C:solid('M24 1l5 14 12-8-7 13 13 4-14 5 8 12-13-7-4 13-5-14-12 8 7-13-13-4 14-5L7 7l13 7z M24 13l-8 11 8 11 8-11z M24 19l3 5-3 5-3-5z'),
     E:solid('M24 3 4 21l16-5v15l4 10 4-10V16l16 5z M4 25l12-4v6L7 30z M44 25l-12-4v6l9 3z M10 34l6-2 2 7-5 2z M38 34l-6-2-2 7 5 2z'),
-    R:solid('M5 16l5-7 4 2 3-6 5 2 3-4 6 3 2 4 5-1 5 9-4 11-6 5H14L6 26z M13 14l2 8h3l-2-9z M21 10l1 11h3V10z M30 13l-2 9h3l3-9z M15 37h18v7H15z M21 39v3h6v-3z')
+    X:solid('M5 16l5-7 4 2 3-6 5 2 3-4 6 3 2 4 5-1 5 9-4 11-6 5H14L6 26z M13 14l2 8h3l-2-9z M21 10l1 11h3V10z M30 13l-2 9h3l3-9z M15 37h18v7H15z M21 39v3h6v-3z')
   },
   Miro:{
     Q:solid('M9 21l6-7h18l6 7v12l-6 5H15l-6-5z M14 22v8h20v-8z M17 24h4v4h-4z M27 24h4v4h-4z M15 41h6v4h-6z M27 41h6v4h-6z')+
@@ -37,7 +43,7 @@ const symbols={
       line('M16 7h15l10 13m-13-9 5 6')+eye(11,8,5,2.5),
     E:solid('M3 11l6-4h30l6 4-6 9H9z M8 23h32l-4 9-12 10-12-10z M17 29a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M21 29a3 3 0 1 0 6 0 3 3 0 1 0-6 0')+
       line('M6 33l-2 8h8m30-8 2 8h-8',2.5),
-    R:solid('M17 10l7-7 7 7v24l-7 6-7-6z M22 13v15h4V13z M9 14l5 3v15l-5-4z M39 14l-5 3v15l5-4z')+
+    X:solid('M17 10l7-7 7 7v24l-7 6-7-6z M22 13v15h4V13z M9 14l5 3v15l-5-4z M39 14l-5 3v15l5-4z')+
       line('M7 31Q-7 41 19 43m10 0q26-2 12-12M5 9l-2 7m40-7 2 7')
   }
 };
@@ -46,12 +52,33 @@ export function skillIcon(hero,key) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">${symbols[hero][key]}</svg>`;
 }
 
+// The highlighted half of each mouse is the button to press.
+const mouse=(x,right)=>`<g transform="translate(${x} 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="${right?'translate(15 0) scale(-1 1)':'translate(0 0)'}"/>
+</g>`;
+const tetherHint=`<svg class="tetherHint" viewBox="0 0 126 43" role="img"
+    aria-label="Chuột trái nối đồng đội, chuột phải nối bản thân" fill="none">
+  <path d="M9 1h108q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+    fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+  <path d="M63 7v20" stroke="#667083"/>
+  <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 17h19m-7-7 7 7-7 7" stroke="#86f8e1" stroke-width="2.6"/>
+    ${mouse(37,false)}
+    <path d="M74 14h12a6 6 0 0 1 0 12h-6M80 8l-6 6 6 6" stroke="#d5baff" stroke-width="2.6"/>
+    ${mouse(100,true)}
+  </g>
+</svg>`;
+
 export function skillSlot(pov,key,selected,reactivate) {
-  const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='R';
+  const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
     key==='E' && pov.hero==='Myth' && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
+    ${selected && key==='E' && pov.hero==='Suture' && n?tetherHint:''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
     <div class="${ultimate?'ultPoints':'charges'}">${cells}</div>
     <kbd>${key}</kbd>
@@ -63,10 +90,10 @@ export function abilityBar(kit) {
   return (pov,skills,active,remote)=>{
     kit.hidden=!pov.hp;
     if(kit.hidden) return;
-    const k=pov.kit,selected=active?.key||remote?.key;
+    const k=pov.kit,selected=active?.release?null:active?.key||remote?.key;
     const rearm=pov.hero==='Scout' && skills.owned(pov,'satchel')?'Q':
       pov.hero==='Miro' && skills.owned(pov,'camera')?'E':'';
-    const state=[pov.hero,k.Q,k.C,k.E,k.R,Math.ceil(k.cooldown),k.kills,selected,rearm].join('|');
+    const state=[pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm].join('|');
     if(state===last) return;
     kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm)).join('');
     last=state;

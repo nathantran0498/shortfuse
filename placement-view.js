@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre} from './skills.js?v=lock1';
+import {metre} from './skills.js?v=suture1';
 
 // Local only. Preview geometry never participates in raycasts, spotting, audio
 // or the ability inventory. Reuse the same four meshes while aiming.
@@ -49,7 +49,11 @@ export function placementView(world,makeGadget) {
   function create(kind) {
     const model=new T.Group();
     root.add(model);models.set(kind,model);
-    if(kind==='wall') {
+    if(kind==='rift') {
+      const shape=new T.BoxGeometry();
+      const pane=part(model,shape,hologram,0,.5,0);
+      pane.add(new T.LineSegments(new T.EdgesGeometry(shape),wire));
+    } else if(kind==='wall') {
       const width=7*metre,height=2*metre;
       const panel=new T.BoxGeometry(metre-.02,height,.34);
       const edges=new T.EdgesGeometry(panel);
@@ -87,6 +91,7 @@ export function placementView(world,makeGadget) {
     const model=models.get(kind)||create(kind);
     for(const child of models.values()) child.visible=child===model;
     model.position.set(at.x,at.y,at.z);
+    if(kind==='rift') model.scale.set(at.w,at.h,at.d);
     model.rotation.y=kind==='wall' && at.d>at.w?Math.PI/2:at.yaw||0;
     uniforms.time.value+=dt;
     const tint=uniforms.tint.value.setHex(valid?0x13ffca:0xff354c);

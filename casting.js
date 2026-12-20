@@ -1,7 +1,8 @@
+import {isSutureAction} from './suture-motion.js?v=suture1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js';
-import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=fade1';
-import {holdDevice} from './skill-view.js?v=fade1';
+import {agents,full} from './agents.js?v=suture1';
+import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=suture1';
+import {holdDevice} from './skill-view.js?v=suture1';
 import {distance} from './arena.js?v=agents1';
 
 export function remoteView(o,camera) {
@@ -16,23 +17,26 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   function cancel() {
     if(!active) return;
     const {slot}=active;
-    if(active.kind==='laser') player.kit.R=0;
+    if(active.kind==='laser') player.kit.X=0;
     active=null;
     for(const rig of rigs) rig(null);
     player.motion.equip(slot,true);
   }
   function update(dt) {
     if(!active) return;
+    if(player.kit.suppressed) {cancel();return;}
+    if(active.release && (active.release+=dt/active.length)>=1) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && (active.time-=dt)<=0) {
-      player.kit.R=0;
+      player.kit.X=0;
       cancel();notify('Đã hết thời gian bắn laser');
       return;
     }
-    for(const rig of rigs) rig(active.kind,player.team,dt);
+    for(const rig of rigs) rig(active.kind,player.team,dt,active.release);
   }
   function press(key,yaw,pitch) {
     const k=player.kit,kind=kindOf(player,key);
+    if(k.suppressed) {notify('Đang bị áp chế');return;}
     if(player.remote) {
       if(player.remote.key===key) {
         if(player.remote.kind==='drone') skills.remove(player.remote);
@@ -40,7 +44,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       }
       return;
     }
-    if(active?.time) return;
+    if(active?.time || active?.release) return;
     if(active?.key===key) {cancel();return;}
     cancel();
     const live=skills.owned(player,kind);
@@ -50,11 +54,11 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       else notify(match?.buying?'Chờ rào mở':'Đợi túi bám đủ 0,5 giây');
       return;
     }
-    if(!k[key] || (key==='R' && k.R<full(player))) {
-      notify(key==='R'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
+    if(!k[key] || (key==='X' && k.X<full(player))) {
+      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
       return;
     }
-    if(match?.buying && !['wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) {
+    if(match?.buying && !['rift','wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) {
       notify('Chờ rào mở để dùng kỹ năng này');return;
     }
     if(['armor','haste','boost','jump'].includes(kind)) {
@@ -67,8 +71,13 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     player.motion.onEquip(2);
     update(0);
   }
+  function release() {
+    if(!isSutureAction(active.kind)) {cancel();return;}
+    active.length={warp:.24,rift:.32,tether:.29,echo:.43}[active.kind];
+    active.release=.001;
+  }
   function click(e,yaw,pitch) {
-    if(!active || player.kit.stun) return;
+    if(!active || active.release || player.kit.suppressed || player.kit.stun) return;
     const {key,map,targets}=active;
     if(map) {
       pruneTargets(player,targets);
@@ -78,7 +87,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
         const i=targets.findIndex(t=>distance(t,target)<.9*metre);
         if(i!==-1) targets.splice(i,1);
         else if(arena.clear(target.x,target.z)) {
-          if(targets.length>= (key==='R'?1:player.kit.E)) targets.shift();
+          if(targets.length>= (key==='X'?1:player.kit.E)) targets.shift();
           targets.push(target);
         } else notify('Hãy chọn phần sân trống');
         return;
@@ -89,9 +98,12 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       }
       for(const t of targets) skills.cast(player,key,yaw,pitch,false,t);
       cancel();
+    } else if(active.kind==='tether') {
+      if(skills.cast(player,key,yaw,pitch,match?.buying,e.button===2?player:null)) release();
+      else notify('Đứng trên mặt đất và ngắm đồng đội trong 5 m');
     } else if(e.button===2) {
       if(!active.time) cancel();
-    } else if(skills.cast(player,key,yaw,pitch,match?.buying)) cancel();
+    } else if(skills.cast(player,key,yaw,pitch,match?.buying)) release();
     else notify(active.kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':'Không thể đặt ở đây');
   }
   function turn(dx,dy,e) {
@@ -109,6 +121,8 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
 // Bots spend the same charges and use only their own sight or squad contacts.
 export function botCast(p,skills,target,clue,dt) {
   const k=p.kit;
+  if(k.suppressed || k.pulling) return;
+  if(k.tether && p.hp<44 && skills.pull(p)) return;
   if(p.remote) {
     const o=p.remote;
     if(o.kind==='camera') {
@@ -127,8 +141,12 @@ export function botCast(p,skills,target,clue,dt) {
   const yaw=goal?Math.atan2(p.x-goal.x,p.z-goal.z):p.group.rotation.y;
   const d=goal?distance(p,goal):Infinity;
   const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
-  if(target && k.R===full(p) && use('R',p.hero==='Scout'?Math.atan2(-.45,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Myth') {
+  if(target && k.X===full(p) && use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(-.45,d):-.4)) {k.wait=2;return;}
+  if(p.hero==='Suture') {
+    if(goal && k.Q && d<=8*metre) use('Q',Math.atan2(-.45,d));
+    else if(k.E && goal && d>6) skills.cast(p,'E',yaw,0,false,p);
+    else if(!target && k.C) use('C',0);
+  } else if(p.hero==='Myth') {
     if(target && k.Q) use('Q');
     else if(target && d>5 && d<14 && k.C) use('C',0);
     else if(k.E && target && d<11) use('E');

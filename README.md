@@ -8,7 +8,7 @@ Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localho
 
 Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Mỗi trận có 5 tên bot rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
-Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và T để nạp đạn trong 3v3 (R ở Trường Tập Bắn). Esc tạm dừng trò chơi.
+Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
 
 Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị trong cảnh mỗi giây. Dao và bom chạy 6,6. Súng lục, MP5 và M700 chạy 6,45. AK-47 và M1A chạy 6,35. ACR chạy 6,4. Đi bộ là 2,5 và ngồi di chuyển là 1,95. Bot có thể chủ động đi êm khi áp sát hoặc dừng lại để ngắm.
 
@@ -30,17 +30,24 @@ K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đ
 
 Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi cả sáu người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
 
-| Nhân vật | Q | C | E đặc trưng | R chiêu cuối |
+| Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
 | --- | --- | --- | --- | --- |
 | Scout · Initiator | Túi Mù · 250$ | Drone Do Thám · 300$ | Bẫy Ảnh | Laser Bộc Phá · 8 điểm |
 | Bastion · Controller | Giáp Hợp Kim · 300$ | Kiên Cố · 300$ | Hạ Khói · 250$ cho lượt thứ hai | Vùng Chiến Tranh · 8 điểm |
 | Myth · Vanguard | Hành Cước · 300$ | Bom Choáng · 250$ | Phi Bộ | Găng Tay Tăng Lực · 7 điểm |
 | Miro · Defender | Robot Báo Động · 250$ | Lựu Đạn Nổ · 200$ mỗi quả, tối đa 2 | Máy Quay Trộm | Thiết Bị Khoá Chân · 8 điểm |
+| Suture · Defender | Bẻ Cong Không Gian · 250$ | Bức Tường Vô Định · 300$ | Sợi Dây Thực Tại | Thực Tế Ảo · 8 điểm |
 
 - Mua kỹ năng bằng **B**. Mỗi ván có sẵn một lượt **E**. Dùng phím kỹ năng để kích hoạt hoặc chuẩn bị thiết bị, nhấp trái để dùng. Trong 30 giây chuẩn bị của Đặt Bom, ngắm thiết bị của mình trong vòng 8 m rồi bấm **F** để lấy lại lượt dùng.
+- **Q của Suture** bắn thẳng theo tâm ngắm, xuyên tường tối đa 8 m. Người trúng tia bị áp chế 4 giây, kể cả đồng đội. Địch trúng tia còn bị lộ trong 1 giây.
+- **C của Suture** gắn một vết rách dọc lên tường. Khi địch đi ngang, cả đội nhận cảnh báo. Tường trong suốt dài tối đa 7 m chặn đường đi và đạn trong 6 giây. Cả tường và vết rách đều không thể bị phá.
+- **E của Suture** tạo neo dưới chân. Nhấp trái vào đồng đội trong 5 m hoặc nhấp phải để tự nối dây. Trong 10 giây, Suture hoặc người được nối có thể bấm **F** để kéo người được nối về neo. Kỹ năng hồi sau 45 giây.
+- **X của Suture** đặt thiết bị tại chỗ và phát âm hiệu riêng. Sau 1,5 giây, bản sao xuất hiện với súng chính nếu có, nhìn theo hướng đã ngắm khi đặt. Nó bắn giả một lần khi thấy địch trong 24 m, làm lộ mục tiêu 2 giây rồi biến mất. Đạn giả không gây sát thương.
+- Bẫy Ảnh và Laser Bộc Phá của Scout, Q và X của Suture đều cho cả đội thấy bóng nhiệt của địch xuyên tường khi địch bị lộ. Âm báo phát một lần từ vị trí mục tiêu lúc bắt đầu bị quét, nghe được trong 23 m.
+- Drone Scout có nhiễu hạt và sọc quét nhẹ. Máy quay Miro hiển thị góc xoay từ −45° đến +45°.
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
-- Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Khói phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, một vệt sáng lướt lên báo khói sắp tan. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
-- **E** của Myth bật cao 3 m sau 1,25 giây và hồi sau hai mạng hạ gục. **R** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
+- Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
+- **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay hoặc Miro đặt thiết bị thành công.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
@@ -73,7 +80,7 @@ Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc l
 
 ## Âm thanh và cách bot phản ứng
 
-- Tiếng súng thường, chạy, bật nhảy, tiếp đất và tiếng bom có bán kính **23 m**. USP-Silencer và Remington ACR có giảm thanh nên chỉ nghe được trong **20 m**. Âm nhỏ dần theo khoảng cách và nghe nhỏ hơn sau vật cản. Giọng thông báo trận đấu phát toàn bản đồ.
+- Tiếng súng thường, chạy, bật nhảy, tiếp đất, tiếng bom và âm thanh từ đám khói có bán kính **23 m**. USP-Silencer và Remington ACR có giảm thanh nên chỉ nghe được trong **20 m**. Âm nhỏ dần theo khoảng cách và nghe nhỏ hơn sau vật cản. Giọng thông báo trận đấu phát toàn bản đồ.
 - Giữ **Shift** để đi bộ hoặc **Ctrl** để ngồi và di chuyển không gây tiếng bước chân. Nếu nhảy, bạn vẫn phát ra tiếng lúc bật lên và tiếp đất.
 - Bot nghe theo cùng bán kính dù bạn tắt loa. Chúng ước lượng hướng di chuyển từ các tiếng động liên tiếp, đi chậm khi áp sát và chỉ bắn khi nhìn thấy đối thủ. Sau vài giây mất dấu, bot quay về nhiệm vụ.
 - Bot bắn loạt ngắn khi ở xa và cân nhắc tiền của cả đội trước khi mua. Chúng ưu tiên giữ tiền cho ván sau khi thiếu trang bị, trừ ván chót trước khi đổi bên hoặc khi một đội chỉ còn cách chiến thắng một điểm.
@@ -88,7 +95,7 @@ Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức â
 
 Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu với ba bot đội cam. Mỗi lần hạ đối thủ được một điểm. Đội đầu tiên đạt 15 điểm hoặc dẫn trước khi hết 3 phút sẽ thắng. Đội đạt 14 điểm sẽ kích hoạt thông báo “Match point!”. Hồi sinh sau 2,5 giây. Chế độ này chạy cục bộ trong trình duyệt, chưa hỗ trợ đấu mạng.
 
-- **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **T** thay băng trong 3v3, **R** ở Trường Tập Bắn. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
+- **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng ở cả ba sân. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
 - Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
 - **B** mở cửa hàng, tạm dừng trận với bot. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh. Thẻ xám báo thiếu tiền hoặc không thể đổi. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
@@ -124,7 +131,7 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 ## Dùng lại bản đồ và mẫu Scout
 
-Mở [trang xem nhân vật](./scout.html) để chọn một trong bốn nhân vật, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
+Mở [trang xem nhân vật](./scout.html) để chọn một trong năm nhân vật, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
 
 - `models/Outfits.glb` chứa ba bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
 - `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.

@@ -1,4 +1,4 @@
-import {noiseKind} from './acoustics.js?v=case2';
+import {noiseKind} from './acoustics.js?v=suture1';
 // Cue times in seconds on the actual hand clips. Crossing a marker triggers
 // just that sound, so interrupted reloads cannot keep playing future cues.
 export const cues={
@@ -47,6 +47,21 @@ export function synthesize(name,rate=44100) {
     }
   }
   switch(name) {
+    case 'revealed':
+      air(0,.19,.26,1230,6100,.006);
+      layer(0,.17,.3,1830,1190,false,.005);
+      layer(.094,.26,.36,1250,790,false,.004);
+      layer(.095,.31,.14,640,395,false,.012);
+      break;
+    case 'echo':
+      for(let i=0;i<3;i++) layer(i*.102,.46,.19,344*2**(i/3),330*2**(i/3),false,.026);
+      air(0,.56,.18,1100,5100,.11);
+      break;
+    case 'warp':
+      air(0,.32,.39,360,4700,.013);
+      layer(.01,.27,.33,1260,87);
+      layer(.04,.36,.18,255,550);
+      break;
     case 'suppressed':
       air(0,.072,.54,150,2600);
       layer(0,.118,.39,385,78);
@@ -86,6 +101,26 @@ export function synthesize(name,rate=44100) {
       layer(.009,.099,.19,1560,1550);break;
     case 'confirm':
       layer(0,.135,.22,990,990);layer(.112,.16,.21,1485,1485);break;
+    case 'smokeDrop':
+      // Valve snap, low pressure wave, then the widening jet of gas.
+      metal(0,.28,.72);
+      layer(.019,.39,.66,211,54,false,.009);
+      layer(.042,.43,.22,307,104,false,.014);
+      air(.016,.30,1.12,85,1290,.016);
+      air(.038,.80,.95,105,2060,.086);
+      air(.085,.68,.48,790,6300,.105);
+      air(.21,.58,.33,270,3100,.09);
+      break;
+    case 'smokeWarning':
+      // A rising glassy fifth follows the light travelling up the cloud.
+      air(0,.54,.46,420,3120,.062);
+      layer(0,.38,.26,405,440,false,.013);
+      layer(.006,.28,.09,858,883,false,.018);
+      layer(.139,.57,.27,614,660,false,.018);
+      layer(.145,.39,.085,1260,1323,false,.022);
+      air(.142,.64,.34,1230,6910,.078);
+      layer(.239,.56,.05,676,663,false,.04);
+      break;
     case 'deploy':
       layer(0,.21,.57,147,58);air(0,.185,.82,100,1640);
       metal(.024,.5,.82);metal(.093,.24,1.12);break;
@@ -205,8 +240,8 @@ export function createWeaponAudio(menu,camera,worldSound) {
     sound.buffer=buffers.get(name);
     const pitch=({mp5:1.36,m1a:.81,m700:.67,acr:1.04,deagle:.87,p228:1.23})[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const defuseCue=name==='defuseStart' || name==='defuseHalf';
-    sound.playbackRate.value=defuseCue?1:pitch*(.966+.068*Math.random());
+    const fixedPitch=name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning';
+    sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
     if(source && context.createStereoPanner) {

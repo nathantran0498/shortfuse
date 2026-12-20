@@ -5,7 +5,8 @@ import * as T from './vendor/three.module.min.js';
 export const centreHeight=.45;
 export const opaqueDepth=.46;
 export const smokeDuration=16;
-const warningDuration=2,fadeDuration=.35;
+export const smokeWarningAt=smokeDuration-2;
+const fadeDuration=.35;
 export function smokeOpacity(age=0) {
   if(age<=smokeDuration-fadeDuration) return 1;
   return Math.max(0,(smokeDuration-age)/fadeDuration);
@@ -38,7 +39,7 @@ export const smokeShading=`
       mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+x+y+z),f.x),f.y),f.z);
   }
   vec3 smokeColor(vec3 local,float age,float rim){
-    float elapsed=max(0.,age-${(smokeDuration-warningDuration).toFixed(1)});
+    float elapsed=max(0.,age-${smokeWarningAt.toFixed(1)});
     float lift=elapsed*elapsed;
     vec3 p=local*4.-vec3(.09,.24,.05)*age;
     p.y-=lift*(.65+.28*local.x);
