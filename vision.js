@@ -83,3 +83,50 @@ export function cameraOverlay(hud) {
     ctx.putImageData(pixels,0,0);
   };
 }
+
+// Capture the fully composited 3D frame once, after smoke, outlines and hands.
+// The HUD stays legible and normal frames never allocate or copy a texture.
+export function concussionPass(renderer) {
+  const scene=new T.Scene(),screen=new T.Camera();
+  const size=new T.Vector2(),origin=new T.Vector2();
+  const image={value:null},split={value:new T.Vector2()},strength={value:0};
+  const material=new T.ShaderMaterial({
+    uniforms:{image,split,strength},depthTest:false,depthWrite:false,
+    vertexShader:`
+      varying vec2 st;
+      void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
+    `,
+    fragmentShader:`
+      varying vec2 st;
+      uniform sampler2D image;
+      uniform vec2 split;
+      uniform float strength;
+      void main(){
+        vec3 base=texture2D(image,st).rgb;
+        vec3 ghosts=texture2D(image,st+split).rgb+texture2D(image,st-split).rgb;
+        float gray=dot(.46*base+.27*ghosts,vec3(.2126,.7152,.0722));
+        vec2 edge=st-.5;
+        gray*=1.-.65*dot(edge,edge);
+        gl_FragColor=vec4(mix(base,vec3(gray),strength),1.);
+      }
+    `
+  });
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);
+  quad.frustumCulled=false;
+  scene.add(quad);
+  return remaining=>{
+    if(!remaining) return;
+    renderer.getDrawingBufferSize(size);
+    const old=image.value;
+    if(!old || old.image.width!==size.x || old.image.height!==size.y) {
+      old?.dispose();
+      image.value=new T.FramebufferTexture(size.x,size.y);
+      image.value.minFilter=image.value.magFilter=T.LinearFilter;
+    }
+    renderer.copyFramebufferToTexture(origin,image.value);
+    strength.value=T.MathUtils.smoothstep(remaining,0,.36);
+    const spread=(.035+.008*Math.sin(remaining*8))*strength.value;
+    split.value.set(spread*size.y/size.x,spread*.21*Math.sin(remaining*5));
+    renderer.render(scene,screen);
+  };
+}

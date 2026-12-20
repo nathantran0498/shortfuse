@@ -1,10 +1,10 @@
 import {cameraSees} from './spotting.js?v=temple1';
 import {normalFov} from './scope.js';
-import {duration} from './status-effects.js?v=temple1';
+import {duration} from './status-effects.js?v=concuss1';
 import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=smokesfx1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=suture1';
+import {agents,full,useSkill,tickKit} from './agents.js?v=concuss1';
 import {distance,feet} from './arena.js?v=temple1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -365,14 +365,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(!flash && distance(p,o)>o.radius) continue;
       if(flash && (wallHit(eyes(p),to.clone().normalize(),d-.12) || blocked(p,o))) continue;
       const k=p.kit;
-      const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
-      const stun=flash && !direct?duration.glance:duration.stun;
-      if(stun>=k.stun) {
-        k.stunDuration=stun;
-        k.stun=stun;
-      }
-      if(flash) k.flash=Math.max(k.flash,stun);
-      else {
+      if(flash) {
+        const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
+        const time=direct?duration.flash:duration.glance;
+        if(time>=k.flash) k.flash=k.flashDuration=time;
+      } else {
+        k.stun=duration.stun;
         k.push=v(p.x-o.x,0,p.z-o.z).normalize().multiplyScalar(12);
         p.rise=Math.max(p.rise,3.5);
       }

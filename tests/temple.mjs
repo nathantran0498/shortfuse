@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createArena,distance} from '../arena.js';
-import {bridgeOccludes,templeLayout} from '../temple-layout.js';
+import {bridgeOccludes,peakDistance,templeLayout} from '../temple-layout.js';
 import {planRound,plans,coverWithSmoke} from '../tactics.js';
 import {teamSize} from '../draft.js';
 import {heroes} from '../agents.js';
@@ -116,5 +116,23 @@ test('Temple bridge and tunnel connect to both sites and the rear path',()=>{
       walk(arena,turn,{x:s*21,z:16});
     }
     walk(arena,exit,{x:0,z:40});
+  }
+});
+
+test('Scenic peaks stay outside the arena and both spawns have solid corner walls',()=>{
+  const layout=templeLayout(),arena=createArena(layout);
+  for(let i=0;i<78;i++) {
+    const a=i*2.39996,r=peakDistance(a,56,22,layout.bounds);
+    assert(Math.abs(r*Math.cos(a))>=31+22 || Math.abs(r*Math.sin(a))>=43+22);
+  }
+  for(const side of [-1,1]) for(const end of [-1,1]) {
+    for(const height of [0,.7,3.22]) {
+      const p={x:side*16,z:end*38,height};
+      assert(arena.clear(p.x,p.z));
+      for(let i=0;i<40;i++) arena.move(p,0,end*.15);
+      assert(Math.abs(p.z)<(end===1?40:41));
+      assert(!arena.clear(side*16,end*42));
+      assert(!arena.clear(side*28,end*39));
+    }
   }
 });

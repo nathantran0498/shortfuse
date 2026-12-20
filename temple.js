@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {templeLayout,bridge} from './temple-layout.js';
+import {templeLayout,bridge,peakDistance} from './temple-layout.js?v=cover1';
 import {stoneTexture,sky} from './temple-materials.js';
 
 // Static architecture is batched by material. No per-block draw calls.
@@ -47,6 +47,7 @@ function plate(root,text,x,y,z,w,h,ink,angle=Math.PI,flat=false) {
   c.fillText(text,256,H*.45,495);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+  panel.raycast=()=>{}; // Transparent lettering is never cover.
   panel.rotation.y=angle;if(flat) panel.rotateX(-Math.PI/2);
   panel.position.set(x,y,z);root.add(panel);
 }
@@ -221,8 +222,9 @@ export function createTemple(world) {
     }
   }
   for(let i=0;i<78;i++) {
-    const a=i*2.39996,r=56+random()*18;
-    const x=r*Math.cos(a),z=r*Math.sin(a),h=10+random()*21,w=9+random()*13;
+    const a=i*2.39996,radius=56+random()*18,h=10+random()*21,w=9+random()*13;
+    const r=peakDistance(a,radius,w,layout.bounds);
+    const x=r*Math.cos(a),z=r*Math.sin(a);
     const peak=[x,h,z];
     const rim=Array.from({length:12},(_,j)=>[x+w*Math.cos(j*Math.PI/6),0,z+w*Math.sin(j*Math.PI/6)]);
     const snow=rim.map(p=>p.map((v,k)=>peak[k]+(v-peak[k])*(.13+random()*.23)));

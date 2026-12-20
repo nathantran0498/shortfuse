@@ -1,5 +1,5 @@
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=suture1';
+import {agents,heroes,available,keys} from './agents.js?v=concuss1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];

@@ -12,7 +12,7 @@ Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, g
 
 Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị trong cảnh mỗi giây. Dao và bom chạy 6,6. Súng lục, MP5 và M700 chạy 6,45. AK-47 và M1A chạy 6,35. ACR chạy 6,4. Đi bộ là 2,5 và ngồi di chuyển là 1,95. Bot có thể chủ động đi êm khi áp sát hoặc dừng lại để ngắm.
 
-Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
+Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Nhấp chuột trái để xem đồng đội tiếp theo, chuột phải để quay lại. Khi người đang xem bị hạ, góc nhìn tự chuyển sang đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
 
 Khi đội công đã đặt bom và không còn ai sống, người chơi bên công sẽ thấy camera tự xoay quanh quả bom. Rê chuột để đổi góc nhìn và độ cao. Sau 2 giây không rê chuột, camera tiếp tục tự xoay cho đến khi bom nổ hoặc được gỡ.
 
@@ -50,6 +50,8 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - Drone Scout có nhiễu hạt và sọc quét nhẹ. Máy quay Miro hiển thị góc xoay từ −45° đến +45°.
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
 - Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
+- Khi cầm kỹ năng, bong bóng phía trên biểu tượng cho biết nút chuột cần bấm. Nửa chuột tô trắng là nút tương ứng. Dấu × để huỷ, dấu ✓ để xác nhận và mũi tên vòng lại để dùng lên bản thân.
+- Khi trúng Túi Mù của Scout, bạn vẫn di chuyển được. Cảnh vật chuyển sang thang xám và tách thành ba ảnh trong 2,25 giây. Bom Choáng của Myth chỉ làm chói mắt, kéo dài 2,25 giây nếu nhìn trực diện hoặc 0,65 giây nếu quay đi.
 - **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Trong Đặt Bom và TDM, mỗi đặc vụ luân phiên hai câu thoại riêng cho từng phím **Q**, **C**, **E** khi kích hoạt thành công. Đồng đội cũng nghe được. Trang bị, huỷ, thu hồi, chuyển sang góc nhìn camera và thử khi chưa hồi chiêu đều không phát thoại. Bastion xác nhận hai điểm khói cùng lúc chỉ nói một câu.
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Mỗi đặc vụ có hai câu báo lỗi luân phiên độc lập với các câu kích hoạt. Các lần báo lỗi cách nhau ít nhất 1,6 giây.

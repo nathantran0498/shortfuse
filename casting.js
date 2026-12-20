@@ -1,8 +1,8 @@
 import {isSutureAction} from './suture-motion.js?v=suture1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=suture1';
-import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=temple1';
-import {holdDevice} from './skill-view.js?v=temple1';
+import {agents,full} from './agents.js?v=concuss1';
+import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=concuss1';
+import {holdDevice} from './skill-view.js?v=concuss1';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {

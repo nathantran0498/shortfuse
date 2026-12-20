@@ -13,7 +13,7 @@ export const agents={
     X:ability('Vùng Chiến Tranh',0,'Chọn vùng bán kính 5,25 m trong tầm 16 m rồi nhấn chuột phải. Sau 2 giây, pháo kích 3 lần/giây trong 4 giây. Mỗi đòn gây 30 sát thương, đồng đội nhận 15.',8)},
   Myth:{role:'Vanguard',color:'#ffe56b',
     Q:ability('Hành Cước',300,'Kích hoạt giày công nghệ để tăng 35% tốc độ di chuyển trong 6 giây.'),
-    C:ability('Bom Choáng',250,'Loé sáng sau khi va chạm 0,85 giây hoặc sau 2 giây trên không. Nhìn trực diện bị choáng 2,25 giây, quay đi giảm còn 0,65 giây.'),
+    C:ability('Bom Choáng',250,'Loé sáng sau khi va chạm 0,85 giây hoặc sau 2 giây trên không. Nhìn trực diện bị chói mắt 2,25 giây, quay đi giảm còn 0,65 giây.'),
     E:ability('Phi Bộ',0,'Sau 0,33 giây, bật lên cao 3 m. Hạ hai đối thủ để dùng lại.'),
     X:ability('Găng Tay Tăng Lực',0,'Tăng 35% tốc độ bắn và hồi 5 máu/giây đến hết ván. Sau khi trúng đòn, hồi máu tạm dừng 2 giây.',7)},
   Miro:{role:'Defender',color:'#d2adff',

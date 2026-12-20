@@ -89,7 +89,11 @@
 #hud #board table[data-team="1"]{--team:#ff7176}
 #hud #board table[data-team="0"]{--team:#6adaff}
 #hud #status{white-space:nowrap}
-#hud:has(#tablet:not([hidden])) :is(#kit,#status){visibility:hidden}
+/* Keep one skill and its bubble just below the wrist projection. */
+#hud:has(#tablet:not([hidden])) #abilityStack{z-index:4;bottom:2vh}
+#hud:has(#tablet:not([hidden])) #kit{font-size:min(1.95vh,17px)}
+#hud:has(#tablet:not([hidden])) #kit :is(.skillSlot:not(.selected),kbd,.charges,.ultPoints),
+#hud:has(#tablet:not([hidden])) #abilityStack>:is(#status,#zones,#pickup,#notice){display:none}
 
 /* Let the actual kit height anchor the timer on both compact and full HUDs. */
 #hud:has(#board:not([hidden])) #zones,#hud:has(#tablet:not([hidden])) #zones{visibility:hidden}
@@ -111,7 +115,6 @@
 .zoneAlert strong{letter-spacing:.035em;color:var(--zone);font-weight:800}
 .zoneAlert b{margin-left:auto;min-width:3.5em;text-align:right;font-size:1.14em;font-weight:800}
 .zoneAlert i{position:absolute;bottom:0;left:0;width:100%;height:4px;transform-origin:left;background:var(--zone)}
-#hud #status.invalid{color:#ffadad;border-bottom:2px solid #ff5061}
 
 /* Effects follow the vitals of the viewed character, including spectators. */
 .vitalStack{position:relative}
@@ -150,8 +153,11 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 .finder em{position:absolute;width:2px;height:16px;background:white;bottom:-2px;box-shadow:0 0 5px currentColor}
 [data-device=drone] .pan{display:none}
 
-.skillSlot svg.tetherHint{
+.skillSlot svg.skillHint{
   position:absolute;bottom:calc(100% + .42em);left:50%;transform:translateX(-50%);
   width:10.6em;height:auto;color:#fff;pointer-events:none;filter:drop-shadow(0 2px 4px #04081785)
 }
-#kit:has(.tetherHint){padding-top:4em}
+#kit:has(.skillHint){padding-top:4em}
+.skillSlot svg.skillHint.single{width:5.38em}
+.invalidAim .skillHint>path,.invalidAim .skillHint [data-action]:first-child{stroke:#ff747b}
+.noTarget .skillHint [data-action=confirm],.noTarget .skillHint [data-action=confirm]+g{opacity:.4}

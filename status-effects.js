@@ -1,6 +1,6 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
-export const duration={suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,glance:.65};
+export const duration={suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
 const effects=[
   ['suppressed','Áp chế',false,'M3 3l18 18 M5 9a8 8 0 0 0 10 10 M9 5a8 8 0 0 1 10 10 M13 4l-2 5 M13 15l-2 5'],
   ['tether','Dây neo',true,'M12 3l3 3-3 3-3-3z M12 9v12 M3 13q9 15 18 0 M4 17l-1-4 4 1 M17 14l4-1-1 4'],
@@ -9,6 +9,7 @@ const effects=[
   ['armor','Giáp',true,'M12 2 3 6l2 10 7 6 7-6 2-10Z M12 7v9 M8 11h8'],
   ['haste','Tăng tốc',true,'M3 5l7 7-7 7 M12 5l7 7-7 7'],
   ['flight','Phi bộ',true,'M4 12l8-8 8 8 M5 18l7-7 7 7 M8 22h8'],
+  ['flash','Chói mắt',false,'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0'],
   ['stun','Choáng',false,'M12 2l2.8 6.3L22 9l-5.4 4.7 1.5 7.1-6.1-3.6-6.1 3.6 1.5-7.1L2 9l7.2-.7Z'],
   ['lockWarning','Sắp bị khoá',false,'M12 2 1 21h22Z M12 9v5 M12 17v.2'],
   ['slow','Khoá chân',false,'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'],
@@ -23,7 +24,7 @@ export function effectFraction(p,key) {
   if(key==='boost') return Number(k.boost);
   if(key==='regen' && !k.boost) return 0;
   const seconds=key==='shield'?p.shield:k[key];
-  const total=key==='reveal' && k.revealDuration?k.revealDuration:key==='stun' && k.stunDuration?k.stunDuration:duration[key];
+  const total=key==='reveal' && k.revealDuration?k.revealDuration:key==='flash' && k.flashDuration?k.flashDuration:duration[key];
   return seconds>0?Math.min(1,seconds/total):0;
 }
 

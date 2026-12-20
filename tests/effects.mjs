@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startKit,tickKit,heroes,keys,agents} from '../agents.js';
 import {effectFraction,duration} from '../status-effects.js';
-import {skillSlot,skillIcon} from '../skill-icons.js';
+import {kindOf} from '../skills.js';
+import {abilityBar,skillSlot,skillIcon} from '../skill-icons.js';
 
 test('Temporary effects expire, but Myth keeps a complete ring during the healing delay',()=>{
   const p={hero:'Myth',hp:70};
@@ -24,13 +25,14 @@ test('Temporary effects expire, but Myth keeps a complete ring during the healin
 test('Flash timer uses the applied duration, and hidden effects stay off the HUD',()=>{
   const p={hero:'Scout',hp:100,shield:duration.shield};
   startKit(p,true,true);
-  Object.assign(p.kit,{stunDuration:duration.glance,stun:duration.glance,regen:2});
+  Object.assign(p.kit,{flashDuration:duration.glance,flash:duration.glance,stun:duration.stun,regen:2});
   assert.equal(effectFraction(p,'regen'),0);
   assert.equal(effectFraction(p,'stun'),1);
   tickKit(p,duration.glance/2);
-  assert.equal(effectFraction(p,'stun'),.5);
+  assert.equal(effectFraction(p,'flash'),.5);
+  assert(effectFraction(p,'stun')>.8);
   p.hp=0;
-  for(const key of ['shield','stun','boost']) assert.equal(effectFraction(p,key),0);
+  for(const key of ['shield','stun','flash','boost']) assert.equal(effectFraction(p,key),0);
 });
 
 test('Twenty distinct white SVGs, charge segments and seven or eight ultimate pips',()=>{
@@ -52,13 +54,37 @@ test('Twenty distinct white SVGs, charge segments and seven or eight ultimate pi
   assert.equal(icons.size,20);
 });
 
-test('Only equipped Suture E shows the two mouse buttons, without visible instructions',()=>{
-  for(const hero of heroes) for(const key of keys) for(const active of [true,false]) {
-    const html=skillSlot({hero,kit:{[key]:1}},key,active,false);
-    const show=hero==='Suture' && key==='E' && active;
-    assert.equal(html.includes('class="tetherHint"'),show);
+test('Equipped actions show only valid mouse gestures, without visible instructions',()=>{
+  const expected={
+    Scout:['toss cancel','drive cancel','toss cancel','fire'],
+    Bastion:['','place cancel','pin confirm','pin confirm'],
+    Myth:['','toss cancel','',''],
+    Miro:['place cancel','toss cancel','mount cancel','place cancel'],
+    Suture:['fire cancel','mount cancel','ally self','place cancel']
+  };
+  for(const hero of heroes) for(const [i,key] of keys.entries()) {
+    const p={hero,kit:{[key]:agents[hero][key].max}},kind=kindOf(p,key);
+    const html=skillSlot(p,key,true,false,kind);
+    const actions=[...html.matchAll(/data-action="(\w+)"/g)].map(m=>m[1]);
+    assert.equal(actions.join(' '),expected[hero][i],hero+key);
+    assert.equal((html.match(/<rect /g)||[]).length,actions.length);
     assert(!html.replace(/<[^>]*>/g,'').includes('Chuột'));
-    if(show) assert.equal((html.match(/<rect /g)||[]).length,2);
+    assert(!skillSlot(p,key,false,false,kind).includes('skillHint'));
+    p.kit[key]=0;
+    assert(!skillSlot(p,key,true,false,kind).includes('skillHint'));
   }
-  assert(!skillSlot({hero:'Suture',kit:{E:0}},'E',true,false).includes('tetherHint'));
+});
+
+test('Release animations and active cameras never display equip prompts',()=>{
+  const kit={},draw=abilityBar(kit),skills={owned:()=>false};
+  const p={hp:100,hero:'Miro'};
+  startKit(p,true,true);
+  const camera={key:'E',kind:'camera'};
+  draw(p,skills,camera,null);
+  assert(kit.innerHTML.includes('skillHint'));
+  draw(p,skills,null,camera);
+  assert(!kit.innerHTML.includes('skillHint'));
+  p.hero='Suture';
+  draw(p,skills,{key:'E',kind:'tether',release:.1},null);
+  assert(!kit.innerHTML.includes('skillHint'));
 });

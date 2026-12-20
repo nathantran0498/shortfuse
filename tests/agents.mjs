@@ -189,9 +189,15 @@ test('Myth accelerates, jumps after delay, restores E with two kills and regener
 });
 test('Flash affects both teams according to viewing direction',()=>{
   const {a,b,k,cast,step}=match('Myth');
-  purchaseSkill(a,'C');const flash=cast('C',-.58);step(.5);
-  b.x=0;b.z=0;b.lookYaw=Math.PI;assert(!flash.flying && !k.stun);
-  step(.62);assert(k.stun>2);assert(b.kit.stun>0 && b.kit.stun<.66);
+  purchaseSkill(a,'Q');purchaseSkill(a,'C');const flash=cast('C',-.58);step(.5);
+  b.x=0;b.z=0;b.lookYaw=Math.PI;assert(!flash.flying && !k.flash);
+  step(.62);assert(k.flash>2);assert(b.kit.flash>0 && b.kit.flash<.66);
+  for(const p of [a,b]) {
+    assert.equal(p.kit.stun,0);
+    assert(!p.kit.push);
+    assert.equal(pace(p),1);
+  }
+  cast('Q');assert(k.haste>0); // The light does not lock actions.
 });
 test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
   const {a,b,k,cast,step,events,alerts,s}=match('Miro',[[0,-10,9,.6,5]]);

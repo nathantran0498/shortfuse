@@ -49,3 +49,16 @@ export function createBombCamera(arena,position) {
     }
   };
 }
+
+// Roster order stays stable even as teammates die or switch sides.
+export function spectateTarget(roster,viewer,current,step=0) {
+  const eligible=p=>p!==viewer && p.team===viewer.team && p.hp>0;
+  if(!step && current && eligible(current)) return current;
+  const direction=step<0?-1:1;
+  const start=roster.indexOf(current);
+  for(let i=1;i<=roster.length;i++) {
+    const p=roster[(start+i*direction+roster.length*2)%roster.length];
+    if(eligible(p)) return p;
+  }
+  return null;
+}

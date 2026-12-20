@@ -59,26 +59,52 @@ const mouse=(x,right)=>`<g transform="translate(${x} 6)">
   <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
     transform="${right?'translate(15 0) scale(-1 1)':'translate(0 0)'}"/>
 </g>`;
-const tetherHint=`<svg class="tetherHint" viewBox="0 0 126 43" role="img"
-    aria-label="Chuột trái nối đồng đội, chuột phải nối bản thân" fill="none">
-  <path d="M9 1h108q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
-    fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
-  <path d="M63 7v20" stroke="#667083"/>
-  <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M10 17h19m-7-7 7 7-7 7" stroke="#86f8e1" stroke-width="2.6"/>
-    ${mouse(37,false)}
-    <path d="M74 14h12a6 6 0 0 1 0 12h-6M80 8l-6 6 6 6" stroke="#d5baff" stroke-width="2.6"/>
-    ${mouse(100,true)}
-  </g>
-</svg>`;
+// Mouse gestures are driven by the equipped action, never by a remote camera,
+// passive effect or the button used to detonate an already placed device.
+const actions={
+  toss:['ném','M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
+  place:['đặt','M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5'],
+  mount:['gắn lên tường','M2 12h13m-6-6 6 6-6 6M20 2v20'],
+  drive:['điều khiển drone','M8 6h8q4 0 5 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 5-5M6 11h4M8 9v4m7-1h.2M18 10h.2'],
+  fire:['bắn','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M1 12h6m10 0h6M12 1v6m0 10v6'],
+  ally:['nối đồng đội','M2 12h19m-7-7 7 7-7 7'],
+  self:['nối bản thân','M3 9h12a6 6 0 0 1 0 12H9M9 3 3 9l6 6'],
+  pin:['chọn hoặc bỏ điểm','M12 22S4 14 4 10a8 8 0 0 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
+  confirm:['xác nhận','M3 12l6 6L21 5'],
+  cancel:['huỷ','M5 5l14 14M19 5 5 19']
+};
+const clicks={
+  satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
+  wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
+  alarm:'place',grenade:'toss',camera:'mount',lock:'place',
+  warp:'fire',rift:'mount',tether:'ally',echo:'place'
+};
+function mouseHint(kind) {
+  const left=clicks[kind];
+  if(!left) return '';
+  const right=kind==='laser'?null:left==='pin'?'confirm':left==='ally'?'self':'cancel';
+  const label='Chuột trái '+actions[left][0]+(right?', chuột phải '+actions[right][0]:'');
+  const width=right?126:64;
+  const icon=(action,x,color)=>`<path data-action="${action}" transform="translate(${x} 5)"
+    stroke="${color}" stroke-width="2.45" d="${actions[action][1]}"/>`;
+  return `<svg class="skillHint${right?'':' single'}" viewBox="0 0 ${width} 43" role="img" aria-label="${label}" fill="none">
+    <path d="M9 1H${width-9}q8 0 8 8v17q0 8-8 8H${width/2+7}l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      ${icon(left,7,'#86f8e1')}${mouse(37,false)}
+      ${right?`<path d="M63 7v20" stroke="#667083"/>
+        ${icon(right,71,right==='cancel'?'#ff9c9c':'#d5baff')}${mouse(100,true)}`:''}
+    </g>
+  </svg>`;
+}
 
-export function skillSlot(pov,key,selected,reactivate) {
+export function skillSlot(pov,key,selected,reactivate,equipped) {
   const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
     key==='E' && pov.hero==='Myth' && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
-    ${selected && key==='E' && pov.hero==='Suture' && n?tetherHint:''}
+    ${selected && n?mouseHint(equipped):''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
     <div class="${ultimate?'ultPoints':'charges'}">${cells}</div>
     <kbd>${key}</kbd>
@@ -93,9 +119,10 @@ export function abilityBar(kit) {
     const k=pov.kit,selected=active?.release?null:active?.key||remote?.key;
     const rearm=pov.hero==='Scout' && skills.owned(pov,'satchel')?'Q':
       pov.hero==='Miro' && skills.owned(pov,'camera')?'E':'';
-    const state=[pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm].join('|');
+    const equipped=remote || active?.release?null:active?.kind;
+    const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm].join('|');
     if(state===last) return;
-    kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm)).join('');
+    kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm,equipped)).join('');
     last=state;
   };
 }

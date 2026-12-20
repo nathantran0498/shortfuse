@@ -18,6 +18,13 @@ export function bridgeOccludes(a,b) {
   return false;
 }
 export const tunnelRoof=[-4.5,-7.5,7.4,25,3.6,3.14];
+// Keep the entire base of each scenic peak outside the playable rectangle.
+export function peakDistance(angle,radius,base,bounds) {
+  const across=(bounds[0]+base+1)/Math.abs(Math.cos(angle));
+  const along=(bounds[1]+base+1)/Math.abs(Math.sin(angle));
+  return Math.max(radius,Math.min(across,along));
+}
+
 export function templeLayout() {
   const walls=[];
   const wall=(x,z,w,d,h=4.4,kind='wall')=>walls.push([x,z,w,d,h,kind]);
@@ -40,6 +47,11 @@ export function templeLayout() {
   wall(4,28,8,2.2);
   shrine(-1,33,7,2.6,4.5);
   for(const s of [-1,1]) {
+    // Solid stepped retaining walls meet the rear and side boundaries.
+    wall(20.5*s,-42,21,2,4.8);
+    wall(26*s,-39.5,10,3,5.7);
+    wall(20.5*s,41.5,21,3,4.8);
+    wall(27*s,38.25,8,3.5,5.7);
     // Attack court, recessed gates, outer mains and flanking galleries.
     shrine(13*s,-34,5,4);
     pillar(8*s,-31);pillar(20*s,-37);
@@ -68,7 +80,7 @@ export function templeLayout() {
     wall(s*26,31,10,4.1);
     shrine(15*s,34,5,3.6,4.1);
     pillar(10*s,39,2.3);
-    wall(25*s,39,4,5);pillar(19*s,29,1.8);
+    pillar(19*s,29,1.8);
   }
   return {name:'Temple',bounds:[31,43],walls,sites:[{name:'A',x:21,z:16},{name:'B',x:-21,z:16}],
     bomb:[0,-35.5],spawns:[0,3,-3,6,-6].map(x=>[x,40]),attackSpawns:[0,3,-3,6,-6].map(x=>[x,-40]),

@@ -1,12 +1,12 @@
-import {thermalPass} from './vision.js?v=suture1';
-import {duration as effectDuration} from './status-effects.js?v=temple1';
+import {thermalPass,concussionPass} from './vision.js?v=concuss1';
+import {duration as effectDuration} from './status-effects.js?v=concuss1';
 import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=temple1';
-import {skillView,holdDevice} from './skill-view.js?v=temple1';
-import {casting,remoteView,botCast} from './casting.js?v=temple1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=suture1';
+import {createSkills,metre} from './skills.js?v=concuss1';
+import {skillView,holdDevice} from './skill-view.js?v=concuss1';
+import {casting,remoteView,botCast} from './casting.js?v=concuss1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss1';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=temple1';
-import {chooseRoster,teamSize} from './draft.js?v=avatars1';
+import {chooseRoster,teamSize} from './draft.js?v=concuss1';
 import {dress,sleeves} from './uniforms.js?v=suture1';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=temple1';
@@ -22,7 +22,7 @@ import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=setup1';
 import {createCase,signs} from './quay.js?v=temple1';
-import {createBombCamera} from './bomb-camera.js';
+import {createBombCamera,spectateTarget} from './bomb-camera.js?v=cycle1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=temple1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
@@ -77,13 +77,13 @@ const board=createBoard(player,roster,defuse);
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
 solo=defuse && location.hash==='#solo';
-let selection,skills,visual,caster,smokePass,thermal;
+let selection,skills,visual,caster,smokePass,thermal,concussion;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
 const wallBoxes=[],spotting=createSpotting();
 function canSee(observer,target) {
   if(target.kit.reveal>0) return true;
-  if(observer.kit.stun) return false;
+  if(observer.kit.stun || observer.kit.flash) return false;
   if(observer.remote) {
     remoteView(observer.remote,remoteLens);
     return cameraSees(remoteLens,false,wallBoxes,target,skills.blocked);
@@ -146,7 +146,7 @@ function addBot(asset,team,slot) {
   const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
-  bot.sees=target=>!bot.kit.stun && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
+  bot.sees=target=>!bot.kit.stun && !bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -333,8 +333,8 @@ function startDeathCamera() {
   }
   deathCamera();
 }
-function deathCamera(dt=0) {
-  const ally=defuse && alive(player.team)[0];
+function deathCamera(dt=0,step=0) {
+  const ally=defuse && spectateTarget(roster,player,following,step);
   following=ally && player.dead<=0 ? ally : null;
   scope.display(!!following?.scoped);
   if(!bombCamera && !ally && player.team===1 && objective?.site && objective.winner===null) {
@@ -447,7 +447,18 @@ function fire(p,repeat=false) {
   return true;
 }
 
-const surfaceRay=new T.Raycaster();
+const surfaceRay=new T.Raycaster(),eyeRay=new T.Raycaster();
+let firstShotBox=0;
+// Temple's render mesh includes tapered pillars and the raised floor. Its
+// rectangular navigation bounds would otherwise close visible gaps. Keep
+// testing temporary skill walls and the authored cover boxes on GLB maps.
+function coverDistance(cast,surface) {
+  let closest=surface?.distance??Infinity;
+  for(let i=firstShotBox;i<wallBoxes.length;i++) {
+    if(cast.ray.intersectBox(wallBoxes[i],point)) closest=Math.min(closest,point.distanceTo(cast.ray.origin));
+  }
+  return closest;
+}
 const ray=surfaceRay.ray, point=new T.Vector3(), targetBox=new T.Box3();
 function melee(p,strike) {
   const angle=p===player?yaw:p.group.rotation.y;
@@ -494,11 +505,8 @@ function traceShot(shooter,lens,kick,scoped) {
   lens.getWorldDirection(ray.direction);
   kick.fire(currentGun(shooter).id,scoped,ray.direction,lens.quaternion);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
-  let closest=surface?.distance??Infinity, victim, zone, contact;
+  let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
   const damageTable=currentGun(shooter).damage;
-  for(const box of wallBoxes) {
-    if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
-  }
   for(const p of roster) {
     if(p.team===shooter.team||!p.hp) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
@@ -512,7 +520,14 @@ function traceShot(shooter,lens,kick,scoped) {
   }
   const device=skills.intersect(ray,closest);
   if(device) {skills.hitObject(device.o,damageTable.body);return;}
-  if(victim && arena.open(shooter,victim)) damage(victim,shooter,damageTable[zone],zone,contact);
+  // A visible shoulder can be hit even when the target's centre is hidden.
+  // A chase camera still needs a clear line from the eyes to that exact hit.
+  if(victim && shooter===player && lens.position.distanceToSquared(eye)>.0001) {
+    eyeRay.set(eye,point.subVectors(contact,eye).normalize());
+    const obstruction=eyeRay.intersectObject(architecture,true)[0];
+    if(coverDistance(eyeRay,obstruction)<eye.distanceTo(contact)-.001) return;
+  }
+  if(victim) damage(victim,shooter,damageTable[zone],zone,contact);
   else if(surface) marks.place(surface,shooter.motion.slot,lens);
 }
 
@@ -569,7 +584,7 @@ function control(dt) {
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   if(player.remote?.kind==='drone' && !disabled) skills.drive(player.remote,dt,dx,dz);
-  const length=working||disabled||player.remote?0:Math.hypot(dx,dz);
+  const length=working||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
   if(length) {
     const d=dt*speed/length;
     arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
@@ -638,7 +653,7 @@ function fight(p,target,ranged,dt) {
   const strafe=closing || p.cooldown<.13?0:Math.sign(Math.sin(elapsed*3.55+p.slot*2+p.team))*walkSpeed*pace(p);
   arena.move(p,(dx*advance-dz*strafe)*dt,(dz*advance+dx*strafe)*dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
-  if(range>reach || facing>.18 || !arena.open(p,target) || !fire(p,gun.mode==='auto')) return;
+  if(range>reach || facing>.18 || !fire(p,gun.mode==='auto')) return;
   const speed=Math.hypot(advance,strafe);
   const error=botShot(p,target,gun,elapsed,speed);
   p.aimYaw=-Math.atan2(error.lateral,range);
@@ -769,13 +784,13 @@ function bot(p,dt) {
   advanceJump(p,dt);
   p.group.position.y=feet(p);
   if(advanceCast(p,dt)) return;
-  if(p.kit.stun || p.kit.pulling) {
-    objective?.interrupt(p);
+  if(p.kit.stun || p.kit.pulling) objective?.interrupt(p);
+  if(p.kit.pulling) {
     p.group.position.set(p.x,feet(p),p.z);
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
   const mission=defuse?destination(p):null;
-  const working=defuse && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
+  const working=defuse && !p.kit.stun && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
   posture(p,working,dt);
   p.mark.position.y=2.09-.44*p.duck;
   p.scoped=false;
@@ -800,12 +815,12 @@ function bot(p,dt) {
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
   const clue=bestClue(p,elapsed,arena)||spotting.nearest(p);
-  if(!match || !coverWithSmoke(p,order,objective,skills,arena,target||clue,elapsed))
+  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,skills,arena,target||clue,elapsed)))
     botCast(p,skills,target,clue,dt,!!match);
   if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!target && !rushing && attackDevice(p,ranged,dt);
+  p.aimingDevice=!p.kit.stun && !p.kit.flash && !target && !rushing && attackDevice(p,ranged,dt);
   if(target) fight(p,target,ranged,dt);
   else if(!p.aimingDevice) navigate(p,mission,ranged,dt);
   p.target=target;
@@ -817,7 +832,7 @@ function bot(p,dt) {
   syncBotEyes(p);
   footsteps(p,travel,speed>walkSpeed+.001,audio,p);
   const strike=advanceWeapon(p,dt,speed);
-  if(strike) melee(p,strike);
+  if(strike && !p.kit.stun) melee(p,strike);
 }
 
 function animateHits(dt) {
@@ -1025,7 +1040,8 @@ function hud() {
   const notice=$('#notice');
   notice.classList.toggle('spectating',!!following || !!bombCamera);
   if(bombCamera) notice.textContent=objective.winner===null?'Đang xem bom · Rê chuột để xoay':'';
-  else if(following) notice.textContent='Đang xem · '+following.name;
+  else if(following) notice.textContent='Đang xem · '+following.name+
+    (alive(player.team).length>1?'　LMB › Tiếp　RMB ‹ Trước':'');
   else if(player.hp || state==='finishing') notice.textContent='';
   else notice.textContent=defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
@@ -1070,6 +1086,8 @@ function frame(now) {
     renderer.clearDepth();
     renderer.render(view,viewCamera);
   }
+  const viewed=following||player;
+  if(viewed.hp && viewed.kit?.stun) concussion(viewed.kit.stun);
   if(animating()) frameId=requestAnimationFrame(frame);
 }
 
@@ -1123,6 +1141,13 @@ canvas.onmousedown=e=>{
     try {canvas.requestPointerLock()?.catch(()=>{});} catch {}
     return;
   }
+  if(!player.hp) {
+    if(following && (e.button===0 || e.button===2)) {
+      e.preventDefault();
+      deathCamera(0,e.button===0?1:-1);
+    }
+    return;
+  }
   if(player.remote || player.kit.stun) return;
   if(caster.active && (e.button===0||e.button===2)) {caster.click(e,yaw,pitch);return;}
   if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}
@@ -1143,7 +1168,7 @@ window.onkeydown=e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') {pause();return;}
-  if(!player.hp || (player.kit.stun && !player.remote)) return;
+  if(!player.hp || (player.kit.stun && !player.remote && e.code!=='Space')) return;
   const key=e.code.startsWith('Key')?e.code.slice(3):null;
   if(skillKeys.includes(key)) {
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
@@ -1266,7 +1291,7 @@ try {
   const models=[map,'Scout','Hands','Arsenal'];
   if(defuse) models.push('Case');
   const [outfits,port,scout,grip,arsenal,device]=await Promise.all([
-    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=temple1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
+    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=cover1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
   ]);
   stage='scene';
   architecture=port.scene;
@@ -1289,6 +1314,7 @@ try {
     const [x,z,w,d,top,bottom]=layout.roof;
     wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
   }
+  firstShotBox=temple?wallBoxes.length:0;
   library=arsenal.scene;
   drops=createDrops(world,grip.scene,arena,audio.play,library);
   hands=grip.scene;
@@ -1328,6 +1354,7 @@ try {
   }
   smokePass=createSmokePass(renderer);
   thermal=thermalPass(renderer,world,camera,roster);
+  concussion=concussionPass(renderer);
   function createEcho(o) {
     const model=createScout(scout,o.owner.team);
     dress(model.scene,outfits.scene,'Suture',o.owner.team);

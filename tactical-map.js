@@ -128,8 +128,6 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
     }
     label((smoke?'HẠ KHÓI':'VÙNG CHIẾN TRANH')+'   '+active.targets.length+'/'+(smoke?player.kit.E:1),0,-325,25,accent);
     label(far?'Ngoài tầm '+bastionRange+' m':valid?'Tầm '+bastionRange+' m':'Chọn nền trống',0,325,22,valid?cyan:'#ff9b89');
-    ctx.fillStyle='#041c2de6';ctx.fillRect(-278,416,556,43);
-    label('Chuột trái chọn điểm   ·   Chuột phải xác nhận',0,438,21,'#d4fffb');
   }
   return {begin,cursor,draw};
 }

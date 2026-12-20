@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PerspectiveCamera,Vector3} from '../vendor/three.module.min.js';
 import {createArena} from '../arena.js';
-import {createBombCamera} from '../bomb-camera.js';
+import {createBombCamera,spectateTarget} from '../bomb-camera.js';
 
 const glb=readFileSync(new URL('../models/Quay.glb',import.meta.url));
 const layout=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
@@ -46,4 +46,22 @@ test('Mouse adjustment suspends rotation for two seconds, then the orbit resumes
   assert(moved.distanceTo(camera.position)<1e-8);
   orbit.update(camera,.1);
   assert(moved.distanceTo(camera.position)>.01);
+});
+
+test('Spectating cycles in both directions, skips enemies and follows the next survivor',()=>{
+  const viewer={team:1,hp:0},a={team:1,hp:90},b={team:1,hp:0},c={team:1,hp:23},d={team:1,hp:100};
+  const roster=[viewer,{team:0,hp:100},a,b,c,d];
+  const next=(current,step)=>spectateTarget(roster,viewer,current,step);
+  assert.equal(next(null),a);
+  assert.equal(next(a,1),c);
+  assert.equal(next(c),c);
+  assert.equal(next(c,-1),a);
+  assert.equal(next(a,-1),d);
+  assert.equal(next(d,1),a);
+  c.hp=0;
+  assert.equal(next(c),d);
+  a.hp=0;
+  assert.equal(next(d,-1),d);
+  d.hp=0;
+  assert.equal(next(d),null);
 });

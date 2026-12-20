@@ -1,15 +1,15 @@
 import {sutureRig,isSutureAction} from './suture-motion.js?v=suture1';
-import {cameraOverlay} from './vision.js?v=suture1';
+import {cameraOverlay} from './vision.js?v=concuss1';
 import {centreHeight,smokeOpacity,smokeShading} from './smoke.js?v=fade1';
-import {effectBar} from './status-effects.js?v=temple1';
+import {effectBar} from './status-effects.js?v=concuss1';
 import {placementView} from './placement-view.js?v=suture1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=suture1';
-import {abilityBar} from './skill-icons.js?v=suture1';
+import {abilityBar} from './skill-icons.js?v=hints1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=suture1';
+import {tacticalMap} from './tactical-map.js?v=hints1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -558,18 +558,13 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
     project(active?.kind,preview,dt);
     const labels=[];
-    if(preview && active.kind!=='rift') {
-      const action=active.kind==='trap'?'Ném':'Đặt';
-      labels.push(preview.valid?'Chuột trái · '+action+'　/　Chuột phải · Huỷ':preview.reason);
-    } else if(active && !active.map && !isSutureAction(active.kind)) {
-      labels.push(active.kind==='laser'?'Bắn laser · '+Math.ceil(active.time)+'s':
-        active.kind==='drone'?'Chuột trái · Điều khiển':active.kind==='lock'?'Chuột trái · Đặt':'Chuột trái · Ném');
-    }
-    el('status').classList.toggle('invalid',!!preview && !preview.valid);
+    el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
+    el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
+    if(active?.kind==='laser') labels.push(Math.ceil(active.time)+' s');
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(8-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     updateEffects(pov);
     el('status').textContent=pov.hp?labels.join('　'):'';
-    el('glare').style.opacity=!pov.hp?'0':k.flash?Math.min(1,k.flash*3):k.stun?.35:0;
+    el('glare').style.opacity=pov.hp?Math.min(1,k.flash*3):0;
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
   }
