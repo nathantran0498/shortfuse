@@ -1,3 +1,4 @@
+import {createWeaponPanel,showClock} from './hud.js?v=hud1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
@@ -18,7 +19,8 @@ const button = dialog.querySelector('button'), message = document.querySelector(
 const mouseScale=sensitivityControl(dialog);
 const practice={};
 let held=false;
-const hud = document.querySelector('#score'), dot = document.querySelector('#dot');
+const showWeapon=createWeaponPanel(document.querySelector('#score'));
+const hud = document.querySelector('#hud'), dot = document.querySelector('#dot');
 const world = new T.Scene(), camera = new T.PerspectiveCamera(68,1,.025,80);
 const view = new T.Scene(), viewCamera = new T.PerspectiveCamera(60,1,.02,3);
 const loader = new GLTFLoader(), keys = new Set(), ray = new T.Raycaster();
@@ -46,15 +48,15 @@ function syncCamera(){
   scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();}
 function updateHUD(){
-  const item=practice.guns[motion.slot];
-  const weapon=!item?'3 · Dao găm':currentGun(practice).name+'  '+item.ammo+' / '+item.reserve+
-    (motion.reloading?'  ·  Đang nạp…':practice.bolt?'  ·  Lên đạn':'');
-  hud.textContent=score+'/5 bia　·　'+Math.ceil(time)+' s　·　'+weapon;
+  showWeapon(practice);
+  showClock(Math.ceil(time),false);
+  document.querySelector('#targets').textContent=score+' / '+targets.length+' bia';
+  document.querySelector('#hits').textContent='●'.repeat(score)+'○'.repeat(targets.length-score);
 }
 function pause(end=false){
   if(state!=='play')return;
   scope.update(false);
-  state=end?'end':'paused';keys.clear();dragged=held=false;
+  hud.hidden=true;state=end?'end':'paused';keys.clear();dragged=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   message.textContent=end?(score===5?'Trúng cả 5 bia!':'Hết giờ · '+score+'/5 bia'):'Đã tạm dừng';
   button.textContent=end?'Chơi lại':'Tiếp tục';dialog.open=true;
@@ -143,7 +145,7 @@ function closeShop() {
 button.onclick=()=>{
   audio.start();
   if(state==='end'||state==='ready')reset();
-  state='play';dialog.open=false;previous=performance.now();
+  state='play';hud.hidden=false;dialog.open=false;previous=performance.now();
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
 };
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause();});
@@ -158,7 +160,7 @@ window.onkeydown=e=>{
   if(state!=='play')return;
   if(e.code==='KeyB'&&!e.repeat) {
     scope.update(false);
-    state='shop';
+    hud.hidden=true;state='shop';
     keys.clear();
     dragged=held=false;
     if(document.pointerLockElement===canvas) document.exitPointerLock();

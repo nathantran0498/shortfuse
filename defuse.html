@@ -5,17 +5,22 @@
 <link rel="stylesheet" href="fonts.css">
 <title>Shortfuse · Đặt Bom</title>
 <link rel="icon" href="shortfuse.png">
-<link rel="stylesheet" href="team.css?v=rounds1">
+<link rel="stylesheet" href="team.css?v=hud1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="stylesheet" href="sensitivity.css">
 <link rel="stylesheet" href="shop.css?v=rounds1">
-<link rel="stylesheet" href="defuse.css?v=rounds1">
+<link rel="stylesheet" href="defuse.css?v=hud1">
 <link rel="stylesheet" href="briefing.css?v=rounds1">
+<link rel="stylesheet" href="hud.css?v=hud1">
 <body data-mode="defuse" data-map="Khu Cảng Bỏ Hoang">
 <canvas></canvas>
 <div id="hud" hidden>
   <div id="damage"></div>
-  <header><div class="members" id="blueMembers" role="img"><i></i><i></i><i></i></div><strong id="blue">0</strong><div><time>03:00</time><small id="clockLabel">CÒN SỐNG</small></div><strong id="orange">0</strong><div class="members" id="redMembers" role="img"><i></i><i></i><i></i></div></header>
+  <header>
+    <div class="wing"><div class="members" id="blueMembers" role="img"><i></i><i></i><i></i></div><strong id="blue">0</strong></div>
+    <div class="clock"><time>03:00</time><small id="clockLabel">15 ĐIỂM</small></div>
+    <div class="wing"><strong id="orange">0</strong><div class="members" id="redMembers" role="img"><i></i><i></i><i></i></div></div>
+  </header>
   <div id="result" hidden role="status">
     <strong id="outcome"></strong>
     <span id="why"></span>
@@ -24,13 +29,20 @@
   <div id="feed"></div>
   <div id="cross"></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
-  <div class="wallet"><strong id="cash"></strong> <span id="buyKey"><kbd>B</kbd> Mua</span></div>
-  <canvas id="radar" width="184" height="228" aria-label="Bản đồ chiến thuật"></canvas>
-  <div id="task"><span id="mission"></span><progress id="work" max="1" hidden></progress></div>
-  <div id="bombSlot" hidden>4　/　BOM</div>
+  <div class="map"><canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas><div id="side"></div></div>
+  <div id="task"><span id="mission"></span><div class="track"><progress id="work" max="1" hidden></progress></div></div>
   <footer>
-    <div><small id="side">ĐỎ / CÔNG</small><b id="hp"></b> <span id="armor"></span><meter min="0" max="100" value="100"></meter></div>
-    <div><small id="weapon">2　/　USP PHỤ</small><b id="ammo"></b></div>
+    <div class="vitals">
+      <div class="health" aria-label="Máu"><svg viewBox="0 0 24 24"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/></svg><b id="hp"></b><div class="bar"></div></div>
+      <div class="protection" aria-label="Giáp"><svg viewBox="0 0 24 24"><path d="M12 1 22 5v6q0 7-10 12Q2 18 2 11V5zM12 5v14q6-3 6-8V8z" fill-rule="evenodd"/></svg><b id="armor"></b><div class="bar"></div></div>
+    </div>
+    <div class="loadout">
+      <div class="wallet">
+        <span id="bombSlot" hidden><kbd>4</kbd> Bom</span>
+        <span id="buyKey"><kbd>B</kbd> Mua</span><strong id="cash"></strong>
+      </div>
+      <div id="score"></div>
+    </div>
   </footer>
 </div>
 <dialog open id="menu">
@@ -52,11 +64,11 @@
     1 súng chính · 2 súng lục · 3 dao · 4 bom<br>
     Chuột trái bắn hoặc chém · Chuột phải đâm<br>
     R nạp đạn · B mua · F nhặt · G vứt<br>
-    Esc tạm dừng và chỉnh cài đặt
+    Giữ Tab để xem bảng điểm · Esc tạm dừng và chỉnh cài đặt
   </details>
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=rounds1"></script>
+<script type="module" src="deathmatch.js?v=hud1"></script>
 </body>
 </html>
