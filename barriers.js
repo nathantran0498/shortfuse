@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {gates} from './rounds.js';
+import {gates} from './rounds.js?v=setup1';
 
 // A light curtain viewed from spawn, a solid privacy screen viewed from the lane.
 export function createBarriers(world,halfWidth) {

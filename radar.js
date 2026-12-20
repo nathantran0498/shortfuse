@@ -1,6 +1,6 @@
 import {isZone,zoneState} from './zones.js';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
-import {gates} from './rounds.js';
+import {gates} from './rounds.js?v=setup1';
 
 // A step remains visible until the next footfall. A shot lasts a little longer.
 // Keep both ranges independently when running and firing at the same time.

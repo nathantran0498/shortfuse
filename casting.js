@@ -1,7 +1,7 @@
 import {isSutureAction} from './suture-motion.js?v=suture1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=suture1';
-import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=suture1';
+import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=voice1';
 import {holdDevice} from './skill-view.js?v=suture1';
 import {distance} from './arena.js?v=agents1';
 
@@ -58,7 +58,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
       return;
     }
-    if(match?.buying && !['rift','wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) {
+    if(match?.buying && !canUseDuringBuy(kind)) {
       notify('Chờ rào mở để dùng kỹ năng này');return;
     }
     if(['armor','haste','boost','jump'].includes(kind)) {
@@ -76,6 +76,10 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     active.length={warp:.24,rift:.32,tether:.29,echo:.43}[active.kind];
     active.release=.001;
   }
+  function invalidPoint(message) {
+    skills.rejectPlacement(player);
+    notify(message);
+  }
   function click(e,yaw,pitch) {
     if(!active || active.release || player.kit.suppressed || player.kit.stun) return;
     const {key,map,targets}=active;
@@ -83,20 +87,20 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       pruneTargets(player,targets);
       if(e.button===0) {
         const target=visual.cursor(active,0,0,e);
-        if(!inCastRange(player,target)) {notify('Ngoài tầm '+bastionRange+' m');return;}
+        if(!inCastRange(player,target)) {invalidPoint('Ngoài tầm '+bastionRange+' m');return;}
         const i=targets.findIndex(t=>distance(t,target)<.9*metre);
         if(i!==-1) targets.splice(i,1);
         else if(arena.clear(target.x,target.z)) {
           if(targets.length>= (key==='X'?1:player.kit.E)) targets.shift();
           targets.push(target);
-        } else notify('Hãy chọn phần sân trống');
+        } else invalidPoint('Hãy chọn phần sân trống');
         return;
       }
       if(!targets.length) {notify('Chọn vị trí trước');return;}
       if(targets.some(t=>!arena.clear(t.x,t.z))) {
-        active.targets=targets.filter(t=>arena.clear(t.x,t.z));notify('Điểm đã bị chắn');return;
+        active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
-      for(const t of targets) skills.cast(player,key,yaw,pitch,false,t);
+      skills.cast(player,key,yaw,pitch,false,targets);
       cancel();
     } else if(active.kind==='tether') {
       if(skills.cast(player,key,yaw,pitch,match?.buying,e.button===2?player:null)) release();

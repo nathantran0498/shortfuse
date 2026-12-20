@@ -1,14 +1,14 @@
 import {thermalPass} from './vision.js?v=suture1';
 import {duration as effectDuration} from './status-effects.js?v=suture1';
 import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=suture1';
+import {createSkills,metre} from './skills.js?v=voice1';
 import {skillView,holdDevice} from './skill-view.js?v=suture1';
-import {casting,remoteView,botCast} from './casting.js?v=suture1';
+import {casting,remoteView,botCast} from './casting.js?v=voice1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=suture1';
 import {chooseRoster} from './draft.js?v=suture1';
 import {dress,sleeves} from './uniforms.js?v=suture1';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=suture1';
+import {createRadar} from './radar.js?v=setup1';
 import {cameraSees,createSpotting} from './spotting.js?v=suture1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=suture1';
 import {createAnnouncer} from './announcer.js?v=roundend1';
@@ -18,8 +18,8 @@ import {beginRound,recordHit,createBoard} from './scoreboard.js?v=thrifty2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=switch2';
-import {createBarriers} from './barriers.js';
+import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
+import {createBarriers} from './barriers.js?v=setup1';
 import {createCase,signs} from './quay.js?v=case2';
 import {createBombCamera} from './bomb-camera.js';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=agents1';
@@ -27,7 +27,8 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=suture1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio,ultimateVoice} from './weapon-audio.js?v=suture1';
+import {createWeaponAudio} from './weapon-audio.js?v=voice1';
+import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
@@ -59,6 +60,7 @@ const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
 const player={name:'',team:defuse?1:0,slot:0};
+const voices=createAbilityVoices(audio,player);
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio);
 const feed=createKillFeed($('#feed'),player);
@@ -1062,7 +1064,7 @@ function resume() {
   audio.start();
   if(state==='ready') {
     reset();
-    for(const p of roster) audio.preloadAnnouncement(ultimateVoice(p,player));
+    voices.preload(roster);
     audio.play('lift',player.motion.slot);
   }
   $('dialog').open=false;
@@ -1326,7 +1328,7 @@ try {
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});
     },
-    onUltimate:p=>audio.announce(ultimateVoice(p,player)),
+    onCast:voices.speak,onInvalidPlacement:voices.invalid,
     fx:visual.effect,sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();

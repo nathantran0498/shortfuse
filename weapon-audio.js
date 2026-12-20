@@ -270,12 +270,14 @@ export function createWeaponAudio(menu,camera,worldSound) {
     }
     return announcements.get(name);
   }
-  function announce(name) {
+  function announce(name,level=1) {
     if(!input.valueAsNumber) return;
     const voice=preloadAnnouncement(name);
     if(!voice) return;
+    voice.volume=level;
     voice.currentTime=0;
     voice.play().catch(()=>{});
+    return voice;
   }
   return {start,play,bind,announce,preloadAnnouncement};
 }

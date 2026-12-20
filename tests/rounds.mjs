@@ -12,7 +12,8 @@ assert.equal(layout.walls.length,66);
 for(const [axis,meters] of [58,80].entries()) assert(Math.abs(layout.bounds[axis]*2*1.7/1.82-meters)<.001);
 for(const [team,line] of gates.entries()) {
   const sign=team?1:-1;
-  for(const x of [-30,-18,0,18,30]) {
+  for(const x of (team?[-30,-18,0,18,30]:[-30,-21,-4,4,21,30])) {
+    assert(arena.clear(x,line));
     const p={x,z:line-sign};
     arena.setGates(gates);
     assert(!arena.clear(x,line));

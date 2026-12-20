@@ -8,7 +8,8 @@ export function roundCall(scores) {
 
 // One boundary across every exit, including the narrow paths by the dock rail.
 // Indexed like the roster, blue (defenders) first and red (attackers) second.
-export const gates=[24,-23];
+// Both sites start at z=13 on the long lanes. Leave defenders ~2 m in front.
+export const gates=[10.85,-23];
 
 export class DefuseMatch {
   constructor() {

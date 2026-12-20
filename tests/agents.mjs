@@ -1,10 +1,11 @@
+import {gates} from '../rounds.js';
 import {projection,mapRadius} from '../tactical-map.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,full,pace,rate} from '../agents.js';
-import {createSkills,metre,pruneTargets} from '../skills.js';
+import {createSkills,metre,pruneTargets,canUseDuringBuy} from '../skills.js';
 import {createArena} from '../arena.js';
 import {smokeOpacity} from '../smoke.js';
 import {ultimateVoice} from '../weapon-audio.js';
@@ -19,7 +20,7 @@ function match(hero='Scout',walls=[],sound=()=>{}) {
   });
   const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,onUltimate:p=>ultimates.push(p),damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -512,4 +513,47 @@ test('Suppression prevents early recall until expiry. A dead ally leaves no acti
   step(4);assert(s.tetherFor(a));
   c.hp=0;step(.01);
   assert(!s.tetherFor(a));assert(!c.kit.tether);assert(!s.pull(a));
+});
+
+test('Miro and Scout can set up and recall at both Quay sites before barriers drop',()=>{
+  const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+  const layout=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
+  assert.equal(gates[1],-23);
+  for(const site of layout.sites) {
+    assert(Math.abs(site.z-3-gates[0]-2*metre)<.05);
+    const lane=Math.sign(site.x)*21;
+    const arena=createArena(layout);
+    arena.setGates(gates);
+    const walls=arena.boxes.map(b=>new Box3(new Vector3(b.left,0,b.near),new Vector3(b.right,b.height,b.far)));
+    for(const [hero,key,kind] of [['Miro','Q','alarm'],['Miro','E','camera'],['Scout','E','trap']]) {
+      const p={...site,hero,team:0,hp:100,height:0,duck:0,cash:800,spent:0};
+      startKit(p,true,true);
+      if(key==='Q') assert(purchaseSkill(p,key));
+      const s=createSkills({roster:[p],arena,layout,walls,fx(){},sound(){}});
+      assert(canUseDuringBuy(kind));
+      const pitch=kind==='camera'?0:-.7;
+      for(const refund of [true,false]) {
+        assert(s.preview(p,kind,0,pitch,true).valid);
+        assert(s.cast(p,key,0,pitch,true));
+        for(let i=0;i<120;i++) s.tick(.02,true);
+        const device=s.owned(p,kind);
+        assert(device.reserved && !device.flying && device.z>gates[0] && device.z<24);
+        if(refund) {
+          s.remove(device,true);
+          assert.equal(p.kit[key],1);
+        } else {
+          s.tick(.02,false);
+          assert(!device.reserved && s.owned(p,kind)===device);
+        }
+      }
+    }
+    const p={x:lane,z:13,hero:'Miro',team:0,hp:100,height:0,duck:0,cash:800,spent:0};
+    startKit(p,true,true);
+    purchaseSkill(p,'Q');
+    const s=createSkills({roster:[p],arena,layout,walls,fx(){},sound(){}});
+    assert(!s.cast(p,'Q',0,-.4,true));
+    assert.equal(p.kit.Q,1);
+    assert(s.preview(p,'trap',0,0,true).at.z>gates[0]);
+    assert(s.cast(p,'Q',0,-.85,true));
+  }
 });
