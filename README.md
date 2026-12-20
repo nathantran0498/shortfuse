@@ -8,7 +8,7 @@ Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localho
 
 Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Mỗi trận có 5 tên bot rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
-Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl hoặc C để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
+Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và T để nạp đạn trong 3v3 (R ở Trường Tập Bắn). Esc tạm dừng trò chơi.
 
 Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị trong cảnh mỗi giây. Dao và bom chạy 6,6. Súng lục, MP5 và M700 chạy 6,45. AK-47 và M1A chạy 6,35. ACR chạy 6,4. Đi bộ là 2,5 và ngồi di chuyển là 1,95. Bot có thể chủ động đi êm khi áp sát hoặc dừng lại để ngắm.
 
@@ -26,9 +26,26 @@ Giữ **Tab** trong TDM hoặc Đặt Bom 3v3 để xem tỉ số, số mạng h
 
 K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
 
+## Chọn nhân vật và kỹ năng
+
+Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi cả sáu người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
+
+| Nhân vật | Q | C | E đặc trưng | R chiêu cuối |
+| --- | --- | --- | --- | --- |
+| Scout · Initiator | Túi Mù · 250$ | Drone Do Thám · 300$ | Bẫy Ảnh | Laser Bộc Phá · 8 điểm |
+| Bastion · Controller | Giáp Hợp Kim · 300$ | Kiên Cố · 300$ | Hạ Khói · 250$ cho lượt thứ hai | Vùng Chiến Tranh · 8 điểm |
+| Myth · Vanguard | Hành Cước · 300$ | Bom Choáng · 250$ | Phi Bộ | Găng Tay Tăng Lực · 7 điểm |
+| Miro · Defender | Robot Báo Động · 250$ | Lựu Đạn Nổ · 200$ mỗi quả, tối đa 2 | Máy Quay Trộm | Thiết Bị Khoá Chân · 8 điểm |
+
+- Mua kỹ năng bằng **B**. Mỗi ván có sẵn một lượt **E**. Dùng phím kỹ năng để kích hoạt hoặc chuẩn bị thiết bị, nhấp trái để dùng. Trong 30 giây chuẩn bị của Đặt Bom, ngắm thiết bị của mình trong vòng 8 m rồi bấm **F** để lấy lại lượt dùng.
+- Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
+- Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Khói phủ bán kính 3,75 m trong 16 giây. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
+- **E** của Myth bật cao 3 m sau 1,25 giây và hồi sau hai mạng hạ gục. **R** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
+- Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
+
 ## Đặt Bom 3v3
 
-Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
+Vào [Khu Cảng Bỏ Hoang](./defuse.html) và khoá nhân vật. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Ba chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
 - Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Bạn có thể đi lại và nhặt bom trong khu xuất phát. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
@@ -70,14 +87,14 @@ Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức â
 
 Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu với ba bot đội cam. Mỗi lần hạ đối thủ được một điểm. Đội đầu tiên đạt 15 điểm hoặc dẫn trước khi hết 3 phút sẽ thắng. Đội đạt 14 điểm sẽ kích hoạt thông báo “Match point!”. Hồi sinh sau 2,5 giây. Chế độ này chạy cục bộ trong trình duyệt, chưa hỗ trợ đấu mạng.
 
-- **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
+- **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **T** thay băng trong 3v3, **R** ở Trường Tập Bắn. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
 - Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
 - **B** mở cửa hàng, tạm dừng trận với bot. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh. Thẻ xám báo thiếu tiền hoặc không thể đổi. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
 - **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
-- **V** đổi giữa góc nhìn thứ nhất và thứ ba khi ở Cảng Đôi. Camera tự thu gần khi lùi sát vật chắn.
+- **V** đổi giữa góc nhìn thứ nhất và thứ ba trong cả hai trận 3v3. Camera tự thu gần khi lùi sát vật chắn.
 - Có thể dùng các phím mũi tên để ngắm nếu trình duyệt chặn khóa chuột.
 
 | Đòn dao | Sát thương | Thời điểm chạm | Thời gian giữa hai đòn | Tầm tối đa |
@@ -106,8 +123,9 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 ## Dùng lại bản đồ và mẫu Scout
 
-Mở [trang xem Scout](./scout.html) để chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu mẫu tương ứng với góc nhìn đang chọn.
+Mở [trang xem nhân vật](./scout.html) để chọn một trong bốn nhân vật, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
 
+- `models/Outfits.glb` chứa ba bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
 - `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
 - `models/Scout.glb` có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Dùng vật liệu `Team` để đổi màu. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
 - Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.

@@ -117,7 +117,7 @@ export function bindCase(rig,model) {
     if(!active) for(const arm of arms) arm.restore();
     else update(0,0);
   }
-  function update(dt,t) {
+  function update(dt,t,project=false) {
     if(!model.visible) return;
     age+=dt;
     const draw=1-ease(age,0,.39);
@@ -135,6 +135,12 @@ export function bindCase(rig,model) {
     } else {
       model.position.set(.035-.074*focus,-.165-.29*draw+.031*focus-.28*lower,-.515+.12*draw-.065*lower);
       model.rotation.set(.84+.13*focus-.35*draw-.49*lower,-.05+.09*focus,-.047+.063*focus);
+    }
+    if(project) {
+      // Raise the wrist display. The free hand points to its controls.
+      model.position.set(full?.125:-.005,(full?-.254:-.145)-.31*draw,full?-.46:-.51);
+      model.rotation.set(.62,-.18,-.33);
+      reach=1-draw;key=0;
     }
     model.position.y+=.002*Math.sin(age*3)-.003*press;
     for(const arm of arms) arm.pose(model,reach,press,key);

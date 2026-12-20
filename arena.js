@@ -2,7 +2,7 @@
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
-export function createArena({bounds, walls, spawns, attackSpawns}) {
+function buildArena({bounds, walls, spawns, attackSpawns}) {
   const boxes = walls.map(([x,z,w,d,h]) => ({
     left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
@@ -86,4 +86,19 @@ export function createArena({bounds, walls, spawns, attackSpawns}) {
     return {x:side*x,z:side*z};
   }
   return {boxes,clear,open,next,move,spawn,setGates};
+}
+
+// Rebuild the visibility graph only when a temporary wall appears or falls.
+// Keep the public object stable for bots, the bomb, camera and dropped items.
+export function createArena(layout) {
+  let gates=null;
+  const base=buildArena(layout);
+  const arena={...base};
+  function use(graph) {
+    graph.setGates(gates);
+    Object.assign(arena,graph,{setGates(lines){gates=lines;graph.setGates(lines);}});
+  }
+  arena.setWalls=extra=>use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)}):base);
+  use(base);
+  return arena;
 }

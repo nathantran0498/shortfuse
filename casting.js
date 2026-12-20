@@ -1,0 +1,158 @@
+import {MathUtils} from './vendor/three.module.min.js';
+import {agents,full} from './agents.js';
+import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js';
+import {holdDevice} from './skill-view.js';
+import {distance} from './arena.js?v=agents1';
+
+export function remoteView(o,camera) {
+  camera.position.set(o.x,o.y+(o.kind==='camera'?.15:.36),o.z);
+  camera.rotation.set(o.pitch,o.yaw,0,'YXZ');
+  camera.updateMatrixWorld();
+}
+
+export function casting(player,skills,visual,arena,hands,notify,match) {
+  const rigs=[hands,player.model.scene].map(holdDevice);
+  let active;
+  function cancel() {
+    if(!active) return;
+    const {slot}=active;
+    if(active.kind==='laser') player.kit.R=0;
+    active=null;
+    for(const rig of rigs) rig(null);
+    player.motion.equip(slot,true);
+  }
+  function update(dt) {
+    if(!active) return;
+    if(active.map) pruneTargets(player,active.targets);
+    if(active.time && (active.time-=dt)<=0) {
+      player.kit.R=0;
+      cancel();notify('Đã hết thời gian bắn laser');
+      return;
+    }
+    for(const rig of rigs) rig(active.kind,player.team,dt);
+  }
+  function press(key,yaw,pitch) {
+    const k=player.kit,kind=kindOf(player,key);
+    if(player.remote) {
+      if(player.remote.key===key) {
+        if(player.remote.kind==='drone') skills.remove(player.remote);
+        player.remote=null;
+      }
+      return;
+    }
+    if(active?.time) return;
+    if(active?.key===key) {cancel();return;}
+    cancel();
+    const live=skills.owned(player,kind);
+    if(kind==='camera' && live) {player.remote=live;return;}
+    if(kind==='satchel' && live) {
+      if(!live.flying && live.age>=.5 && !match?.buying) skills.burst(live);
+      else notify(match?.buying?'Chờ rào mở':'Đợi túi bám đủ 0,5 giây');
+      return;
+    }
+    if(!k[key] || (key==='R' && k.R<full(player))) {
+      notify(key==='R'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
+      return;
+    }
+    if(match?.buying && !['wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) {
+      notify('Chờ rào mở để dùng kỹ năng này');return;
+    }
+    if(['armor','haste','boost','jump'].includes(kind)) {
+      skills.cast(player,key,yaw,pitch,match?.buying);return;
+    }
+    active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?10:0};
+    if(active.map) visual.beginMap(active);
+    player.showCase?.(false);
+    player.motion.reset();
+    player.motion.onEquip(2);
+    update(0);
+  }
+  function click(e,yaw,pitch) {
+    if(!active || player.kit.stun) return;
+    const {key,map,targets}=active;
+    if(map) {
+      pruneTargets(player,targets);
+      if(e.button===0) {
+        const target=visual.cursor(active,0,0,e);
+        if(!inCastRange(player,target)) {notify('Ngoài tầm '+bastionRange+' m');return;}
+        const i=targets.findIndex(t=>distance(t,target)<.9*metre);
+        if(i!==-1) targets.splice(i,1);
+        else if(arena.clear(target.x,target.z)) {
+          if(targets.length>= (key==='R'?1:player.kit.E)) targets.shift();
+          targets.push(target);
+        } else notify('Hãy chọn phần sân trống');
+        return;
+      }
+      if(!targets.length) {notify('Chọn vị trí trước');return;}
+      if(targets.some(t=>!arena.clear(t.x,t.z))) {
+        active.targets=targets.filter(t=>arena.clear(t.x,t.z));notify('Điểm đã bị chắn');return;
+      }
+      for(const t of targets) skills.cast(player,key,yaw,pitch,false,t);
+      cancel();
+    } else if(e.button===2) {
+      if(!active.time) cancel();
+    } else if(skills.cast(player,key,yaw,pitch,match?.buying)) cancel();
+    else notify(active.kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':'Không thể đặt ở đây');
+  }
+  function turn(dx,dy,e) {
+    const o=player.remote;
+    if(active?.map) {visual.cursor(active,dx,dy,e);return true;}
+    if(!o) return false;
+    o.yaw-=dx*.003;
+    if(o.kind==='camera') o.yaw=MathUtils.clamp(o.yaw,o.base-Math.PI/4,o.base+Math.PI/4);
+    o.pitch=MathUtils.clamp(o.pitch-dy*.003,-1.15,.87);
+    return true;
+  }
+  return {press,cancel,click,turn,update,get active(){return active;}};
+}
+
+// Bots spend the same charges and use only their own sight or squad contacts.
+export function botCast(p,skills,target,clue,dt) {
+  const k=p.kit;
+  if(p.remote) {
+    const o=p.remote;
+    if(o.kind==='camera') {
+      o.yaw=o.base+Math.sin(o.age*2)*Math.PI/4;
+      if(target || (o.scan-=dt)<=0) p.remote=null;
+      return;
+    }
+    o.yaw+=Math.sin(o.age*2)*dt;
+    skills.drive(o,dt,0,-1);
+    if(target || o.age>3) skills.remove(o);
+    return;
+  }
+  if(k.wait>0) return;
+  k.wait=.65;
+  const goal=target||clue;
+  const yaw=goal?Math.atan2(p.x-goal.x,p.z-goal.z):p.group.rotation.y;
+  const d=goal?distance(p,goal):Infinity;
+  const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
+  if(target && k.R===full(p) && use('R',p.hero==='Scout'?Math.atan2(-.45,d):-.4)) {k.wait=2;return;}
+  if(p.hero==='Myth') {
+    if(target && k.Q) use('Q');
+    else if(target && d>5 && d<14 && k.C) use('C',0);
+    else if(k.E && target && d<11) use('E');
+  } else if(p.hero==='Scout') {
+    const satchel=skills.owned(p,'satchel');
+    if(satchel && target && !satchel.flying && satchel.age>=.5 && distance(target,satchel)<4.5*metre) skills.burst(satchel);
+    else if(target && d>6 && d<16 && k.Q) use('Q',.1);
+    else if(!target && clue && k.C) use('C');
+    else if(!target && k.E) use('E',-.65);
+  } else if(p.hero==='Bastion') {
+    if(target && k.Q) use('Q');
+    else if(!target && clue && d<=bastionRange*metre && k.E) use('E');
+    else if(target && p.hp<50 && k.C) use('C',-.55);
+  } else {
+    if(target && k.C && d>4 && d<14) use('C',-.08);
+    else if(!target && k.Q) use('Q',-.55);
+    else if(!target && k.E) use('E',.08);
+    else if(!target && !clue) {
+      const camera=skills.owned(p,'camera');
+      if(camera && camera.age>(camera.nextScan||4)) {
+        camera.scan=1.4;camera.nextScan=camera.age+9;
+        p.remote=camera;
+      }
+    }
+  }
+  k.wait=1.2;
+}

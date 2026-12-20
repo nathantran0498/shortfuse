@@ -31,7 +31,7 @@ export function createBoard(viewer,roster,defuse) {
   board.id='board';
   board.hidden=true;
   document.getElementById('hud').append(board);
-  const names=['Xanh',defuse?'Đỏ':'Cam'];
+  const names=['Xanh','Đỏ'];
   const tables=[];
   function build() {
     board.replaceChildren();
@@ -61,7 +61,8 @@ export function createBoard(viewer,roster,defuse) {
     for(const {team,rows,score} of tables) {
       if(score.textContent!==String(scores[team])) score.textContent=scores[team];
       for(const {p,row} of rows) {
-        if(row.cells[0].textContent!==p.name) row.cells[0].textContent=p.name;
+        const label=p.name+' · '+p.hero;
+        if(row.cells[0].textContent!==label) row.cells[0].textContent=label;
         row.classList.toggle('out',!p.hp);
         const {kills,deaths,assists}=p.stats;
         [kills,deaths,assists,money(visibleCash(viewer,p))].forEach((value,i)=>{

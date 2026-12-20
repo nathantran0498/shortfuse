@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
-<title>Shortfuse · Scout</title>
+<title>Shortfuse · Nhân vật</title>
 <link rel="icon" href="shortfuse.png">
 <link rel="stylesheet" href="team.css?v=rounds1">
 <style>
@@ -19,6 +19,9 @@ canvas:active{cursor:grabbing}
 @media(max-height:780px){aside img{width:55%;margin-bottom:10px}.label{display:none}aside{padding:16px}h1{font-size:28px;margin:4px 0 10px}button{padding:7px 6px}.clips,nav{margin-block:9px}#load{font-size:12px}}
 .clips button[aria-pressed=true]{background:#ffad65;color:#13272a}
 button{font-size:14px}
+select{font:inherit;color:#d6f7ff;background:#142e3a;border:1px solid #537383;border-radius:5px;padding:6px 10px;width:100%;cursor:pointer}
+#hero{font:italic 900 30px 'Be Vietnam',sans-serif;letter-spacing:-1px;text-transform:uppercase;color:var(--accent,#fff);border:none;background:transparent;padding:0}
+option{font:600 15px 'Be Vietnam',sans-serif;background:#142e3a;color:white}
 label{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:6px 0}
 input{height:17px;width:17px;accent-color:#ffad65}
 #load{font-size:14px;color:#b8d4d9}
@@ -38,18 +41,19 @@ input{height:17px;width:17px;accent-color:#ffad65}
 <aside>
   <img src="shortfuse.png" alt="Shortfuse">
   <div class="label">Nhân vật của bạn</div>
-  <h1>Scout</h1>
+  <h1><select id="hero" aria-label="Nhân vật"></select></h1>
   <div class="switch"><button id="third" aria-pressed="true">Toàn thân</button><button id="first">Góc nhìn thứ nhất</button><button id="impact">Trúng đạn</button></div>
   <div class="switch weapons"><button id="ak">1 AK-47</button><button id="usp">2 USP</button><button id="knife">3 Dao</button></div>
+  <select id="variant" aria-label="Mẫu súng"></select>
   <div class="clips"></div>
   <label>Hiện khung xương <input id="bones" type="checkbox"></label>
   <label>Phát chậm 4 lần <input id="slow" type="checkbox"></label>
   <label id="tools"><button id="zoom">Cận cảnh tay</button><button id="team">Đội xanh</button></label>
   <div id="load">Đang tải nhân vật…</div>
-  <nav><a id="file" href="models/Scout.glb" download>Tải mẫu GLB ↓</a><a href="hands.html">Bộ tay gốc</a></nav>
+  <nav><a id="file" href="models/Scout.glb" download>Tải rig gốc ↓</a><a href="hands.html">Bộ tay gốc</a></nav>
   <nav><a href="deathmatch.html">Vào Cảng Đôi</a><a href="./">Về sảnh</a></nav>
 </aside>
 <canvas></canvas>
-<script type="module" src="viewer.js?v=quay1"></script>
+<script type="module" src="viewer.js?v=finish2"></script>
 </body>
 </html>

@@ -1,8 +1,12 @@
-import {loadModel,modelURL} from './game-assets.js?v=quay1';
+import {agents,heroes} from './agents.js';
+import {dress,sleeves} from './uniforms.js';
+import {fitWeapon} from './armory-models.js?v=rounds1';
+import {guns} from './loadout.js?v=armory1';
+import {loadModel,modelURL} from './game-assets.js?v=finish2';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor} from './scout.js?v=quay1';
+import {recolor,colors} from './scout.js?v=quay1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -11,7 +15,7 @@ try {
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
   const loader=new GLTFLoader();
-  const [body,hands]=await Promise.all(['Scout','Hands'].map(name=>loadModel(loader,renderer,name)));
+  const [body,hands,outfits,arsenal]=await Promise.all(['Scout','Hands','Outfits','Arsenal'].map(name=>loadModel(loader,renderer,name)));
   const model=body.scene;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
   let framedImpact=false, impact=location.hash==='#impact', previewTime=0, falling=false;
@@ -44,6 +48,23 @@ try {
   const focus=new T.Vector3(0,.92,-.1);
   const orbit=new T.Spherical(3.45,1.42,2.42);
   let team=0,close=false;
+  colors[1]=0xe03942;
+  const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
+  for(const h of heroes) hero.add(new Option(h,h));
+  const initial=new URLSearchParams(location.search).get('hero');
+  if(heroes.includes(initial)) hero.value=initial;
+  function showHero() {
+    hero.style.setProperty('--accent',agents[hero.value].color);
+    dress(model,outfits.scene,hero.value,team);
+    sleeves(hands.scene,hero.value,team);
+  }
+  hero.onchange=showHero;
+  showHero();
+  variant.onchange=()=>{
+    equipped[slot]=variant.value;
+    for(const rig of [model,hands.scene]) fitWeapon(rig,variant.value,arsenal.scene);
+    updatePanel();
+  };
   new ResizeObserver(()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight;
     renderer.setSize(w,h,false);
@@ -78,7 +99,8 @@ try {
   $('#team').onclick=e=>{
     team=1-team;
     recolor(model,team);
-    e.target.textContent=team?'Đội cam':'Đội xanh';
+    recolor(hands.scene,team);
+    e.target.textContent=team?'Đội đỏ':'Đội xanh';
     e.target.style.color=team?'#ff9769':'#74d9ff';
   };
   const clips={
@@ -124,6 +146,14 @@ try {
   }
   function updatePanel() {
     $('.weapons').hidden=impact;
+    variant.hidden=impact||slot===3;
+    if(!variant.hidden) {
+      variant.replaceChildren(...Object.values(guns).filter(g=>g.slot===slot).map(g=>new Option(g.name,g.id)));
+      variant.value=equipped[slot];
+    }
+    clips.AKHold='Cầm súng';
+    $('#ak').textContent='1 '+(equipped[1]==='acr'?'ACR':guns[equipped[1]].name);
+    $('#usp').textContent='2 '+({usp:'USP',p228:'P228',deagle:'D. Eagle'})[equipped[2]];
     $('#zoom').hidden=impact;
     $('#impact').setAttribute('aria-pressed',impact);
     model.visible=base.visible=rim.visible=!first;
@@ -218,5 +248,5 @@ try {
   });
 } catch(error) {
   console.error(error);
-  $('#load').textContent='Không thể hiển thị Scout. Hãy kiểm tra WebGL và tải lại trang.';
+  $('#load').textContent='Không thể hiển thị nhân vật. Hãy kiểm tra WebGL và tải lại trang.';
 }

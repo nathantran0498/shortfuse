@@ -11,7 +11,7 @@ import {createWeaponAudio} from './weapon-audio.js?v=ai1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns} from './loadout.js?v=armory1';
-import {loadModel} from './game-assets.js?v=rounds1';
+import {loadModel} from './game-assets.js?v=finish2';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=quay1';

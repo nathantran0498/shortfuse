@@ -66,13 +66,13 @@ export function createKillFeed(container,viewer) {
     if(p===viewer) node.classList.add('self');
     return node;
   }
-  function add(killer,victim,zone) {
+  function add(killer,victim,zone,skill) {
     const row=document.createElement('div'), gun=currentGun(killer);
     const art=document.createElement('span');
     art.className='killWeapon';
     art.setAttribute('role','img');
     art.setAttribute('aria-label',gun?.name||'Dao găm');
-    if(gun) {
+    if(skill) {art.textContent=skill;art.className="skillKill";art.setAttribute("aria-label",skill);} else if(gun) {
       const icon=new Image();
       icon.alt='';
       icon.src='models/'+gun.id+'.webp?v=rounds1';

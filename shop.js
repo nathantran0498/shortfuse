@@ -1,3 +1,4 @@
+import {agents,purchaseSkill} from './agents.js';
 import {guns,store,money,offer} from './loadout.js?v=shop2';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
@@ -49,8 +50,31 @@ export function createShop(player,{practice=false,buy,close}) {
     </div>
     <div class="belt"></div>`;
   let selected;
+  const abilities=document.createElement('div');
+  abilities.className='stock';
+  if(!practice) el('.catalog').append(abilities);
+  function stock() {
+    if(practice || !player.kit) return;
+    const hero=agents[player.hero];
+    abilities.replaceChildren();
+    for(const key of ['Q','C','E']) {
+      const a=hero[key],b=document.createElement('button');
+      const placed=player.kit.placed[key]||0;
+      const n=player.kit[key]+placed,free=!a.price;
+      b.dataset.skill=key;
+      b.title=a.text;
+      b.disabled=free || n>=a.max || a.price>player.cash || (key==='E' && player.kit.extra);
+      b.classList.toggle('unaffordable',!free && n<a.max && a.price>player.cash);
+      b.innerHTML='<kbd>'+key+'</kbd><div><b>'+a.name+'</b><br>'+(placed?'Đã đặt':free?'Miễn phí':money(a.price))+' · '+n+'/'+a.max+'</div>';
+      b.onclick=()=>{
+        if(shop.open && purchaseSkill(player,key)) select(selected,'Đã mua '+a.name+'.');
+      };
+      abilities.append(b);
+    }
+  }
   function select(id,message='') {
     selected=id;
+    stock();
     const item=store[id],gun=guns[id];
     const {cost,owned,blocked,exchange,missing}=offer(player,id);
     for(const button of shop.querySelectorAll('[data-item]')) {

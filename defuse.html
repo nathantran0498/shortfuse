@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="defuse.css?v=hud1">
 <link rel="stylesheet" href="briefing.css?v=names1">
 <link rel="stylesheet" href="hud.css?v=parity1">
+<link rel="stylesheet" href="agents.css">
 <body data-mode="defuse" data-map="Khu Cảng Bỏ Hoang">
 <canvas></canvas>
 <div id="hud" hidden>
@@ -52,27 +53,22 @@
   <img src="shortfuse.png" alt="Shortfuse">
   <div class="label">Đặt Bom · 3 đấu 3</div>
   <h1>Khu Cảng Bỏ Hoang</h1>
-  <label class="sideSelect">Chọn đội
-    <select id="role">
-      <option value="red">Đỏ · Tấn công</option>
-      <option value="blue">Xanh · Phòng thủ</option>
-      <option value="solo">Tập một mình · Đặt rồi gỡ</option>
-    </select>
-  </label>
+
   <p id="message">Chạy qua bom để nhặt vào ô 4. Đến A hoặc B, giữ 4 trong 4 giây để đặt rồi bảo vệ bom đến khi nổ.</p>
   <div id="rules">Mua đồ trong 30 giây, sau đó có 90 giây để đặt bom. Đội nào thắng 5 ván trước sẽ thắng trận.</div>
   <details><summary>Phím điều khiển</summary>
     WASD chạy · Space nhảy · Giữ Shift để đi êm<br>
-    Giữ Ctrl hoặc C để ngồi · V đổi góc nhìn<br>
+    Giữ Ctrl để ngồi · V đổi góc nhìn<br>
     Khi cả đội công bị hạ sau khi đặt bom, rê chuột để xoay góc xem bom.<br>
+    Q, C, E, R dùng kỹ năng · F thu hồi khi mua đồ<br>
     1 súng chính · 2 súng lục · 3 dao · 4 bom<br>
     Chuột trái bắn hoặc chém · Chuột phải đâm<br>
-    R nạp đạn · B mua · F nhặt · G vứt<br>
+    T nạp đạn · B mua · F nhặt · G vứt<br>
     Giữ Tab để xem bảng điểm · Esc tạm dừng và chỉnh cài đặt
   </details>
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=orbit1"></script>
+<script type="module" src="deathmatch.js?v=finish2"></script>
 </body>
 </html>

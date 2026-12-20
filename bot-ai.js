@@ -110,7 +110,7 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
     const d=distance(p,q);
     if(d>=closest) continue;
     // The close-range reflex can turn a bot around, but cannot spot behind it.
-    if(d<=1.5 ? !arena.open(p,q) : !botSees(p,q,arena,d)) continue;
+    if(!p.sees && d<=1.5 ? !arena.open(p,q) : !botSees(p,q,arena,d)) continue;
     target=q;
     closest=d;
   }

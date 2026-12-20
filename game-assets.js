@@ -1,6 +1,7 @@
+import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Quay'?'divider1':name==='Arsenal'?'rounds1':['Scout','Case'].includes(name)?'quay1':name==='Hands'?'ak5':'ak4';
+  const version=name==='Quay'?'divider1':['Arsenal','Scout','Hands','Hands-Base','Outfits'].includes(name)?'finish2':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
@@ -56,6 +57,7 @@ export async function loadModel(loader,renderer,name) {
         });
       }
       if(!renderer.capabilities.isWebGL2) asset.scene.traverse(adaptSkinning);
+      if(['Arsenal','Scout','Hands','Hands-Base','Outfits'].includes(name)) asset.scene.traverse(m=>finish(m.material));
       return asset;
     } catch(error) {
       if(attempt) {

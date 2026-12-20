@@ -9,7 +9,7 @@ export function posture(p,low,dt) {
 }
 
 export function gait(p,keys,dt,forced=false) {
-  const low=forced || keys.has('ControlLeft') || keys.has('ControlRight') || keys.has('KeyC');
+  const low=forced || keys.has('ControlLeft') || keys.has('ControlRight');
   const slow=keys.has('ShiftLeft') || keys.has('ShiftRight');
   posture(p,low,dt);
   return low?crouchSpeed:slow?walkSpeed:runSpeed(p);

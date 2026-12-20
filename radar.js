@@ -62,7 +62,7 @@ export function createRadar(layout) {
   }
   function draw(player,roster,yaw,objective,buying,contacts=[]) {
     const s=player.team?-1:1,unit=extent/33;
-    const title=layout.targets?'Tập bắn':!objective?'Đội xanh':player.team?'Tấn công':'Phòng thủ';
+    const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
     canvas.parentElement.classList.toggle('attack',!!player.team);
     ctx.setTransform(s,0,0,s,cx,cy);
