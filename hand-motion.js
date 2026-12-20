@@ -1,8 +1,8 @@
 import { AnimationMixer, LoopOnce, LoopRepeat } from 'three';
 
 export const strikes = {
-  Slash: { impact: .14, damage: 35, range: 1.78, arc: .72 },
-  Stab:  { impact: .30, damage: 80, range: 2.03, arc: .92 },
+  Slash: { kind:'Slash', impact: .14, damage: 35, range: 1.78, arc: .72 },
+  Stab:  { kind:'Stab', impact: .30, damage: 80, range: 2.03, arc: .92 },
 };
 const draw = {1:'AKDraw', 2:'Draw', 3:'KnifeDraw'};
 const hold = {1:'AKHold', 3:'KnifeHold'};
@@ -30,6 +30,7 @@ export function createHandMotion({scene, animations}, companion) {
     current.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     current.play();
     mixer.update(0);
+    motion.onInterval?.(clip,-1,0);
   }
   function equip(number,force=false) {
     if (!draw[number]) return;
@@ -51,6 +52,7 @@ export function createHandMotion({scene, animations}, companion) {
     if (!current) return;
     const strike = strikes[name()];
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
+    motion.onInterval?.(name(),current.time,current.time+seconds);
     mixer.update(seconds);
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
@@ -59,7 +61,7 @@ export function createHandMotion({scene, animations}, companion) {
     }
     if (contact) return strike;
   }
-  return {
+  const motion={
     play, reset, advance, equip, attack,
     get slot() { return slot; },
     get active() { return name(); },
@@ -70,4 +72,5 @@ export function createHandMotion({scene, animations}, companion) {
       return name()==='Fire'?Math.max(0,1-Math.abs(current.time-.07)/.07):0;
     }
   };
+  return motion;
 }

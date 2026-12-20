@@ -1,25 +1,28 @@
+import {createMarks} from './surface-marks.js';
+import {createWeaponAudio} from './weapon-audio.js';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js';
 import {guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js';
-import {createDrops} from './drops.js';
+import {createDrops} from './drops.js?v=marks1';
 import {loadModel} from './game-assets.js?v=impact1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=ak4';
-import {createScout,colors} from './scout.js?v=impact1';
+import {createHandMotion} from './hand-motion.js?v=marks1';
+import {createScout,colors} from './scout.js?v=marks1';
 import {createArena,distance} from './arena.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
 const shop=$('#shop');
-let held=false,drops,toast='',toastTime=0,round=0,frameId;
+let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
 const sparks=createSparks(world), closeSparks=createSparks(view);
 let flinch=0,tilt=0,ending=0;
 const camera=new T.PerspectiveCamera(68,1,.025,125);
+const audio=createWeaponAudio($('#menu'),camera);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
 const player={name:'Bạn',team:0,slot:0};
@@ -62,7 +65,9 @@ function addBot(asset,team,slot) {
   mark.position.y=2.09;
   group.add(shadow,mark);
   world.add(group);
-  roster.push({team,slot,name:(team?'Cam ':'Xanh ')+(slot+1),group,mark,shadow,model,motion:model.motion});
+  const bot={team,slot,name:(team?'Cam ':'Xanh ')+(slot+1),group,mark,shadow,model,motion:model.motion};
+  audio.bind(bot.motion,bot);
+  roster.push(bot);
 }
 
 function spawn(p) {
@@ -92,6 +97,7 @@ function reset() {
   score.fill(0);
   elapsed=deaths=feed=toastTime=0;
   drops.clear();
+  marks.clear();
   sparks.clear();
   ending=0;
   round++;
@@ -241,13 +247,14 @@ function fire(p) {
   return true;
 }
 
-const ray=new T.Ray(), point=new T.Vector3(), targetBox=new T.Box3();
+const surfaceRay=new T.Raycaster();
+const ray=surfaceRay.ray, point=new T.Vector3(), targetBox=new T.Box3();
 function melee(p,strike) {
   const angle=p===player?yaw:p.group.rotation.y;
-  if(p===player && Math.abs(pitch)>.95) return;
+  const steep=p===player && Math.abs(pitch)>.95;
   let closest=strike.range, victim;
   for(const q of roster) {
-    if(q.team===p.team||!q.hp||q.shield) continue;
+    if(steep||q.team===p.team||!q.hp||q.shield) continue;
     const d=distance(p,q);
     const facing=(p.x-q.x)*Math.sin(angle)+(p.z-q.z)*Math.cos(angle);
     if(d<=closest && facing>=strike.arc*d && arena.open(p,q)) {
@@ -256,6 +263,17 @@ function melee(p,strike) {
     }
   }
   if(victim) damage(victim,p,strike.damage);
+  else if(p===player) {
+    syncCamera();
+    // Reach is always measured from the player, even in the chase camera.
+    ray.origin.copy(eye);
+    ray.direction.set(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'));
+    const hit=surfaceRay.intersectObject(architecture,true)[0];
+    if(hit && hit.distance<=strike.range) {
+      marks.place(hit,strike.kind,camera);
+      audio.play('cut',3);
+    }
+  }
 }
 
 function shoot(heavy=false) {
@@ -268,7 +286,8 @@ function shoot(heavy=false) {
   syncCamera();
   ray.origin.copy(camera.position);
   camera.getWorldDirection(ray.direction);
-  let closest=Infinity, victim, zone, contact;
+  const surface=surfaceRay.intersectObject(architecture,true)[0];
+  let closest=surface?.distance??Infinity, victim, zone, contact;
   const damageTable=guns[player.motion.slot].damage;
   for(const box of wallBoxes) {
     if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
@@ -284,6 +303,7 @@ function shoot(heavy=false) {
     }
   }
   if(victim && arena.open(player,victim)) damage(victim,player,damageTable[zone],zone,contact);
+  else if(surface) marks.place(surface,player.motion.slot,camera);
 }
 
 function aim(dx,dy) {
@@ -332,9 +352,21 @@ function bot(p,dt) {
       const dx=(target.x-p.x)/range, dz=(target.z-p.z)/range;
       arena.move(p,(dx*advance-dz*strafe)*dt,(dz*advance+dx*strafe)*dt);
     }
-    if(range<21 && fire(p)&&Math.random()<Math.max(.16,.52-range*.016)) {
-      const roll=Math.random(), zone=roll<.045?'head':roll<.29?'legs':'body';
-      damage(target,p,guns[p.motion.slot].damage[zone],zone);
+    if(range<21 && fire(p)) {
+      if(Math.random()<Math.max(.16,.52-range*.016)) {
+        const roll=Math.random(), zone=roll<.045?'head':roll<.29?'legs':'body';
+        damage(target,p,guns[p.motion.slot].damage[zone],zone);
+      } else {
+        // A missed bot shot continues past the target to the scenery.
+        const offset=Math.random()<.5?-.65:.65;
+        ray.origin.set(p.x,1.46,p.z);
+        ray.direction.set(target.x-p.x,Math.random()-.85,target.z-p.z);
+        ray.direction.x+=Math.cos(p.group.rotation.y)*offset;
+        ray.direction.z-=Math.sin(p.group.rotation.y)*offset;
+        ray.direction.normalize();
+        const surface=surfaceRay.intersectObject(architecture,true)[0];
+        if(surface) marks.place(surface,p.motion.slot,camera);
+      }
     }
   } else {
     if(p.goal&&distance(p,p.goal)<.3) p.goal=null;
@@ -371,6 +403,7 @@ function animateHits(dt) {
 
 function tick(dt) {
   animateHits(dt);
+  marks.update(dt);
   if(state==='finishing') {
     drops.update(dt,player);
     if(!player.hp) player.dead=Math.max(0,player.dead-dt);
@@ -465,6 +498,8 @@ function resize() {
 }
 
 play.onclick=()=>{
+  audio.start();
+  if(state==='ready') audio.play('lift',player.motion.slot);
   if(state==='end') reset();
   $('dialog').open=false;
   $('#hud').hidden=false;
@@ -563,17 +598,20 @@ try {
   const loader=new GLTFLoader();
   const [port,scout,grip]=await Promise.all(['Port','Scout','Hands'].map(n=>loadModel(loader,renderer,n)));
   stage='scene';
-  setupLights(port.scene);
+  architecture=port.scene;
+  setupLights(architecture);
+  marks=createMarks(world,grip.animations,architecture);
   arena=createArena(port.scene.getObjectByName('Port').userData);
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,0,b.near),new T.Vector3(b.right,b.height,b.far)));
-  drops=createDrops(world,grip.scene,arena);
+  drops=createDrops(world,grip.scene,arena,audio.play);
   hands=grip.scene;
   view.add(hands);
   player.model=createScout(scout,0);
   player.chest=player.model.scene.getObjectByName('Chest');
   world.add(player.model.scene);
   player.motion=createHandMotion(grip,player.model.motion);
+  audio.bind(player.motion);
   roster.push(player);
   for(let i=1;i<6;i++) addBot(scout,Math.floor(i/3),i%3);
   for(const p of roster) Object.assign(p,newAccount());

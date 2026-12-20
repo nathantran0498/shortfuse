@@ -1,10 +1,12 @@
+import {createMarks} from './surface-marks.js';
+import {createWeaponAudio} from './weapon-audio.js';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js';
 import {guns} from './loadout.js';
 import {loadModel} from './game-assets.js?v=ak5';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=ak4';
+import {createHandMotion} from './hand-motion.js?v=marks1';
 
 const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
 const button = dialog.querySelector('button'), message = document.querySelector('#message');
@@ -17,7 +19,8 @@ const view = new T.Scene(), viewCamera = new T.PerspectiveCamera(60,1,.02,3);
 const loader = new GLTFLoader(), keys = new Set(), ray = new T.Raycaster();
 const stations = [[-5,-7],[-2,-4],[0,-9],[3,-6],[6,-3]];
 const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
-let renderer, hands, motion, architecture;
+const audio=createWeaponAudio(dialog,camera);
+let renderer, hands, motion, architecture, marks;
 let state='ready', time=60, score=0, kick=0, step=0, bob=0, dragged=false;
 let yaw=0,pitch=0, previous=performance.now();
 function light(scene) {
@@ -25,6 +28,7 @@ function light(scene) {
   const sun = new T.DirectionalLight(0xfff1d4,2); sun.position.set(-6,12,7); scene.add(sun);
 }
 function reset(){
+  marks.clear();
   camera.position.set(0,1.63,9); yaw=pitch=score=kick=bob=step=0; time=60;
   Object.assign(practice,{motion,cooldown:0,guns:{1:30,2:12}});
   motion.reset();motion.equip(1);
@@ -46,15 +50,19 @@ function shoot(heavy=false){
   if(state!=='play') return;
   if(motion.slot===3){motion.attack(heavy);return;}
   if(heavy||!fireGun(practice))return;
-  checkHit(Infinity);
+  checkHit(Infinity,motion.slot);
 }
-function checkHit(range){
+function checkHit(range,kind){
   syncCamera();ray.setFromCamera(new T.Vector2(),camera);
   const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible)],true)[0];
   if(hit && hit.distance<=range){
     let node=hit.object;
     while(node&&!targets.includes(node))node=node.parent;
     if(node){node.visible=false;score++;}
+    else {
+      marks.place(hit,kind,camera);
+      if(kind==='Slash'||kind==='Stab') audio.play('cut',3);
+    }
   }
   updateHUD();if(score===5)pause(true);
 }
@@ -80,9 +88,10 @@ function frame(now){
     updateHUD();
   }
   if (state === 'play' || state === 'end') {
+    marks.update(elapsed);
     practice.cooldown-=elapsed;
     const strike=advanceWeapon(practice,elapsed);
-    if(strike && state==='play') checkHit(strike.range);
+    if(strike && state==='play') checkHit(strike.range,strike.kind);
     if(motion.slot===1 && (held||keys.has('Space'))) shoot();
     kick=motion.kick;
     updateHUD();
@@ -92,6 +101,7 @@ function frame(now){
   renderer.clear();renderer.render(world,camera);renderer.clearDepth();renderer.render(view,viewCamera);
 }
 button.onclick=()=>{
+  audio.start();
   if(state==='end'||state==='ready')reset();
   state='play';dialog.open=false;previous=performance.now();
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
@@ -122,6 +132,8 @@ try{
   architecture=assets[0].scene;world.add(architecture);
   for(const [x,z] of stations){const t=assets[1].scene.clone();t.position.set(x,0,z);world.add(t);targets.push(t);}
   hands=assets[2].scene;view.add(hands);
+  marks=createMarks(world,assets[2].animations,architecture);
   motion = createHandMotion(assets[2]);
+  audio.bind(motion);
   reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent='Vào Trường Tập Bắn';requestAnimationFrame(frame);
 }catch(err){console.error(err);message.textContent='Không thể tải sân 3D. Hãy kiểm tra WebGL và tải lại trang.';}

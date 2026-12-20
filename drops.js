@@ -4,7 +4,7 @@ import {distance} from './arena.js';
 import {takeGun,pickup,guns} from './loadout.js';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
-export function createDrops(scene,rig,arena) {
+export function createDrops(scene,rig,arena,playSound) {
   const templates={};
   for(const [slot,node] of [[1,'AK47'],[2,'USP']]) {
     const model=rig.getObjectByName(node).clone();
@@ -45,10 +45,13 @@ export function createDrops(scene,rig,arena) {
     mesh.rotation.y=angle+.8;
     const bounds=new T.Box3().setFromObject(mesh.children[0]).expandByScalar(.065);
     const item={...gun,owner,mesh,bounds,x:owner.x,z:owner.z,age:0,blocked:true};
-    // Keep the landing point on the same side of cover as the owner.
-    for(let d=.08;d<=travel;d+=.08) {
+    // Travel at the original throw speed until the path hits cover.
+    // Stop horizontal motion there while the weapon continues falling.
+    item.stop=1;
+    for(let i=1;i<=64;i++) {
+      const d=travel*i/64;
       const x=owner.x-Math.sin(angle)*d,z=owner.z-Math.cos(angle)*d;
-      if(!arena.clear(x,z)) break;
+      if(!arena.clear(x,z)) {item.stop=(i-1)/64;break;}
       Object.assign(item,{x,z});
     }
     mesh.position.set(owner.x,1,owner.z);
@@ -91,10 +94,18 @@ export function createDrops(scene,rig,arena) {
   }
   function update(dt,p) {
     for(const item of items) {
+      const previous=item.age;
       item.age+=dt;
       const t=Math.min(1,item.age/.42);
       const y=item.slot===1 ? .081 : .071;
-      item.mesh.position.set(T.MathUtils.lerp(item.start.x,item.x,t),y+(1-t)*(1+1.3*t),T.MathUtils.lerp(item.start.z,item.z,t));
+      const progress=item.stop===0?1:Math.min(t/item.stop,1);
+      item.mesh.position.set(T.MathUtils.lerp(item.start.x,item.x,progress),
+        y+(1-t)*(1+1.3*t),T.MathUtils.lerp(item.start.z,item.z,progress));
+      if(item.stop<1 && !item.collided && t>=item.stop) {
+        item.collided=true;
+        playSound('wall',item.slot,item);
+      }
+      if(previous<.42 && t===1) playSound('ground',item.slot,item);
       item.mesh.children[1].position.y=-y+.034;
       item.mesh.children[1].visible=t===1;
       item.mesh.updateMatrixWorld(true);
