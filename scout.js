@@ -1,0 +1,50 @@
+import * as T from 'three';
+import {createHandMotion} from './hand-motion.js';
+
+export const colors=[0x159cd1, 0xff5024];
+
+export function recolor(scene,team) {
+  scene.traverse(node=>{
+    if(node.material?.name==='Team') node.material.color.setHex(colors[team]);
+  });
+}
+
+// A deep clone of the node tree still shares skeleton references in Three.js.
+// Rebind meshes to each actor's own bones, sharing geometry and animation clips.
+export function createScout(asset,team) {
+  const scene=asset.scene.clone();
+  const copies=new Map();
+  function match(original,copy) {
+    copies.set(original,copy);
+    original.children.forEach((child,i)=>match(child,copy.children[i]));
+  }
+  match(asset.scene,scene);
+  const skeletons=new Map();
+  for(const [original,copy] of copies) {
+    if(original.isSkinnedMesh) {
+      const source=original.skeleton;
+      if(!skeletons.has(source)) {
+        const rig=source.clone();
+        rig.bones=source.bones.map(b=>copies.get(b));
+        skeletons.set(source,rig);
+      }
+      copy.bind(skeletons.get(source),original.bindMatrix);
+      copy.frustumCulled=false;
+    }
+    if(copy.material?.name==='Team') copy.material=copy.material.clone();
+  }
+  recolor(scene,team);
+  const locomotion=new T.AnimationMixer(scene);
+  const loop=name=>locomotion.clipAction(T.AnimationClip.findByName(asset.animations,name)).play();
+  loop('Hold');
+  const walk=loop('Walk');
+  walk.weight=0;
+  // Hold and Walk animate the spine and legs. One-shots own only the arms and weapon.
+  const motion=createHandMotion({scene,animations:asset.animations});
+  return {scene,motion,update(dt,speed) {
+    walk.weight=T.MathUtils.damp(walk.weight,speed>0?1:0,15,dt);
+    walk.timeScale=Math.max(1,speed/1.7);
+    locomotion.update(dt);
+    return motion.advance(dt);
+  }};
+}

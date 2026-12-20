@@ -1,0 +1,50 @@
+// Run with Node 22+ from the project root.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createArena, distance} from '../arena.js';
+
+function metadata(name) {
+  const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'glTF');
+  assert.equal(bytes.readUInt32LE(8),bytes.length);
+  return JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+}
+
+const port=metadata('Port').nodes.find(n=>n.name==='Port').extras;
+const arena=createArena(port);
+const corner={x:4,z:4};
+assert(!arena.open(corner,{x:-4,z:-4}));
+assert(arena.open(corner,{x:4,z:-4}));
+for(const [x,z,w,d,h] of port.walls) {
+  assert(!arena.clear(x,z));
+  assert(port.walls.some(([a,b,c,e,f])=>a===-x&&b===-z&&c===w&&e===d&&f===h));
+}
+for(let i=0;i<3;i++) {
+  const spawn=arena.spawn(0,i);
+  assert(arena.clear(spawn.x,spawn.z));
+  assert.deepEqual(arena.spawn(1,i),{x:-spawn.x,z:-spawn.z});
+  for(let j=0;j<3;j++) {
+    const dest=arena.spawn(1,j);
+    let p=spawn;
+    for(let k=0;k<30&&distance(p,dest)>.001;k++) {
+      const next=arena.next(p,dest);
+      assert(next && arena.open(p,next,.33));
+      p=next;
+    }
+    assert(distance(p,dest)<.001);
+  }
+}
+
+const body=metadata('Scout'),hands=metadata('Hands');
+assert.equal(body.skins[0].joints.length,61);
+for(const asset of [body,hands]) {
+  for(const weapon of ['USP','Dagger']) assert(asset.nodes.some(n=>n.name===weapon));
+  for(const clip of ['Draw','Fire','Reload','KnifeDraw','KnifeHold','Slash','Stab']) {
+    const action=asset.animations.find(a=>a.name===clip);
+    assert(action?.channels.length>0);
+    const duration=Math.max(...action.samplers.map(s=>asset.accessors[s.input].max[0]));
+    if(clip==='Slash') assert(Math.abs(duration-.45)<1e-5);
+    if(clip==='Stab') assert(Math.abs(duration-.90)<1e-5);
+  }
+}
+console.log('Port symmetry, navigation, Scout skeleton and weapon clips passed');

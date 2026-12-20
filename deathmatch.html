@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortfuse · Sinh tử đội</title>
+<link rel="icon" href="shortfuse.png">
+<link rel="stylesheet" href="team.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<body>
+<canvas></canvas>
+<div id="hud" hidden>
+  <div id="damage"></div>
+  <header><strong id="blue">0</strong><div><time>03:00</time><small>15 ĐIỂM</small></div><strong id="orange">0</strong></header>
+  <div id="feed"></div>
+  <div id="cross"></div>
+  <div id="notice"></div>
+  <footer>
+    <div><small>BẠN　/　ĐỘI XANH</small><b id="hp"></b><meter min="0" max="100" value="100"></meter></div>
+    <div><small id="weapon">2　/　USP PHỤ</small><b id="ammo"></b></div>
+  </footer>
+</div>
+<dialog open>
+  <img src="shortfuse.png" alt="Shortfuse">
+  <div class="label">SINH TỬ ĐỘI　 /　 3 ĐẤU 3</div>
+  <h1>Cảng Đôi</h1>
+  <p id="message">Cùng hai bot đội xanh đấu với ba bot đội cam. Chạm 15 điểm hoặc dẫn trước khi hết 3 phút để thắng.</p>
+  <section>WASD di chuyển　·　Shift chạy<br>Chuột ngắm và bắn　·　R thay băng<br>2 USP phụ　·　3 Dao găm　·　Esc dừng<br>Dao găm · Trái chém nhẹ, phải đâm mạnh<br>V đổi góc nhìn<br>Hoặc dùng phím mũi tên và Space</section>
+  <button id="play" disabled>Đang tải bản đồ…</button>
+  <nav><a href="scout.html">Xem nhân vật</a><a href="./">Trường Tập Bắn</a></nav>
+</dialog>
+<script type="module" src="deathmatch.js"></script>
+</body>
+</html>

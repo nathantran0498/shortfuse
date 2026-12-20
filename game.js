@@ -24,7 +24,10 @@ function reset(){
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
 function syncCamera(){camera.rotation.set(pitch+kick*.02,yaw,0,'YXZ');camera.updateMatrixWorld();}
-function updateHUD(){hud.textContent=score+'/5 bia　·　'+Math.ceil(time)+' s　·　'+(motion.active==='Reload'?'Đang nạp…':ammo+'/12');}
+function updateHUD(){
+  const weapon=motion.slot===3 ? '3 · Dao găm' : motion.active==='Reload'?'Đang nạp…':'2 · USP '+ammo+'/12';
+  hud.textContent=score+'/5 bia　·　'+Math.ceil(time)+' s　·　'+weapon;
+}
 function pause(end=false){
   if(state!=='play')return;
   state=end?'end':'paused';keys.clear();dragged=false;
@@ -32,14 +35,19 @@ function pause(end=false){
   message.textContent=end?(score===5?'Trúng cả 5 bia!':'Hết giờ · '+score+'/5 bia'):'Đã tạm dừng';
   button.textContent=end?'Chơi lại':'Tiếp tục';dialog.open=true;
 }
-function shoot(){
-  if(state!=='play'||motion.active==='Reload'||!ammo||performance.now()-lastShot<160)return;
+function shoot(heavy=false){
+  if(state!=='play') return;
+  if(motion.slot===3){motion.attack(heavy);return;}
+  if(heavy||motion.active==='Draw'||motion.active==='Reload'||!ammo||performance.now()-lastShot<160)return;
   lastShot=performance.now();
   ammo--;
   motion.play('Fire');
+  checkHit(Infinity);
+}
+function checkHit(range){
   syncCamera();ray.setFromCamera(new T.Vector2(),camera);
   const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible)],true)[0];
-  if(hit){
+  if(hit && hit.distance<=range){
     let node=hit.object;
     while(node&&!targets.includes(node))node=node.parent;
     if(node){node.visible=false;score++;}
@@ -69,7 +77,8 @@ function frame(now){
   }
   if (state === 'play' || state === 'end') {
     const wasReloading = motion.active === 'Reload';
-    motion.advance(wasReloading ? elapsed : dt);
+    const strike=motion.advance(elapsed);
+    if(strike && state==='play') checkHit(strike.range);
     if (wasReloading && !motion.active) {
       ammo = 12;
       updateHUD();
@@ -88,7 +97,8 @@ button.onclick=()=>{
 };
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause();});
 document.addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||dragged))aim(e.movementX,e.movementY);});
-canvas.onmousedown=e=>{if(e.button===0){dragged=true;shoot();}};
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;shoot(e.button===2);}};
 window.onmouseup=()=>dragged=false;
 window.onkeydown=e=>{
   if(state!=='play')return;
@@ -96,7 +106,8 @@ window.onkeydown=e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape')pause();
   if(e.code==='Space'&&!e.repeat)shoot();
-  if (e.code === 'KeyR' && ammo < 12 && motion.active !== 'Reload') {
+  if (['Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
+  if (e.code === 'KeyR' && motion.slot===2 && ammo < 12 && !['Reload','Draw'].includes(motion.active)) {
     motion.play('Reload');
     updateHUD();
   }
