@@ -12,6 +12,7 @@ import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=decider1';
 import {createBarriers} from './barriers.js';
 import {createCase,signs} from './quay.js?v=case2';
+import {createBombCamera} from './bomb-camera.js';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=pace1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
@@ -34,7 +35,7 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
 const showWeapon=createWeaponPanel($('#score'));
-let library,radar,observer,following;
+let library,radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
@@ -145,6 +146,7 @@ function spawn(p) {
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
     following=null;
+    bombCamera=null;
     radar.clear();
     recoil.reset();
     yaw=p.team?Math.PI:0;
@@ -312,8 +314,17 @@ function startDeathCamera() {
   deathCamera();
 }
 function deathCamera(dt=0) {
-  following=defuse && player.dead<=0 ? alive(player.team)[0] : null;
+  const ally=defuse && alive(player.team)[0];
+  following=ally && player.dead<=0 ? ally : null;
   scope.display(!!following?.scoped);
+  if(!bombCamera && !ally && player.team===1 && objective?.site && objective.winner===null) {
+    bombCamera=createBombCamera(arena,objective.position);
+  }
+  if(bombCamera) {
+    // Keep the final framing behind the result until spawn restores the player.
+    if(objective.winner===null) bombCamera.update(camera,dt);
+    return;
+  }
   if(following) {
     const p=following;
     camera.position.copy(p.eyes.position);
@@ -465,6 +476,7 @@ function traceShot(shooter,lens,kick,scoped) {
 }
 
 function aim(dx,dy) {
+  if(bombCamera && objective.winner===null) return bombCamera.turn(dx,dy);
   if(scope.active) {dx*=.25;dy*=.25;}
   if(!player.hp) return;
   yaw-=dx*.0022;
@@ -836,6 +848,10 @@ function hud() {
   $('#blue').textContent=match?match.score[0]:defuse?alive(0).length:score[0];
   $('#orange').textContent=match?match.score[1]:defuse?alive(1).length:score[1];
   caseView?.update(solo);
+  if(defuse) {
+    $('#task').hidden=!!bombCamera;
+    $('#hud footer').hidden=!!bombCamera;
+  }
   if(match) {
     $('#hud').dataset.phase=match.phase;
     $('#buyKey').hidden=!match.buying;
@@ -871,9 +887,13 @@ function hud() {
   showWeapon(pov);
   $('#cross').classList.toggle('hit',hit>0);
   $('#cross').hidden=!pov.hp||scope.active||state==='finishing';
-  $('#damage').style.opacity=pov.hp?hurt*.55:.28;
-  $('#notice').classList.toggle('spectating',!!following);
-  $('#notice').textContent=following?'Đang xem · '+following.name:player.hp||state==='finishing'?'':defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
+  $('#damage').style.opacity=bombCamera?0:pov.hp?hurt*.55:.28;
+  const notice=$('#notice');
+  notice.classList.toggle('spectating',!!following || !!bombCamera);
+  if(bombCamera) notice.textContent=objective.winner===null?'Đang xem bom · Rê chuột để xoay':'';
+  else if(following) notice.textContent='Đang xem · '+following.name;
+  else if(player.hp || state==='finishing') notice.textContent='';
+  else notice.textContent=defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
 
 const animating=()=>state==='play'||state==='finishing'||(state==='shop' && match?.buying);

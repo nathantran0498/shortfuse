@@ -14,6 +14,8 @@ Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị tron
 
 Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
 
+Khi đội công đã đặt bom và không còn ai sống, người chơi bên công sẽ thấy camera tự xoay quanh quả bom. Rê chuột để đổi góc nhìn và độ cao. Sau 2 giây không rê chuột, camera tiếp tục tự xoay cho đến khi bom nổ hoặc được gỡ.
+
 Ở góc trên trái, mũi tên trắng chỉ vị trí và hướng nhìn của bạn. Các chấm màu đánh dấu đồng đội còn sống. Dấu **×** ở nơi đồng đội bị hạ sẽ biến mất khi họ hồi sinh hoặc sang ván mới.
 
 **Hình thoi đỏ** đánh dấu địch mà bạn hoặc một đồng đội còn sống đang nhìn thấy. Khi cả đội mất dấu, **?** màu vàng giữ nguyên ở vị trí nhìn thấy cuối cùng trong 2 giây. Nếu ai đó nhìn thấy địch trở lại, hình thoi cập nhật ngay. Tiếng động sau vật cản không làm lộ địch trên bản đồ.
