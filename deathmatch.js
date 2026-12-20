@@ -2,7 +2,7 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js';
 import {guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js';
 import {createDrops} from './drops.js';
-import {loadModel} from './game-assets.js?v=ak4';
+import {loadModel} from './game-assets.js?v=ak5';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=ak4';

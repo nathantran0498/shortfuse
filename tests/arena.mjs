@@ -39,6 +39,15 @@ const body=metadata('Scout'),hands=metadata('Hands');
 assert.equal(body.skins[0].joints.length,61);
 for(const asset of [body,hands]) {
   for(const weapon of ['AK47','AKMagazine','USP','Dagger']) assert(asset.nodes.some(n=>n.name===weapon));
+  // Both magazines share one mesh. Its bend extends toward the muzzle
+  // from the centered socket, so its Z extent must be greater on that side.
+  const mag=asset.nodes.find(n=>n.name==='AKMagazine');
+  const fresh=asset.nodes.find(n=>n.name==='AKFreshMagazine');
+  const muzzle=asset.nodes.find(n=>n.name==='AKFlash');
+  assert.equal(fresh.mesh,mag.mesh);
+  const bounds=asset.meshes[mag.mesh].primitives.map(p=>asset.accessors[p.attributes.POSITION]);
+  const centerZ=(Math.min(...bounds.map(b=>b.min[2]))+Math.max(...bounds.map(b=>b.max[2])))/2;
+  assert(centerZ*(muzzle.translation[2]-mag.translation[2])>0,'AK magazine curves away from muzzle');
   for(const clip of ['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeDraw','KnifeHold','Slash','Stab']) {
     const action=asset.animations.find(a=>a.name===clip);
     assert(action?.channels.length>0);

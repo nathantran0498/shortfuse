@@ -1,6 +1,7 @@
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  return './models/'+name+'.glb?v=ak4';
+  const version=name==='Hands'||name==='Scout'?'ak5':'ak4';
+  return './models/'+name+'.glb?v='+version;
 }
 
 const weaponClips=['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];

@@ -1,4 +1,4 @@
-import {loadModel,modelURL} from './game-assets.js?v=ak4';
+import {loadModel,modelURL} from './game-assets.js?v=ak5';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {recolor} from './scout.js?v=ak4';
