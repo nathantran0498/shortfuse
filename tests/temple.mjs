@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createArena,distance} from '../arena.js';
+import {bridgeOccludes,templeLayout} from '../temple-layout.js';
+import {planRound,plans,coverWithSmoke} from '../tactics.js';
+import {teamSize} from '../draft.js';
+import {heroes} from '../agents.js';
+import {nextBots} from '../profile.js';
+import {gates} from '../rounds.js';
+import {roundHonors} from '../announcer.js';
+import {metre} from '../skills.js';
+
+const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+const quay=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
+function walk(arena,from,to) {
+  const p={...from,height:0};
+  let path=0;
+  for(let i=0;i<45 && distance(p,to)>.01;i++) {
+    const next=arena.next(p,to);
+    assert(next,'unreachable '+JSON.stringify([p,to]));
+    const n=Math.ceil(distance(p,next)/.14);
+    const dx=(next.x-p.x)/n,dz=(next.z-p.z)/n;
+    path+=distance(p,next);
+    for(let j=0;j<n;j++) arena.move(p,dx,dz);
+  }
+  assert(distance(p,to)<.01,'blocked '+JSON.stringify([from,p,to]));
+  return path;
+}
+const roster=[0,1].flatMap(team=>heroes.map((hero,slot)=>({hero,slot,team,brain:{},hp:100,kills:0})));
+
+test('team sizes, names and ACE count match the selected mode',()=>{
+  assert.equal(teamSize(false),3);
+  assert.equal(teamSize(true),5);
+  assert.equal(new Set(nextBots('Rin',9)).size,9);
+  const team=roster.map(p=>({...p}));
+  team[0].kills=3;
+  assert.equal(roundHonors(team,0,1)[0].id,'flawless');
+  team[0].kills=5;
+  assert.equal(roundHonors(team,0,1)[0].id,'ace');
+});
+
+for(const layout of [quay,templeLayout()]) {
+  const map=layout.name||'Quay';
+  test(map+' allows setup on both sites from every defender spawn before gates fall',()=>{
+    const arena=createArena(layout),seen=new Set();
+    arena.setGates(gates);
+    const [x,z]=layout.bomb;
+    for(const {team,slot} of roster) {
+      const p=arena.spawn(team,slot);
+      assert(arena.clear(p.x,p.z));
+      seen.add(JSON.stringify(p));
+      if(team) walk(arena,p,{x,z});
+      else for(const site of layout.sites) {
+        assert(site.z-3-gates[0]>=1.99*metre);
+        assert(walk(arena,p,site)/6.35<30);
+        const front={x:site.x,z:site.z-3};
+        walk(arena,site,front);
+        arena.move(front,0,-4);
+        assert(front.z>gates[0]);
+      }
+    }
+    assert.equal(seen.size,10);
+    assert(!arena.open(...layout.sites));
+  });
+
+  test(map+' covers both sites in buy and keeps all planned lanes reachable',()=>{
+    const arena=createArena(layout);
+    for(const style of plans) for(const side of [0,1]) {
+      arena.setGates(gates);
+      const order=planRound(layout,roster,arena,style,side);
+      const posts=new Set();
+      for(const p of roster.filter(p=>!p.team)) {
+        const {hold}=order.assignments.get(p);
+        posts.add(JSON.stringify(hold));
+        walk(arena,arena.spawn(0,p.slot),hold);
+      }
+      assert.equal(posts.size,5);
+      arena.setGates(null);
+      const routes=roster.filter(p=>p.team).map(p=>order.assignments.get(p));
+      if(style==='default') assert.deepEqual(routes.map(r=>r.lane).sort(),['A','A','B','B','mid']);
+      if(style==='flank') assert.equal(routes.filter(r=>r.flank).length,1);
+      if(style==='push') assert(routes.every(r=>r.lane===order.main.name));
+      for(const [i,task] of routes.entries()) {
+        let start=arena.spawn(1,i);
+        for(const target of [...task.route,task.hold,task.site]) {
+          walk(arena,start,target);
+          start=target;
+        }
+      }
+      const controller=roster.find(p=>p.team && p.hero==='Bastion');
+      Object.assign(controller,{x:order.main.x,z:9,kit:{E:1}});
+      const smokes=[];
+      const skills={objects:[],cast:(p,key,yaw,pitch,buy,pos)=>smokes.push(pos)};
+      assert(coverWithSmoke(controller,order,{layout},skills,arena,null,25));
+      assert(smokes[0].z>order.main.z);
+      assert(!coverWithSmoke(controller,order,{layout},skills,arena,null,26));
+    }
+  });
+}
+
+test('Temple bridge and tunnel connect to both sites and the rear path',()=>{
+  const arena=createArena(templeLayout());
+  assert(bridgeOccludes({x:4,y:1.63,z:-21},{x:4,y:1.63,z:6}));
+  assert(!bridgeOccludes({x:4,y:1.63,z:-21},{x:4,y:4.8,z:-12}));
+  assert(!bridgeOccludes({x:-4,y:1.63,z:-21},{x:-4,y:1.63,z:6}));
+  assert.equal(arena.ground(4,-7),3.2);
+  assert.equal(arena.ground(-4,-7),0);
+  assert.equal(arena.ceiling(-4,-7),3.14);
+  for(const x of [-4,4]) {
+    const exit={x,z:6.6};
+    walk(arena,{x,z:-21},exit);
+    for(const s of [-1,1]) {
+      const turn={x:s*14,z:10};
+      walk(arena,exit,turn);
+      walk(arena,turn,{x:s*21,z:16});
+    }
+    walk(arena,exit,{x:0,z:40});
+  }
+});

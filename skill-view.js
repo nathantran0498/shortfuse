@@ -1,10 +1,10 @@
 import {sutureRig,isSutureAction} from './suture-motion.js?v=suture1';
 import {cameraOverlay} from './vision.js?v=suture1';
 import {centreHeight,smokeOpacity,smokeShading} from './smoke.js?v=fade1';
-import {effectBar} from './status-effects.js?v=suture1';
+import {effectBar} from './status-effects.js?v=temple1';
 import {placementView} from './placement-view.js?v=suture1';
-import {isZone} from './zones.js';
-import {attachZone} from './zone-view.js?v=lock2';
+import {isZone,lockWarning} from './zones.js?v=sphere1';
+import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=suture1';
 import {abilityBar} from './skill-icons.js?v=suture1';
@@ -358,7 +358,7 @@ function createDevice(o,createEcho) {
       glow(g,violet,0,.12,0,.84);
       const thread=mesh(g,cylinder,ice,0,0,0,.012,1,.012,true);
       g.userData.animate=()=>{
-        const q=o.target,d=pos(q).sub(pos(o));d.y=q.height+.85-.32*q.duck;
+        const q=o.target,d=pos(q).sub(pos(o));d.y=(q.ground||0)-o.y+q.height+.85-.32*q.duck;
         thread.position.copy(d).multiplyScalar(.5);
         thread.scale.y=d.length();
         thread.quaternion.setFromUnitVectors(up,d.normalize());
@@ -417,6 +417,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
   const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
   const updateBar=abilityBar(el('kit'));
+  const warning=warningIcon();
   const updateEffects=effectBar(el('effects'));
   const project=placementView(world,kind=>gadget(kind,ice));
   const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
@@ -526,6 +527,11 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       if(t>=1) {world.remove(e.g);effects.splice(i,1);}
     }
     for(const p of roster) {
+      p.kit.lockWarning=zonesActive?lockWarning(skills.objects,p):0;
+      if(!p.lockIcon) {p.lockIcon=warning.clone();world.add(p.lockIcon);}
+      p.lockIcon.visible=!!(p.kit.lockWarning && (p!==pov || p.model.scene.visible) &&
+        (!p.group || p.group.visible) && !skills.blocked(camera.position,p));
+      if(p.lockIcon.visible) p.lockIcon.position.set(p.x,(p.ground||0)+p.height+2.42-p.duck*.44,p.z);
       for(const m of p.model.scene.userData.power) m.visible=p.kit.boost;
       if(!p.aura) {
         const halo=p.aura=new T.Group();world.add(halo);
@@ -534,7 +540,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         Object.assign(shell.material,{transparent:true,opacity:.19,depthWrite:false});
         for(const s of [-1,1]) circle(halo,.45,s<0?gold:0x74ffeb).position.y=s<0?.08:.17;
       }
-      p.aura.position.set(p.x,p.height,p.z);
+      p.aura.position.set(p.x,(p.ground||0)+p.height,p.z);
       p.aura.visible=!!(p.hp && (p.kit.armor || p.kit.haste || p.kit.flight) && (p!==player || p.model.scene.visible));
       const shell=p.aura.children[0];
       shell.visible=!!p.kit.armor;

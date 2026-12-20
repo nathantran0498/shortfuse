@@ -1,11 +1,62 @@
 import * as T from './vendor/three.module.min.js';
-import {lockHealth,zoneState,zoneLabel} from './zones.js?v=lock2';
+import {lockHealth,zoneState,zoneLabel} from './zones.js?v=sphere1';
 
 const floor=new T.PlaneGeometry(2,2);
 const fence=new T.CylinderGeometry(1,1,1,128,1,true);
 
 // Keep the actual rim stationary. Only the inner scan, stripes and light move.
 // Depth testing lets cover hide the projection without hiding the HUD warning.
+const shell=new T.SphereGeometry(1,128,64);
+// The shell is centred on the device, including its elevation. UV longitude
+// and latitude form a scanning lattice on both faces of the boundary.
+function hologram(uniforms) {
+  const material=new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`
+      varying vec2 coord;
+      varying float facing;
+      void main(){
+        coord=uv;
+        vec4 eye=modelViewMatrix*vec4(position,1.);
+        facing=abs(dot(normalize(normalMatrix*normal),normalize(eye.xyz)));
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec2 coord;
+      varying float facing;
+      uniform vec3 tint;
+      uniform float age,progress;
+      void main(){
+        vec2 grid=abs(fract(coord*vec2(72.,36.))-.5);
+        float line=1.-smoothstep(.003,.027,min(grid.x,grid.y));
+        float node=1.-smoothstep(.02,.062,length(grid));
+        float pulse=.5+.5*cos(6.28318*(age*1.2+age*age*.08));
+        float scan=1.-smoothstep(0.,.037,abs(fract(coord.y-age*.21)-.5));
+        float rim=pow(1.-clamp(facing,0.,1.),3.);
+        float equator=1.-smoothstep(.0005,.003,abs(coord.y-.5));
+        float light=.48*line+.7*node+.58*scan+.8*rim+.75*equator;
+        float opacity=.036+light*(.56+.16*pulse+.14*(1.-progress));
+        gl_FragColor=vec4(mix(tint,vec3(1.),min(.78,light*.52)),min(.87,opacity));
+        #include <colorspace_fragment>
+      }`
+  });
+  return new T.Mesh(shell,material);
+}
+
+export function warningIcon() {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=96;
+  const c=canvas.getContext('2d');
+  c.beginPath();c.moveTo(48,6);c.lineTo(92,82);c.lineTo(4,82);c.closePath();
+  c.fillStyle='#a62245';c.strokeStyle='#fff4e1';c.lineWidth=5;c.lineJoin='round';c.fill();c.stroke();
+  c.fillStyle='white';c.fillRect(44,33,8,24);c.fillRect(44,63,8,8);
+  const texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;
+  const icon=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
+  icon.scale.setScalar(.46);
+  return icon;
+}
+
 function field(uniforms,wall) {
   const mat=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -109,11 +160,12 @@ function lockTimer(stack) {
 export function attachZone(g,o,stack) {
   const tint=new T.Color();
   const uniforms={tint:{value:tint},age:{value:0},radius:{value:o.radius},progress:{value:1},activeFire:{value:0}};
-  const ground=field(uniforms,false),rim=field(uniforms,true);
+  const ground=field(uniforms,false),rim=o.kind==='lock'?hologram(uniforms):field(uniforms,true);
   ground.rotation.x=-Math.PI/2;
   ground.position.y=.036;
   ground.scale.set(o.radius,o.radius,1);
-  rim.scale.set(o.radius,1.4,o.radius);rim.position.y=.7;
+  if(o.kind==='lock') {rim.scale.setScalar(o.radius);ground.visible=false;}
+  else {rim.scale.set(o.radius,1.4,o.radius);rim.position.y=.7;}
   g.add(ground,rim);
   const marker=o.kind==='lock'?deviceMarker(g,tint):null;
   const timer=marker?lockTimer(stack):null;

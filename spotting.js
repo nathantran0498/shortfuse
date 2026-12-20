@@ -7,7 +7,7 @@ export function cameraSees(camera,scoped,boxes,target,blocked) {
   const {x,z,height,duck}=target;
   ray.origin.copy(camera.position);
   for(const y of [1.68-.44*duck,1.2-.34*duck,.5-.14*duck]) {
-    sample.set(x,height+y,z);
+    sample.set(x,(target.ground||0)+height+y,z);
     screen.copy(sample).project(camera);
     if(Math.abs(screen.z)>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) continue;
     if(scoped && Math.hypot(screen.x*camera.aspect,screen.y)>.88*Math.min(1,camera.aspect)) continue;

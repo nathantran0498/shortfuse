@@ -11,10 +11,10 @@ const side=team=>team?'Attacker Side':'Defender Side';
 export function roundHonors(roster,winner,round) {
   const winners=roster.filter(p=>p.team===winner);
   const others=roster.filter(p=>p.team!==winner);
-  if(winners.length!==3 || others.length!==3) return [];
+  if(winners.length<2 || others.length!==winners.length) return [];
   const awards=[];
   for(const team of [winners,others]) {
-    const solo=team.find(p=>p.kills===3);
+    const solo=team.find(p=>p.kills===others.length);
     const flawless=team===winners && team.every(p=>p.hp>0);
     if(solo) awards.push({id:'ace',team:solo.team,name:solo.name});
     else if(flawless) awards.push({id:'flawless',team:winner});

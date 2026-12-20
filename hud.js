@@ -1,3 +1,4 @@
+import {avatar} from './avatars.js';
 import {currentGun} from './loadout.js?v=armory1';
 
 const el=id=>document.getElementById(id);
@@ -81,8 +82,8 @@ export function createKillFeed(container,viewer) {
       art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';
     }
     if(killer===viewer || victim===viewer) row.className='involved';
-    row.append(tag(killer),art);
-    if(gun && zone==='head') {
+    row.append(avatar(killer.hero),tag(killer),art);
+    if(!skill && gun && zone==='head') {
       row.insertAdjacentHTML('beforeend',`<svg class="headshot" viewBox="0 0 24 24" role="img" aria-label="Hạ gục bằng phát bắn vào đầu">
         <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <circle cx="12" cy="12" r="8.8"/>
@@ -91,7 +92,7 @@ export function createKillFeed(container,viewer) {
         <path fill="currentColor" d="M12 6.6c-2.1 0-3.4 1.5-3.4 3.6 0 2.4 1.5 4.6 3.4 4.6s3.4-2.2 3.4-4.6c0-2.1-1.3-3.6-3.4-3.6ZM7 17.4l2.2-2.5a4 4 0 0 0 5.6 0l2.2 2.5A7 7 0 0 1 7 17.4Z"/>
       </svg>`);
     }
-    row.append(tag(victim));
+    row.append(tag(victim),avatar(victim.hero));
     row.remaining=4;
     container.prepend(row);
     if(container.childElementCount>4) container.lastElementChild.remove();

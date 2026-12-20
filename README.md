@@ -1,12 +1,12 @@
 # Shortfuse
 
-Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. Các trận 3v3 chạy với năm bot trên máy của bạn.
+Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
 ## Chơi trên trình duyệt
 
 Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `models/`.
 
-Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Mỗi trận có 5 tên bot rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
+Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Tên bot được rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
 Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
 
@@ -22,13 +22,15 @@ Khi đội công đã đặt bom và không còn ai sống, người chơi bên 
 
 Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đồ cho biết đối thủ ở xa đến đâu có thể nghe thấy. Nếu vừa chạy vừa bắn, bản đồ hiển thị âm thanh có tầm nghe xa nhất. Khi bạn đi êm và tiếng động cũ đã tắt, vòng biến mất.
 
-Giữ **Tab** trong TDM hoặc Đặt Bom 3v3 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
+Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải.
+
+Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
 K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
 
 ## Chọn nhân vật và kỹ năng
 
-Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi cả sáu người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
+Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi mọi người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
 
 | Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
 | --- | --- | --- | --- | --- |
@@ -44,6 +46,7 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - **E của Suture** tạo neo dưới chân. Nhấp trái vào đồng đội trong 5 m hoặc nhấp phải để tự nối dây. Trong 10 giây, Suture hoặc người được nối có thể bấm **F** để kéo người được nối về neo. Kỹ năng hồi sau 45 giây.
 - **X của Suture** đặt thiết bị tại chỗ. Suture và đồng đội nghe “My double’s on watch!”, còn đối thủ nghe “Go on… Shoot the wrong one!” Sau 1,5 giây, bản sao xuất hiện với súng chính nếu có, nhìn theo hướng đã ngắm khi đặt. Nó bắn giả một lần khi thấy địch trong 24 m, làm lộ mục tiêu 2 giây rồi biến mất. Đạn giả không gây sát thương.
 - Bẫy Ảnh và Laser Bộc Phá của Scout, Q và X của Suture đều cho cả đội thấy bóng nhiệt của địch xuyên tường khi địch bị lộ. Âm báo phát một lần từ vị trí mục tiêu lúc bắt đầu bị quét, nghe được trong 23 m.
+- Khi Miro kích hoạt Thiết Bị Khoá Chân, lưới hologram hình cầu có bán kính 24 m tính cả chênh lệch độ cao. Trong 10 giây đếm ngược, đối thủ trong vùng có cảnh báo trên đầu và trên HUD. Ra khỏi vùng sẽ tắt cảnh báo.
 - Drone Scout có nhiễu hạt và sọc quét nhẹ. Máy quay Miro hiển thị góc xoay từ −45° đến +45°.
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
 - Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
@@ -53,11 +56,15 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay hoặc khi Miro hay Suture đặt thiết bị thành công.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
-## Đặt Bom 3v3
+## Đặt Bom 5v5
 
-Vào [Khu Cảng Bỏ Hoang](./defuse.html) và khoá nhân vật. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
+Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh một site, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Bot thủ giữ hai site và đường giữa, đặt thiết bị gần các lối vào. Bastion dùng khói để che đường viện binh hoặc hỗ trợ gỡ bom.
 
-- Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Ba chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
+[Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá rồi rẽ qua các cổng so le vào A, B hoặc vòng qua sân sau đội thủ.
+
+[Khu Cảng Bỏ Hoang](./defuse.html) rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
+
+- Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Năm chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
 - Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Đội công có thể nhặt bom tại khu xuất phát. Rào đội thủ nằm trước mép site A và B khoảng 2 m về phía đường dài. Trong giờ mua, Miro có thể đặt Robot Báo Động và Máy Quay Trộm, Scout có thể ném Bẫy Ảnh trong phần sân của đội mình. Ngắm vào thiết bị trong 8 m và nhấn **F** để thu hồi. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
 - Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Không cộng thưởng vào ván đổi phe hoặc Sudden Death.
 - Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Hai đội giữ tỉ số và K/D/A. Mọi người bỏ súng cũ và bắt đầu lượt mua đồ với 800$, 0 giáp, USP-Silencer đầy đạn và dao. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.
@@ -70,7 +77,7 @@ Vào [Khu Cảng Bỏ Hoang](./defuse.html) và khoá nhân vật. Mỗi ngườ
 
 ### Thông báo thành tích
 
-Trong Đặt Bom 3v3, tên thành tích và giọng đọc chỉ xuất hiện khi ván đấu đã có kết quả. Nếu đội thủ hạ hết đội công sau khi bom đã đặt, thông báo sẽ chờ đến khi gỡ xong hoặc bom nổ. Người hạ cả ba đối thủ nhận **ACE!**. Đội thắng với đủ ba người còn sống nhận **FLAWLESS!** nếu chưa có ACE. Khi mỗi thành viên hạ đúng một đối thủ, **TEAM ACE!** sẽ phát trừ khi đội đã đạt FLAWLESS.
+Trong Đặt Bom 5v5, tên thành tích và giọng đọc chỉ xuất hiện khi ván đấu đã có kết quả. Nếu đội thủ hạ hết đội công sau khi bom đã đặt, thông báo sẽ chờ đến khi gỡ xong hoặc bom nổ. Người hạ cả năm đối thủ nhận **ACE!**. Đội thắng với đủ năm người còn sống nhận **FLAWLESS!** nếu chưa có ACE. Khi mỗi thành viên hạ đúng một đối thủ, **TEAM ACE!** sẽ phát trừ khi đội đã đạt FLAWLESS.
 
 **THRIFTY!** không áp dụng ở hai ván súng lục (ván 1 và ván 5 ngay sau khi đổi phe). Ở các ván khác, thông báo phát sau thành tích chính nếu đội thắng không mang súng slot 1 từ ván trước, không mua súng slot 1 trong ván và đội thua có ít nhất một người mua súng slot 1. Vứt hay mất súng không xoá điều kiện này. Nhặt súng trong ván và tổng tiền đã tiêu không ảnh hưởng đến THRIFTY.
 
@@ -104,7 +111,7 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 - **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
-- **V** đổi giữa góc nhìn thứ nhất và thứ ba trong cả hai trận 3v3. Camera tự thu gần khi lùi sát vật chắn.
+- **V** đổi giữa góc nhìn thứ nhất và thứ ba trong cả hai chế độ. Camera tự thu gần khi lùi sát vật chắn.
 - Có thể dùng các phím mũi tên để ngắm nếu trình duyệt chặn khóa chuột.
 
 | Đòn dao | Sát thương | Thời điểm chạm | Thời gian giữa hai đòn | Tầm tối đa |

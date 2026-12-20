@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=names1">
+  <link rel="stylesheet" href="lobby.css?v=temple1">
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
@@ -46,21 +46,29 @@
         <a href="#defuse" class="card">
           <img src="models/quay.webp?v=3" alt="Khu Cảng Bỏ Hoang">
           <svg class="symbol" viewBox="0 0 32 32"><path d="M14 8V5h6v4a11 11 0 1 1-6-1Zm3-3q1-5 6-2M8 18q.5-4 5-5m13-8 1-4m1 6 3-1m-6 2 2 3"/></svg>
-          <span class="tag">3v3</span>
+          <span class="tag">5v5</span>
           <div class="copy"><h2>Đặt Bom</h2><p>Đặt bom hoặc gỡ bom. Thắng 5 ván trước là thắng trận.</p></div>
-          <div class="bottom">Khu Cảng Bỏ Hoang <span>→</span></div>
+          <div class="bottom">2 bản đồ <span>→</span></div>
         </a>
       </div>
     </div>
     <div id="maps" hidden>
       <a href="#" id="back">←　Đổi chế độ</a>
       <h1 tabindex="-1">Chọn bản đồ</h1>
+      <div id="mapChoices">
       <a id="map" class="card">
         <img alt="">
         <span class="tag"></span>
         <div class="copy"><h2></h2><p></p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
+      <a id="temple" class="card" href="defuse.html?map=temple" hidden>
+        <img src="models/temple.webp" alt="Ngôi Đền Cổ">
+        <span class="tag">Đặt Bom 5v5</span>
+        <div class="copy"><h2>Ngôi Đền Cổ</h2><p>Băng qua cầu đá lúc hoàng hôn hoặc luồn dưới hầm rêu để vòng ra sau đội thủ.</p></div>
+        <div class="bottom">Chọn bản đồ này <span>→</span></div>
+      </a>
+      </div>
     </div>
     </div>
   </main>
@@ -106,10 +114,12 @@
       if(!mode) {document.title='Shortfuse · Chọn chế độ';return;}
       const preview=mode.querySelector('img');
       const defuse=key==='defuse';
-      document.title='Shortfuse · '+preview.alt;
+      document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':preview.alt);
+      el('temple').hidden=!defuse;
+      el('mapChoices').classList.toggle('options',defuse);
       map.href=defuse?'defuse.html':'deathmatch.html';
       map.querySelector('img').src=preview.src;
-      map.querySelector('.tag').textContent=mode.querySelector('h2').textContent+'  3v3';
+      map.querySelector('.tag').textContent=defuse?'Đặt Bom 5v5':'TDM 3v3';
       map.querySelector('h2').textContent=preview.alt;
       map.querySelector('p').textContent=defuse?
         'Men theo bến tàu để vào A hoặc B. Qua đường giữa, bạn có thể đổi hướng vào phút chót.':

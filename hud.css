@@ -50,10 +50,13 @@
 #work::-webkit-progress-value{background:var(--progress)}
 .track:has(.defusing:not([hidden])):after{content:"";position:absolute;left:50%;inset-block:-2px;width:2px;background:white}
 #feed{position:absolute;right:var(--edge);top:var(--top);display:grid;justify-items:end;gap:4px}
-#feed>div{display:flex;align-items:center;gap:10px;padding:4px 12px 5px;background:var(--glass);
-  border:1px solid #e1eeff27;border-radius:4px;font-size:13px;font-weight:800;box-shadow:0 2px 9px #07162440}
-#feed .involved{border-color:var(--gold)}
-#feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(90px,11vw,168px)}
+#feed>div{display:flex;align-items:center;gap:7px;font-size:clamp(12px,.94vw,16px);font-weight:800;
+  text-shadow:0 1px 2px #06111d,0 0 4px #06111d;filter:drop-shadow(0 1px 2px #030f19)}
+#feed .agentIcon{width:clamp(30px,2.5vw,46px);height:clamp(35px,3vw,55px);object-fit:contain;flex:none;margin:0}
+#feed .agentIcon:last-child{transform:scaleX(-1)}
+#feed .self{text-decoration:underline var(--gold) 2px;text-underline-offset:4px}
+#feed .involved .agentIcon{filter:drop-shadow(0 0 1px #ffcb69)}
+#feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(84px,calc(21vw - 154px),156px)}
 #feed .blue{color:var(--blue)}
 #feed .red{color:var(--rival)}
 #feed .killWeapon{display:block;transform:scaleX(-1)}
@@ -135,9 +138,9 @@
 #board th:first-child,#board td:first-child{text-align:left;width:36%;padding-left:4%}
 #board th:first-child{text-transform:uppercase;letter-spacing:.08em}
 #board th b{font:italic 800 1.55em var(--ui);display:inline-block;width:22%}
-#board td:first-child:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--team);margin-right:9px;vertical-align:2px}
+#board .agentIcon{display:inline-block;vertical-align:middle;width:2em;height:2.25em;object-fit:contain;margin:0 .55em 0 0}
 #board .out td:first-child{color:#93a6af;text-decoration:line-through}
-#board .out td:first-child:before{background:transparent;border:1px solid currentColor}
+#board .out .agentIcon{filter:grayscale(1);opacity:.6}
 #board th:last-child,#board td:last-child{text-align:right;width:28%;padding-right:4%}
 #board td:last-child{color:#a2edca}
 #board .me{background:color-mix(in srgb,var(--team) 19%,transparent);color:white;box-shadow:inset 3px 0 var(--team)}

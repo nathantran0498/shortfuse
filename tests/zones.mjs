@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {zoneState,isZone,zoneLabel} from '../zones.js';
+import {zoneState,isZone,zoneLabel,lockWarning} from '../zones.js';
 import {createSkills,metre,radii} from '../skills.js';
 import {startKit,full} from '../agents.js';
 
@@ -75,4 +75,31 @@ test('Only Miro devices notify allies and opponents, regardless of distance',()=
   assert.equal(zoneLabel(zone,{...owner,x:100}),'MIRO ĐỒNG MINH');
   assert.equal(zoneLabel(zone,observer),'MIRO ĐỐI PHƯƠNG');
   assert.equal(zoneLabel(demo('Bastion').zone,observer),null);
+});
+
+test('Miro measures the same 24 m sphere for a jumper, a bridge and a device above a target',()=>{
+  for(const [base,ground,jump,inside] of [[0,3.2,0,false],[3.2,0,0,false],[0,0,3,false],[3.2,3.2,0,true]]) {
+    const {observer,s,zone}=demo('Miro');
+    zone.y=base;
+    Object.assign(observer,{x:zone.x+zone.radius-.1,z:zone.z,ground,height:jump});
+    const state=zoneState(zone,observer);
+    assert.equal(state.inside,inside);
+    assert.equal(state.slice>=zone.radius-.1,inside);
+    s.tick(10,false);
+    assert.equal(observer.kit.slow,inside?4:0);
+  }
+});
+
+test('warning follows entry, exit, re-entry and device destruction without marking allies',()=>{
+  const {owner,observer,s,zone}=demo('Miro');
+  Object.assign(observer,{x:zone.x,z:zone.z});
+  s.tick(3,false);
+  assert.equal(lockWarning(s.objects,observer),.7);
+  assert.equal(lockWarning(s.objects,owner),0);
+  observer.x+=zone.radius+1;
+  assert.equal(lockWarning(s.objects,observer),0);
+  observer.x-=2;
+  assert.equal(lockWarning(s.objects,observer),.7);
+  s.hitObject(zone,400);
+  assert.equal(lockWarning(s.objects,observer),0);
 });

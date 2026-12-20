@@ -1,9 +1,9 @@
 import {isSutureAction} from './suture-motion.js?v=suture1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=suture1';
-import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=voice1';
-import {holdDevice} from './skill-view.js?v=suture1';
-import {distance} from './arena.js?v=agents1';
+import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=temple1';
+import {holdDevice} from './skill-view.js?v=temple1';
+import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {
   camera.position.set(o.x,o.y+(o.kind==='camera'?.15:.36),o.z);
@@ -123,7 +123,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
 }
 
 // Bots spend the same charges and use only their own sight or squad contacts.
-export function botCast(p,skills,target,clue,dt) {
+export function botCast(p,skills,target,clue,dt,tactical=false) {
   const k=p.kit;
   if(k.suppressed || k.pulling) return;
   if(k.tether && p.hp<44 && skills.pull(p)) return;
@@ -162,7 +162,7 @@ export function botCast(p,skills,target,clue,dt) {
     else if(!target && k.E) use('E',-.65);
   } else if(p.hero==='Bastion') {
     if(target && k.Q) use('Q');
-    else if(!target && clue && d<=bastionRange*metre && k.E) use('E');
+    else if(!tactical && !target && clue && d<=bastionRange*metre && k.E) use('E');
     else if(target && p.hp<50 && k.C) use('C',-.55);
   } else {
     if(target && k.C && d>4 && d<14) use('C',-.08);

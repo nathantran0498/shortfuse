@@ -1,11 +1,11 @@
-import {cameraSees} from './spotting.js?v=suture1';
+import {cameraSees} from './spotting.js?v=temple1';
 import {normalFov} from './scope.js';
-import {duration} from './status-effects.js?v=suture1';
+import {duration} from './status-effects.js?v=temple1';
 import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=smokesfx1';
-import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
+import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill,tickKit} from './agents.js?v=suture1';
-import {distance} from './arena.js?v=agents1';
+import {distance,feet} from './arena.js?v=temple1';
 import {gates} from './rounds.js?v=setup1';
 
 const setupSkills=new Set(['alarm','camera','trap','rift','wall','satchel','grenade','flash']);
@@ -27,7 +27,7 @@ const strength={wall:600,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
 export const bastionRange=16;
 export const radii={smoke:3.75,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
-const eyes=p=>v(p.x,1.63+p.height-.44*p.duck,p.z);
+const eyes=p=>v(p.x,1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
 const angle=p=>p.group?.rotation.y??p.lookYaw??0;
 const within=(p,e,r)=>distance(p,e)<=r*metre+1e-8;
@@ -44,10 +44,12 @@ function boxFor(e) {
 }
 
 export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onInvalidPlacement}) {
+  const ground=arena.ground||(()=>0);
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
   const blocked=(a,b)=> {
     const start=a.y!==undefined?a:eyes(a),end=b.y!==undefined?b:eyes(b);
+    if(layout.occludes?.(start,end)) return true;
     for(const e of objects) if(e.kind==='smoke' && obscured(start,end,e)) return true;
     return false;
   };
@@ -109,7 +111,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function floor(p,yaw,pitch,range) {
     const d=clamp((1.63+p.height-.44*p.duck)/Math.tan(Math.max(.01,-pitch)),.5,range);
     const pos=eyes(p).addScaledVector(forward(yaw),d);
-    pos.y=.03;
+    pos.y=ground(pos.x,pos.z)+.03;
     return pos;
   }
   function canPlace(pos,buying,p) {
@@ -132,13 +134,13 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       const reason='Ngắm vào mặt tường trong 12 m';
       if(!hit || hit.horizontal || hit.box.transparent) return {valid:false,reason};
       const axis=forward(hit.yaw),seam=hit.pos.addScaledVector(axis,.04);
-      seam.y=.15;
+      seam.y=ground(seam.x,seam.z)+.15;
       const alongX=Math.abs(axis.x)>.5;
       const edge=alongX?layout.bounds[0]-axis.x*seam.x:layout.bounds[1]-axis.z*seam.z;
       const limit=Math.min(edge,7*metre),next=wallHit(seam,axis,limit);
       const length=next?seam.distanceTo(next.pos):limit;
       const mid=seam.clone().addScaledVector(axis,length/2);
-      const at={x:mid.x,z:mid.z,y:0,h:2.35*metre,w:alongX?length:.11,d:alongX?.11:length,
+      const at={x:mid.x,z:mid.z,y:ground(mid.x,mid.z),h:2.35*metre,w:alongX?length:.11,d:alongX?.11:length,
         seam,seamHeight:Math.min(hit.box.max.y,2.35*metre)};
       const allowed=!buying || insideGate(p.team,seam.z);
       return {at,valid:allowed && length>.7,reason:allowed?'Chọn khoảng trống rộng hơn':'Ngoài khu vực mua đồ'};
@@ -146,7 +148,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(kind==='camera') {
       const start=eyes(p),hit=wallHit(start,forward(yaw,pitch),12*metre);
       if(!hit) return {valid:false,reason:'Ngắm vào tường trong phạm vi 12 m'};
-      const valid=!hit.horizontal && hit.pos.y>=.22 && hit.pos.y<=2.75*metre && hit.pos.y<=start.y+2.95;
+      const valid=!hit.horizontal && hit.pos.y>=.22 && hit.pos.y<=ground(p.x,p.z)+2.75*metre && hit.pos.y<=start.y+2.95;
       const pos=hit.pos.addScaledVector(forward(hit.yaw),.18);
       const allowed=!buying || insideGate(p.team,pos.z);
       return {valid:valid && allowed,reason:!allowed?'Ngoài khu vực mua đồ':'Chọn mặt tường cao tối đa 2,75 m',
@@ -157,14 +159,14 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
     if(kind==='wall') {
       const horizontal=Math.abs(Math.cos(yaw))>.707;
-      Object.assign(at,{w:horizontal?7*metre:.34,h:2*metre,d:horizontal?.34:7*metre,y:0});
+      Object.assign(at,{w:horizontal?7*metre:.34,h:2*metre,d:horizontal?.34:7*metre,y:ground(at.x,at.z)});
       const box=boxFor(at);
       if((objective && !objective.carrier && box.distanceToPoint(vec(objective.position))<.65) ||
         Math.abs(at.x)+at.w/2>layout.bounds[0] || Math.abs(at.z)+at.d/2>layout.bounds[1] ||
         roster.some(q=>q.hp && Math.abs(q.x-at.x)<at.w/2+.35 && Math.abs(q.z-at.z)<at.d/2+.35) ||
         (buying && !insideGate(p.team,p.team?box.max.z:box.min.z))) valid=false;
     }
-    if(kind==='lock') Object.assign(at,{w:.65,h:1.05,d:.65});
+    if(kind==='lock') Object.assign(at,{y:ground(at.x,at.z),w:.65,h:1.05,d:.65});
     return {valid,at,reason:'Không thể đặt ở đây'};
   }
   function launch(p,kind,yaw,pitch) {
@@ -210,7 +212,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       else k[kind]=duration[kind];
       useSkill(p,key);fx(kind,p,1);sound('confirm',p);return true;
     }
-    const o={kind,key,owner:p,x:p.x,z:p.z,y:.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
+    const o={kind,key,owner:p,x:p.x,z:p.z,y:ground(p.x,p.z)+.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
       hp:strength[kind],w:.48,h:.34,d:.48};
     const start=eyes(p),dir=forward(yaw,pitch);
     if(kind==='warp') {
@@ -233,11 +235,11 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       o.slot=p.guns?.[1]?1:2;
       o.weapon=p.guns?.[o.slot]?.id||'usp';
       o.lens=new PerspectiveCamera(normalFov,p.eyes?.aspect||p.aspect||16/9,.025,125);
-      o.lens.position.copy(start);o.lens.position.y=1.63;
+      o.lens.position.copy(start);o.lens.position.y=ground(p.x,p.z)+1.63;
       o.lens.rotation.set(pitch,yaw,0,'YXZ');o.lens.updateMatrixWorld();
     } else if(['smoke','barrage'].includes(kind)) {
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return rejectPlacement(p);
-      o.x=target.x;o.z=target.z;o.ticks=0;
+      o.x=target.x;o.z=target.z;o.y=ground(o.x,o.z)+.03;o.ticks=0;
     } else if(kind==='laser') {
       o.start=start;
       o.end=start.clone().addScaledVector(dir,100);
@@ -269,7 +271,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     q.kit.reveal=q.kit.revealDuration=seconds;
   }
   function aimed(start,dir,q,range) {
-    const box=boxFor({...q,y:q.height,w:.62,d:.62,h:1.86-.44*q.duck});
+    const box=boxFor({...q,y:feet(q),w:.62,d:.62,h:1.86-.44*q.duck});
     return aimRay.set(start,dir).intersectBox(box,contact) && start.distanceTo(contact)<=range+1e-8;
   }
   function aimedAlly(p,yaw,pitch) {
@@ -320,7 +322,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(!target) return;
     o.fired=o.age;
     o.yaw=Math.atan2(o.x-target.x,o.z-target.z);
-    o.pitch=Math.atan2(eyes(target).y-1.63,range);
+    o.pitch=Math.atan2(eyes(target).y-o.lens.position.y,range);
     reveal(target,2);
     const emitter={x:o.x,z:o.z,team:o.owner.team,slot:'echo',hp:1};
     sound(o.weapon==='usp'?'pistol':'rifle',emitter,o.weapon);
@@ -333,8 +335,9 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     const side=pos.z;
     if(buying) sideLimit(pos,o.owner.team);
     const edge=Math.abs(pos.x)>layout.bounds[0]-.2||Math.abs(pos.z)>layout.bounds[1]-.2||side!==pos.z;
-    if(hit || edge || pos.y<=.1) {
-      if(hit?.horizontal) {pos=hit.pos;pos.y+=.055;o.flying=false;}
+    const baseY=ground(pos.x,pos.z);
+    if(hit || edge || pos.y<=baseY+.1) {
+      if(hit?.horizontal && hit.pos.y>=hit.box.max.y-.001) {pos=hit.pos;pos.y+=.055;o.flying=false;}
       else if(hit || edge) {
         pos=hit?hit.pos.addScaledVector(vel.clone().normalize(),-.06):start;
         if(['grenade','trap'].includes(o.kind) && pos.y>.12) {
@@ -342,9 +345,9 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           if(hit) pos.addScaledVector(forward(hit.yaw),.15);
           pos.y=Math.max(.1,pos.y-.04);
         } else o.flying=false;
-      } else {pos.y=.08;o.flying=false;}
+      } else {pos.y=baseY+.08;o.flying=false;}
     }
-    o.x=pos.x;o.y=Math.max(.06,pos.y);o.z=pos.z;
+    o.x=pos.x;o.y=Math.max(ground(pos.x,pos.z)+.06,pos.y);o.z=pos.z;
   }
   function sideLimit(pos,team) {pos.z=team?Math.min(gates[team]-.2,pos.z):Math.max(gates[team]+.2,pos.z);}
   function area(o,base,friendly,falloff=false) {
@@ -385,6 +388,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function drive(o,dt,x,z) {
     const scale=dt*8/Math.max(1,Math.hypot(x,z)),y=o.yaw;
     arena.move(o,(x*Math.cos(y)+z*Math.sin(y))*scale,(z*Math.cos(y)-x*Math.sin(y))*scale);
+    o.y=ground(o.x,o.z)+.03;
     o.box=boxFor(o);
   }
   function tick(dt,buying) {
@@ -439,6 +443,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
               q.height=q.rise=0;remove(o);
             }
           }
+          q.ground=ground(q.x,q.z);
           break;
         }
         case 'echo':
@@ -478,16 +483,16 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         }
         case 'lock':
           if(t>=lockDelay) {
-            for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,radii.lock)) q.kit.slow=duration.slow;
+            for(const q of roster) if(q.hp && q.team!==p.team && zoneState(o,q).inside) q.kit.slow=duration.slow;
             fx('pulse',o,o.radius);sound('boom',o);remove(o);
           }
           break;
         case 'laser':
           if(t>=1.5) {
             for(const q of roster) if(q.hp && q!==p) {
-              const center=v(q.x,q.height+.85-q.duck*.2,q.z);
+              const center=v(q.x,feet(q)+.85-q.duck*.2,q.z);
               const near=o.line.closestPointToPoint(center,true,new Vector3());
-              if(distance(near,q)>.68 || near.y<q.height-.35 || near.y>q.height+2.15-.44*q.duck) continue;
+              if(distance(near,q)>.68 || near.y<feet(q)-.35 || near.y>feet(q)+2.15-.44*q.duck) continue;
               if(q.team!==p.team) reveal(q,duration.reveal);
               damage(q,p,q.team===p.team?65:100,o.key);
             }

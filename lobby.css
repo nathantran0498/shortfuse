@@ -37,9 +37,9 @@ p{font-size:clamp(14px,1.06vw,19px);margin:9px 0 18px;color:#d2dfe3;line-height:
 .card:hover img{transform:scale(1.06)}
 .card:hover .bottom{color:#ff9b57}
 #back{display:inline-block;margin-bottom:10px}
-#map{min-height:clamp(315px,46vh,500px)}
-#map .copy{padding-top:96px}
-#map .bottom{color:#ff9b57}
+#mapChoices .card{min-height:clamp(315px,46vh,500px)}
+#mapChoices .card .copy{padding-top:96px}
+#mapChoices .card .bottom{color:#ff9b57}
 @media(max-width:1050px){main{width:75vw}.art img{right:-11%}:root{--margin:4.5vw}}
 @media(max-width:780px){
   main{width:100%;padding-top:50px}.art img{height:70vh;top:0;right:0;mask-image:linear-gradient(black 28%,transparent 70%)}
@@ -56,7 +56,7 @@ p{font-size:clamp(14px,1.06vw,19px);margin:9px 0 18px;color:#d2dfe3;line-height:
 }
 @media(prefers-reduced-motion:reduce){.card,.card img{transition:none}}
 
-#map h2{font-size:clamp(25px,3vw,53px)}
+#mapChoices .card h2{font-size:clamp(25px,3vw,53px)}
 @media(max-width:410px){nav a{font-size:11px;padding:6px}.bottom{font-size:13px}}
 
 [hidden]{display:none!important}

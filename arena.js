@@ -2,13 +2,24 @@
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
-function buildArena({bounds, walls, spawns, attackSpawns}) {
+export const feet=p=>(p.ground||0)+p.height;
+function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof}) {
+  function ceiling(x,z) {
+    return roof && Math.abs(x-roof[0])<roof[2]/2 && Math.abs(z-roof[1])<roof[3]/2?roof[5]:Infinity;
+  }
   const boxes = walls.map(([x,z,w,d,h]) => ({
     left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
 
-  // Temporary barriers constrain movement, camera and tossed items. They are
-  // removed before pathfinding resumes, so the static graph stays reusable.
+  // Quay's original three spawns fit between the two new outer slots.
+  // Leave the GLB's metadata intact when rebuilding around temporary walls.
+  if(attackSpawns?.length===3 && spawns.length===3) {
+    const extend=points=>[...points,[6,points[0][1]],[-6,points[0][1]]];
+    spawns=extend(spawns);
+    attackSpawns=extend(attackSpawns);
+  }
+  // Buy barriers constrain players and tossed items. Defensive posts are all
+  // on the spawn side of the line, so the same graph works during setup.
   let limits=null;
   function setGates(lines) {limits=lines;}
   function clear(x,z) {
@@ -78,14 +89,16 @@ function buildArena({bounds, walls, spawns, attackSpawns}) {
   function move(p,dx,dz) {
     if(clear(p.x+dx,p.z)) p.x+=dx;
     if(limits?.some(line=>(p.z-line)*(p.z+dz-line)<=0)) return;
-    if(clear(p.x,p.z+dz)) p.z+=dz;
+    if(clear(p.x,p.z+dz) && !(p.height>ceiling(p.x,p.z+dz)-1.88)) p.z+=dz;
+    p.ground=ground(p.x,p.z);
+    if(roof) p.headroom=ceiling(p.x,p.z)-1.88;
   }
   function spawn(team,slot) {
     if(team && attackSpawns) {const [x,z]=attackSpawns[slot];return {x,z};}
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {boxes,clear,open,next,move,spawn,setGates};
+  return {ground,ceiling,boxes,clear,open,next,move,spawn,setGates};
 }
 
 // Rebuild the visibility graph only when a temporary wall appears or falls.

@@ -55,7 +55,7 @@ export function createDrops(scene,rig,arena,playSound,library) {
       if(!arena.clear(x,z)) {item.stop=(i-1)/64;break;}
       Object.assign(item,{x,z});
     }
-    mesh.position.set(owner.x,1,owner.z);
+    mesh.position.set(owner.x,1+(owner.ground||0),owner.z);
     item.start={x:owner.x,z:owner.z};
     scene.add(mesh);
     items.push(item);
@@ -102,6 +102,7 @@ export function createDrops(scene,rig,arena,playSound,library) {
       const progress=item.stop===0?1:Math.min(t/item.stop,1);
       item.mesh.position.set(T.MathUtils.lerp(item.start.x,item.x,progress),
         y+(1-t)*(1+1.3*t),T.MathUtils.lerp(item.start.z,item.z,progress));
+      item.mesh.position.y+=arena.ground?.(item.mesh.position.x,item.mesh.position.z)||0;
       if(item.stop<1 && !item.collided && t>=item.stop) {
         item.collided=true;
         playSound('wall',item.slot,item);

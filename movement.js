@@ -36,6 +36,7 @@ export function advanceJump(p,dt,audio) {
   const gravity=19;
   p.height+=dt*(p.rise-.5*gravity*dt);
   p.rise-=gravity*dt;
+  if(p.height>p.headroom) {p.height=p.headroom;p.rise=Math.min(p.rise,0);}
   if(p.height<=0) {
     p.height=p.rise=p.stride=0;
     audio?.play('land',0);

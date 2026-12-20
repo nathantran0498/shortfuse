@@ -1,28 +1,29 @@
 import {thermalPass} from './vision.js?v=suture1';
-import {duration as effectDuration} from './status-effects.js?v=suture1';
+import {duration as effectDuration} from './status-effects.js?v=temple1';
 import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=voice1';
-import {skillView,holdDevice} from './skill-view.js?v=suture1';
-import {casting,remoteView,botCast} from './casting.js?v=voice1';
+import {createSkills,metre} from './skills.js?v=temple1';
+import {skillView,holdDevice} from './skill-view.js?v=temple1';
+import {casting,remoteView,botCast} from './casting.js?v=temple1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=suture1';
-import {chooseRoster} from './draft.js?v=suture1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=temple1';
+import {chooseRoster,teamSize} from './draft.js?v=avatars1';
 import {dress,sleeves} from './uniforms.js?v=suture1';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=setup1';
-import {cameraSees,createSpotting} from './spotting.js?v=suture1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=suture1';
-import {createAnnouncer} from './announcer.js?v=roundend1';
+import {createRadar} from './radar.js?v=temple1';
+import {cameraSees,createSpotting} from './spotting.js?v=temple1';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=temple1';
+import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=thrifty2';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=avatars1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=avatars1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=setup1';
-import {createCase,signs} from './quay.js?v=case2';
+import {createCase,signs} from './quay.js?v=temple1';
 import {createBombCamera} from './bomb-camera.js';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=agents1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=temple1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=suture1';
@@ -32,14 +33,14 @@ import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
-import {createDrops} from './drops.js?v=rounds1';
+import {createDrops} from './drops.js?v=temple1';
 import {loadModel} from './game-assets.js?v=suture1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=parity1';
 import {createScout,cloneRig,colors,recolor} from './scout.js?v=parity1';
-import {createArena,distance} from './arena.js?v=agents1';
+import {createArena,distance,feet} from './arena.js?v=temple1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -59,13 +60,21 @@ const remoteLens=new T.PerspectiveCamera(68,16/9,.025,125);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
+const size=teamSize(defuse);
+const temple=defuse && new URLSearchParams(location.search).get('map')==='temple';
+if(temple) {
+  document.body.dataset.temple='';
+  document.body.dataset.map='Ngôi Đền Cổ';
+  document.title='Shortfuse · Ngôi Đền Cổ';
+  $('#menu h1').textContent=document.body.dataset.map;
+}
 const player={name:'',team:defuse?1:0,slot:0};
 const voices=createAbilityVoices(audio,player);
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,defuse);
-let objective,caseView,match,barriers,solo=false,clickToAim=false;
+let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
 solo=defuse && location.hash==='#solo';
 let selection,skills,visual,caster,smokePass,thermal;
@@ -96,11 +105,15 @@ function worldSound(kind,source) {
 }
 
 function setupLights(map) {
-  world.background=new T.Color(0xb4def2);
-  world.fog=new T.Fog(0xc6e3ec,21,77);
-  world.add(new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
+  if(!temple) world.background=new T.Color(0xb4def2);
+  if(!temple) world.fog=new T.Fog(0xc6e3ec,21,77);
+  world.add(temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
+  if(temple) {
+    sun.position.set(-34,26,43);
+    sun.color.setHex(0xffb273);sun.intensity=2.55;
+  }
   sun.castShadow=true;
   const extent=defuse?50:32;
   if(defuse) sun.position.multiplyScalar(1.5);
@@ -141,9 +154,9 @@ function addBot(asset,team,slot) {
 
 function spawn(p) {
   const side=p.team?-1:1;
-  const goal={x:side*[4.25,-14.85,14.85][p.slot],z:-side*5};
+  const goal={x:side*[4.25,-14.85,14.85,9,-9][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
-    contributors:new Set(),hp:100,duck:0,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
+    contributors:new Set(),hp:100,duck:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.chest.rotation.x=0;
   p.model.reaction.reset();
@@ -166,7 +179,7 @@ function spawn(p) {
     p.pitch=p.step=p.bob=p.aimYaw=p.aimPitch=0;
     p.recoil.reset();
     p.mark.visible=p.shadow.visible=true;
-    p.group.position.set(p.x,p.height,p.z);
+    p.group.position.set(p.x,feet(p),p.z);
     p.group.rotation.y=p.team?Math.PI:0;
     syncBotEyes(p);
     p.model.update(0,0);
@@ -181,6 +194,8 @@ function changeTeam(p,team) {
 }
 
 function restockBot(p,team,match) {
+  if(match && !p.team && p.hero==='Miro') purchaseSkill(p,'Q');
+  if(match && !p.team && p.hero==='Suture') purchaseSkill(p,'C');
   buyForBot(p,team,match);
   for(const key of p.slot===2?['C','Q','E']:['Q','C','E']) purchaseSkill(p,key);
 }
@@ -220,10 +235,11 @@ function reset() {
     refillInventory(p);
     spawn(p);
   }
+  if(match) order=planRound(objective.layout,roster,arena);
   hud();
 }
 
-const eyeHeight=p=>1.63+p.height-.44*p.duck;
+const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
 function syncBotEyes(p) {
   const lens=p.eyes,fov=p.scoped?scopeFov:normalFov;
   if(lens.aspect!==camera.aspect || lens.fov!==fov) {
@@ -244,7 +260,7 @@ function syncCamera() {
   camera.position.copy(eye);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');
   const avatar=player.model.scene;
-  avatar.position.set(player.x,player.height,player.z);
+  avatar.position.set(player.x,feet(player),player.z);
   avatar.rotation.y=yaw;
   const interacting=objective?.worker===player;
   player.chest.rotation.x=interacting?-.58*player.duck:pitch*.7;
@@ -255,7 +271,7 @@ function syncCamera() {
     boom.set(1.03,.48,2.65).applyQuaternion(camera.quaternion);
     for(let i=1;i<=22;i++) {
       point.copy(eye).addScaledVector(boom,i/22);
-      if(point.y<.18 || !arena.clear(point.x,point.z)) break;
+      if(point.y<arena.ground(point.x,point.z)+.18 || point.y>arena.ceiling(point.x,point.z)-.08 || !arena.clear(point.x,point.z)) break;
       camera.position.copy(point);
     }
     if(camera.position.distanceTo(eye)>.82) {
@@ -287,7 +303,7 @@ function pause(end=false) {
       if(p===player) reward=cash;
     }
   }
-  const result=defuse?(objective.reason||'Khu Cảng Bỏ Hoang'):'Đội bạn '+score[player.team]+' – '+score[1-player.team]+' Đối thủ';
+  const result=defuse?(objective.reason||document.body.dataset.map):'Đội bạn '+score[player.team]+' – '+score[1-player.team]+' Đối thủ';
   const stats='Bạn hạ được '+player.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
   $('#message').textContent=solo?result:result+'. '+stats+(end?' Bạn nhận thêm '+money(reward)+'.':'');
   if(match) {
@@ -354,8 +370,9 @@ function deathCamera(dt=0) {
     return;
   }
   const t=2.5-player.dead;
-  focus.set(player.x,1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
+  focus.set(player.x,player.ground+1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
   camera.position.copy(focus).addScaledVector(deathBoom,.78+.22*T.MathUtils.smoothstep(t,0,.6));
+  camera.position.y=Math.min(camera.position.y,arena.ceiling(camera.position.x,camera.position.z)-.1);
   camera.lookAt(focus);
 }
 
@@ -385,7 +402,7 @@ function damage(p,by,value,zone='body',contact=null,skill=null) {
     const offset=zone==='body'?.25:.17;
     const surface=contact || new T.Vector3(
       p.x+offset*Math.sin(angle)+leg*Math.cos(facing),
-      p.height+(zone==='head'?1.68:zone==='body'?1.25:.47)-p.duck*(zone==='legs'?.21:.44),
+      feet(p)+(zone==='head'?1.68:zone==='body'?1.25:.47)-p.duck*(zone==='legs'?.21:.44),
       p.z+offset*Math.cos(angle)-leg*Math.sin(facing));
     sparks.burst(surface,zone,angle);
   }
@@ -486,8 +503,8 @@ function traceShot(shooter,lens,kick,scoped) {
     if(p.team===shooter.team||!p.hp) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
     for(const [bottom,top,width,part] of [[head,head+.33,.18,'head'],[waist,head,.29,'body'],[.03,waist,.24,'legs']]) {
-      targetBox.min.set(p.x-width,bottom+p.height,p.z-width);
-      targetBox.max.set(p.x+width,top+p.height,p.z+width);
+      targetBox.min.set(p.x-width,bottom+feet(p),p.z-width);
+      targetBox.max.set(p.x+width,top+feet(p),p.z+width);
       if(!ray.intersectBox(targetBox,point)) continue;
       const d=point.distanceTo(ray.origin);
       if(d<closest) {closest=d;victim=p;zone=part;contact=point.clone();}
@@ -575,33 +592,8 @@ function control(dt) {
   syncCamera();
 }
 
-// Each site has a Long entrance, a Mid flank and cover behind the plant.
 function destination(p) {
-  const {site,carrier,position,layout}=objective;
-  const nearest=team=>alive(team).filter(q=>q!==player).sort((a,b)=>distance(a,position)-distance(b,position))[0];
-  if(site) {
-    if(!p.team && (objective.worker||nearest(0))===p) return position;
-    const side=Math.sign(site.x);
-    if(!p.team) return {x:site.x+side*(p.slot-1)*3,z:site.z+5};
-    if(p.slot===0) return {x:site.x-side*2,z:site.z+5};
-    return p.slot===2?{x:site.x-side*3,z:site.z-4}:{x:site.x+side*3,z:site.z+3};
-  }
-  if(!p.team) {
-    if(!p.slot) return {x:-3,z:12};
-    const guard=layout.sites[p.slot-1];
-    return {x:guard.x+Math.sign(guard.x)*2,z:guard.z+4};
-  }
-  if(!carrier && nearest(1)===p && (!player.team || !player.hp || elapsed>3))
-    return position;
-  const goal=carrier===player && Math.abs(player.x)>6
-    ? layout.sites.find(t=>Math.sign(t.x)===Math.sign(player.x))
-    : layout.sites[(round-1)%2];
-  const side=Math.sign(goal.x);
-  if(p!==carrier && p.slot===2 && p.z<5) return {x:side*4,z:6};
-  // Commit to the outside lane before turning in, even when Mid is shorter.
-  if(p.z<-19) return {x:goal.name==='A'?24:-18,z:-18};
-  if(carrier===p) return goal;
-  return {x:goal.x+side*(p.slot===2?-3:2),z:goal.z-3};
+  return botMission(p,order,objective,player,roster,arena,elapsed,remaining());
 }
 // TDM patrols continue through lanes and spawn approaches when no one is
 // visible or audible. A route never points at an unseen live actor.
@@ -625,7 +617,7 @@ function fight(p,target,ranged,dt) {
   const range=distance(p,target);
   const aim=predict(p.brain.tracks.get(target.slot),elapsed,arena);
   steer(p,aim,dt);
-  const aimHeight=1.23-.4*target.duck+target.height;
+  const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
   if(range<1.65 && !p.motion.busy) p.motion.equip(3);
   else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
@@ -661,11 +653,12 @@ function navigate(p,mission,ranged,dt) {
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
   const urgent=defuse && (objective.site?!p.team:!!p.team && remaining()<22);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const investigate=clue && !assigned && !urgent &&
+  const investigate=clue && !assigned && !urgent && (!match || p.team || distance(p,clue)<12) &&
     (!defuse || distance(p,clue)<17 || !p.team);
   const goal=investigate?clue:mission||p.goal||patrolPoint(p);
   if(distance(p,goal)>2 || clue) p.motion.equip(ranged);
-  const speed=navigationPace(p,clue,goal,urgent,defuse)*pace(p);
+  const rushing=match && p.team && order.style==='push' && !objective.site && !clue;
+  const speed=(rushing?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
   p.brain.quiet=speed<=walkSpeed;
   const gun=currentGun(p);
   if(gun && !clue && !urgent && p.guns[gun.slot].ammo<=gun.capacity*.32) reload(p);
@@ -681,7 +674,8 @@ function navigate(p,mission,ranged,dt) {
     arena.move(p,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k);
   }
   if(clue && distance(p,clue)>.35) steer(p,clue,dt);
-  else if(distance(p,goal)>.45) steer(p,p.waypoint,dt);
+  else if(distance(p,goal)>.45) steer(p,p.waypoint||goal,dt);
+  else if(match && !objective.site) steer(p,order.assignments.get(p).watch,dt);
   else {
     // Hold an angle toward the opposing approach instead of staring at a wall.
     const base=p.team && !objective?.site?Math.PI:0;
@@ -737,23 +731,47 @@ function bindBotSuture(p) {
     p.action=null;
   };
 }
+function advanceCast(p,dt) {
+  const action=p.action;
+  if(!action) return false;
+  action.time+=dt;
+  if(action.time>=.65 || p.kit.suppressed || p.kit.stun) {
+    p.endCast();
+    return false;
+  }
+  p.model.update(dt,0,p.duck);
+  p.pose(action.kind,p.team,dt,Math.max(0,(action.time-.34)/.31));
+  syncBotEyes(p);
+  return true;
+}
+function deployDefender(p,dt) {
+  if(advanceCast(p,dt)) return;
+  const task=order.assignments.get(p),x=p.x,z=p.z;
+  p.plan-=dt;
+  if(distance(p,task.hold)>.15 && (p.plan<=0 || !p.waypoint || distance(p,p.waypoint)<.05)) {
+    p.waypoint=arena.next(p,task.hold);
+    p.plan=.5;
+  }
+  if(distance(p,task.hold)>.15 && p.waypoint) {
+    steer(p,p.waypoint,dt);
+    const k=Math.min(1,dt*runSpeed(p)/Math.max(.001,distance(p,p.waypoint)));
+    arena.move(p,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k);
+  } else {
+    steer(p,task.watch,dt);
+    prepareDefense(p,task,skills,dt);
+  }
+  const travel=Math.hypot(p.x-x,p.z-z);
+  p.group.position.set(p.x,feet(p),p.z);
+  syncBotEyes(p);
+  advanceWeapon(p,dt,travel/dt);
+}
 function bot(p,dt) {
   advanceJump(p,dt);
-  p.group.position.y=p.height;
-  if(p.action) {
-    const action=p.action;
-    action.time+=dt;
-    if(action.time>=.65 || p.kit.suppressed || p.kit.stun) p.endCast();
-    else {
-      p.model.update(dt,0,p.duck);
-      p.pose(action.kind,p.team,dt,Math.max(0,(action.time-.34)/.31));
-      syncBotEyes(p);
-      return;
-    }
-  }
+  p.group.position.y=feet(p);
+  if(advanceCast(p,dt)) return;
   if(p.kit.stun || p.kit.pulling) {
     objective?.interrupt(p);
-    p.group.position.set(p.x,p.height,p.z);
+    p.group.position.set(p.x,feet(p),p.z);
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
   const mission=defuse?destination(p):null;
@@ -781,7 +799,9 @@ function bot(p,dt) {
   // Only prioritize rushing the objective over distant threats under time pressure.
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
-  botCast(p,skills,target,bestClue(p,elapsed,arena)||spotting.nearest(p),dt);
+  const clue=bestClue(p,elapsed,arena)||spotting.nearest(p);
+  if(!match || !coverWithSmoke(p,order,objective,skills,arena,target||clue,elapsed))
+    botCast(p,skills,target,clue,dt,!!match);
   if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
@@ -789,7 +809,7 @@ function bot(p,dt) {
   if(target) fight(p,target,ranged,dt);
   else if(!p.aimingDevice) navigate(p,mission,ranged,dt);
   p.target=target;
-  p.group.position.set(p.x,p.height,p.z);
+  p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
   const speed=travel/dt;
   p.bob=T.MathUtils.damp(p.bob,speed>.01?1:0,10,dt);
@@ -811,6 +831,7 @@ function advancePhase(dt) {
     reset();
   } else if(next==='live') {
     arena.setGates(null);
+    for(const p of roster) {p.plan=0;p.waypoint=null;p.endCast?.();}
     barriers.show(false,player,roster);
     if(state==='shop') {
       shop.close();
@@ -832,7 +853,7 @@ function tick(dt) {
   animateHits(dt);
   if(!player.hp && (player.height || player.rise)) {
     advanceJump(player,dt,audio);
-    player.model.scene.position.y=player.height;
+    player.model.scene.position.y=feet(player);
   }
   marks.update(dt);
   if(state==='finishing') {
@@ -878,6 +899,7 @@ function tick(dt) {
     if(p.bolt) p.bolt=Math.max(1e-8,p.bolt-dt*(rate(p)-1));
     p.shield=Math.max(0,p.shield-dt);
     if(p===player) control(dt);
+    else if(match?.buying && !p.team) deployDefender(p,dt);
     else if(match?.buying || intermission) {
       if(intermission) {
         posture(p,false,dt);
@@ -937,7 +959,7 @@ function showMembers(team,element) {
   element.dataset.team=team;
   element.dataset.count=count;
   const name=team?'Đội đỏ':'Đội xanh';
-  element.setAttribute('aria-label',name+' còn '+count+' trên 3 người');
+  element.setAttribute('aria-label',name+' còn '+count+' trên '+size+' người');
   for(const [i,dot] of [...element.children].entries()) dot.classList.toggle('lit',i<count);
 }
 
@@ -1240,11 +1262,11 @@ try {
   renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const map=defuse?'Quay':'Port';
+  const map=temple?'Temple':defuse?'Quay':'Port';
   const models=[map,'Scout','Hands','Arsenal'];
   if(defuse) models.push('Case');
   const [outfits,port,scout,grip,arsenal,device]=await Promise.all([
-    loadModel(loader,renderer,'Outfits'),...models.map(n=>loadModel(loader,renderer,n))
+    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=temple1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
   ]);
   stage='scene';
   architecture=port.scene;
@@ -1256,13 +1278,17 @@ try {
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
-    signs(world,layout);
+    if(!temple) signs(world,layout);
     objective=new Objective(layout,arena);
     barriers=createBarriers(world,layout.bounds[0]);
-    caseView=createCase(world,device,objective,player);
+    caseView=createCase(world,device,objective,player,arena);
   }
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,0,b.near),new T.Vector3(b.right,b.height,b.far)));
+  if(layout.roof) {
+    const [x,z,w,d,top,bottom]=layout.roof;
+    wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
+  }
   library=arsenal.scene;
   drops=createDrops(world,grip.scene,arena,audio.play,library);
   hands=grip.scene;
@@ -1283,14 +1309,14 @@ try {
   bindArsenal(player,library,hands,player.model.scene);
   audio.bind(player.motion);
   roster.push(player);
-  for(let team=0;team<2;team++) for(let slot=0;slot<3;slot++)
+  for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)
     if(!solo && (team!==player.team || slot!==0)) addBot(scout,team,slot);
   for(const p of roster) {
     Object.assign(p,newAccount());
     const enemy=Number(p.team!==player.team);
     p.startTeam=p.team;
     p.hero=selection.picks[enemy][p.slot];
-    p.name=selection.names[enemy*3+p.slot];
+    p.name=selection.names[enemy*size+p.slot];
     dress(p.model.scene,outfits.scene,p.hero,p.team);
     if(p===player) sleeves(hands,p.hero,p.team);
     else if(p.hero==='Suture') bindBotSuture(p);

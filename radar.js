@@ -1,4 +1,4 @@
-import {isZone,zoneState} from './zones.js';
+import {isZone,zoneState} from './zones.js?v=sphere1';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -90,14 +90,14 @@ export function createRadar(layout) {
     // Use the map's world transform, so switching sides also rotates the zones.
     if(!buying) for(const o of objects) {
       if(!isZone(o)) continue;
-      const {artillery,color,fraction}=zoneState(o,player);
+      const {artillery,color,fraction,slice}=zoneState(o,player);
       ctx.save();
       ctx.beginPath();ctx.rect(-w,-h,2*w,2*h);ctx.clip();
-      disk(o.x,o.z,o.radius,color+'34','#0a101bd0',1.05*unit);
+      disk(o.x,o.z,slice,color+'34','#0a101bd0',1.05*unit);
       if(!artillery) ctx.setLineDash([2*unit,unit]);
       ctx.strokeStyle=color;ctx.lineWidth=.65*unit;ctx.stroke();
       ctx.setLineDash([]);
-      ctx.beginPath();ctx.arc(o.x,o.z,o.radius-.85*unit,-Math.PI/2,circle*fraction-Math.PI/2);
+      ctx.beginPath();ctx.arc(o.x,o.z,Math.max(0,slice-.85*unit),-Math.PI/2,circle*fraction-Math.PI/2);
       ctx.lineWidth=.4*unit;ctx.strokeStyle='white';ctx.stroke();
       ctx.translate(o.x,o.z);ctx.scale(unit,unit);
       if(artillery) disk(0,0,1.2,color,'#15182a',.45);

@@ -49,7 +49,7 @@ export function signs(world,layout) {
   }
 }
 
-export function createCase(world,asset,o,player) {
+export function createCase(world,asset,o,player,arena) {
   const device=asset.scene;
   const screen=panel(.22,.115,256);
   screen.mesh.position.set(0,.16,-.046);
@@ -83,8 +83,9 @@ export function createCase(world,asset,o,player) {
     }
     const {x,z}=o.position;
     device.visible=ring.visible=!o.carrier;
-    device.position.set(x,.055,z);
-    ring.position.set(x,.06,z);
+    const y=arena.ground(x,z);
+    device.position.set(x,y+.055,z);
+    ring.position.set(x,y+.06,z);
     ring.material.color.setHex(o.site?0xff3b25:0xffb42b);
     el('bombSlot').hidden=!carrying || player.motion.slot===4;
     el('clockLabel').textContent=o.site?'BOM  /  '+o.site.name:solo?'TẬP':'CÒN SỐNG';

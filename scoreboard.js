@@ -1,3 +1,4 @@
+import {avatar} from './avatars.js';
 import {money} from './loadout.js?v=armory1';
 
 // Match totals are independent of the round kill counter used for cash rewards.
@@ -49,7 +50,8 @@ export function createBoard(viewer,roster,defuse) {
       const rows=roster.filter(p=>p.team===team).map(p=>{
         const row=table.tBodies[0].insertRow();
         if(p===viewer) row.className='me';
-        row.insertCell();
+        const identity=row.insertCell();
+        identity.append(avatar(p.hero),p.name+' · '+p.hero);
         for(let i=0;i<4;i++) row.insertCell();
         return {p,row};
       });
@@ -63,8 +65,6 @@ export function createBoard(viewer,roster,defuse) {
     for(const {team,rows,score} of tables) {
       if(score.textContent!==String(scores[team])) score.textContent=scores[team];
       for(const {p,row} of rows) {
-        const label=p.name+' · '+p.hero;
-        if(row.cells[0].textContent!==label) row.cells[0].textContent=label;
         row.classList.toggle('out',!p.hp);
         const {kills,deaths,assists}=p.stats;
         [kills,deaths,assists,money(visibleCash(viewer,p))].forEach((value,i)=>{

@@ -5,7 +5,7 @@ import {switchRound,winTarget} from './rounds.js?v=awards1';
 import {audibility} from './acoustics.js?v=suture1';
 
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
-const preferred=['ak','mp5','acr'];
+const preferred=['ak','mp5','acr','m1a','ak'];
 
 // Make the decision from the opening snapshot, before any bot has spent money.
 export function buyForBot(p,team,match) {
@@ -15,7 +15,7 @@ export function buyForBot(p,team,match) {
   const fullKit=store.ak.price+store.light.price;
   const funded=team.filter(q=>q.armed || q.startCash>=affordableKit).length;
   const nextLoss=p.losses>=2?2900:p.losses?2500:1900;
-  const save=!mustBuy && !pistolRound && !p.guns[1] && p.cash<fullKit && funded<2;
+  const save=!mustBuy && !pistolRound && !p.guns[1] && p.cash<fullKit && funded<Math.max(2,Math.ceil(team.length/2));
   // On a save keep enough for a rifle and light armor even after a loss.
   const reserve=save?fullKit-nextLoss:0;
   function buy(id) {
