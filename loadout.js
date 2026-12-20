@@ -41,6 +41,8 @@ export function purchase(p,id) {
     p.armor=item.armor;
   }
   p.cash-=item.price;
+  p.spent=(p.spent||0)+item.price;
+  if(item.slot===1) p.boughtPrimary=true;
   return true;
 }
 

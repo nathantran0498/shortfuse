@@ -1,10 +1,11 @@
+import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
 import {plantSounds} from './case-motion.js?v=names1';
 import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=names1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=awards1';
 import {createKillFeed,createWeaponPanel,createRadar,showClock,showVitals} from './hud.js?v=names1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates,roundSeconds,roundCall} from './rounds.js?v=names1';
+import {DefuseMatch,winTarget,gates,roundSeconds,switchRound} from './rounds.js?v=awards1';
 import {createBarriers} from './barriers.js';
 import {createCase,signs} from './quay.js?v=names1';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=names1';
@@ -15,7 +16,7 @@ import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=names1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
-import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=armory1';
+import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=awards1';
 import {createDrops} from './drops.js?v=rounds1';
 import {loadModel} from './game-assets.js?v=rounds1';
 import {createSparks,incoming} from './reactions.js';
@@ -44,6 +45,7 @@ const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
 const player={name:'',team:defuse?1:0,slot:0};
 const confirmProfile=matchProfile(play);
+const announcer=createAnnouncer($('#hud'),audio);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,defuse);
 let objective,caseView,match,barriers,solo=false,clickToAim=false;
@@ -152,7 +154,10 @@ function chooseSide() {
     changeTeam(player,0);
   }
   $('#role').parentElement.hidden=true;
-  if(!solo) match=new DefuseMatch();
+  if(!solo) {
+    for(const p of roster) p.startTeam=p.team;
+    match=new DefuseMatch();
+  }
 }
 
 function reset() {
@@ -166,6 +171,11 @@ function reset() {
   ending=0;
   round=match?match.round:round+1;
   if(match) {
+    for(const p of roster) {
+      const side=match.sideFor(p.startTeam);
+      if(p.team!==side) changeTeam(p,side);
+      if(round===switchRound) p.cash=800;
+    }
     arena.setGates(gates);
     barriers.show(true,player,roster);
   }
@@ -179,6 +189,7 @@ function reset() {
     }
   }
   feed.clear();
+  announcer.start(player.team,match);
   for(const p of roster) {
     refillInventory(p);
     spawn(p);
@@ -325,8 +336,9 @@ function damage(p,by,value,zone='body',contact=null) {
   if(by===player) notify('Hạ đối thủ  +'+money(bonus));
   if(!defuse) {
     score[by.team]++;
-    if(score[by.team]===limit-1) audio.announce('match-point');
+    if(score[by.team]===limit-1) announcer.add({id:'match-point',team:by.team});
   }
+  if(match && by.kills===3) announcer.add({id:'ace',team:by.team,name:by.name});
   feed.add(by,p);
   if(score[by.team]>=limit) {
     ending=1.35;
@@ -582,8 +594,6 @@ function advancePhase(dt) {
   if(next==='buy') {
     state='play';
     reset();
-    const call=roundCall(match.score);
-    if(call) audio.announce(call);
   } else if(next==='live') {
     arena.setGates(null);
     barriers.show(false,player,roster);
@@ -603,6 +613,7 @@ function advancePhase(dt) {
 }
 
 function tick(dt) {
+  announcer.advance(dt);
   animateHits(dt);
   if(!player.hp && (player.height || player.rise)) {
     advanceJump(player,dt);
@@ -673,15 +684,17 @@ function tick(dt) {
   if(planted && objective.winner===null && fusePulse(fuse,objective.fuse)) audio.play('beep',0,objective.position);
   if(objective.winner!==null) {
     if(objective.fuse<1e-8) {audio.play('boom',0);hurt=1;}
-    if(match) match.award(objective.winner,roster,player);
-    else score[objective.winner]=1;
+    if(match) {
+      match.award(objective.winner,roster,player);
+      for(const award of roundHonors(roster,objective.winner)) announcer.add(award);
+    } else score[objective.winner]=1;
     if(match?.phase==='break') {
       for(const p of roster) if(p.hp && p.motion.slot===4) restoreWeapon(p);
       return;
     }
     scope.update(false);
     state='finishing';
-    ending=1.35;
+    ending=Math.max(1.35,announcer.duration);
     held=drag=false;
     keys.clear();
   }
@@ -718,10 +731,7 @@ function hud() {
       barriers.update(match.seconds);
       $('#clockLabel').textContent='MUA ĐỒ · VÁN '+round;
       $('#mission').textContent=player.team && !objective.carrier?'Chạy qua bom để nhặt':'Mua đồ trước khi rào mở';
-      const call=roundCall(match.score);
-      const title=call==='sudden-death'?'Sudden Death!':call?'Match point!':'';
-      if(title) $('#mission').textContent=title;
-      if(state==='shop') $('#round').textContent=(title||'Ván '+round)+' · Còn '+time+' giây mua đồ';
+      if(state==='shop') $('#round').textContent=(announcer.title||'Ván '+round)+' · Còn '+time+' giây mua đồ';
     }
     if(clickToAim) $('#mission').textContent='Nhấp vào sân để ngắm';
     if(intermission) $('#clockLabel').textContent='VÁN TIẾP THEO';

@@ -166,3 +166,30 @@
   #board table+table{margin-top:4px}
   #board th,#board td{height:6vh}
 }
+
+/* Round and award banner, with the local side on round intros. */
+#announcer {
+  --team:var(--blue);position:absolute;left:50%;top:calc(var(--top) + 65px);
+  transform:translateX(-50%);text-align:center;min-width:clamp(255px,25vw,395px);
+  padding:8px 32px 11px;isolation:isolate;
+  background:linear-gradient(100deg,#0b1c2ae8,#091520f7 50%,#0b1c2ae8);
+  border-block:1px solid #bad3dd61;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%);
+}
+#announcer[data-team="1"]{--team:var(--rival)}
+#announcer:before,#announcer:after{content:"";position:absolute;top:0;bottom:0;width:6px;background:var(--team)}
+#announcer:before{left:13px;transform:skew(16deg)}
+#announcer:after{right:13px;transform:skew(-16deg)}
+#announcer strong{display:block;font:italic 800 clamp(24px,2.4vw,40px)/1.2 var(--ui);letter-spacing:-.025em}
+#announcer[data-call=last-round] strong{font-size:clamp(17px,1.7vw,26px)}
+#announcer span{display:block;margin-top:3px;font-size:13px;font-weight:800;letter-spacing:.055em;color:var(--team)}
+#hud:has(#announcer:not([hidden])) #task{top:calc(var(--top) + clamp(144px,calc(120px + 3vw),170px))}
+#hud:is([data-phase=break],[data-phase=over]):has(#announcer:not([hidden])) #result{
+  top:calc(var(--top) + clamp(144px,calc(120px + 3vw),170px));padding:6px 16px 8px;border-top-width:2px;width:max-content}
+#hud[data-phase=over]:has(#announcer:not([hidden])) #outcome{font-size:18px}
+#hud[data-phase=over]:has(#announcer:not([hidden])) #nextRound{display:none}
+#hud:has(#board:not([hidden])) :is(#announcer,#result){visibility:hidden}
+@media(max-height:540px){
+  #announcer{top:calc(var(--top) + 51px);padding-block:3px 5px}
+  #announcer strong{font-size:20px}
+  #hud:has(#announcer:not([hidden])) #task,#hud:is([data-phase=break],[data-phase=over]):has(#announcer:not([hidden])) #result{top:calc(var(--top) + 110px)}
+}

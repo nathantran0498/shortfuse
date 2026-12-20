@@ -1,6 +1,6 @@
 import {settleRound} from './loadout.js?v=armory1';
 
-export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5;
+export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5;
 export function roundCall(scores) {
   if(scores.every(score=>score===winTarget-1)) return 'sudden-death';
   if(scores.includes(winTarget-1)) return 'match-point';
@@ -18,6 +18,10 @@ export class DefuseMatch {
     this.seconds=buySeconds;
     this.winner=null;
   }
+  // Players retain their squad identity while the HUD indexes scores by side.
+  sideFor(startTeam) {
+    return this.round<switchRound?startTeam:1-startTeam;
+  }
   get buying() {return this.phase==='buy';}
   advance(dt) {
     if(!this.buying && this.phase!=='break') return;
@@ -28,6 +32,7 @@ export class DefuseMatch {
       this.phase='live';
     } else {
       this.round++;
+      if(this.round===switchRound) this.score.reverse();
       this.phase='buy';
       this.seconds=buySeconds;
     }

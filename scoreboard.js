@@ -4,6 +4,8 @@ import {money} from './loadout.js?v=armory1';
 export function beginRound(p,newMatch) {
   if(newMatch) p.stats={kills:0,deaths:0,assists:0};
   p.startCash=p.cash;
+  p.spent=0;
+  p.boughtPrimary=false;
   p.kills=0;
 }
 
@@ -31,6 +33,8 @@ export function createBoard(viewer,roster,defuse) {
   const names=['Xanh',defuse?'Đỏ':'Cam'];
   const tables=[];
   function build() {
+    board.replaceChildren();
+    tables.length=0;
     for(const team of [viewer.team,1-viewer.team]) {
       const table=document.createElement('table');
       table.dataset.team=team;
@@ -52,7 +56,7 @@ export function createBoard(viewer,roster,defuse) {
   }
   function update(scores) {
     if(board.hidden) return;
-    if(!tables.length) build();
+    if(tables[0]?.team!==viewer.team) build();
     for(const {team,rows,score} of tables) {
       if(score.textContent!==String(scores[team])) score.textContent=scores[team];
       for(const {p,row} of rows) {

@@ -31,12 +31,17 @@ for(const series of [[0,1,1,1,0,1,0,0,1],[0,0,0,0,0]]) {
   for(const [i,winner] of series.entries()) {
     assert.equal(m.round,i+1);
     assert.equal(m.seconds,30);
+    for(const [startTeam,p] of roster.entries()) {
+      p.team=m.sideFor(startTeam);
+      assert.equal(p.team,i<4?startTeam:1-startTeam);
+      assert.equal(m.score[p.team],series.slice(0,i).filter(team=>team===startTeam).length);
+    }
     m.advance(29.999);
     assert(m.buying);
     assert.equal(m.advance(.001),'live');
-    m.award(winner,roster,roster[0]);
+    m.award(m.sideFor(winner),roster,roster[0]);
     const cash=roster[0].cash;
-    m.award(winner,roster,roster[0]);
+    m.award(m.sideFor(winner),roster,roster[0]);
     assert.equal(roster[0].cash,cash);
     assert.equal(m.score[0]+m.score[1],i+1);
     if(m.winner===null) {
@@ -46,7 +51,7 @@ for(const series of [[0,1,1,1,0,1,0,0,1],[0,0,0,0,0]]) {
     }
   }
   assert.equal(m.phase,'over');
-  assert.equal(m.winner,series.at(-1));
+  assert.equal(m.winner,1-series.at(-1));
   assert.equal(m.score[m.winner],5);
   m.advance(50);
   assert.equal(m.phase,'over');
