@@ -6,6 +6,9 @@ import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js'
 import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,full,pace,rate} from '../agents.js';
 import {createSkills,metre,pruneTargets} from '../skills.js';
 import {createArena} from '../arena.js';
+import {smokeOpacity} from '../smoke.js';
+import {ultimateVoice} from '../weapon-audio.js';
+import {botCast} from '../casting.js';
 
 function match(hero='Scout',walls=[]) {
   const layout={bounds:[40,40],walls,spawns:[]};
@@ -14,9 +17,9 @@ function match(hero='Scout',walls=[]) {
     const p={hero,team:i===1?0:1,x:i*15,z:0,duck:0,height:0,rise:0,hp:100,spent:0,cash:800};
     startKit(p,true,true);return p;
   });
-  const [a,b,c]=roster,events=[],alerts=[];
+  const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound:()=>{},fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onUltimate:p=>ultimates.push(p),damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound:()=>{},fx:()=>{}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -24,7 +27,7 @@ function match(hero='Scout',walls=[]) {
     assert(s.cast(a,key,0,pitch,buy,target),hero+key);
     return [...s.objects].at(-1);
   }
-  return {a,b,c,arena,s,k:a.kit,step,cast,events,alerts};
+  return {a,b,c,arena,s,k:a.kit,step,cast,events,alerts,ultimates};
 }
 
 test('A lock excludes only allies. Each hero can be mirrored and has four abilities',()=>{
@@ -104,7 +107,35 @@ test('Alloy armor duration and 600 HP wall collision, removal and expiry',()=>{
   step(6.02);assert(!k.armor);
   a.cash+=300;purchaseSkill(a,'C');cast('C');step(45);assert(arena.open(a,b));
 });
-test('Two smokes cost one extra charge. Smoke blocks sight only for 16 seconds',()=>{
+test('Smoke keeps its full opacity until second 14 and fades smoothly until second 16',()=>{
+  assert.equal(smokeOpacity(0),1);
+  assert.equal(smokeOpacity(14),1);
+  assert.equal(smokeOpacity(15),.5);
+  assert.equal(smokeOpacity(16),0);
+  assert.equal(smokeOpacity(17),0);
+  for(let i=0;i<120;i++) {
+    const a=smokeOpacity(14+i/60),b=smokeOpacity(14+(i+1)/60);
+    assert(b<a && a-b<.013);
+  }
+});
+test('Fading smoke restores sight halfway through the fade unless a fresh cloud blocks it',()=>{
+  const {a,b,s,cast,step}=match('Bastion');
+  assert(purchaseSkill(a,'E'));
+  const first=cast('E',0,false,{x:7,z:0});
+  step(14.98);
+  assert(s.blocked(a,b));
+  step(.04);
+  assert(!s.blocked(a,b));
+  assert(s.objects.has(first));
+  const next=cast('E',0,false,{x:8,z:0});
+  assert(s.blocked(a,b));
+  step(.98);
+  assert(!s.objects.has(first) && s.objects.has(next));
+  assert(s.blocked(a,b));
+  step(15.02);
+  assert(!s.objects.has(next) && !s.blocked(a,b));
+});
+test('Two smokes cost one extra charge and the free charge returns after 45 seconds',()=>{
   const {a,b,k,cast,step,s}=match('Bastion');
   assert.equal(k.E,1);assert(purchaseSkill(a,'E'));assert.equal(a.cash,550);
   assert(!s.cast(a,'E',0,0,false,{x:30,z:0}));
@@ -281,4 +312,40 @@ test('Smoke clips only the part between the eye and the sampled body point',()=>
   assert(!s.blocked({...eye,x:edge+.02},eye));
   assert(s.blocked({...eye,x:8},eye));
   assert(!s.blocked({...eye,x:8},{...eye,x:8.1}));
+});
+
+test('Each V2 ultimate has distinct allied and enemy voices, relative to the listener',()=>{
+  for(const hero of heroes) {
+    const {a,b,c}=match(hero);
+    const ally=ultimateVoice(a,a),enemy=ultimateVoice(a,b);
+    assert.equal(ally,'ultimate-v2/'+hero.toLowerCase()+'-ally');
+    assert.equal(enemy,'ultimate-v2/'+hero.toLowerCase()+'-enemy');
+    const mp3=id=>readFileSync(new URL('../audio/'+id+'.mp3',import.meta.url));
+    assert(mp3(ally).length>5000 && mp3(enemy).length>5000);
+    assert(!mp3(ally).equals(mp3(enemy)));
+    for(const p of [a,b,c]) p.team=1-p.team;
+    assert.equal(ultimateVoice(a,c),ally);
+    assert.equal(ultimateVoice(a,b),enemy);
+  }
+});
+
+test('Only a successful ultimate triggers a voice, once for players and bots',()=>{
+  for(const hero of heroes) {
+    for(const bot of [false,true]) {
+      const {a,b,k,s,ultimates,step}=match(hero);
+      assert(!s.cast(a,'R',0,0,false,b));
+      k.R=full(a);
+      assert(!s.cast(a,'R',0,0,true,b));
+      if(hero==='Bastion') assert(!s.cast(a,'R',0,0,false,{x:35,z:0}));
+      assert.deepEqual(ultimates,[]);
+      if(bot) {
+        k.wait=0;
+        botCast(a,s,b,null,.016);
+      } else assert(s.cast(a,'R',0,0,false,b));
+      assert.equal(k.R,0);
+      assert(!s.cast(a,'R',0,0,false,b));
+      step(11);
+      assert.deepEqual(ultimates,[a]);
+    }
+  }
 });

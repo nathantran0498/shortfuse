@@ -6,6 +6,8 @@ export function beginRound(p,newMatch) {
   p.startCash=p.cash;
   p.spent=0;
   p.armorBought=false;
+  // Capture carried weapons before bot shopping, pickups and drops.
+  p.startedWithPrimary=!!p.guns[1];
   p.boughtPrimary=false;
   p.kills=0;
 }

@@ -6,11 +6,10 @@ const titles={
   ace:'ACE!', 'team-ace':'TEAM ACE!', flawless:'FLAWLESS!', thrifty:'THRIFTY!'
 };
 const side=team=>team?'Attacker Side':'Defender Side';
-const spent=players=>players.reduce((total,p)=>total+p.spent,0);
 
 // In defuse each opponent has a single life. An ace can happen before a
 // defusal. Wait for the result before deciding between team ace and flawless.
-export function roundHonors(roster,winner) {
+export function roundHonors(roster,winner,round) {
   const winners=roster.filter(p=>p.team===winner);
   const others=roster.filter(p=>p.team!==winner);
   if(winners.length!==3 || others.length!==3) return [];
@@ -22,7 +21,9 @@ export function roundHonors(roster,winner) {
     else if(flawless) awards.push({id:'flawless',team:winner});
     else if(team.every(p=>p.kills===1)) awards.push({id:'team-ace',team:team[0].team});
   }
-  if(!winners.some(p=>p.boughtPrimary) && spent(winners)<spent(others)) {
+  const pistolRound=round===1 || round===switchRound;
+  if(!pistolRound && !winners.some(p=>p.startedWithPrimary || p.boughtPrimary) &&
+      others.some(p=>p.boughtPrimary)) {
     awards.push({id:'thrifty',team:winner});
   }
   return awards;

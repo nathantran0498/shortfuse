@@ -1,5 +1,5 @@
 import {duration} from './status-effects.js';
-import {obscured} from './smoke.js';
+import {obscured,smokeDuration} from './smoke.js?v=fade1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
 import {Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill,tickKit} from './agents.js';
@@ -35,7 +35,7 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound}) {
+export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onUltimate}) {
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
   const blocked=(a,b)=> {
@@ -157,6 +157,11 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     }
     return {valid:!probe.flying,at:vec(probe),path,reason:'Không thể đặt ở đây'};
   }
+  // Human and bot casts share this point, after targeting and placement checks.
+  function commit(p,key) {
+    useSkill(p,key);
+    if(key==='R') onUltimate?.(p);
+  }
   function cast(p,key,yaw,pitch,buying=false,target) {
     const k=p.kit,kind=kindOf(p,key);
     if(!type[p.hero][key] || (key==='R' && k.boost)) return false;
@@ -166,7 +171,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(kind==='boost') k.boost=true;
       else if(kind==='jump') k.flight=duration.flight;
       else k[kind]=duration[kind];
-      useSkill(p,key);fx(kind,p,1);sound('confirm',p);return true;
+      commit(p,key);fx(kind,p,1);sound('confirm',p);return true;
     }
     const o={kind,key,owner:p,x:p.x,z:p.z,y:.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
       hp:strength[kind],w:.48,h:.34,d:.48};
@@ -187,7 +192,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       Object.assign(o,at);
     }
     if(o.hp!==undefined && !o.flying) o.box=boxFor(o);
-    useSkill(p,key);
+    commit(p,key);
     if(buying) {
       o.reserved=true;
       k.placed[key]=(k.placed[key]||0)+1;
@@ -296,7 +301,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       switch(o.kind) {
         case 'drone': if(t>=8 || !p.hp) remove(o);break;
         case 'wall': if(t>=45) remove(o);break;
-        case 'smoke': if(t>=16) remove(o);break;
+        case 'smoke': if(t>=smokeDuration) remove(o);break;
         case 'satchel': if(t>=5) burst(o);break;
         case 'flash': if(t>=.85) burst(o);break;
         case 'grenade':

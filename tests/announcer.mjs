@@ -33,18 +33,18 @@ test('Three individual kills give team ace, superseded by a flawless win',()=>{
     if(p.team===1) p.kills=1;
     else p.hp=0;
   }
-  assert.deepEqual(roundHonors(roster,1),[{id:'flawless',team:1}]);
+  assert.deepEqual(roundHonors(roster,1,2),[{id:'flawless',team:1}]);
   roster[1].hp=0;
-  assert.deepEqual(roundHonors(roster,1),[{id:'team-ace',team:1}]);
+  assert.deepEqual(roundHonors(roster,1,2),[{id:'team-ace',team:1}]);
   roster[0].kills=3;
   roster[1].kills=roster[2].kills=0;
-  assert.deepEqual(roundHonors(roster,1),[{id:'ace',name:'Player 0',team:1}]);
-  assert.deepEqual(roundHonors(roster,0),[{id:'ace',name:'Player 0',team:1}]);
+  assert.deepEqual(roundHonors(roster,1,2),[{id:'ace',name:'Player 0',team:1}]);
+  assert.deepEqual(roundHonors(roster,0,2),[{id:'ace',name:'Player 0',team:1}]);
 });
 
-test('Thrifty compares purchases, ignores pickups and remembers discarded primaries',()=>{
+test('Thrifty ignores pickups and remembers discarded primaries',()=>{
   const roster=players(),[a,b,,enemy]=roster;
-  const awards=()=>roundHonors(roster,1).map(a=>a.id);
+  const awards=()=>roundHonors(roster,1,2).map(a=>a.id);
   purchase(a,'light');
   purchase(enemy,'light');
   assert.deepEqual(awards(),['flawless']);
@@ -60,4 +60,58 @@ test('Thrifty compares purchases, ignores pickups and remembers discarded primar
   beginRound(b,false);
   assert.equal(b.spent,0);
   assert(!b.boughtPrimary);
+});
+
+test('Thrifty requires a primary purchase only on the losing side, regardless of spend',()=>{
+  for(const winner of [0,1]) {
+    const roster=players();
+    const [a,b]=roster.filter(p=>p.team===winner);
+    const [enemy,teammate]=roster.filter(p=>p.team!==winner);
+    const thrifty=()=>roundHonors(roster,winner,2).filter(a=>a.id==='thrifty');
+    enemy.cash=3000;
+    assert(purchase(enemy,'deagle'));
+    pickup(teammate,freshGun('ak'));
+    assert.deepEqual(thrifty(),[]);
+    assert(purchase(enemy,'m700'));
+    a.cash=2000;
+    assert(purchase(a,'heavy'));
+    assert(purchase(b,'deagle'));
+    assert(a.spent+b.spent>enemy.spent);
+    assert.deepEqual(thrifty(),[{id:'thrifty',team:winner}]);
+    assert.deepEqual(roundHonors(roster,1-winner,2).filter(a=>a.id==='thrifty'),[]);
+    beginRound(enemy,false);
+    assert.equal(enemy.guns[1].id,'m700');
+    assert.deepEqual(thrifty(),[]);
+  }
+});
+
+test('A carried primary blocks Thrifty even if picked up last round and dropped immediately',()=>{
+  for(const source of ['purchase','pickup']) {
+    const roster=players(),[,,ally,,,enemy]=roster;
+    const thrifty=()=>roundHonors(roster,1,2).some(a=>a.id==='thrifty');
+    ally.cash=enemy.cash=3000;
+    if(source==='purchase') assert(purchase(ally,'ak'));
+    else assert(pickup(ally,freshGun('ak')).taken);
+    for(const p of roster) beginRound(p,false);
+    assert(purchase(enemy,'mp5'));
+    assert(!thrifty());
+    takeGun(ally,1);
+    ally.hp=0;
+    assert(!thrifty());
+    for(const p of roster) beginRound(p,false);
+    assert(purchase(enemy,'m700'));
+    assert(thrifty());
+  }
+});
+
+test('Pistol rounds suppress only Thrifty, including the round after switching sides',()=>{
+  for(const winner of [0,1]) {
+    const roster=players();
+    const buyer=roster.find(p=>p.team!==winner);
+    buyer.cash=900;
+    assert(purchase(buyer,'m700'));
+    const honors=round=>roundHonors(roster,winner,round).map(a=>a.id);
+    for(const round of [1,5]) assert.deepEqual(honors(round),['flawless']);
+    for(const round of [2,4,6,9]) assert.deepEqual(honors(round),['flawless','thrifty']);
+  }
 });

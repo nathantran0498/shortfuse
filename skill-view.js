@@ -1,3 +1,4 @@
+import {centreHeight,smokeOpacity,smokeShading} from './smoke.js?v=fade1';
 import {effectBar} from './status-effects.js';
 import {placementView} from './placement-view.js?v=lock1';
 import {isZone} from './zones.js';
@@ -43,6 +44,7 @@ function line(root,o,r,c) {
 const torus=new T.TorusGeometry(1,.085,8,28);
 const faceted=new T.CylinderGeometry(1,.93,1,8);
 const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
+const isGrenade=kind=>kind==='grenade'||kind==='flash';
 function gadget(kind,c) {
   const g=new T.Group();
   const part=(...args)=>mesh(g,cube,...args);
@@ -82,7 +84,7 @@ function gadget(kind,c) {
     disc(0,1.06,0,.15,.026,c,true);
     disc(0,1.08,0,.105,.029,black);
     mesh(g,ball,violet,0,1.091,0,.07,.038,.07,true);
-  } else if(kind==='flash'||kind==='grenade') {
+  } else if(isGrenade(kind)) {
     const flash=kind==='flash',col=flash?0xffdf56:violet;
     band(.134,.144,flash?ivory:dark,.232);
     for(const y of [.02,.245]) band(y,.159,steel,.046);
@@ -147,7 +149,7 @@ function gadget(kind,c) {
     else for(const s of [-1,1])part(gold,s*.016,h+.08,0,.013,.01,.062,true).rotation.y=.48;
   }
   // The same palm-sized model is used in both rigs, in flight and on impact.
-  if(kind==='grenade') g.scale.set(.22,.35,.22);
+  if(isGrenade(kind)) g.scale.set(.22,.35,.22);
   if(kind==='satchel') {
     for(const s of [-1,1]) {
       part(steel,s*.112,.082,.126,.026,.151,.012);
@@ -162,7 +164,7 @@ export function holdDevice(rig) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   let last;
   return (kind,team,dt)=>{
-    const small=kind==='grenade'||kind==='satchel';
+    const small=isGrenade(kind)||kind==='satchel';
     if(kind!==last) {
       if(small) holder.scale.setScalar(1);
       else holder.scale.set(.62,.44,.59);
@@ -170,7 +172,6 @@ export function holdDevice(rig) {
       if(kind && kind!=='smoke' && kind!=='barrage') {
         const model=gadget(kind,palette[team]);
         if(kind==='lock') model.scale.set(.53,.39,.53);
-        if(kind==='flash') model.rotation.x=-.5;
         if(kind==='laser') model.rotation.x=-.75;
         holder.add(model);
       }
@@ -184,7 +185,8 @@ export function holdDevice(rig) {
 // Fallback for older WebGL 1 devices without depth textures.
 function smokeCloud(radius) {
   const mat=new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:{age:{value:0}},
+    transparent:true,depthWrite:false,
+    uniforms:{age:{value:0},opacity:{value:1}},
     vertexShader:`
       varying vec3 vLocal;
       varying vec3 vEye;
@@ -197,33 +199,16 @@ function smokeCloud(radius) {
     fragmentShader:`
       varying vec3 vLocal;
       varying vec3 vEye;
-      uniform float age;
-      float hash(vec3 a) {
-        a=fract(a*.1031);
-        a+=dot(a,a.yzx+33.33);
-        return fract((a.x+a.y)*a.z);
-      }
-      float noise(vec3 p) {
-        vec3 i=floor(p),f=fract(p);
-        f=f*f*(3.-2.*f);
-        vec3 x=vec3(1,0,0),y=x.zxy,z=x.yzx;
-        return mix(mix(mix(hash(i),hash(i+x),f.x),mix(hash(i+y),hash(i+x+y),f.x),f.y),
-          mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+x+y+z),f.x),f.y),f.z);
-      }
+      uniform float age,opacity;
+      ${smokeShading}
       void main() {
-        vec3 p=vLocal*4.-vec3(.09,.24,.05)*age;
-        float a=noise(p);
-        float b=noise(p*2.4+a*1.4+.19*age);
-        float l=.47*a+.26*b+.11*noise(p*6.+b)+.35*vLocal.y;
-        vec3 rgb=mix(vec3(.029,.05,.084),vec3(.22,.29,.36),smoothstep(.25,.82,l));
-        rgb+=vec3(.14,.17,.2)*smoothstep(.71,.93,l);
-        rgb+=vec3(.10,.16,.18)*pow(1.-abs(vEye.z),3.);
-        gl_FragColor=vec4(rgb,1.);
+        float rim=pow(1.-abs(vEye.z),3.);
+        gl_FragColor=vec4(smokeColor(vLocal,age,rim),opacity);
         #include <colorspace_fragment>
       }`
   });
   const cloud=new T.Mesh(ball,mat);
-  cloud.position.y=.45;
+  cloud.position.y=centreHeight;
   cloud.scale.setScalar(radius);
   return cloud;
 }
@@ -365,7 +350,16 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         g.userData.updateZone(pov,camera);
       }
       if(o.trigger) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
-      if(o.kind==='smoke') g.children[0].material.uniforms.age.value=o.age;
+      if(o.kind==='smoke') {
+        const mat=g.children[0].material;
+        mat.uniforms.age.value=o.age;
+        mat.uniforms.opacity.value=smokeOpacity(o.age);
+        // Draw only one face so alpha is not applied twice on the fallback sphere.
+        const eye=camera.position;
+        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-centreHeight,eye.z-o.z)<o.radius;
+        const side=inside?T.BackSide:T.FrontSide;
+        if(mat.side!==side) {mat.side=side;mat.needsUpdate=true;}
+      }
     }
     for(let i=effects.length-1;i>=0;i--) {
       const e=effects[i];e.age+=dt;

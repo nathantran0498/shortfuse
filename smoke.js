@@ -4,7 +4,15 @@ import * as T from './vendor/three.module.min.js';
 // smoke separates it from the eye. The weapon pass comes after this pass.
 export const centreHeight=.45;
 export const opaqueDepth=.46;
+export const smokeDuration=16;
+const fadeDuration=2;
+export function smokeOpacity(age=0) {
+  return 1-T.MathUtils.smoothstep(age,smokeDuration-fadeDuration,smokeDuration);
+}
+
 export function obscured(a,b,o) {
+  // Bots and squad spotting recover sight when the cloud is half transparent.
+  if(smokeOpacity(o.age)<=.5) return false;
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
   const length=Math.hypot(dx,dy,dz);
   if(!length) return false;
@@ -15,6 +23,38 @@ export function obscured(a,b,o) {
   const half=Math.sqrt(chord);
   return Math.min(length,mid+half)-Math.max(0,mid-half)>=opaqueDepth;
 }
+
+// Both render paths use the same rising wave and accelerated wisps.
+export const smokeShading=`
+  float hash(vec3 a){
+    a=fract(a*.1031);a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  float noise(vec3 p){
+    vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    vec3 x=vec3(1,0,0),y=x.zxy,z=x.yzx;
+    return mix(mix(mix(hash(i),hash(i+x),f.x),mix(hash(i+y),hash(i+x+y),f.x),f.y),
+      mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+x+y+z),f.x),f.y),f.z);
+  }
+  vec3 smokeColor(vec3 local,float age,float rim){
+    float elapsed=max(0.,age-${(smokeDuration-fadeDuration).toFixed(1)});
+    float lift=elapsed*elapsed;
+    vec3 p=local*4.-vec3(.09,.24,.05)*age;
+    p.y-=lift*(.65+.28*local.x);
+    float a=noise(p),b=noise(p*2.4+a*1.4+.19*age);
+    float l=.47*a+.26*b+.11*noise(p*6.+b)+.35*local.y;
+    vec3 rgb=mix(vec3(.029,.05,.084),vec3(.22,.29,.36),smoothstep(.25,.82,l));
+    rgb+=vec3(.14,.17,.2)*smoothstep(.71,.93,l);
+    rgb+=vec3(.07,.115,.13)*rim;
+    if(elapsed>0.){
+      float front=local.y+.32*(a-.5)+.14*(b-.5);
+      float wave=1.-smoothstep(.025,.22,abs(front+.48-2.35*elapsed));
+      float pulse=smoothstep(0.,.11,elapsed)*(1.-smoothstep(.24,.79,elapsed));
+      rgb+=vec3(.17,.39,.46)*pulse*(wave+.58*rim+.42*b);
+    }
+    return rgb;
+  }
+`;
 
 export function createSmokePass(renderer) {
   if(!renderer.capabilities.isWebGL2 && !renderer.extensions.has('WEBGL_depth_texture')) return null;
@@ -28,7 +68,7 @@ export function createSmokePass(renderer) {
   const uniforms={
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     invProj:{value:null},viewWorld:{value:null},count:{value:0},
-    cloud:{value:spheres},times:{value:new Float32Array(4)}
+    cloud:{value:spheres},timing:{value:new Float32Array(8)}
   };
   const mat=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -42,17 +82,8 @@ export function createSmokePass(renderer) {
       uniform mat4 invProj,viewWorld;
       uniform int count;
       uniform vec4 cloud[4];
-      uniform float times[4];
-      float hash(vec3 a){
-        a=fract(a*.1031);a+=dot(a,a.yzx+33.33);
-        return fract((a.x+a.y)*a.z);
-      }
-      float noise(vec3 p){
-        vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        vec3 x=vec3(1,0,0),y=x.zxy,z=x.yzx;
-        return mix(mix(mix(hash(i),hash(i+x),f.x),mix(hash(i+y),hash(i+x+y),f.x),f.y),
-          mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+x+y+z),f.x),f.y),f.z);
-      }
+      uniform vec2 timing[4];
+      ${smokeShading}
       void main(){
         vec3 rgb=texture2D(frameMap,st).rgb;
         float depth=texture2D(depthMap,st).r;
@@ -72,18 +103,19 @@ export function createSmokePass(renderer) {
           float entry=max(0.,mid-halfLen);
           float travel=min(end,mid+halfLen)-entry;
           if(travel<=0.) continue;
-          float density=smoothstep(0.,${opaqueDepth},travel);
-          opacity=max(opacity,density);
-          if(entry>=nearest) continue;
-          nearest=entry;
+          float density=smoothstep(0.,${opaqueDepth},travel)*timing[i].y;
+          if(entry>=nearest && opacity>=1.) continue;
           vec3 local=((entry+min(.54,travel*.5))*dir-centre)/r;
-          float t=times[i];
-          vec3 p=local*4.-vec3(.09,.24,.05)*t;
-          float a=noise(p),b=noise(p*2.4+a*1.4+.19*t);
-          float l=.47*a+.26*b+.11*noise(p*6.+b)+.35*local.y;
-          haze=mix(vec3(.029,.05,.084),vec3(.22,.29,.36),smoothstep(.25,.82,l));
-          haze+=vec3(.14,.17,.2)*smoothstep(.71,.93,l);
-          haze+=vec3(.07,.115,.13)*pow(1.-clamp(halfLen/r,0.,1.),3.);
+          float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
+          vec3 tint=smokeColor(local,timing[i].x,rim);
+          // An expiring cloud cannot clear another smoke in the same sightline.
+          if(entry<nearest){
+            haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);
+            nearest=entry;
+          } else if(density>opacity){
+            haze=mix(tint,haze,opacity/density);
+          }
+          opacity=max(opacity,density);
         }
         gl_FragColor=vec4(mix(rgb,haze,opacity),1.);
         #include <colorspace_fragment>
@@ -95,7 +127,9 @@ export function createSmokePass(renderer) {
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+centreHeight,o.z,o.radius);
-      uniforms.times.value[n++]=o.age;
+      uniforms.timing.value[2*n]=o.age;
+      uniforms.timing.value[2*n+1]=smokeOpacity(o.age);
+      n++;
     }
     if(!n) {renderer.render(world,camera);return;}
     renderer.getDrawingBufferSize(size);

@@ -39,8 +39,9 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 
 - Mua kỹ năng bằng **B**. Mỗi ván có sẵn một lượt **E**. Dùng phím kỹ năng để kích hoạt hoặc chuẩn bị thiết bị, nhấp trái để dùng. Trong 30 giây chuẩn bị của Đặt Bom, ngắm thiết bị của mình trong vòng 8 m rồi bấm **F** để lấy lại lượt dùng.
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
-- Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Khói phủ bán kính 3,75 m trong 16 giây. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
+- Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Khói phủ bán kính 3,75 m trong 16 giây. Trong 2 giây cuối, một vệt sáng lướt lên báo khói sắp tan. Khói loãng dần, bot và bản đồ nhỏ có thể phát hiện đối thủ qua khói khi độ đục giảm còn 50% ở giây thứ 15. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
 - **E** của Myth bật cao 3 m sau 1,25 giây và hồi sau hai mạng hạ gục. **R** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
+- Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay hoặc Miro đặt thiết bị thành công.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
 ## Đặt Bom 3v3
@@ -62,7 +63,7 @@ Vào [Khu Cảng Bỏ Hoang](./defuse.html) và khoá nhân vật. Mỗi ngườ
 
 Trong Đặt Bom 3v3, HUD hiện tên thành tích kèm giọng đọc tiếng Anh. Người hạ cả ba đối thủ nhận **ACE!** ngay khi hạ người cuối. Đội thắng với đủ ba người còn sống nhận **FLAWLESS!** nếu chưa có ACE. Khi mỗi thành viên hạ đúng một đối thủ, **TEAM ACE!** sẽ phát trừ khi đội đã đạt FLAWLESS.
 
-**THRIFTY!** phát sau thành tích chính nếu đội thắng không mua súng slot 1 trong ván và tổng tiền mua súng cùng giáp ít hơn đội kia. Súng mang từ ván trước hoặc nhặt trên sân không tính là giao dịch mua.
+**THRIFTY!** không áp dụng ở hai ván súng lục (ván 1 và ván 5 ngay sau khi đổi phe). Ở các ván khác, thông báo phát sau thành tích chính nếu đội thắng không mang súng slot 1 từ ván trước, không mua súng slot 1 trong ván và đội thua có ít nhất một người mua súng slot 1. Vứt hay mất súng không xoá điều kiện này. Nhặt súng trong ván và tổng tiền đã tiêu không ảnh hưởng đến THRIFTY.
 
 ## Độ giật và tản đạn
 

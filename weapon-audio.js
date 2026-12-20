@@ -134,6 +134,11 @@ export function synthesize(name,rate=44100) {
   return samples;
 }
 
+export function ultimateVoice(caster,listener) {
+  const side=caster.team===listener.team?'ally':'enemy';
+  return 'ultimate-v2/'+caster.hero.toLowerCase()+'-'+side;
+}
+
 export function createWeaponAudio(menu,camera,worldSound) {
   let context,output,disabled=false;
   const announcements=new Map();
@@ -220,16 +225,22 @@ export function createWeaponAudio(menu,camera,worldSound) {
       }
     };
   }
-  function announce(name) {
-    if(!context || disabled || !input.valueAsNumber) return;
+  function preloadAnnouncement(name) {
+    if(!context || disabled) return;
     if(!announcements.has(name)) {
       const voice=new Audio('./audio/'+name+'.mp3');
+      voice.preload='auto';
       context.createMediaElementSource(voice).connect(output);
       announcements.set(name,voice);
     }
-    const voice=announcements.get(name);
+    return announcements.get(name);
+  }
+  function announce(name) {
+    if(!input.valueAsNumber) return;
+    const voice=preloadAnnouncement(name);
+    if(!voice) return;
     voice.currentTime=0;
     voice.play().catch(()=>{});
   }
-  return {start,play,bind,announce};
+  return {start,play,bind,announce,preloadAnnouncement};
 }

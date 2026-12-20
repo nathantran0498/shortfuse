@@ -1,8 +1,8 @@
 import {duration as effectDuration} from './status-effects.js';
-import {createSmokePass} from './smoke.js';
-import {createSkills,metre} from './skills.js?v=lock1';
-import {skillView} from './skill-view.js?v=lock2';
-import {casting,remoteView,botCast} from './casting.js?v=lock2';
+import {createSmokePass} from './smoke.js?v=fade1';
+import {createSkills,metre} from './skills.js?v=fade1';
+import {skillView} from './skill-view.js?v=fade1';
+import {casting,remoteView,botCast} from './casting.js?v=fade1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
 import {chooseRoster} from './draft.js?v=place1';
 import {dress,sleeves} from './uniforms.js?v=place1';
@@ -10,10 +10,10 @@ import {audibility} from './acoustics.js?v=radar1';
 import {createRadar} from './radar.js?v=zones1';
 import {cameraSees,createSpotting} from './spotting.js?v=place1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=agents1';
-import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
+import {createAnnouncer,roundHonors} from './announcer.js?v=thrifty3';
 import {plantSounds} from './case-motion.js?v=place1';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=agents1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=thrifty2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
@@ -26,7 +26,7 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=agents1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=case2';
+import {createWeaponAudio,ultimateVoice} from './weapon-audio.js?v=ult2';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
@@ -208,7 +208,7 @@ function reset() {
     beginRound(p,!match || round===1);
     startKit(p,!match || round===1 || round===5,defuse);
   }
-  const snapshots=roster.map(p=>({team:p.team,armed:!!p.guns[1],startCash:p.startCash}));
+  const snapshots=roster.map(p=>({team:p.team,armed:p.startedWithPrimary,startCash:p.startCash}));
   for(const p of roster) if(p!==player) restockBot(p,snapshots.filter(q=>q.team===p.team),match);
   feed.clear();
   announcer.start(player.team,match);
@@ -874,7 +874,7 @@ function tick(dt) {
     if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
     if(match) {
       match.award(objective.winner,roster,player,objective);
-      for(const award of roundHonors(roster,objective.winner)) announcer.add(award);
+      for(const award of roundHonors(roster,objective.winner,match.round)) announcer.add(award);
     } else score[objective.winner]=1;
     if(match?.phase==='break') {
       caster.cancel();
@@ -1023,6 +1023,7 @@ function resume() {
   audio.start();
   if(state==='ready') {
     reset();
+    for(const p of roster) audio.preloadAnnouncement(ultimateVoice(p,player));
     audio.play('lift',player.motion.slot);
   }
   $('dialog').open=false;
@@ -1259,6 +1260,7 @@ try {
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});
     },
+    onUltimate:p=>audio.announce(ultimateVoice(p,player)),
     fx:visual.effect,sound:(name,source)=>audio.play(name,0,source)});
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();
