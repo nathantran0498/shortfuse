@@ -1,0 +1,49 @@
+// Each value is the interval that starts a full circle, in seconds.
+// Round-long effects have no timer.
+export const duration={shield:1.25,armor:6,haste:6,flight:1.25,slow:4,reveal:2,regen:2,stun:2.25,glance:.65};
+const effects=[
+  ['shield','Bảo hộ',true,'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6'],
+  ['boost','Tăng lực',true,'M13 2 4 14h7l-1 8 10-13h-8Z'],
+  ['armor','Giáp',true,'M12 2 3 6l2 10 7 6 7-6 2-10Z M12 7v9 M8 11h8'],
+  ['haste','Tăng tốc',true,'M3 5l7 7-7 7 M12 5l7 7-7 7'],
+  ['flight','Phi bộ',true,'M4 12l8-8 8 8 M5 18l7-7 7 7 M8 22h8'],
+  ['stun','Choáng',false,'M12 2l2.8 6.3L22 9l-5.4 4.7 1.5 7.1-6.1-3.6-6.1 3.6 1.5-7.1L2 9l7.2-.7Z'],
+  ['slow','Khoá chân',false,'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'],
+  ['reveal','Bị lộ',false,'M2 12Q12-3 22 12 12 27 2 12Z M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0'],
+  ['regen','Ngắt hồi',false,'M2 2l20 20 M9 4V2h6v7h7v6h-3 M15 19v3H9v-7H2V9h3']
+];
+
+export function effectFraction(p,key) {
+  if(!p.hp) return 0;
+  const k=p.kit;
+  if(key==='boost') return Number(k.boost);
+  if(key==='regen' && !k.boost) return 0;
+  const seconds=key==='shield'?p.shield:k[key];
+  const total=key==='stun' && k.stunDuration?k.stunDuration:duration[key];
+  return seconds>0?Math.min(1,seconds/total):0;
+}
+
+export function effectBar(container) {
+  const nodes=effects.map(([key,label,positive,icon])=>{
+    const badge=document.createElement('div');
+    badge.className=positive?'buff':'debuff';
+    badge.dataset.effect=key;
+    badge.hidden=true;
+    badge.innerHTML=`<svg viewBox="0 0 36 36" aria-hidden="true">
+      <circle class="trackRing" cx="18" cy="18" r="16"/>
+      <circle class="timeRing" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100" transform="rotate(-90 18 18)"/>
+      <path transform="translate(6 6)" d="${icon}"/>
+    </svg><span>${label}</span>`;
+    container.append(badge);
+    return {key,badge,arc:badge.querySelector('.timeRing'),last:0};
+  });
+  return pov=>{
+    for(const slot of nodes) {
+      const fraction=effectFraction(pov,slot.key);
+      if(fraction===slot.last) continue;
+      slot.last=fraction;
+      slot.badge.hidden=!fraction;
+      slot.arc.style.strokeDashoffset=String((1-fraction)*100);
+    }
+  };
+}

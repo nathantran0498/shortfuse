@@ -1,3 +1,4 @@
+import {duration} from './status-effects.js';
 import {obscured} from './smoke.js';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
 import {Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
@@ -163,8 +164,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(buying && !['wall','trap','alarm','camera','satchel','grenade','flash'].includes(kind)) return false;
     if(['armor','haste','jump','boost'].includes(kind)) {
       if(kind==='boost') k.boost=true;
-      else if(kind==='jump') k.flight=1.25;
-      else k[kind]=6;
+      else if(kind==='jump') k.flight=duration.flight;
+      else k[kind]=duration[kind];
       useSkill(p,key);fx(kind,p,1);sound('confirm',p);return true;
     }
     const o={kind,key,owner:p,x:p.x,z:p.z,y:.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
@@ -235,9 +236,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(flash && (wallHit(eyes(p),to.clone().normalize(),d-.12) || blocked(p,o))) continue;
       const k=p.kit;
       const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
-      const duration=flash && !direct?.65:2.25;
-      k.stun=Math.max(k.stun,duration);
-      if(flash) k.flash=Math.max(k.flash,duration);
+      const stun=flash && !direct?duration.glance:duration.stun;
+      if(stun>=k.stun) {
+        k.stunDuration=stun;
+        k.stun=stun;
+      }
+      if(flash) k.flash=Math.max(k.flash,stun);
       else {
         k.push=v(p.x-o.x,0,p.z-o.z).normalize().multiplyScalar(12);
         p.rise=Math.max(p.rise,3.5);
@@ -309,7 +313,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           if(t>=o.trigger) {
             if(trap) {
-              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) q.kit.reveal=2;
+              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) q.kit.reveal=duration.reveal;
             } else area(o,75,35,true);
             fx(trap?'pulse':'burst',o,o.radius);sound(trap?'confirm':'boom',o);remove(o);
           }
@@ -317,7 +321,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         }
         case 'lock':
           if(t>=lockDelay) {
-            for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,radii.lock)) q.kit.slow=4;
+            for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,radii.lock)) q.kit.slow=duration.slow;
             fx('pulse',o,o.radius);sound('boom',o);remove(o);
           }
           break;
@@ -327,7 +331,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
               const center=v(q.x,q.height+.85-q.duck*.2,q.z);
               const near=o.line.closestPointToPoint(center,true,new Vector3());
               if(distance(near,q)>.68 || near.y<q.height-.35 || near.y>q.height+2.15-.44*q.duck) continue;
-              if(q.team!==p.team) q.kit.reveal=2;
+              if(q.team!==p.team) q.kit.reveal=duration.reveal;
               damage(q,p,q.team===p.team?65:100,o.key);
             }
             const beam=new Ray(o.start,o.end.clone().sub(o.start).normalize());

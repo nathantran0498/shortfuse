@@ -15,9 +15,8 @@ export function zoneState(o,pov) {
     edge,inside,dangerous,color};
 }
 
-// Screen angle to the nearest point on the rim, clockwise from straight ahead.
-// At the centre all directions are equally short.
-export function exitAngle(o,pov,yaw) {
-  const dx=pov.x-o.x,dz=pov.z-o.z;
-  return Math.hypot(dx,dz)<.01?null:Math.atan2(dx,-dz)+yaw;
+// Only the lockdown device needs a timer above the ability bar.
+export function zoneLabel(o,pov) {
+  if(o.kind!=='lock') return null;
+  return o.owner.team===pov.team?'MIRA ĐỒNG MINH':'MIRA ĐỐI PHƯƠNG';
 }

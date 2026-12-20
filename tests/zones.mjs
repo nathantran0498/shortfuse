@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {zoneState,isZone,exitAngle} from '../zones.js';
+import {zoneState,isZone,zoneLabel} from '../zones.js';
 import {createSkills,metre,radii} from '../skills.js';
 import {startKit,full} from '../agents.js';
 
@@ -69,13 +69,10 @@ test('Crossing either rim updates distance and danger without changing the radiu
   }
 });
 
-test('Exit arrow points away from the centre relative to the current view',()=>{
-  const origin={x:0,z:0};
-  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
-    const forward={x:-Math.sin(yaw),z:-Math.cos(yaw)};
-    assert(Math.cos(exitAngle(origin,forward,yaw))>.999);
-    const right={x:Math.cos(yaw),z:-Math.sin(yaw)};
-    assert(Math.sin(exitAngle(origin,right,yaw))>.999);
-  }
-  assert.equal(exitAngle(origin,origin,0),null);
+test('Only MIRA devices notify allies and opponents, regardless of distance',()=>{
+  const {zone,owner,observer}=demo('Miro');
+  assert.equal(zoneLabel(zone,owner),'MIRA ĐỒNG MINH');
+  assert.equal(zoneLabel(zone,{...owner,x:100}),'MIRA ĐỒNG MINH');
+  assert.equal(zoneLabel(zone,observer),'MIRA ĐỐI PHƯƠNG');
+  assert.equal(zoneLabel(demo('Bastion').zone,observer),null);
 });

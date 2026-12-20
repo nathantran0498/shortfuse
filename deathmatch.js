@@ -1,7 +1,8 @@
+import {duration as effectDuration} from './status-effects.js';
 import {createSmokePass} from './smoke.js';
-import {createSkills,metre} from './skills.js?v=place1';
-import {skillView} from './skill-view.js?v=place1';
-import {casting,remoteView,botCast} from './casting.js?v=place1';
+import {createSkills,metre} from './skills.js?v=lock1';
+import {skillView} from './skill-view.js?v=lock1';
+import {casting,remoteView,botCast} from './casting.js?v=lock1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
 import {chooseRoster} from './draft.js?v=place1';
 import {dress,sleeves} from './uniforms.js?v=place1';
@@ -139,7 +140,7 @@ function spawn(p) {
   const side=p.team?-1:1;
   const goal={x:side*[4.25,-14.85,14.85][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
-    contributors:new Set(),hp:100,duck:0,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
+    contributors:new Set(),hp:100,duck:0,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.chest.rotation.x=0;
   p.model.reaction.reset();
@@ -350,7 +351,7 @@ function deathCamera(dt=0) {
 
 function damage(p,by,value,zone='body',contact=null,skill=null) {
   if(p.hp<=0||p.shield>0||match?.phase==='break') return;
-  p.kit.regen=2;
+  p.kit.regen=effectDuration.regen;
   applyDamage(p,value*(p.kit.armor?.5:1));
   recordHit(p,by);
   const facing=p===player?yaw:p.group.rotation.y;

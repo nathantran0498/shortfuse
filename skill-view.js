@@ -1,9 +1,10 @@
-import {placementView} from './placement-view.js';
+import {effectBar} from './status-effects.js';
+import {placementView} from './placement-view.js?v=lock1';
 import {isZone} from './zones.js';
-import {attachZone} from './zone-view.js';
+import {attachZone} from './zone-view.js?v=lock1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=place1';
-import {agents,keys,full} from './agents.js';
+import {abilityBar} from './skill-icons.js';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js';
 
@@ -277,11 +278,16 @@ function createDevice(o) {
 export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false) {
   const hud=document.getElementById('hud');
   hud.insertAdjacentHTML('beforeend',`
-    <div id="zones"></div>
-    <div id="kit" hidden></div><div id="status"></div><div id="glare"></div>
+    <div id="abilityStack">
+      <div id="status"></div><div id="zones"></div><div id="kit" hidden></div>
+    </div>
+    <div id="glare"></div>
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
+  el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
   const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
+  const updateBar=abilityBar(el('kit'));
+  const updateEffects=effectBar(el('effects'));
   const project=placementView(world,kind=>gadget(kind,ice));
   const devices=new Map(),effects=[],tags=new Map();
   const ice='#8bf6ec';
@@ -410,29 +416,21 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const k=pov.kit;
     hud.classList.toggle('armored',!!(k.armor&&pov.hp));
     hud.classList.toggle('fast',!!(k.haste&&pov.hp));
-    const kit=el('kit');
-    kit.hidden=!pov.hp;
-    const html=keys.map(key=>{
-      const a=agents[pov.hero][key];
-      const n=k[key],label=key==='R'?n+'/'+full(pov):n?'●'.repeat(n):key==='E'&&k.cooldown?Math.ceil(k.cooldown)+'s':
-        key==='E'&&pov.hero==='Myth'?k.kills+'/2':key==='E' || (pov.hero==='Scout'&&key==='Q'&&skills.owned(pov,'satchel'))?'↻':'—';
-      return `<div class="${active?.key===key||remote?.key===key?'active':n && (key!=='R'||n===a.max)?'ready':''}"><kbd>${key}</kbd><span>${a.name}<b>${label}</b></span></div>`;
-    }).join('');
-    if(kit.dataset.html!==html) {kit.innerHTML=html;kit.dataset.html=html;}
+    updateBar(pov,skills,active,remote);
     const placing=pov===player && player.hp && !remote && ['wall','trap','alarm','camera'].includes(active?.kind);
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
     project(active?.kind,preview,dt);
     const labels=[];
-    if(active && !active.map) labels.push(active.key==='R' && pov.hero==='Scout'?'Bắn laser · '+Math.ceil(active.time)+'s':'Chuột trái · '+agents[player.hero][active.key].name);
     if(preview) {
-      labels[0]=preview.valid?'Chuột trái · '+agents[player.hero][active.key].name+'　/　Chuột phải · Huỷ':preview.reason;
+      const action=active.kind==='trap'?'Ném':'Đặt';
+      labels.push(preview.valid?'Chuột trái · '+action+'　/　Chuột phải · Huỷ':preview.reason);
+    } else if(active && !active.map) {
+      labels.push(active.kind==='laser'?'Bắn laser · '+Math.ceil(active.time)+'s':
+        active.kind==='drone'?'Chuột trái · Điều khiển':active.kind==='lock'?'Chuột trái · Đặt':'Chuột trái · Ném');
     }
     el('status').classList.toggle('invalid',!!preview && !preview.valid);
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(8-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
-    for(const [name,label] of Object.entries({stun:'Choáng',armor:'Giáp −50%',haste:'Tốc độ +35%',slow:'Khoá chân',flight:'Phi Bộ',reveal:'Bị lộ'})) {
-      if(k[name]>0) labels.push(label+' '+Math.ceil(k[name])+'s');
-    }
-    if(k.boost) labels.push('Tăng lực · '+(k.regen?'Tạm ngưng hồi máu':'Hồi máu'));
+    updateEffects(pov);
     el('status').textContent=pov.hp?labels.join('　'):'';
     el('glare').style.opacity=!pov.hp?'0':k.flash?Math.min(1,k.flash*3):k.stun?.35:0;
     tab.hidden=!active?.map;
