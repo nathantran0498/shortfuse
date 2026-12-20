@@ -25,13 +25,33 @@ function path(from,to) {
   }
   assert.fail('Unreachable destination');
 }
+// A direct ray through either Long used to expose attackers before they reached cover.
+// Verify each bend is walkable, including both exits from the central crossover.
+function checkRoute(points) {
+  let previous=arena.spawn(1,0);
+  for(const [x,z] of points) {
+    const next={x,z};
+    assert(arena.clear(x,z) && arena.open(previous,next,.33), 'Blocked route to '+x+','+z);
+    previous=next;
+  }
+}
+const mid=[[0,-31],[-5.8,-31],[-5.8,-24],[-3,-24],[-3,-11],[4,-11],[4,-1],[-4,-1],[-4,6]];
+const long={
+  A:[[18,-31],[18,-20],[24,-20],[24,-11],[18,-11],[18,-1],[23,-1],[23,6],[21,6],[21,16]],
+  B:[[-19.8,-31],[-19.8,-10.1],[-24,-10.1],[-24,-1],[-20,-1],[-20,6],[-21,6],[-21,16]]
+};
 for(const site of layout.sites) {
   const lengths=[0,1].map(team=>[0,1,2].map(slot=>path(arena.spawn(team,slot),site)));
   console.log(site.name,'blue/red (m)',lengths.map(t=>t.map(d=>+d.toFixed(2))));
   assert(Math.max(...lengths[0])<Math.min(...lengths[1]));
   const side=Math.sign(site.x);
-  assert(arena.open({x:2*side,z:5.2},{x:14*side,z:5.2},.33));
-  assert(arena.open({x:14*side,z:-17},site,.33));
+  assert(Math.min(...lengths[1])>55);
+  checkRoute([[0,-31],...long[site.name],[site.x,site.z]]);
+  checkRoute([...mid,[side*16,6],[side*16,14],[site.x,14],[site.x,site.z]]);
+  for(const team of [0,1]) for(let slot=0;slot<3;slot++) {
+    assert(!arena.open(arena.spawn(team,slot),site));
+  }
+  assert(!arena.open({x:19*side,z:-19},site));
 }
 const red={team:1,hp:100,...o.position},blue={...red,team:0},other={...red};
 assert(!o.carrier);

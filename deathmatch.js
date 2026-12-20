@@ -1,5 +1,5 @@
 import {Objective} from './objective.js';
-import {createCase,signs} from './quay.js';
+import {createCase,signs} from './quay.js?v=quay2';
 import {gait,footsteps} from './movement.js';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=quay1';
@@ -10,7 +10,7 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=quay1';
 import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=armory1';
 import {createDrops} from './drops.js?v=quay1';
-import {loadModel} from './game-assets.js?v=quay1';
+import {loadModel} from './game-assets.js?v=quay2';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -61,7 +61,9 @@ function setupLights(map) {
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
   sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.5,far:85});
+  const extent=defuse?50:32;
+  if(defuse) sun.position.multiplyScalar(1.5);
+  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.5,far:defuse?125:85});
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.normalBias=.025;
   sun.shadow.bias=-.00016;
@@ -427,25 +429,33 @@ function control(dt) {
   syncCamera();
 }
 
-// Leave the pickup to the first attacker who actually crosses it.
+// Each site has a Long entrance, a Mid flank and cover behind the plant.
 function destination(p) {
   const {site,carrier,position,layout}=objective;
   const nearest=team=>alive(team).filter(q=>q!==player).sort((a,b)=>distance(a,position)-distance(b,position))[0];
   if(site) {
     if(!p.team && (objective.worker||nearest(0))===p) return position;
-    return {x:site.x+(p.slot===2?-2:2),z:p.team?14.7:8.6};
+    const side=Math.sign(site.x);
+    if(!p.team) return {x:site.x+side*(p.slot-1)*3,z:site.z+5};
+    if(p.slot===0) return {x:site.x-side*2,z:site.z+5};
+    return p.slot===2?{x:site.x-side*3,z:site.z-4}:{x:site.x+side*3,z:site.z+3};
   }
-  if(!p.team) return p.slot?layout.sites[p.slot-1]:{x:2,z:6};
+  if(!p.team) {
+    if(!p.slot) return {x:-3,z:12};
+    const guard=layout.sites[p.slot-1];
+    return {x:guard.x+Math.sign(guard.x)*2,z:guard.z+4};
+  }
   if(!carrier && nearest(1)===p && (!player.team || !player.hp || elapsed>3))
     return position;
-  const goal=layout.sites[(round-1)%2];
-  if(carrier===p) {
-    // Enter Long from spawn instead of chasing fights through Mid.
-    if(p.z<-16.6 && Math.abs(p.x)<13) return {x:goal.x,z:-17};
-    return goal;
-  }
-  const side=carrier?Math.sign(carrier.x)||Math.sign(goal.x):Math.sign(goal.x);
-  return p.slot===2?{x:side*3,z:6}:{x:side*14,z:7.7};
+  const goal=carrier===player && Math.abs(player.x)>6
+    ? layout.sites.find(t=>Math.sign(t.x)===Math.sign(player.x))
+    : layout.sites[(round-1)%2];
+  const side=Math.sign(goal.x);
+  if(p!==carrier && p.slot===2 && p.z<5) return {x:side*4,z:6};
+  // Commit to the outside lane before turning in, even when Mid is shorter.
+  if(p.z<-19) return {x:goal.name==='A'?24:-18,z:-18};
+  if(carrier===p) return goal;
+  return {x:goal.x+side*(p.slot===2?-3:2),z:goal.z-3};
 }
 function bot(p,dt) {
   const goalPoint=defuse?destination(p):null;
@@ -806,8 +816,8 @@ try {
   camera.position.set(12,10,20);
   camera.lookAt(-3,1,0);
   if(defuse) {
-    camera.position.set(-6,8,19);
-    camera.lookAt(-16,3,-1);
+    camera.position.set(-9,10,23);
+    camera.lookAt(-22,3,3);
     caseView.update(camera,yaw,false);
   }
   resize();

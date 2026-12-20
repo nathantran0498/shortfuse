@@ -10,7 +10,7 @@ Dùng WASD để chạy, giữ Shift để đi êm, giữ Ctrl hoặc C để ng
 
 ## Đặt Bom 3v3
 
-Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Cả hai đường dài dẫn đến A và B, đường giữa nối sang cả hai điểm.
+Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng khoảng 58 × 78 m. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Từ Mid, bạn có thể rẽ sang cả hai điểm hoặc vòng ra sau khu đặt bom.
 
 - Đội đỏ có 3 phút để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả cho đồng đội. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Sau đó bảo vệ bom trong 40 giây.
 - Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó.
