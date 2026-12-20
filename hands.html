@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortfuse · Mẫu bàn tay</title>
+<link rel="icon" href="./shortfuse.png">
+<style>
+* { box-sizing:border-box }
+body { margin:0; height:100dvh; display:grid; grid-template-columns:1fr 320px; background:#0c1c21; color:#edf3eb; font:15px system-ui }
+main { position:relative; min-width:0; min-height:0; background:radial-gradient(ellipse at 50% 50%,#30515a,#12272e 76%) }
+canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab }
+canvas:active { cursor:grabbing }
+img { position:absolute; width:135px; top:22px; left:24px; pointer-events:none }
+aside { border-left:1px solid #365153; padding:32px 26px; overflow:auto }
+h1 { margin:0 0 26px; letter-spacing:-1px; font-size:28px }
+label { display:flex; justify-content:space-between; line-height:1.4; align-items:center; margin:0 0 16px }
+input { width:55%; accent-color:#ffaa67; margin:0; cursor:pointer }
+input[type=checkbox] { width:18px; height:18px }
+fieldset { border:none; border-block:1px solid #385054; margin:20px 0; padding:18px 0 2px }
+button, a { font:inherit; font-weight:650; text-align:center; cursor:pointer; display:block; width:100%; padding:11px; background:#20373d; border:0; color:inherit; border-radius:6px; text-decoration:none }
+#mode { margin-bottom:20px; color:#8de4d5 }
+#actions button { margin:10px 0 }
+#actions label { margin-top:18px }
+a { margin-top:12px; background:#ffb274; color:#10242a }
+a:hover,button:hover { filter:brightness(1.1) }
+p { color:#a8c5c5; font-size:13px }
+#load { position:absolute; inset:40% 0 auto; text-align:center; pointer-events:none }
+@media(max-width:760px) {
+ body{grid-template-columns:1fr; grid-template-rows:52dvh 48dvh}
+ aside{border:0; padding:18px 24px}
+ h1{font-size:23px; margin:0 0 12px}
+ img{width:88px; left:14px; top:12px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<main>
+  <canvas aria-label="Mô hình hai bàn tay"></canvas>
+  <img src="shortfuse.png" alt="Shortfuse">
+  <div id="load">Đang tải mẫu tay…</div>
+</main>
+<aside>
+  <h1>Mẫu bàn tay</h1>
+  <button type="button" id="mode" disabled>Xem tay cầm USP</button>
+  <div id="actions" hidden>
+    <button type="button" data-clip="Fire">Bóp cò</button>
+    <button type="button" data-clip="Reload">Thay băng đạn</button>
+    <label>Quay chậm 4× <input id="slow" type="checkbox" checked></label>
+  </div>
+  <form>
+    <label>Ngón cái <input type="range" min="0" max="100" value="0" name="thumb"></label>
+    <label>Ngón trỏ <input type="range" min="0" max="100" value="0" name="index"></label>
+    <label>Ngón giữa <input type="range" min="0" max="100" value="0" name="middle"></label>
+    <label>Ngón áp út <input type="range" min="0" max="100" value="0" name="ring"></label>
+    <label>Ngón út <input type="range" min="0" max="100" value="0" name="little"></label>
+    <fieldset>
+      <label>Gập cổ tay <input type="range" min="-50" max="50" value="0" name="wrist"></label>
+      <label>Xoay cẳng tay <input type="range" min="-90" max="90" value="0" name="forearm"></label>
+      <label>Hiện khung xương <input type="checkbox" name="bones"></label>
+    </fieldset>
+    <button type="reset">Đặt lại tư thế</button>
+  </form>
+  <a href="models/Hands-Base.glb" download>Tải mẫu tay có rig (.glb)</a>
+  <p>Kéo để xoay góc nhìn. Cuộn để thu phóng.</p>
+</aside>
+<script type="module" src="hands.js"></script>
+</body>
+</html>
