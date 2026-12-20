@@ -16,7 +16,7 @@ import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=avatars1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=avatars1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=skillfeed1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
@@ -1349,7 +1349,7 @@ try {
   }
   visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
   skills=createSkills({roster,arena,layout,objective,walls:wallBoxes,
-    damage:(target,source,value,key)=>damage(target,source,value,'body',null,agents[source.hero][key].name),
+    damage:(target,source,value,key)=>damage(target,source,value,'body',null,key),
     alert:(team,text,o)=>{
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});

@@ -1,3 +1,5 @@
+import {skillIcon} from './skill-icons.js?v=suture1';
+import {agents} from './agents.js?v=suture1';
 import {avatar} from './avatars.js';
 import {currentGun} from './loadout.js?v=armory1';
 
@@ -67,13 +69,16 @@ export function createKillFeed(container,viewer) {
     if(p===viewer) node.classList.add('self');
     return node;
   }
-  function add(killer,victim,zone,skill) {
-    const row=document.createElement('div'), gun=currentGun(killer);
+  function add(killer,victim,zone,skillKey) {
+    const row=document.createElement('div');
+    const gun=skillKey?null:currentGun(killer);
     const art=document.createElement('span');
-    art.className='killWeapon';
+    art.className=skillKey?'skillKill':'killWeapon';
     art.setAttribute('role','img');
-    art.setAttribute('aria-label',gun?.name||'Dao găm');
-    if(skill) {art.textContent=skill;art.className="skillKill";art.setAttribute("aria-label",skill);} else if(gun) {
+    art.setAttribute('aria-label',skillKey?agents[killer.hero][skillKey].name:gun?.name||'Dao găm');
+    if(skillKey) {
+      art.innerHTML=skillIcon(killer.hero,skillKey);
+    } else if(gun) {
       const icon=new Image();
       icon.alt='';
       icon.src='models/'+gun.id+'.webp?v=rounds1';
@@ -83,7 +88,7 @@ export function createKillFeed(container,viewer) {
     }
     if(killer===viewer || victim===viewer) row.className='involved';
     row.append(avatar(killer.hero),tag(killer),art);
-    if(!skill && gun && zone==='head') {
+    if(gun && zone==='head') {
       row.insertAdjacentHTML('beforeend',`<svg class="headshot" viewBox="0 0 24 24" role="img" aria-label="Hạ gục bằng phát bắn vào đầu">
         <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <circle cx="12" cy="12" r="8.8"/>
