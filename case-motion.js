@@ -92,13 +92,34 @@ function bindArm(rig,side) {
     const target=grip.applyQuaternion(model.quaternion).add(model.position);
     aim(target,model.quaternion.clone().multiply(q));
   }
+  function carry(model,full,bag) {
+    if(sign<0) {
+      // Relax the free arm alongside the torso, below the first-person lens.
+      aim(full?v(-.275,-.49,-.155):v(-.39,-.54,-.18),rot(-2.55,.18,-.16));
+      for(const f of ['index','middle','ring','little']) {
+        bend(f+'01',0,-.17);bend(f+'02',0,-.32);bend(f+'03',0,-.18);
+      }
+      return;
+    }
+    const q=rot(-1.46,-.09,.015);
+    const centre=v(-.032,.114,-.008).applyQuaternion(q);
+    const target=v(0,bag?.034:.041,0).sub(centre).applyQuaternion(model.quaternion).add(model.position);
+    aim(target,model.quaternion.clone().multiply(q));
+    bend('thumb01',.71,-.12);bend('thumb02',.13,.42);bend('thumb03',-.36,.26);
+    for(const [i,f] of ['index','middle','ring','little'].entries()) {
+      const curl=bag?.10:0;
+      bend(f+'01',[-.11,.02,.22,.42][i],.25+.053*i);
+      bend(f+'02',-.04,1.04+curl+.045*i);
+      bend(f+'03',0,.89+curl+.054*i);
+    }
+  }
   function restore() {
     for(const [bone,{p,q}] of rest) {
       bone.position.copy(p);
       bone.quaternion.copy(q);
     }
   }
-  return {pose,restore};
+  return {pose,carry,restore};
 }
 
 export function bindCase(rig,model) {
@@ -117,10 +138,16 @@ export function bindCase(rig,model) {
     if(!active) for(const arm of arms) arm.restore();
     else update(0,0);
   }
-  function update(dt,t,project=false) {
+  function update(dt,t,project=false,oneHand=null,placing=false) {
     if(!model.visible) return;
     age+=dt;
     const draw=1-ease(age,0,.39);
+    if(oneHand) {
+      model.position.set(full?.15:.166,(full?-.255:-.155)-.31*draw+.002*Math.sin(age*3),full?-.42:-.386);
+      model.rotation.set(.13-.47*draw,.36,.08+.14*draw);
+      for(const arm of arms) arm.carry(model,full,oneHand==='satchel');
+      return;
+    }
     const lower=ease(t,3.41,3.98);
     const focus=ease(t,.06,.54)*(1-lower);
     reach=t?ease(t,.24,.59)*(1-ease(t,3.13,3.52)):Math.max(0,reach-dt*5);
@@ -135,6 +162,10 @@ export function bindCase(rig,model) {
     } else {
       model.position.set(.035-.074*focus,-.165-.29*draw+.031*focus-.28*lower,-.515+.12*draw-.065*lower);
       model.rotation.set(.84+.13*focus-.35*draw-.49*lower,-.05+.09*focus,-.047+.063*focus);
+    }
+    if(placing && !full) {
+      model.position.set(.084,-.257-.26*draw,-.535+.08*draw);
+      model.rotation.set(.56,-.13,-.06);
     }
     if(project) {
       // Raise the wrist display. The free hand points to its controls.

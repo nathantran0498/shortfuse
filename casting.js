@@ -1,7 +1,7 @@
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js';
-import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js';
-import {holdDevice} from './skill-view.js';
+import {kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=place1';
+import {holdDevice} from './skill-view.js?v=place1';
 import {distance} from './arena.js?v=agents1';
 
 export function remoteView(o,camera) {

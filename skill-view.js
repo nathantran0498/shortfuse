@@ -1,7 +1,8 @@
+import {placementView} from './placement-view.js';
 import {isZone} from './zones.js';
 import {attachZone} from './zone-view.js';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=holo1';
+import {bindCase} from './case-motion.js?v=place1';
 import {agents,keys,full} from './agents.js';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js';
@@ -10,7 +11,7 @@ import {tacticalMap} from './tactical-map.js';
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,20,14),cylinder=new T.CylinderGeometry(1,1,1,24);
 const ring=new T.RingGeometry(.975,1,72);
-const up=new T.Vector3(0,1,0),pos=o=>new T.Vector3(o.x,o.y||.03,o.z);
+const up=new T.Vector3(0,1,0),pos=o=>new T.Vector3(o.x,o.y??.03,o.z);
 const mats=new Map();
 function mesh(root,geo,c,x,y,z,w,h,d,flat=false) {
   const id=c+'-'+flat;
@@ -144,30 +145,42 @@ function gadget(kind,c) {
     if(low) mesh(g,ball,ice,0,h+.076,0,.041,.019,.041,true);
     else for(const s of [-1,1])part(gold,s*.016,h+.08,0,.013,.01,.062,true).rotation.y=.48;
   }
+  // The same palm-sized model is used in both rigs, in flight and on impact.
+  if(kind==='grenade') g.scale.set(.22,.35,.22);
+  if(kind==='satchel') {
+    for(const s of [-1,1]) {
+      part(steel,s*.112,.082,.126,.026,.151,.012);
+      part(gold,s*.04,.089,.127,.074,.026,.011,true).rotation.z=s*.43;
+    }
+    part(c,0,.045,.127,.11,.009,.013,true);
+    g.scale.set(.229,.46,.235);
+  }
   return g;
 }
 export function holdDevice(rig) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   let last;
   return (kind,team,dt)=>{
+    const small=kind==='grenade'||kind==='satchel';
     if(kind!==last) {
+      if(small) holder.scale.setScalar(1);
+      else holder.scale.set(.62,.44,.59);
       holder.clear();
       if(kind && kind!=='smoke' && kind!=='barrage') {
         const model=gadget(kind,palette[team]);
         if(kind==='lock') model.scale.set(.53,.39,.53);
-        if(kind==='flash'||kind==='grenade') model.rotation.x=-.5;
+        if(kind==='flash') model.rotation.x=-.5;
         if(kind==='laser') model.rotation.x=-.75;
         holder.add(model);
       }
       binding.show(!!kind);
       last=kind;
     }
-    if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage');
+    if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage',small?kind:null,['wall','alarm','camera','trap'].includes(kind));
   };
 }
 
-// A closed, opaque volume keeps the actual visibility boundary intact. Noise
-// drifts across its surface rather than rotating a collection of solid balls.
+// Fallback for older WebGL 1 devices without depth textures.
 function smokeCloud(radius) {
   const mat=new T.ShaderMaterial({
     side:T.DoubleSide,uniforms:{age:{value:0}},
@@ -261,7 +274,7 @@ function createDevice(o) {
   g.position.copy(pos(o));return g;
 }
 
-export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
+export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false) {
   const hud=document.getElementById('hud');
   hud.insertAdjacentHTML('beforeend',`
     <div id="zones"></div>
@@ -269,6 +282,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
   const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
+  const project=placementView(world,kind=>gadget(kind,ice));
   const devices=new Map(),effects=[],tags=new Map();
   const ice='#8bf6ec';
   function effect(kind,o,r) {
@@ -309,6 +323,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
     world.add(g);effects.push({g,age:0,shock,beam,flare,sparks});
   }
   function clear() {
+    project();
     for(const g of devices.values()) {world.remove(g);g.userData.dispose?.();}
     devices.clear();
     for(const e of effects) world.remove(e.g);
@@ -320,6 +335,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
       world.remove(g);g.userData.dispose?.();devices.delete(o);
     }
     for(const o of skills.objects) {
+      if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
         const g=createDevice(o);
         g.userData.flying=o.flying;
@@ -403,8 +419,15 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
       return `<div class="${active?.key===key||remote?.key===key?'active':n && (key!=='R'||n===a.max)?'ready':''}"><kbd>${key}</kbd><span>${a.name}<b>${label}</b></span></div>`;
     }).join('');
     if(kit.dataset.html!==html) {kit.innerHTML=html;kit.dataset.html=html;}
+    const placing=pov===player && player.hp && !remote && ['wall','trap','alarm','camera'].includes(active?.kind);
+    const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
+    project(active?.kind,preview,dt);
     const labels=[];
     if(active && !active.map) labels.push(active.key==='R' && pov.hero==='Scout'?'Bắn laser · '+Math.ceil(active.time)+'s':'Chuột trái · '+agents[player.hero][active.key].name);
+    if(preview) {
+      labels[0]=preview.valid?'Chuột trái · '+agents[player.hero][active.key].name+'　/　Chuột phải · Huỷ':preview.reason;
+    }
+    el('status').classList.toggle('invalid',!!preview && !preview.valid);
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(8-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     for(const [name,label] of Object.entries({stun:'Choáng',armor:'Giáp −50%',haste:'Tốc độ +35%',slow:'Khoá chân',flight:'Phi Bộ',reveal:'Bị lộ'})) {
       if(k[name]>0) labels.push(label+' '+Math.ceil(k[name])+'s');

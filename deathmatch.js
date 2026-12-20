@@ -1,15 +1,16 @@
-import {createSkills,metre} from './skills.js?v=zones1';
-import {skillView} from './skill-view.js?v=zones1';
-import {casting,remoteView,botCast} from './casting.js';
+import {createSmokePass} from './smoke.js';
+import {createSkills,metre} from './skills.js?v=place1';
+import {skillView} from './skill-view.js?v=place1';
+import {casting,remoteView,botCast} from './casting.js?v=place1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
-import {chooseRoster} from './draft.js';
-import {dress,sleeves} from './uniforms.js';
+import {chooseRoster} from './draft.js?v=place1';
+import {dress,sleeves} from './uniforms.js?v=place1';
 import {audibility} from './acoustics.js?v=radar1';
 import {createRadar} from './radar.js?v=zones1';
-import {cameraSees,createSpotting} from './spotting.js?v=spot1';
+import {cameraSees,createSpotting} from './spotting.js?v=place1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=agents1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
-import {plantSounds} from './case-motion.js?v=names1';
+import {plantSounds} from './case-motion.js?v=place1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=agents1';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=agents1';
@@ -29,7 +30,7 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
 import {createDrops} from './drops.js?v=rounds1';
-import {loadModel} from './game-assets.js?v=finish2';
+import {loadModel} from './game-assets.js?v=place1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -63,7 +64,7 @@ const board=createBoard(player,roster,defuse);
 let objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
 solo=defuse && location.hash==='#solo';
-let selection,skills,visual,caster;
+let selection,skills,visual,caster,smokePass;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
 const wallBoxes=[],spotting=createSpotting();
@@ -72,9 +73,9 @@ function canSee(observer,target) {
   if(observer.kit.stun) return false;
   if(observer.remote) {
     remoteView(observer.remote,remoteLens);
-    return !skills.blocked(remoteLens.position,target) && cameraSees(remoteLens,false,wallBoxes,target);
+    return cameraSees(remoteLens,false,wallBoxes,target,skills.blocked);
   }
-  return observer===player ? !skills.blocked(camera.position,target) && cameraSees(camera,scope.active,wallBoxes,target) : botSees(observer,target,arena);
+  return observer===player ? cameraSees(camera,scope.active,wallBoxes,target,skills.blocked) : botSees(observer,target,arena);
 }
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
@@ -128,7 +129,7 @@ function addBot(asset,team,slot) {
   const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
-  bot.sees=target=>!bot.kit.stun && !skills.blocked(bot,target) && cameraSees(bot.eyes,bot.scoped,wallBoxes,target);
+  bot.sees=target=>!bot.kit.stun && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -990,15 +991,13 @@ function frame(now) {
   }
   renderer.clear();
   for(const p of roster) p.model.reaction.apply();
-  const obscured=[];
-  for(const p of roster) {
-    if(p.group?.visible && ((p===following && !p.remote) || skills.blocked(camera.position,p))) {
-      p.group.visible=false;
-      obscured.push(p);
-    }
-  }
-  renderer.render(world,camera);
-  for(const p of obscured) p.group.visible=true;
+  // Only hide the body whose eyes we are using. Smoke clips individual
+  // pixels at their depth, including weapons and extended arms.
+  const hidden=following && !following.remote && following.group.visible;
+  if(hidden) following.group.visible=false;
+  if(smokePass) smokePass(world,camera,skills.objects);
+  else renderer.render(world,camera);
+  if(hidden) following.group.visible=true;
   for(const p of roster) p.model.reaction.restore();
   if(!(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     for(const m of (following?observer.hands:hands).userData.power||[]) m.visible=(following||player).kit.boost;
@@ -1251,7 +1250,8 @@ try {
       spawn(p);
     }
   }
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena);
+  smokePass=createSmokePass(renderer);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass);
   skills=createSkills({roster,arena,layout,objective,walls:wallBoxes,
     damage:(target,source,value,key)=>damage(target,source,value,'body',null,agents[source.hero][key].name),
     alert:(team,text,o)=>{

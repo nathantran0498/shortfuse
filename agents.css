@@ -103,3 +103,4 @@
   #hud:has(#announcer:not([hidden])) #zones{top:calc(var(--top) + 151px)}
   .zoneAlert{font-size:10px}
 }
+#hud #status.invalid{color:#ffadad;border-bottom:2px solid #ff5061}

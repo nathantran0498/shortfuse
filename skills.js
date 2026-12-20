@@ -1,3 +1,4 @@
+import {obscured} from './smoke.js';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
 import {Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill,tickKit} from './agents.js';
@@ -37,10 +38,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
   const blocked=(a,b)=> {
-    for(const e of objects) if(e.kind==='smoke') {
-      const line=new Line3(vec(a),vec(b));
-      if(line.closestPointToPoint(v(e.x,e.y+.45,e.z),true,contact).distanceTo(v(e.x,e.y+.45,e.z))<e.radius) return true;
-    }
+    const start=a.y!==undefined?a:eyes(a),end=b.y!==undefined?b:eyes(b);
+    for(const e of objects) if(e.kind==='smoke' && obscured(start,end,e)) return true;
     return false;
   };
   function rebuild() {
@@ -113,6 +112,50 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     }
     return best;
   }
+  // Resolve both the hologram and the real click against current obstacles.
+  function placement(p,kind,yaw,pitch,buying) {
+    if(kind==='camera') {
+      const start=eyes(p),hit=wallHit(start,forward(yaw,pitch),12*metre);
+      if(!hit) return {valid:false,reason:'Ngắm vào tường trong phạm vi 12 m'};
+      const valid=!hit.horizontal && hit.pos.y>=.22 && hit.pos.y<=2.75*metre && hit.pos.y<=start.y+2.95;
+      const pos=hit.pos.addScaledVector(forward(hit.yaw),.18);
+      const allowed=!buying || (p.team?pos.z<-23:pos.z>24);
+      return {valid:valid && allowed,reason:!allowed?'Ngoài khu vực mua đồ':'Chọn mặt tường cao tối đa 2,75 m',
+        at:{x:pos.x,y:pos.y-.13,z:pos.z,yaw:hit.yaw,base:hit.yaw,w:.29,h:.3,d:.29}};
+    }
+    const pos=floor(p,yaw,pitch,kind==='drone'?1:kind==='wall'?5:6);
+    const at={x:pos.x,z:pos.z,y:pos.y};
+    let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
+    if(kind==='wall') {
+      const horizontal=Math.abs(Math.cos(yaw))>.707;
+      Object.assign(at,{w:horizontal?7*metre:.34,h:2*metre,d:horizontal?.34:7*metre,y:0});
+      const box=boxFor(at);
+      if((objective && !objective.carrier && box.distanceToPoint(vec(objective.position))<.65) ||
+        Math.abs(at.x)+at.w/2>layout.bounds[0] || Math.abs(at.z)+at.d/2>layout.bounds[1] ||
+        roster.some(q=>q.hp && Math.abs(q.x-at.x)<at.w/2+.35 && Math.abs(q.z-at.z)<at.d/2+.35) ||
+        (buying && (p.team?box.max.z>=-23:box.min.z<=24))) valid=false;
+    }
+    if(kind==='lock') Object.assign(at,{w:.65,h:1.05,d:.65});
+    return {valid,at,reason:'Không thể đặt ở đây'};
+  }
+  function launch(p,kind,yaw,pitch) {
+    const start=eyes(p),velocity=forward(yaw,pitch).multiplyScalar(kind==='trap'?9:13);
+    velocity.y+=1.3;
+    return {x:start.x,y:start.y-.08,z:start.z,flying:true,velocity};
+  }
+  // Keep trap prediction independent of the display refresh rate. Only the
+  // live projectile creates a collider, consumes a charge and makes noise.
+  const trapStep=1/90;
+  function preview(p,kind,yaw,pitch,buying=false) {
+    if(kind!=='trap') return placement(p,kind,yaw,pitch,buying);
+    const probe={kind,owner:p,...launch(p,kind,yaw,pitch)};
+    const path=[vec(probe)];
+    for(let i=1;i<=270 && probe.flying;i++) {
+      moveProjectile(probe,trapStep,buying);
+      if(i%5===0 || !probe.flying) path.push(vec(probe));
+    }
+    return {valid:!probe.flying,at:vec(probe),path,reason:'Không thể đặt ở đây'};
+  }
   function cast(p,key,yaw,pitch,buying=false,target) {
     const k=p.kit,kind=kindOf(p,key);
     if(!type[p.hero][key] || (key==='R' && k.boost)) return false;
@@ -134,29 +177,13 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       o.start=start;
       o.end=start.clone().addScaledVector(dir,100);
       o.line=new Line3(start,o.end);
-    } else if(kind==='camera') {
-      const hit=wallHit(start,dir,12*metre);
-      if(!hit || hit.horizontal || hit.pos.y<.22 || hit.pos.y>2.75*metre || hit.pos.y>start.y+2.95) return false;
-      const pos=hit.pos.addScaledVector(forward(hit.yaw),.18);
-      if(buying && (p.team?pos.z>=-23:pos.z<=24)) return false;
-      Object.assign(o,{x:pos.x,y:pos.y-.13,z:pos.z,yaw:hit.yaw,base:hit.yaw,w:.29,h:.3,d:.29});
     } else if(['satchel','flash','grenade','trap'].includes(kind)) {
-      Object.assign(o,{x:start.x,y:start.y-.08,z:start.z,flying:true,velocity:dir.multiplyScalar(kind==='trap'?9:13)});
-      o.velocity.y+=1.3;
+      Object.assign(o,launch(p,kind,yaw,pitch));
+      if(kind==='trap') o.pending=0;
     } else {
-      const pos=floor(p,yaw,pitch,kind==='drone'?1:kind==='wall'?5:6);
-      if(!canPlace(pos,buying,p)|| !arena.open(p,pos,.14)) return false;
-      Object.assign(o,{x:pos.x,z:pos.z});
-      if(kind==='wall') {
-        const horizontal=Math.abs(Math.cos(yaw))>.707;
-        o.w=horizontal?7*metre:.34;o.h=2*metre;o.d=horizontal?.34:7*metre;o.y=0;
-        const box=boxFor(o);
-        if(objective && !objective.carrier && box.distanceToPoint(vec(objective.position))<.65) return false;
-        if(Math.abs(o.x)+o.w/2>layout.bounds[0] || Math.abs(o.z)+o.d/2>layout.bounds[1] ||
-          roster.some(q=>q.hp && Math.abs(q.x-o.x)<o.w/2+.35 && Math.abs(q.z-o.z)<o.d/2+.35) ||
-          (buying && (p.team?box.max.z>=-23:box.min.z<=24))) return false;
-      }
-      if(kind==='lock') Object.assign(o,{w:.65,h:1.05,d:.65});
+      const {valid,at}=placement(p,kind,yaw,pitch,buying);
+      if(!valid) return false;
+      Object.assign(o,at);
     }
     if(o.hp!==undefined && !o.flying) o.box=boxFor(o);
     useSkill(p,key);
@@ -190,11 +217,6 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       } else {pos.y=.08;o.flying=false;}
     }
     o.x=pos.x;o.y=Math.max(.06,pos.y);o.z=pos.z;
-    if(!o.flying) {
-      o.age=0;
-      if(o.kind==='trap') {o.h=.15;o.box=boxFor(o);}
-      sound('catch',o);
-    }
   }
   function sideLimit(pos,team) {pos.z=team?Math.min(-23.2,pos.z):Math.max(24.2,pos.z);}
   function area(o,base,friendly,falloff=false) {
@@ -250,7 +272,18 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(!buying || o.flying || ['alarm','trap'].includes(o.kind)) o.age+=dt;
       else if(o.kind==='satchel') o.age=Math.min(.5,o.age+dt);
       if(o.flying) {
-        moveProjectile(o,dt,buying);
+        if(o.kind==='trap') {
+          o.pending+=dt;
+          while(o.flying && o.pending>=trapStep) {
+            moveProjectile(o,trapStep,buying);
+            o.pending-=trapStep;
+          }
+        } else moveProjectile(o,dt,buying);
+        if(!o.flying) {
+          o.age=0;
+          if(o.kind==='trap') {o.h=.15;o.box=boxFor(o);}
+          sound('catch',o);
+        }
         if(o.kind==='flash' && o.flying && o.age>=2 && !buying) burst(o);
         continue;
       }
@@ -311,5 +344,5 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       }
     }
   }
-  return {objects,detectable,owned,blocked,intersect,hitObject,cast,remove,clear,tick,burst,drive,recallable};
+  return {objects,preview,detectable,owned,blocked,intersect,hitObject,cast,remove,clear,tick,burst,drive,recallable};
 }

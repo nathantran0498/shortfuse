@@ -1,8 +1,8 @@
 import {agents,heroes} from './agents.js';
-import {dress,sleeves} from './uniforms.js';
+import {dress,sleeves} from './uniforms.js?v=place1';
 import {fitWeapon} from './armory-models.js?v=rounds1';
 import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=finish2';
+import {loadModel,modelURL} from './game-assets.js?v=place1';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';

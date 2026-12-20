@@ -228,3 +228,57 @@ test('The base, FPS and full body retain finger joints, sculpted vertex colours 
     }
   }
 });
+
+test('Holograms use actual placement coordinates without charging or creating objects',()=>{
+  for(const [hero,key,kind,yaw] of [['Miro','Q','alarm',0],['Miro','E','camera',0],['Bastion','C','wall',0],['Bastion','C','wall',Math.PI/2]]) {
+    const {a,k,s}=match(hero,kind==='camera'?[[0,-6,12,.4,5]]:[]);
+    k[key]=1;
+    const ghost=s.preview(a,kind,yaw,0);
+    assert(ghost.valid);
+    assert.equal(s.objects.size,0);
+    assert.equal(k[key],1);
+    assert(s.cast(a,key,yaw,0));
+    const actual=[...s.objects][0];
+    for(const [prop,n] of Object.entries(ghost.at)) assert.equal(actual[prop],n);
+  }
+});
+
+test('An invalid wall, robot or camera preview never spends the ability',()=>{
+  for(const [hero,key,kind] of [['Bastion','C','wall'],['Miro','Q','alarm'],['Miro','E','camera']]) {
+    const {a,k,s}=match(hero,[[0,-5,8,.5,6]]);
+    k[key]=1;
+    assert(!s.preview(a,kind,0,.4).valid);
+    assert(!s.cast(a,key,0,.4));
+    assert(!s.objects.size);
+    assert.equal(k[key],1);
+  }
+});
+
+test('Trap prediction agrees with actual flight at different frame rates, walls and buy gates',()=>{
+  for(const [walls,buy] of [[[],false],[[[0,-3,8,.45,4]],false],[[],true]]) {
+    for(const dt of [.032,1/144]) {
+      const {a,s,k}=match('Scout',walls);
+      if(buy) {a.z=-25;a.team=1;}
+      const yaw=buy?Math.PI:0;
+      const ghost=s.preview(a,'trap',yaw,.18,buy);
+      assert(ghost.valid && ghost.path.length>2 && !s.objects.size && k.E===1);
+      assert(s.cast(a,'E',yaw,.18,buy));
+      const o=[...s.objects][0];
+      for(let i=0;i<400 && o.flying;i++) s.tick(dt,buy);
+      assert(!o.flying && o.box);
+      for(const prop of ['x','y','z']) assert.equal(o[prop],ghost.at[prop]);
+      if(buy) assert(o.z<=-23);
+    }
+  }
+});
+
+test('Smoke clips only the part between the eye and the sampled body point',()=>{
+  const {s,cast}=match('Bastion');
+  const cloud=cast('E',0,false,{x:8,z:0});
+  const eye={x:0,y:.48,z:0},edge=cloud.x-cloud.radius;
+  assert(!s.blocked(eye,{...eye,x:edge-.1}));
+  assert(s.blocked(eye,{...eye,x:edge+.6}));
+  assert(!s.blocked({...eye,x:edge+.02},eye));
+  assert(s.blocked({...eye,x:8},eye));
+  assert(!s.blocked({...eye,x:8},{...eye,x:8.1}));
+});

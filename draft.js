@@ -2,7 +2,7 @@ import {agents,heroes,available,keys} from './agents.js';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
-const portrait=h=>'models/'+h+'-portrait.webp';
+const portrait=h=>'models/'+h+'-portrait.webp?v=place1';
 export function chooseRoster(name,defuse,solo) {
   const view=document.createElement('main');
   view.id='draft';

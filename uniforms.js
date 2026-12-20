@@ -32,7 +32,14 @@ export function dress(rig,outfits,hero,team) {
 }
 
 const steel=0xbbd2e0,dark=0x172637;
-const circle=new T.CylinderGeometry(1,1,1,24),box=new T.BoxGeometry();
+// Rounded seams leave a narrow lip around the wrist instead of a flat cap.
+function cuff(profile) {
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),36);
+}
+const circle=cuff([[0,-.5],[.9,-.5],[.97,-.45],[1,-.32],[1,.32],[.97,.45],[.9,.5],[0,.5]]);
+const cloth=cuff([[0,-.5],[.98,-.5],[1,-.46],[1.04,-.39],[.99,-.34],[1.035,-.29],
+  [.99,-.23],[.975,-.1],[.942,.13],[.89,.24],[.95,.3],[.89,.34],[.92,.4],[.82,.49],[0,.5]]);
+const box=new T.BoxGeometry();
 const fabric=new Map();
 export function sleeves(rig,hero,team) {
   if(rig.userData.sleeve!==hero) {
@@ -94,8 +101,9 @@ export function sleeves(rig,hero,team) {
         gauntlet.visible=palm.visible=false;
         rig.userData.power.push(gauntlet,palm);
       } else if(hero==='Miro') {
-        band(-.16,.066,.245,'Team');band(-.052,.062,.05,0xffedd6);
-        band(-.104,.068,.026,0x51352b);band(-.093,.07,.005,0xffbe5b);
+        part(group,cloth,'Team',0,-.16,0,.068,.245,.068);
+        band(-.053,.058,.051,0xffedd6);band(-.035,.058,.004,0xe1ba87);
+        band(-.104,.069,.026,0x51352b);band(-.093,.07,.005,0xffbe5b);
       }
     }
     if(!rig.userData.skin) {

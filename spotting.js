@@ -3,7 +3,7 @@ import {Ray,Vector3} from './vendor/three.module.min.js';
 const sample=new Vector3(),screen=new Vector3(),hit=new Vector3(),ray=new Ray();
 // Use the actual view (including recoil, chase camera and zoom). Test several
 // heights so a visible head can be spotted even with the torso behind cover.
-export function cameraSees(camera,scoped,boxes,target) {
+export function cameraSees(camera,scoped,boxes,target,blocked) {
   const {x,z,height,duck}=target;
   ray.origin.copy(camera.position);
   for(const y of [1.68-.44*duck,1.2-.34*duck,.5-.14*duck]) {
@@ -11,6 +11,7 @@ export function cameraSees(camera,scoped,boxes,target) {
     screen.copy(sample).project(camera);
     if(Math.abs(screen.z)>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) continue;
     if(scoped && Math.hypot(screen.x*camera.aspect,screen.y)>.88*Math.min(1,camera.aspect)) continue;
+    if(blocked?.(ray.origin,sample)) continue;
     ray.direction.subVectors(sample,ray.origin);
     const distanceSq=ray.direction.lengthSq();
     ray.direction.normalize();
