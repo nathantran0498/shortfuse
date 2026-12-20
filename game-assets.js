@@ -1,6 +1,6 @@
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Scout'?'impact1':name==='Hands'?'ak5':'ak4';
+  const version=name==='Arsenal'?'armory1':name==='Scout'?'impact1':name==='Hands'?'ak5':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 

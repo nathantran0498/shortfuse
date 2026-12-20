@@ -41,6 +41,7 @@ export function createHandMotion({scene, animations}, companion) {
     if (slot === number && !force) return;
     queued=undefined;
     slot = number;
+    motion.onEquip?.(slot);
     play(draw[slot]);
   }
   function attack(heavy) {

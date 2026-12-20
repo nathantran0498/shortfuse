@@ -130,7 +130,7 @@ export function createWeaponAudio(menu,camera) {
       input.disabled=true;
     }
   }
-  function play(name,slot,source=null) {
+  function play(name,slot,source=null,weaponId) {
     if(!context||disabled||!input.valueAsNumber) return;
     let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
@@ -148,7 +148,8 @@ export function createWeaponAudio(menu,camera) {
     }
     const sound=context.createBufferSource(),gain=context.createGain();
     sound.buffer=buffers.get(name);
-    const pitch=slot===1?.9:slot===2?1.12:1;
+    const pitch=({mp5:1.36,m1a:.81,m700:.67,acr:1.04,deagle:.87,p228:1.23})[weaponId]??
+      (slot===1?.9:slot===2?1.12:1);
     sound.playbackRate.value=pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
@@ -161,8 +162,10 @@ export function createWeaponAudio(menu,camera) {
   }
   function bind(motion,source=null) {
     motion.onInterval=(clip,from,to)=>{
-      for(const [time,name] of cues[clip]||[]) {
-        if(from<time&&to>=time) play(name,motion.slot,source);
+      const id=motion.weaponId;
+      const markers=clip==='Bolt'?[[.29,'rack'],[.79,'lock']]:cues[clip]||[];
+      for(const [time,name] of markers) {
+        if(from<time&&to>=time) play(name==='pistol' && id!=='usp'?'rifle':name,motion.slot,source,id);
       }
     };
   }

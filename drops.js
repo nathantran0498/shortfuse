@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {distance} from './arena.js';
-import {takeGun,pickup,guns} from './loadout.js';
+import {takeGun,pickup,guns} from './loadout.js?v=armory1';
+import {restWeapon} from './armory-models.js';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
-export function createDrops(scene,rig,arena,playSound) {
+export function createDrops(scene,rig,arena,playSound,library) {
   const templates={};
-  for(const [slot,node] of [[1,'AK47'],[2,'USP']]) {
-    const model=rig.getObjectByName(node).clone();
+  for(const id of Object.keys(guns)) {
+    const model=restWeapon(rig,id,library);
     model.scale.setScalar(1);
     model.rotation.z=Math.PI/2;
     // Bake the visible pieces once. Hidden reload parts have zero scale
@@ -25,7 +26,7 @@ export function createDrops(scene,rig,arena,playSound) {
       template.add(new T.Mesh(mergeGeometries(parts),material));
     const center=new T.Box3().setFromObject(template).getCenter(new T.Vector3());
     template.children.forEach(part=>part.geometry.translate(-center.x,-center.y,-center.z));
-    templates[slot]=template;
+    templates[id]=template;
   }
   const halo=new T.Mesh(new T.RingGeometry(.31,.32,36),new T.MeshBasicMaterial({
     color:0xffbb65,transparent:true,opacity:.86
@@ -41,7 +42,7 @@ export function createDrops(scene,rig,arena,playSound) {
   function toss(owner,gun,angle,travel) {
     if(!gun) return;
     const mesh=new T.Group();
-    mesh.add(templates[gun.slot].clone(),halo.clone());
+    mesh.add(templates[gun.id].clone(),halo.clone());
     mesh.rotation.y=angle+.8;
     const bounds=new T.Box3().setFromObject(mesh.children[0]).expandByScalar(.065);
     const item={...gun,owner,mesh,bounds,x:owner.x,z:owner.z,age:0,blocked:true};
@@ -76,7 +77,7 @@ export function createDrops(scene,rig,arena,playSound) {
     remove(item);
     toss(p,result.previous,angle,1.4);
     p.motion.equip(item.slot,true);
-    return 'Đã nhặt '+guns[item.slot].name+' · '+item.ammo+' viên';
+    return 'Đã nhặt '+guns[item.id].name+' · '+item.ammo+' / '+item.reserve;
   }
   function hovered(p,camera) {
     ray.setFromCamera(axis,camera);
@@ -116,5 +117,5 @@ export function createDrops(scene,rig,arena,playSound) {
       if(d<.76 && p.guns[item.slot]===undefined && arena.open(p,item)) return collect(p,item,false,0);
     }
   }
-  return {discard,onDeath,hovered,collect,update,clear(){while(items.length) remove(items[0]);}};
+  return {toss,discard,onDeath,hovered,collect,update,clear(){while(items.length) remove(items[0]);}};
 }

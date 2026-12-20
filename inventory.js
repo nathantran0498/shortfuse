@@ -1,27 +1,38 @@
-import {guns} from './loadout.js';
+import {currentGun} from './loadout.js?v=armory1';
 
-// The clip controls when rounds enter the weapon. Switching away cancels a reload.
 export function reload(p) {
-  const {motion}=p, gun=guns[motion.slot];
-  if(gun && !motion.busy && p.guns[motion.slot]<gun.capacity)
-    motion.play(motion.slot===1?'AKReload':'Reload');
+  const {motion}=p, item=p.guns[motion.slot];
+  if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<currentGun(p).capacity)
+    motion.play(item.slot===1?'AKReload':'Reload');
 }
 
-export function fireGun(p) {
-  const {motion}=p, slot=motion.slot;
-  if(!guns[slot] || !p.guns[slot] || p.cooldown>0 || motion.busy) return false;
-  motion.play(slot===1?'AKFire':'Fire');
-  p.guns[slot]--;
-  p.cooldown=guns[slot].delay;
+// Only automatic guns accept a held trigger. Carry fractional time between
+// shots so that a 13 Hz weapon doesn't silently round down to 10 Hz.
+export function fireGun(p,held=false) {
+  const {motion}=p, gun=currentGun(p);
+  if(!gun || (held && gun.mode!=='auto') || !p.guns[gun.slot].ammo ||
+     p.cooldown>1e-8 || motion.busy || p.bolt) return false;
+  motion.play(gun.slot===1?'AKFire':'Fire');
+  p.guns[gun.slot].ammo--;
+  p.cooldown=gun.delay+(held?Math.min(0,p.cooldown):0);
+  if(gun.mode==='bolt') p.bolt=gun.delay;
   return true;
 }
 
 export function advanceWeapon(p,dt,speed=0) {
-  const {motion}=p, slot=motion.slot;
+  const {motion}=p, item=p.guns[motion.slot],gun=currentGun(p);
   const loading=motion.reloading;
-  const firing=motion.active==="Fire"||motion.active==="AKFire";
   const strike=p.model?.motion===motion ? p.model.update(dt,speed) : motion.advance(dt);
-  if(loading && !motion.reloading) p.guns[slot]=guns[slot].capacity;
-  if(firing && p.guns[slot]===0 && !motion.busy && !['AKFire','Fire'].includes(motion.active)) reload(p);
+  if(p.bolt) {
+    p.bolt=Math.max(0,p.bolt-dt);
+    p.cycleBolt?.(p.bolt);
+  }
+  if(!item || motion.slot!==item.slot) return strike;
+  if(loading && !motion.reloading) {
+    const count=Math.min(gun.capacity-item.ammo,item.reserve);
+    item.ammo+=count;
+    item.reserve-=count;
+  }
+  if(!item.ammo && !['AKFire','Fire'].includes(motion.active)) reload(p);
   return strike;
 }

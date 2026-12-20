@@ -18,9 +18,11 @@ Nhấn **Esc** để chỉnh âm lượng. Cả hai chế độ dùng chung mứ
 
 Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu với ba bot đội cam. Mỗi lần hạ đối thủ được một điểm. Đội đầu tiên đạt 15 điểm hoặc dẫn trước khi hết 3 phút sẽ thắng. Hồi sinh sau 2,5 giây. Chế độ này chạy cục bộ trong trình duyệt, chưa hỗ trợ đấu mạng.
 
-- **1** chọn AK-47, giữ chuột trái để bắn liên thanh. **2** chọn USP giảm thanh. **3** rút dao. **R** thay băng. Trường Tập Bắn cho dùng ngay cả ba vũ khí.
-- **B** mở cửa hàng, tạm dừng trận với bot. B hoặc nút Trở lại trận đóng cửa hàng.
-- **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Số viên còn trong băng được giữ nguyên, kể cả khi băng rỗng.
+- **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
+- Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
+- Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
+- **B** mở cửa hàng, tạm dừng trận với bot. Chọn thẻ vũ khí để xem chỉ số, rồi nhấn Mua. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
+- **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
 - **V** đổi giữa góc nhìn thứ nhất và thứ ba khi ở Cảng Đôi. Camera tự thu gần khi lùi sát vật chắn.
@@ -35,10 +37,16 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 
 Mỗi trận Cảng Đôi là một round. Bắt đầu với 800$, USP miễn phí và dao. Khi bị hạ, người chơi mất giáp và đánh rơi các súng đang có. Hồi sinh với USP và dao. Giáp mới thay giáp cũ và hấp thụ 66% sát thương cho tới khi hết điểm giáp. Giáp nhẹ giá 450$ có 25 điểm, giáp nặng giá 1.000$ có 50 điểm.
 
-| Súng | Giá | Băng | Đầu | Thân | Chân |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| AK-47 | 2.900$ | 30 | 160 | 40 | 33 |
-| USP | 0$ | 12 | 78 | 26 | 22 |
+| Nhóm | Súng | Giá | Băng / Dự trữ | Đầu | Thân | Chân | Phát/giây |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pistol | USP-Silencer | 0$ | 12 / 36 | 78 | 26 | 22 | 6,75 |
+| Pistol | P228 | 400$ | 8 / 24 | 112 | 36 | 30 | 5,25 |
+| Pistol | Desert Eagle | 600$ | 7 / 21 | 140 | 50 | 35 | 4 |
+| SMG | MP5 | 1.600$ | 30 / 60 | 67 | 22 | 18 | 13 |
+| Rifle | M1A | 2.200$ | 12 / 24 | 195 | 55 | 37 | 6,5 |
+| Rifle | Remington ACR | 2.900$ | 30 / 60 | 140 | 35 | 28 | 11 |
+| Rifle | AK-47 | 2.900$ | 25 / 50 | 160 | 40 | 33 | 9,25 |
+| Sniper Rifle | M700 | 900$ | 5 / 10 | 185 | 101 | 48 | 1,5 |
 
 Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Chọn **Round tiếp theo** để giữ tiền, chuỗi thua và trang bị còn lại. Tải lại trang bắt đầu phiên mới.
 
@@ -46,6 +54,7 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 Mở [trang xem Scout](./scout.html) để chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu mẫu tương ứng với góc nhìn đang chọn.
 
+- `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
 - `models/Scout.glb` có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Dùng vật liệu `Team` để đổi màu. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
 - Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.
 - `DeathFront`, `DeathBack`, `DeathLeft`, `DeathRight` đặt tên theo hướng đạn đến so với hướng nhìn của Scout. Ví dụ, `DeathFront` là trúng đạn từ phía trước và ngã ngửa. Mỗi đoạn dài 1,23 giây, giữ tư thế cuối cho đến khi hồi sinh.

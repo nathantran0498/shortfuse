@@ -1,26 +1,41 @@
-// Ammo is stored by slot. Zero is an empty magazine, undefined is an empty slot.
+// A slot holds one physical gun. Magazine and reserve travel with it.
+function weapon(id,name,zone,price,head,body,legs,capacity,reserve,rate,mode) {
+  return {id,name,zone,price,damage:{head,body,legs},capacity,reserve,rate,mode,
+    slot:zone==='Pistol'?2:1,delay:1/rate};
+}
+
 export const guns={
-  1:{name:'AK-47',price:2900,capacity:30,delay:.1,damage:{head:160,body:40,legs:33}},
-  2:{name:'USP',price:0,capacity:12,delay:.16,damage:{head:78,body:26,legs:22}}
+  usp:weapon('usp','USP-Silencer','Pistol',0,78,26,22,12,36,6.75,'semi'),
+  p228:weapon('p228','P228','Pistol',400,112,36,30,8,24,5.25,'semi'),
+  deagle:weapon('deagle','Desert Eagle','Pistol',600,140,50,35,7,21,4,'semi'),
+  mp5:weapon('mp5','MP5','SMG',1600,67,22,18,30,60,13,'auto'),
+  m1a:weapon('m1a','M1A','Rifle',2200,195,55,37,12,24,6.5,'semi'),
+  acr:weapon('acr','Remington ACR','Rifle',2900,140,35,28,30,60,11,'auto'),
+  ak:weapon('ak','AK-47','Rifle',2900,160,40,33,25,50,9.25,'auto'),
+  m700:weapon('m700','M700','Sniper Rifle',900,185,101,48,5,10,1.5,'bolt')
 };
 export const store={
-  ak:{...guns[1],slot:1},
-  usp:{...guns[2],slot:2},
+  ...guns,
   light:{name:'Giáp nhẹ',armor:25,price:450},
   heavy:{name:'Giáp nặng',armor:50,price:1000}
 };
 export const money=value=>value.toLocaleString('vi-VN')+'$';
+export const currentGun=p=>guns[p.guns[p.motion.slot]?.id];
+export function freshGun(id) {
+  const {slot,capacity,reserve}=guns[id];
+  return {id,slot,ammo:capacity,reserve};
+}
 
 export function newAccount() {
-  return {cash:800,losses:0,kills:0,armor:0,guns:{2:guns[2].capacity}};
+  return {cash:800,losses:0,kills:0,armor:0,guns:{2:freshGun('usp')}};
 }
 
 export function purchase(p,id) {
   const item=store[id];
   if(!item || p.cash<item.price) return false;
   if(item.slot) {
-    if(p.guns[item.slot]!==undefined) return false;
-    p.guns[item.slot]=item.capacity;
+    if(p.guns[item.slot]?.id===id) return false;
+    p.guns[item.slot]=freshGun(id);
   } else {
     if(p.armor>=item.armor) return false;
     p.armor=item.armor;
@@ -30,16 +45,16 @@ export function purchase(p,id) {
 }
 
 export function takeGun(p,slot) {
-  if(p.guns[slot]===undefined) return;
-  const ammo=p.guns[slot];
+  const gun=p.guns[slot];
   delete p.guns[slot];
-  return {slot,ammo};
+  return gun;
 }
 
 export function pickup(p,drop,explicit=false) {
-  if(!explicit && p.guns[drop.slot]!==undefined) return {taken:false};
-  const previous=takeGun(p,drop.slot);
-  p.guns[drop.slot]=drop.ammo;
+  const {id,slot,ammo,reserve}=drop;
+  if(!explicit && p.guns[slot]) return {taken:false};
+  const previous=takeGun(p,slot);
+  p.guns[slot]={id,slot,ammo,reserve};
   return {taken:true,previous};
 }
 

@@ -1,27 +1,31 @@
+import {createScope} from './scope.js';
+import {bindArsenal} from './armory-models.js';
+import {createShop} from './shop.js';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js';
+import {createWeaponAudio} from './weapon-audio.js?v=armory1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload} from './inventory.js';
-import {guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js';
-import {createDrops} from './drops.js?v=marks1';
-import {loadModel} from './game-assets.js?v=impact1';
+import {fireGun,advanceWeapon,reload} from './inventory.js?v=armory1';
+import {freshGun,currentGun,guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=armory1';
+import {createDrops} from './drops.js?v=armory1';
+import {loadModel} from './game-assets.js?v=armory1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=marks1';
-import {createScout,colors} from './scout.js?v=marks1';
+import {createHandMotion} from './hand-motion.js?v=armory1';
+import {createScout,colors} from './scout.js?v=armory1';
 import {createArena,distance} from './arena.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
-const shop=$('#shop');
+let library;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
 const sparks=createSparks(world), closeSparks=createSparks(view);
 let flinch=0,tilt=0,ending=0;
 const camera=new T.PerspectiveCamera(68,1,.025,125);
+const scope=createScope(camera,canvas);
 const audio=createWeaponAudio($('#menu'),camera);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
@@ -66,6 +70,7 @@ function addBot(asset,team,slot) {
   group.add(shadow,mark);
   world.add(group);
   const bot={team,slot,name:(team?'Cam ':'Xanh ')+(slot+1),group,mark,shadow,model,motion:model.motion};
+  bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
 }
@@ -78,7 +83,7 @@ function spawn(p) {
   });
   p.model.reaction.reset();
   p.motion.reset();
-  p.guns[2]??=guns[2].capacity;
+  p.guns[2]??=freshGun('usp');
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
     yaw=pitch=bob=step=hurt=hit=flinch=tilt=0;
@@ -104,7 +109,7 @@ function reset() {
   for(const p of roster) {
     p.kills=0;
     if(p!==player) {
-      purchase(p,'ak');
+      if(!p.guns[1]) purchase(p,['ak','mp5','acr'][p.slot]);
       if(round===1||p.guns[1]!==undefined) {
         if(!purchase(p,'heavy')) purchase(p,'light');
       }
@@ -118,6 +123,7 @@ function reset() {
 // Shorten the chase camera arm near cover. In a tight corner use the eye camera.
 const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
+  scope.update(state==='play' && player.hp && currentGun(player)?.id==='m700' && !player.motion.busy);
   const kick=player.motion.kick;
   eye.set(player.x,1.63,player.z);
   camera.position.copy(eye);
@@ -127,7 +133,7 @@ function syncCamera() {
   avatar.rotation.y=yaw;
   player.chest.rotation.x=pitch*.7;
   avatar.visible=false;
-  if(thirdPerson && player.hp) {
+  if(thirdPerson && player.hp && !scope.active) {
     boom.set(1.03,.48,2.65).applyQuaternion(camera.quaternion);
     for(let i=1;i<=22;i++) {
       point.copy(eye).addScaledVector(boom,i/22);
@@ -145,6 +151,7 @@ function syncCamera() {
 
 function pause(end=false) {
   if(state!=='play' && !(end && state==='finishing')) return;
+  scope.update(false);
   state=end?'end':'paused';
   keys.clear();
   drag=held=false;
@@ -168,6 +175,7 @@ function pause(end=false) {
 // Choose a clear diagonal view, with a higher angle in tight corners.
 const deathBoom=new T.Vector3();
 function startDeathCamera() {
+  scope.update(false);
   player.model.scene.visible=true;
   let best=0;
   for(const offset of [.78,-.78,2.36,-2.36,0,Math.PI,1.57,-1.57]) {
@@ -240,8 +248,8 @@ function damage(p,by,value,zone='body',contact=null) {
   }
 }
 
-function fire(p) {
-  if(!p.hp || !fireGun(p)) return false;
+function fire(p,repeat=false) {
+  if(!p.hp || !fireGun(p,repeat)) return false;
   p.shield=0;
   if(p!==player) p.cooldown=p.motion.slot===1 ? .24+Math.random()*.23 : .38+Math.random()*.25;
   return true;
@@ -276,19 +284,19 @@ function melee(p,strike) {
   }
 }
 
-function shoot(heavy=false) {
+function shoot(heavy=false,repeat=false) {
   if(state!=='play'||!player.hp) return;
   if(player.motion.slot===3) {
     if(player.motion.attack(heavy)) player.shield=0;
     return;
   }
-  if(heavy||!fire(player)) return;
+  if(heavy||!fire(player,repeat)) return;
   syncCamera();
   ray.origin.copy(camera.position);
   camera.getWorldDirection(ray.direction);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=surface?.distance??Infinity, victim, zone, contact;
-  const damageTable=guns[player.motion.slot].damage;
+  const damageTable=currentGun(player).damage;
   for(const box of wallBoxes) {
     if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
   }
@@ -307,6 +315,7 @@ function shoot(heavy=false) {
 }
 
 function aim(dx,dy) {
+  if(scope.active) {dx*=.25;dy*=.25;}
   if(!player.hp) return;
   yaw-=dx*.0022;
   pitch=T.MathUtils.clamp(pitch-dy*.0022,-1.35,1.35);
@@ -324,7 +333,7 @@ function control(dt) {
   step+=dt*(run?12:8);
   player.model.update(dt,length?(run?6.6:4.2):0);
   const strike=advanceWeapon(player,dt);
-  if(player.motion.slot===1 && (held||keys.has('Space'))) shoot();
+  if(player.motion.slot===1 && (held||keys.has('Space'))) shoot(false,true);
   if(strike) melee(player,strike);
   const impulse=Math.max(0,(hurt-.38)/.62);
   hands.rotation.set(flinch*impulse,0,tilt*impulse);
@@ -333,6 +342,8 @@ function control(dt) {
 }
 
 function bot(p,dt) {
+  const usable=item=>item && (item.ammo||item.reserve);
+  const ranged=usable(p.guns[1])?1:usable(p.guns[2])?2:3;
   const enemies=roster.filter(q=>q.team!==p.team&&q.hp).sort((a,b)=>distance(p,a)-distance(p,b));
   const target=enemies.find(q=>!q.shield && arena.open(p,q));
   const oldX=p.x, oldZ=p.z;
@@ -342,7 +353,7 @@ function bot(p,dt) {
     if(p.target!==target) p.cooldown=Math.max(p.cooldown,.38+Math.random()*.35);
     const range=distance(p,target);
     if(range<2.2) p.motion.equip(3);
-    else if(range>3.6) p.motion.equip(p.guns[1]!==undefined?1:2);
+    else if(range>3.6) p.motion.equip(ranged);
     if(p.motion.slot===3) {
       if(range<1.65) p.motion.attack(Math.random()<.48);
       else arena.move(p,(target.x-p.x)*dt*3/range,(target.z-p.z)*dt*3/range);
@@ -355,7 +366,7 @@ function bot(p,dt) {
     if(range<21 && fire(p)) {
       if(Math.random()<Math.max(.16,.52-range*.016)) {
         const roll=Math.random(), zone=roll<.045?'head':roll<.29?'legs':'body';
-        damage(target,p,guns[p.motion.slot].damage[zone],zone);
+        damage(target,p,currentGun(p).damage[zone],zone);
       } else {
         // A missed bot shot continues past the target to the scenery.
         const offset=Math.random()<.5?-.65:.65;
@@ -371,7 +382,7 @@ function bot(p,dt) {
   } else {
     if(p.goal&&distance(p,p.goal)<.3) p.goal=null;
     const goal=p.goal||enemies[0];
-    if(!goal || distance(p,goal)>4) p.motion.equip(p.guns[1]!==undefined?1:2);
+    if(!goal || distance(p,goal)>4) p.motion.equip(ranged);
     if(goal) {
       p.plan-=dt;
       if(p.plan<=0||!p.waypoint||distance(p,p.waypoint)<.04) {
@@ -427,7 +438,7 @@ function tick(dt) {
       if(p.dead<=0) spawn(p);
       continue;
     }
-    p.cooldown-=dt;
+    p.cooldown=Math.max(0,p.cooldown)-dt;
     p.shield=Math.max(0,p.shield-dt);
     if(p===player) control(dt);
     else bot(p,dt);
@@ -445,17 +456,18 @@ function hud() {
   $('#armor').textContent='Giáp '+Math.ceil(player.armor);
   $('#cash').textContent=money(player.cash);
   const item=player.hp && drops.hovered(player,camera);
-  $('#pickup').textContent=item?'[F]  '+guns[item.slot].name+'  ·  '+item.ammo+' viên':'';
+  $('#pickup').textContent=item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
   $('#toast').textContent=toastTime>0?toast:'';
   $('meter').value=player.hp;
   const knife=player.motion.slot===3;
   const slot=player.motion.slot;
   $('#weapon').parentElement.hidden=!player.hp;
-  $('#weapon').textContent=!player.hp?'':slot+'　/　'+(knife?'DAO GĂM':guns[slot].name);
+  $('#weapon').textContent=!player.hp?'':slot+'　/　'+(knife?'DAO GĂM':currentGun(player).name);
   $('#ammo').textContent=!player.hp?'':knife ? ({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[player.motion.active]||'Sẵn sàng')
-    : player.motion.reloading?'Đang nạp…':player.guns[slot]+' / '+guns[slot].capacity;
+    : player.guns[slot].ammo+' / '+player.guns[slot].reserve+
+      (player.motion.reloading?' · Đang nạp…':player.bolt?' · Lên đạn…':'');
   $('#cross').classList.toggle('hit',hit>0);
-  $('#cross').hidden=!player.hp;
+  $('#cross').hidden=!player.hp||scope.active;
   $('#damage').style.opacity=player.hp?hurt*.55:.28;
   if(feed<=0) $('#feed').textContent='';
   $('#notice').textContent=player.hp||state==='finishing'?'':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
@@ -482,7 +494,7 @@ function frame(now) {
   for(const p of roster) p.model.reaction.apply();
   renderer.render(world,camera);
   for(const p of roster) p.model.reaction.restore();
-  if(player.hp && !player.model.scene.visible && state!=='ready') {
+  if(player.hp && !scope.active && !player.model.scene.visible && state!=='ready') {
     renderer.clearDepth();
     renderer.render(view,viewCamera);
   }
@@ -538,49 +550,39 @@ window.onkeydown=e=>{
   if(['Digit1','Digit2','Digit3'].includes(e.code)) {
     const slot=Number(e.code.at(-1));
     if(slot===3 || player.guns[slot]!==undefined) player.motion.equip(slot);
-    else notify('B  ·  Mua '+guns[slot].name+'  '+money(guns[slot].price));
+    else notify('B  ·  Mua '+(slot===1?'súng chính':'Pistol'));
   }
 };
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>pause();
 document.onvisibilitychange=()=>{if(document.hidden) pause();};
 
-function renderShop() {
-  $('#round').textContent='CẢNG ĐÔI　/　ROUND '+round;
-  $('#balance').textContent=money(player.cash);
-  for(const button of shop.querySelectorAll('[data-buy]')) {
-    const item=store[button.dataset.buy];
-    const owned=item.slot ? player.guns[item.slot]!==undefined : player.armor>=item.armor;
-    button.disabled=owned || player.cash<item.price;
-    button.querySelector('em').textContent=money(item.price);
-    button.querySelector('i').textContent=owned?'Đã trang bị':button.disabled?'Thiếu '+money(item.price-player.cash):'Mua';
+const shop=createShop(player,{
+  close:closeShop,
+  buy(id) {
+    const slot=store[id].slot;
+    const previous=player.guns[slot];
+    if(state!=='shop'||!purchase(player,id)) return false;
+    if(slot) {
+      if(previous) drops.toss(player,previous,yaw,1.4);
+      player.motion.equip(slot,true);
+    }
+    return true;
   }
-}
+});
 function openShop() {
+  scope.update(false);
   state='shop';
   held=drag=false;
   keys.clear();
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   $('#hud').hidden=true;
-  $('#receipt').textContent='Giáp hiện tại '+Math.ceil(player.armor)+' / 50. Mua giáp mới sẽ thay giáp cũ.';
-  renderShop();
-  shop.showModal();
+  shop.open(round);
 }
 function closeShop() {
   shop.close();
   hud();
   play.onclick();
-}
-shop.oncancel=e=>{e.preventDefault();closeShop();};
-$('#closeShop').onclick=closeShop;
-for(const button of shop.querySelectorAll('[data-buy]')) {
-  button.onclick=()=>{
-    const id=button.dataset.buy;
-    if(state!=='shop'||!purchase(player,id)) return;
-    if(store[id].slot) player.motion.equip(store[id].slot,true);
-    $('#receipt').textContent='Đã mua '+store[id].name+'  ·  Giáp hiện tại '+Math.ceil(player.armor)+' / 50';
-    renderShop();
-  };
 }
 
 let stage='webgl';
@@ -596,7 +598,7 @@ try {
   renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const [port,scout,grip]=await Promise.all(['Port','Scout','Hands'].map(n=>loadModel(loader,renderer,n)));
+  const [port,scout,grip,arsenal]=await Promise.all(['Port','Scout','Hands','Arsenal'].map(n=>loadModel(loader,renderer,n)));
   stage='scene';
   architecture=port.scene;
   setupLights(architecture);
@@ -604,13 +606,15 @@ try {
   arena=createArena(port.scene.getObjectByName('Port').userData);
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,0,b.near),new T.Vector3(b.right,b.height,b.far)));
-  drops=createDrops(world,grip.scene,arena,audio.play);
+  library=arsenal.scene;
+  drops=createDrops(world,grip.scene,arena,audio.play,library);
   hands=grip.scene;
   view.add(hands);
   player.model=createScout(scout,0);
   player.chest=player.model.scene.getObjectByName('Chest');
   world.add(player.model.scene);
   player.motion=createHandMotion(grip,player.model.motion);
+  bindArsenal(player,library,hands,player.model.scene);
   audio.bind(player.motion);
   roster.push(player);
   for(let i=1;i<6;i++) addBot(scout,Math.floor(i/3),i%3);
