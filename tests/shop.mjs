@@ -114,3 +114,35 @@ test('switch cancels objective rewards, resets money and clears both intact and 
   m.startEconomy(roster);
   for(const p of roster) assert.deepEqual([p.cash,p.armor,p.armorTier],[800,0,null]);
 });
+
+test('4–4 gives both squads exactly $5000 before any purchases, independent of bank, losses and bomb',()=>{
+  for(const winner of [0,1]) {
+    const m=new DefuseMatch();
+    m.round=8;
+    m.score=winner?[4,3]:[3,4];
+    const roster=[450,1550,2500,5000,9000,20000].map((cash,i)=>({
+      ...account(cash),team:i%2,slot:Math.floor(i/2),losses:i%3
+    }));
+    purchase(roster[0],'light');
+    purchase(roster[1],'heavy');
+    applyDamage(roster[1],1/.66);
+    purchase(roster[4],'ak');
+    m.advance(30);
+    m.award(winner,roster,roster[0],{site:{name:'B'}});
+    assert(m.suddenDeath);
+    assert.deepEqual(m.nextBonus,[0,0]);
+    m.advance(5);
+    m.startEconomy(roster);
+    for(const p of roster) {
+      beginRound(p,false);
+      assert.equal(p.cash,5000);
+      assert.equal(p.startCash,5000);
+      assert.equal(p.spent,0);
+    }
+    assert.equal(roster[0].armor,25);
+    assert.equal(roster[1].armor,49);
+    assert.equal(roster[4].guns[1].id,'ak');
+    buyForBot(roster[3],[],m);
+    assert.equal(roster[3].cash+roster[3].spent,5000);
+  }
+});

@@ -65,8 +65,21 @@ export function createHandMotion({scene, animations}, companion) {
     }
     if (contact) return strike;
   }
+  // The spectator mixer samples the existing action without advancing gameplay
+  // or triggering audio, strikes, reloads or a second shot.
+  function mirror(source) {
+    if(slot!==source.slot || motion.weaponId!==source.weaponId) equip(source.slot,true);
+    if(!source.active) {
+      if(current) reset();
+      return;
+    }
+    if(name()!==source.active) play(source.active);
+    current.time=source.time;
+    mixer.update(0);
+  }
   const motion={
-    play, reset, advance, equip, attack,
+    play, reset, advance, equip, attack, mirror,
+    get time() { return current?.time||0; },
     get slot() { return slot; },
     get active() { return name(); },
     get reloading() { return reloading(); },

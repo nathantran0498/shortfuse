@@ -1,6 +1,6 @@
 import {settleRound,clearArmor} from './loadout.js?v=shop2';
 
-export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5;
+export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5, suddenDeathCash=5000;
 export function roundCall(scores) {
   if(scores.every(score=>score===winTarget-1)) return 'sudden-death';
   if(scores.includes(winTarget-1)) return 'match-point';
@@ -24,6 +24,7 @@ export class DefuseMatch {
     return this.round<switchRound?startTeam:1-startTeam;
   }
   get buying() {return this.phase==='buy';}
+  get suddenDeath() {return roundCall(this.score)==='sudden-death';}
   advance(dt) {
     if(!this.buying && this.phase!=='break') return;
     this.seconds=Math.max(0,this.seconds-dt);
@@ -45,7 +46,8 @@ export class DefuseMatch {
       if(this.round===switchRound) {
         p.cash=800;
         clearArmor(p);
-      } else p.cash+=this.nextBonus[p.team];
+      } else if(this.suddenDeath) p.cash=suddenDeathCash;
+      else p.cash+=this.nextBonus[p.team];
     }
     this.nextBonus.fill(0);
   }
@@ -61,7 +63,7 @@ export class DefuseMatch {
       this.phase='over';
     } else {
       // A planted bomb can only result in a defender win by defusal.
-      if(this.round+1!==switchRound && objective?.site) {
+      if(this.round+1!==switchRound && !this.suddenDeath && objective?.site) {
         this.nextBonus[1]=300;
         if(team===0) this.nextBonus[0]=300;
       }

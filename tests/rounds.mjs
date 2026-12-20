@@ -8,7 +8,7 @@ import {fusePulse} from '../objective.js';
 const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
 const layout=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
 const arena=createArena(layout);
-assert.equal(layout.walls.length,64);
+assert.equal(layout.walls.length,66);
 for(const [axis,meters] of [58,80].entries()) assert(Math.abs(layout.bounds[axis]*2*1.7/1.82-meters)<.001);
 for(const [team,line] of gates.entries()) {
   const sign=team?1:-1;
@@ -66,4 +66,4 @@ for(const step of [.033,1/60,.02]) {
   for(let t=40;t>0;t-=step) if(fusePulse(t,t-step)) heard.push(Math.round((t-step)*8)/8);
   assert.deepEqual(heard,expected);
 }
-console.log('Checked 64 obstacles, gate collision, 5–4 and 5–0 matches, 99 fuse pulses');
+console.log('Checked 66 obstacles, gate collision, 5–4 and 5–0 matches, 99 fuse pulses');

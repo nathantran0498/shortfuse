@@ -6,9 +6,13 @@ Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn 
 
 Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `models/`.
 
-Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Mỗi trận có 5 tên bot rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Góc trên bên phải hiện tên người hạ, hình và tên vũ khí, cùng tên người bị hạ.
+Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Mỗi trận có 5 tên bot rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
 Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl hoặc C để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
+
+Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị trong cảnh mỗi giây. Dao và bom chạy 6,6. Súng lục, MP5 và M700 chạy 6,45. AK-47 và M1A chạy 6,35. ACR chạy 6,4. Đi bộ là 2,5 và ngồi di chuyển là 1,95. Bot có thể chủ động đi êm khi áp sát hoặc dừng lại để ngắm.
+
+Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
 
 Ở góc trên trái, mũi tên trắng chỉ vị trí và hướng nhìn của bạn. Các chấm màu đánh dấu đồng đội còn sống. Dấu **×** ở nơi đồng đội bị hạ sẽ biến mất khi họ hồi sinh hoặc sang ván mới.
 
@@ -22,16 +26,16 @@ K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đ
 
 ## Đặt Bom 3v3
 
-Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Từ Mid, bạn có thể rẽ sang cả hai điểm hoặc vòng ra sau khu đặt bom.
+Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Ba chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
 - Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Bạn có thể đi lại và nhặt bom trong khu xuất phát. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
-- Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Ván 4 không cộng thưởng sang ván 5 vì hai đội đổi phe.
+- Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Không cộng thưởng vào ván đổi phe hoặc Sudden Death.
 - Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Tỉ số, K/D/A và súng còn lại đi theo người chơi. Mọi người bắt đầu lượt mua đồ với 800$ và 0 giáp. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.
-- Khi một đội có 4 điểm, ván kế tiếp bắt đầu với thông báo “Match point!”. Khi hai đội hòa 4–4, bạn sẽ nghe “Sudden Death!”.
+- Khi một đội có 4 điểm, ván kế tiếp bắt đầu với thông báo “Match point!”. Khi hai đội hòa 4–4, bạn sẽ nghe “Sudden Death!”. Mỗi người bắt đầu ván quyết định với đúng 5.000$ trước khi mua đồ, bất kể tiền dư và thưởng của ván trước.
 - Đội đỏ có 1 phút 30 giây sau khi rào mở để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả cho đồng đội. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Nhân vật tự ngồi xuống và bấm phím kích hoạt. Thả phím sớm sẽ hủy thao tác. Sau đó bảo vệ bom trong 40 giây.
 - Khi bom được đặt, hai đội nghe “Bomb has been planted!”. Ban đầu bom kêu mỗi giây. Từ mốc 20, 10 và 5 giây còn lại, khoảng cách giữa các tiếng tít lần lượt là 0,5 giây, 0,25 giây và 0,125 giây.
-- Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó.
+- Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Khi bắt đầu gỡ, bom phát một tiếng báo. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó và nghe tiếng báo cao hơn hai bán âm.
 - Hạ hết đội kia để thắng. Nếu đã đặt bom, đội xanh vẫn cần gỡ trước khi bom nổ.
 - Trong [chế độ tập một mình](./defuse.html#solo), bạn tự chuyển sang đội xanh sau khi đặt bom. Thả rồi giữ **4** lần nữa để tập gỡ.
 

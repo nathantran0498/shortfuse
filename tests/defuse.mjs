@@ -53,6 +53,20 @@ for(const site of layout.sites) {
   }
   assert(!arena.open({x:19*side,z:-19},site));
 }
+// Keep the rear rotation open, but prevent cross-site peeks even above low crates.
+const tallCover=createArena({...layout,walls:layout.walls.filter(w=>w[4]>=2.6)});
+assert(arena.open({x:-13,z:24.5},{x:13,z:24.5},.33));
+const approaches=layout.sites.map(site=>{
+  const points=[];
+  for(let x=14;x<=27;x++) for(let z=11;z<=23.5;z+=.5) {
+    const point={x:Math.sign(site.x)*x,z};
+    if(arena.clear(point.x,z)) points.push(point);
+  }
+  return points;
+});
+for(const a of approaches[0]) for(const b of approaches[1]) {
+  assert(!tallCover.open(a,b),'Exposed line across sites at '+a.z+' to '+b.z);
+}
 const red={team:1,hp:100,...o.position},blue={...red,team:0},other={...red};
 assert(!o.carrier);
 assert(!o.pickup([blue]));
@@ -126,3 +140,13 @@ assert(!played.length);
 footsteps(mover,.7,true,audio);
 assert.deepEqual(played,['step']);
 for(const sound of ['step','boom','beep']) assert(synthesize(sound).some(x=>x>.01));
+
+// Count positive zero crossings after the mechanical click has decayed.
+function defuseFrequency(name) {
+  const rate=44100, samples=synthesize(name,rate);
+  let cycles=0;
+  for(let i=.06*rate;i<.26*rate;i++) if(samples[i-1]<=0 && samples[i]>0) cycles++;
+  return cycles/.2;
+}
+assert(Math.abs(defuseFrequency('defuseStart')-740)<6);
+assert(Math.abs(defuseFrequency('defuseHalf')-740*2**(2/12))<6);

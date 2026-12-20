@@ -1,6 +1,6 @@
 import {createReaction} from './reactions.js';
 import * as T from 'three';
-import {createHandMotion} from './hand-motion.js?v=names1';
+import {createHandMotion} from './hand-motion.js?v=parity1';
 
 export const colors=[0x159cd1, 0xff5024];
 
@@ -12,14 +12,14 @@ export function recolor(scene,team) {
 
 // A deep clone of the node tree still shares skeleton references in Three.js.
 // Rebind meshes to each actor's own bones, sharing geometry and animation clips.
-export function createScout(asset,team) {
-  const scene=asset.scene.clone();
+export function cloneRig(root) {
+  const scene=root.clone();
   const copies=new Map();
   function match(original,copy) {
     copies.set(original,copy);
     original.children.forEach((child,i)=>match(child,copy.children[i]));
   }
-  match(asset.scene,scene);
+  match(root,scene);
   const skeletons=new Map();
   for(const [original,copy] of copies) {
     if(original.isSkinnedMesh) {
@@ -40,6 +40,11 @@ export function createScout(asset,team) {
       copy.material.customProgramCacheKey=material.customProgramCacheKey;
     }
   }
+  return scene;
+}
+
+export function createScout(asset,team) {
+  const scene=cloneRig(asset.scene);
   recolor(scene,team);
   const locomotion=new T.AnimationMixer(scene);
   const loop=name=>locomotion.clipAction(T.AnimationClip.findByName(asset.animations,name)).play();

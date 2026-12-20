@@ -1,8 +1,18 @@
+export const walkSpeed=2.5,crouchSpeed=1.95;
+const running={usp:6.45,p228:6.45,deagle:6.45,mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4};
+export function runSpeed(p) {
+  return running[p.guns?.[p.motion?.slot]?.id]??6.6;
+}
+
+export function posture(p,low,dt) {
+  p.duck=Math.max(0,Math.min(1,p.duck+(low?dt:-dt)/.2));
+}
+
 export function gait(p,keys,dt,forced=false) {
   const low=forced || keys.has('ControlLeft') || keys.has('ControlRight') || keys.has('KeyC');
   const slow=keys.has('ShiftLeft') || keys.has('ShiftRight');
-  p.duck=Math.max(0,Math.min(1,p.duck+(low?dt:-dt)/.2));
-  return low?1.95:slow?2.5:6.6;
+  posture(p,low,dt);
+  return low?crouchSpeed:slow?walkSpeed:runSpeed(p);
 }
 
 // Use actual distance, so pushing into a wall cannot make footsteps.

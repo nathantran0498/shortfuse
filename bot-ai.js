@@ -1,3 +1,4 @@
+import {runSpeed,walkSpeed,crouchSpeed} from './movement.js?v=pace1';
 import {distance} from './arena.js?v=rounds1';
 import {store,offer,purchase} from './loadout.js?v=shop2';
 import {switchRound,winTarget} from './rounds.js?v=awards1';
@@ -98,6 +99,7 @@ export function turnError(angle,yaw) {
 }
 
 export function botSees(p,q,arena,range=distance(p,q)) {
+  if(p.sees) return p.sees(q);
   return range<35 && Math.abs(turnError(angleTo(p,q),p.group.rotation.y))<=1.22 && arena.open(p,q);
 }
 
@@ -125,10 +127,9 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
 }
 
 export function navigationPace(p,clue,goal,urgent,defuse) {
-  if(urgent) return 5.6;
-  if(clue && distance(p,clue)<14) return 2.25;
-  if(defuse && goal && distance(p,goal)<8) return 2.35;
-  return 4.65;
+  if(p.duck>=1) return crouchSpeed;
+  const quiet=!urgent && ((clue && distance(p,clue)<14) || (defuse && goal && distance(p,goal)<8));
+  return quiet?walkSpeed:runSpeed(p);
 }
 
 // Aim is subject to reaction time, facing, movement and shot grouping.
@@ -141,15 +142,8 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
   const accuracy=({mp5:1.17,m1a:.83,m700:.71,acr:.94,usp:1.08})[gun.id]||1;
   const spread=(.177+range*.012)*accuracy*(1+.31*movement+.09*speed+.11*p.brain.burst+.23*(1-settled));
   const jitter=()=>random()+random()+random()-1.5;
-  const missAngle=turnError(angleTo(p,target),p.group.rotation.y);
-  const lateral=Math.sin(missAngle)*range+jitter()*spread*2;
-  const y=1.23-.40*target.duck+.72*target.height+jitter()*(.42+range*.011);
-  const height=y-target.height;
-  const head=1.53-.44*target.duck,waist=.82-.23*target.duck;
-  let zone;
-  if(height>=head && height<=head+.33 && Math.abs(lateral)<=.18) zone='head';
-  else if(height>=waist && height<head && Math.abs(lateral)<=.29) zone='body';
-  else if(height>=.03 && height<waist && Math.abs(lateral)<=.24) zone='legs';
+  const lateral=jitter()*spread*2;
+  const vertical=jitter()*(.42+range*.011);
   if(gun.mode==='auto') {
     const count=range>16?2:range>8?3:4;
     if(++p.brain.burst>=count) {
@@ -159,5 +153,5 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
   } else {
     p.cooldown=Math.max(p.cooldown,(gun.id==='deagle'?.47:.28)+random()*.12);
   }
-  return {zone,lateral,y};
+  return {lateral,vertical};
 }

@@ -3,7 +3,7 @@ export const soundMeters={suppressed:20,step:23,jump:23,land:23,shot:23,bomb:23}
 export const soundRadius=kind=>soundMeters[kind]*1.82/1.70;
 export function noiseKind(name,id) {
   if(name==='step'||name==='jump'||name==='land'||name==='suppressed') return name;
-  if(['tap','confirm','deploy','defused','beep','boom'].includes(name)) return 'bomb';
+  if(['tap','confirm','deploy','defuseStart','defuseHalf','defused','beep','boom'].includes(name)) return 'bomb';
   if(name==='pistol'||name==='rifle') return id==='usp'||id==='acr'?'suppressed':'shot';
 }
 

@@ -57,23 +57,18 @@ export function createCase(world,asset,o,player) {
   device.add(screen.mesh);
   const ring=new T.Mesh(new T.RingGeometry(.51,.56,48),new T.MeshBasicMaterial({color:0xffb42b}));
   ring.rotation.x=-Math.PI/2;
-  const marker=panel(.84,.29);
-  const ctx=marker.ctx;
-  ctx.fillStyle='#ffb42b';ctx.fillRect(0,0,512,180);
-  ctx.fillStyle='#122633';ctx.font='800 115px "Be Vietnam", sans-serif';ctx.textAlign='center';
-  ctx.fillText('BOM',256,129,485);
-  world.add(device,ring,marker.mesh);
+  world.add(device,ring);
   function attach(p,...rigs) {
     const cases=rigs.map(rig=>bindCase(rig,device.clone()));
     p.showCase=active=>cases.forEach(c=>c.show(active));
-    p.animateCase=dt=>{
-      const t=o.worker===p && !o.site?o.progress:0;
+    p.animateCase=(dt,actor=p)=>{
+      const t=o.worker===actor && !o.site?o.progress:0;
       for(const c of cases) c.update(dt,t);
     };
   }
   const el=id=>document.getElementById(id);
   let last;
-  function update(camera,solo) {
+  function update(solo) {
     const carrying=o.carrier===player,working=o.worker===player;
     const count=taps.filter(at=>o.progress+1e-8>=at).length;
     const display=o.progress>=3.27?'OK':count?'•'.repeat(count):'SF 04';
@@ -91,9 +86,6 @@ export function createCase(world,asset,o,player) {
     device.position.set(x,.055,z);
     ring.position.set(x,.06,z);
     ring.material.color.setHex(o.site?0xff3b25:0xffb42b);
-    marker.mesh.visible=!o.carrier && (o.site || player.team===1) && distance(player,o.position)>1.1;
-    marker.mesh.position.set(x,.79,z);
-    marker.mesh.quaternion.copy(camera.quaternion);
     el('bombSlot').hidden=!carrying || player.motion.slot===4;
     el('clockLabel').textContent=o.site?'BOM  /  '+o.site.name:solo?'TẬP':'CÒN SỐNG';
     const limit=o.site?defuseTime:plantTime;

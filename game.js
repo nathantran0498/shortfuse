@@ -6,7 +6,7 @@ import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=shop2';
 import {createMarks} from './surface-marks.js';
-import {gait,footsteps,jump,advanceJump} from './movement.js?v=ai1';
+import {gait,footsteps,jump,advanceJump} from './movement.js?v=pace1';
 import {createWeaponAudio} from './weapon-audio.js?v=ai1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=names1';
@@ -156,7 +156,14 @@ button.onclick=()=>{
   state='play';hud.hidden=false;dialog.open=false;previous=performance.now();
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
 };
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause();});
+document.addEventListener('pointerlockchange',()=>{
+  // A lock requested on entry can arrive after B has already opened the shop.
+  if(state==='shop' && document.pointerLockElement===canvas) {
+    document.exitPointerLock();
+    return;
+  }
+  if(!document.pointerLockElement) pause();
+});
 document.addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||dragged))aim(e.movementX*mouseScale(),e.movementY*mouseScale());});
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;held=e.button===0;shoot(e.button===2);}};

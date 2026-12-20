@@ -1,46 +1,46 @@
 import {audibility} from './acoustics.js?v=radar1';
 import {createRadar} from './radar.js?v=spot1';
 import {cameraSees,createSpotting} from './spotting.js?v=spot1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=shop2';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=parity1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
 import {plantSounds} from './case-motion.js?v=names1';
 import {matchProfile,savedName,nextBots} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=shop2';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=radar1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=parity1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
-import {DefuseMatch,winTarget,gates,roundSeconds} from './rounds.js?v=shop2';
+import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=decider1';
 import {createBarriers} from './barriers.js';
-import {createCase,signs} from './quay.js?v=names1';
-import {gait,footsteps,jump,advanceJump} from './movement.js?v=ai1';
-import {createScope} from './scope.js';
+import {createCase,signs} from './quay.js?v=case2';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=pace1';
+import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=shop2';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=ai1';
+import {createWeaponAudio} from './weapon-audio.js?v=case2';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
 import {createDrops} from './drops.js?v=rounds1';
-import {loadModel} from './game-assets.js?v=rounds1';
+import {loadModel} from './game-assets.js?v=divider1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=names1';
-import {createScout,colors,recolor} from './scout.js?v=names1';
+import {createHandMotion} from './hand-motion.js?v=parity1';
+import {createScout,cloneRig,colors,recolor} from './scout.js?v=parity1';
 import {createArena,distance} from './arena.js?v=rounds1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
 const showWeapon=createWeaponPanel($('#score'));
-let library,radar;
+let library,radar,observer,following;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
 const sparks=createSparks(world), closeSparks=createSparks(view);
 let flinch=0,tilt=0,ending=0;
-const camera=new T.PerspectiveCamera(68,1,.025,125);
+const camera=new T.PerspectiveCamera(normalFov,1,.025,125);
 const scope=createScope(camera,canvas);
 const recoil=new Recoil();
 const audio=createWeaponAudio($('#menu'),camera,worldSound);
@@ -80,7 +80,7 @@ let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0;
 
 function worldSound(kind,source) {
   const emitter=source||player;
-  if(emitter===player && player.hp && state==='play') radar.emit(kind);
+  if((emitter===player && player.hp || emitter===following) && state==='play') radar.emit(kind);
   if(state==='play' && (!match || match.phase==='live') && emitter.team!==undefined) {
     for(const bot of roster) if(bot!==player) hear(bot,emitter,kind,elapsed,arena);
   }
@@ -124,6 +124,9 @@ function addBot(asset,team,slot) {
   group.add(shadow,mark);
   world.add(group);
   const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
+  bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
+  bot.recoil=new Recoil();
+  bot.sees=target=>cameraSees(bot.eyes,bot.scoped,wallBoxes,target);
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -141,6 +144,7 @@ function spawn(p) {
   p.guns[2]??=freshGun('usp');
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
+    following=null;
     radar.clear();
     recoil.reset();
     yaw=p.team?Math.PI:0;
@@ -150,9 +154,13 @@ function spawn(p) {
     syncCamera();
   } else {
     p.brain=createBrain();
+    p.scoped=false;
+    p.pitch=p.step=p.bob=p.aimYaw=p.aimPitch=0;
+    p.recoil.reset();
     p.mark.visible=p.shadow.visible=true;
     p.group.position.set(p.x,0,p.z);
     p.group.rotation.y=p.team?Math.PI:0;
+    syncBotEyes(p);
     p.model.update(0,0);
   }
 }
@@ -211,11 +219,24 @@ function reset() {
   hud();
 }
 
+const eyeHeight=p=>1.63+p.height-.44*p.duck;
+function syncBotEyes(p) {
+  const lens=p.eyes,fov=p.scoped?scopeFov:normalFov;
+  if(lens.aspect!==camera.aspect || lens.fov!==fov) {
+    lens.aspect=camera.aspect;
+    lens.fov=fov;
+    lens.updateProjectionMatrix();
+  }
+  lens.position.set(p.x,eyeHeight(p),p.z);
+  lens.rotation.set(p.pitch+p.aimPitch+p.recoil.pitch,p.group.rotation.y+p.aimYaw+p.recoil.yaw,0,'YXZ');
+  lens.updateMatrixWorld();
+}
+
 // Shorten the chase camera arm near cover. In a tight corner use the eye camera.
 const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
   scope.update(state==='play' && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy);
-  eye.set(player.x,1.63-.44*player.duck+player.height,player.z);
+  eye.set(player.x,eyeHeight(player),player.z);
   camera.position.copy(eye);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');
   const avatar=player.model.scene;
@@ -290,15 +311,21 @@ function startDeathCamera() {
   }
   deathCamera();
 }
-function deathCamera() {
-  if(defuse && player.dead<=0) {
-    const ally=alive(player.team)[0];
-    if(ally) {
-      camera.position.set(ally.x,1.63-ally.duck*.44,ally.z);
-      camera.rotation.set(0,ally.group.rotation.y,0);
-      camera.translateZ(-.42);
-      return;
-    }
+function deathCamera(dt=0) {
+  following=defuse && player.dead<=0 ? alive(player.team)[0] : null;
+  scope.display(!!following?.scoped);
+  if(following) {
+    const p=following;
+    camera.position.copy(p.eyes.position);
+    camera.quaternion.copy(p.eyes.quaternion);
+    camera.updateMatrixWorld();
+    observer.guns=p.guns;
+    observer.motion.mirror(p.motion);
+    observer.cycleBolt(p.bolt||0);
+    if(p.motion.slot===4) observer.animateCase(dt,p);
+    observer.hands.rotation.x=objective.worker===p && !p.team?-.44*p.duck:0;
+    observer.hands.position.set(Math.sin(p.step)*p.bob*.012,Math.abs(Math.cos(p.step))*p.bob*.009,0);
+    return;
   }
   const t=2.5-player.dead;
   focus.set(player.x,1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
@@ -355,7 +382,7 @@ function damage(p,by,value,zone='body',contact=null) {
     if(score[by.team]===limit-1) announcer.add({id:'match-point',team:by.team});
   }
   if(match && by.kills===3) announcer.add({id:'ace',team:by.team,name:by.name});
-  feed.add(by,p);
+  feed.add(by,p,zone);
   if(score[by.team]>=limit) {
     ending=1.35;
     state='finishing';
@@ -407,17 +434,23 @@ function shoot(heavy=false,repeat=false) {
   }
   if(heavy||!fire(player,repeat)) return;
   syncCamera();
-  ray.origin.copy(camera.position);
-  camera.getWorldDirection(ray.direction);
-  recoil.fire(currentGun(player).id,scope.active,ray.direction,camera.quaternion);
+  traceShot(player,camera,recoil,scope.active);
+}
+
+// Bots choose where to aim. The gun, camera ray, cover and hit boxes then
+// determine the actual hit in exactly the same way as for a human.
+function traceShot(shooter,lens,kick,scoped) {
+  ray.origin.copy(lens.position);
+  lens.getWorldDirection(ray.direction);
+  kick.fire(currentGun(shooter).id,scoped,ray.direction,lens.quaternion);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=surface?.distance??Infinity, victim, zone, contact;
-  const damageTable=currentGun(player).damage;
+  const damageTable=currentGun(shooter).damage;
   for(const box of wallBoxes) {
     if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
   }
   for(const p of roster) {
-    if(p.team===player.team||!p.hp) continue;
+    if(p.team===shooter.team||!p.hp) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
     for(const [bottom,top,width,part] of [[head,head+.33,.18,'head'],[waist,head,.29,'body'],[.03,waist,.24,'legs']]) {
       targetBox.min.set(p.x-width,bottom+p.height,p.z-width);
@@ -427,8 +460,8 @@ function shoot(heavy=false,repeat=false) {
       if(d<closest) {closest=d;victim=p;zone=part;contact=point.clone();}
     }
   }
-  if(victim && arena.open(player,victim)) damage(victim,player,damageTable[zone],zone,contact);
-  else if(surface) marks.place(surface,player.motion.slot,camera);
+  if(victim && arena.open(shooter,victim)) damage(victim,shooter,damageTable[zone],zone,contact);
+  else if(surface) marks.place(surface,shooter.motion.slot,lens);
 }
 
 function aim(dx,dy) {
@@ -442,9 +475,13 @@ function restoreWeapon(p) {
   p.motion.equip(p.guns[1]?1:p.guns[2]?2:3,true);
 }
 function operate(p,dt) {
-  const before=objective.worker===p?objective.progress:0;
+  const starting=objective.worker!==p;
+  const before=starting?0:objective.progress;
   const result=objective.hold(p,dt,p===player?yaw:p.group.rotation.y);
   if(!result) return false;
+  if(starting && result==='defuse') {
+    audio.play(objective.half?'defuseHalf':'defuseStart',0,p===player?null:p);
+  }
   if(result==='plant') {
     if(p.motion.slot!==4) p.motion.equip(4,true);
     plantSounds(before,objective.progress,name=>audio.play(name,0,p===player?null:p));
@@ -546,34 +583,35 @@ function fight(p,target,ranged,dt) {
   const range=distance(p,target);
   const aim=predict(p.brain.tracks.get(target.slot),elapsed,arena);
   steer(p,aim,dt);
+  const aimHeight=1.23-.4*target.duck+target.height;
+  p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
   if(range<1.65 && !p.motion.busy) p.motion.equip(3);
   else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
   if(p.motion.slot===3) {
     if(range<1.6) p.motion.attack(Math.random()<.48);
-    else arena.move(p,dx*dt*4.3,dz*dt*4.3);
+    else arena.move(p,dx*dt*runSpeed(p),dz*dt*runSpeed(p));
     return;
   }
 
   const gun=currentGun(p);
   if(!gun) return;
+  p.scoped=gun.id==='m700' && range>5 && !p.motion.busy;
   const reach=gun.id==='m700'?35:gun.slot===2?21:gun.id==='mp5'?23:29;
   // Close the gap when out of range, then stop to group shots.
   const closing=range>reach-2;
-  const advance=closing?4.5:0;
-  const strafe=closing || p.cooldown<.13?0:Math.sin(elapsed*3.55+p.slot*2+p.team)*1.8;
+  const advance=closing?runSpeed(p):0;
+  const strafe=closing || p.cooldown<.13?0:Math.sign(Math.sin(elapsed*3.55+p.slot*2+p.team))*walkSpeed;
   arena.move(p,(dx*advance-dz*strafe)*dt,(dz*advance+dx*strafe)*dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
-  if(range>reach || facing>.18 || !arena.open(p,target) || !fire(p)) return;
-  const shot=botShot(p,target,gun,elapsed,Math.hypot(advance,strafe));
-  if(shot.zone) {
-    damage(target,p,gun.damage[shot.zone],shot.zone);
-  } else {
-    ray.origin.set(p.x,1.46,p.z);
-    ray.direction.set(target.x-p.x-dz*shot.lateral,shot.y-1.46,target.z-p.z+dx*shot.lateral).normalize();
-    const surface=surfaceRay.intersectObject(architecture,true)[0];
-    if(surface) marks.place(surface,p.motion.slot,camera);
-  }
+  if(range>reach || facing>.18 || !arena.open(p,target) || !fire(p,gun.mode==='auto')) return;
+  const speed=Math.hypot(advance,strafe);
+  const error=botShot(p,target,gun,elapsed,speed);
+  p.aimYaw=-Math.atan2(error.lateral,range);
+  p.aimPitch=Math.atan2(error.vertical,range);
+  syncBotEyes(p);
+  p.recoil.speed=speed;
+  traceShot(p,p.eyes,p.recoil,p.scoped);
 }
 
 function navigate(p,mission,ranged,dt) {
@@ -584,9 +622,9 @@ function navigate(p,mission,ranged,dt) {
   const investigate=clue && !assigned && !urgent &&
     (!defuse || distance(p,clue)<17 || !p.team);
   const goal=investigate?clue:mission||p.goal||patrolPoint(p);
-  const pace=navigationPace(p,clue,goal,urgent,defuse);
-  p.brain.quiet=pace<=2.5;
   if(distance(p,goal)>2 || clue) p.motion.equip(ranged);
+  const pace=navigationPace(p,clue,goal,urgent,defuse);
+  p.brain.quiet=pace<=walkSpeed;
   const gun=currentGun(p);
   if(gun && !clue && !urgent && p.guns[gun.slot].ammo<=gun.capacity*.32) reload(p);
 
@@ -613,12 +651,20 @@ function navigate(p,mission,ranged,dt) {
 function bot(p,dt) {
   const mission=defuse?destination(p):null;
   const working=defuse && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
-  p.duck=T.MathUtils.clamp(p.duck+(working?dt:-dt)*5,0,1);
+  posture(p,working,dt);
   p.mark.position.y=2.09-.44*p.duck;
-  if(defuse) p.chest.rotation.x=working?-.58*p.duck:0;
+  p.scoped=false;
+  p.aimYaw=T.MathUtils.damp(p.aimYaw,0,11,dt);
+  p.aimPitch=T.MathUtils.damp(p.aimPitch,0,11,dt);
+  if(!p.target || working) p.pitch=T.MathUtils.damp(p.pitch,working?-.58:0,12,dt);
+  p.recoil.advance(dt,0);
+  p.chest.rotation.x=working?-.58*p.duck:p.pitch*.7;
   if(working) {
     p.plan=0;
     p.target=null;
+    p.bob=0;
+    p.stride=0;
+    syncBotEyes(p);
     advanceWeapon(p,dt);
     return;
   }
@@ -635,7 +681,10 @@ function bot(p,dt) {
   p.group.position.set(p.x,0,p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
   const speed=travel/dt;
-  footsteps(p,travel,speed>3,audio,p);
+  p.bob=T.MathUtils.damp(p.bob,speed>.01?1:0,10,dt);
+  p.step+=travel*1.9;
+  syncBotEyes(p);
+  footsteps(p,travel,speed>walkSpeed+.001,audio,p);
   const strike=advanceWeapon(p,dt,speed);
   if(strike) melee(p,strike);
 }
@@ -716,10 +765,14 @@ function tick(dt) {
     if(p===player) control(dt);
     else if(match?.buying || intermission) {
       if(intermission) {
-        p.duck=Math.max(0,p.duck-dt*5);
+        posture(p,false,dt);
         p.chest.rotation.x=0;
         p.mark.position.y=2.09-.44*p.duck;
       }
+      p.scoped=false;
+      p.recoil.advance(dt,0);
+      p.bob=0;
+      syncBotEyes(p);
       advanceWeapon(p,dt);
     } else bot(p,dt);
 
@@ -778,10 +831,11 @@ function hud() {
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
-  radar.draw(player,roster,yaw,objective,match?.buying,spotting.contacts(player.team));
+  const pov=following||player;
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team));
   $('#blue').textContent=match?match.score[0]:defuse?alive(0).length:score[0];
   $('#orange').textContent=match?match.score[1]:defuse?alive(1).length:score[1];
-  caseView?.update(camera,solo);
+  caseView?.update(solo);
   if(match) {
     $('#hud').dataset.phase=match.phase;
     $('#buyKey').hidden=!match.buying;
@@ -800,23 +854,26 @@ function hud() {
       $('#result').dataset.won=won;
       $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
       const bonus=match.nextBonus[player.team];
-      $('#why').textContent=objective.reason+' · +'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':'');
+      const payout=match.suddenDeath?'Ván quyết định · '+money(suddenDeathCash)+' mỗi người':
+        '+'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':'');
+      $('#why').textContent=objective.reason+' · '+payout;
       $('#nextRound').textContent=intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận';
     }
   }
-  showVitals(player);
-  if($('#cash').dataset.value!==String(player.cash)) {
-    $('#cash').dataset.value=player.cash;
-    $('#cash').textContent=money(player.cash);
+  showVitals(pov);
+  if($('#cash').dataset.value!==String(pov.cash)) {
+    $('#cash').dataset.value=pov.cash;
+    $('#cash').textContent=money(pov.cash);
   }
   const item=player.hp && objective?.worker!==player && drops.hovered(player,camera);
   $('#pickup').textContent=item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
   $('#toast').textContent=toastTime>0?toast:'';
-  showWeapon(player);
+  showWeapon(pov);
   $('#cross').classList.toggle('hit',hit>0);
-  $('#cross').hidden=!player.hp||scope.active||state==='finishing';
-  $('#damage').style.opacity=player.hp?hurt*.55:.28;
-  $('#notice').textContent=player.hp||state==='finishing'?'':defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
+  $('#cross').hidden=!pov.hp||scope.active||state==='finishing';
+  $('#damage').style.opacity=pov.hp?hurt*.55:.28;
+  $('#notice').classList.toggle('spectating',!!following);
+  $('#notice').textContent=following?'Đang xem · '+following.name:player.hp||state==='finishing'?'':defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
 
 const animating=()=>state==='play'||state==='finishing'||(state==='shop' && match?.buying);
@@ -833,7 +890,7 @@ function frame(now) {
       tick(dt);
       delta-=dt;
     }
-    if(!player.hp) deathCamera();
+    if(!player.hp) deathCamera(frameTime);
     // Keep a visible impact frame even when several simulation ticks are due.
     sparks.update(Math.min(frameTime,.09));
     closeSparks.update(Math.min(frameTime,.09));
@@ -841,9 +898,13 @@ function frame(now) {
   }
   renderer.clear();
   for(const p of roster) p.model.reaction.apply();
+  if(following) following.group.visible=false;
   renderer.render(world,camera);
+  if(following) following.group.visible=true;
   for(const p of roster) p.model.reaction.restore();
-  if(player.hp && !scope.active && !player.model.scene.visible && state!=='ready') {
+  if((following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
+    hands.visible=!following;
+    if(observer) observer.hands.visible=!!following;
     renderer.clearDepth();
     renderer.render(view,viewCamera);
   }
@@ -890,6 +951,11 @@ play.onclick=()=>{
   try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
 };
 document.addEventListener('pointerlockchange',()=>{
+  // A lock requested on entry can arrive after B has already opened the shop.
+  if(state==='shop' && document.pointerLockElement===canvas) {
+    document.exitPointerLock();
+    return;
+  }
   if(document.pointerLockElement===canvas) clickToAim=false;
   else if(!clickToAim) pause();
 });
@@ -932,7 +998,7 @@ window.onkeydown=e=>{
     if(objective.carrier===player) player.motion.equip(4,true);
     if(!player.height && !player.rise && objective.action(player)) {
       if(objective.worker && objective.worker!==player) objective.interrupt(objective.worker);
-      objective.hold(player,0);
+      operate(player,0);
     }
     held=false;
     return;
@@ -1033,6 +1099,14 @@ try {
   drops=createDrops(world,grip.scene,arena,audio.play,library);
   hands=grip.scene;
   view.add(hands);
+  if(defuse) {
+    const rig=cloneRig(hands);
+    rig.visible=false;
+    view.add(rig);
+    observer={hands:rig,motion:createHandMotion({scene:rig,animations:grip.animations})};
+    bindArsenal(observer,library,rig);
+    caseView.attach(observer,rig);
+  }
   player.model=createScout(scout,player.team);
   player.chest=player.model.scene.getObjectByName('Chest');
   world.add(player.model.scene);
@@ -1056,7 +1130,7 @@ try {
   if(defuse) {
     camera.position.set(-9,10,23);
     camera.lookAt(-22,3,3);
-    caseView.update(camera,false);
+    caseView.update(false);
   }
   resize();
   window.addEventListener('resize',resize);

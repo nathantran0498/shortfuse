@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {audibility,noiseKind} from '../acoustics.js';
 import {bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict} from '../bot-ai.js';
-import {advanceJump,footsteps,jump} from '../movement.js';
+import {advanceJump,footsteps,jump,gait} from '../movement.js';
 import {guns,newAccount,freshGun} from '../loadout.js';
 import {synthesize} from '../weapon-audio.js';
 
@@ -18,7 +18,7 @@ test('sound and bot hearing share 20 m and 23 m limits, including through cover'
   for(const {slot,id} of Object.values(guns)) {
     assert.equal(noiseKind(slot===1?'rifle':'pistol',id),['usp','acr'].includes(id)?'suppressed':'shot');
   }
-  for(const name of ['tap','confirm','deploy','defused','beep','boom']) assert.equal(noiseKind(name),'bomb');
+  for(const name of ['tap','confirm','deploy','defuseStart','defuseHalf','defused','beep','boom']) assert.equal(noiseKind(name),'bomb');
   for(const [kind,limit] of Object.entries({shot:23,step:23,jump:23,land:23,bomb:23,suppressed:20})) {
     const gain=m=>audibility(listener,at(m),kind,field);
     assert(gain(1)>gain(10) && gain(10)>gain(limit-.01));
@@ -93,7 +93,10 @@ test('aim improves while stationary, automatic fire pauses after short bursts',(
   function hits(speed) {
     let seed=1,count=0;
     const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
-    for(let i=0;i<1000;i++) if(botShot(bot,enemy,guns.usp,2,speed,random).zone) count++;
+    for(let i=0;i<1000;i++) {
+      const {lateral,vertical}=botShot(bot,enemy,guns.usp,2,speed,random);
+      if(Math.abs(lateral)<=.29 && Math.abs(vertical)<.41) count++;
+    }
     return count;
   }
   assert(hits(0)>hits(5) && hits(0)>450 && hits(0)<900);
@@ -120,4 +123,21 @@ test('team economy saves for the next round, spends before switch and match poin
   buyForBot(armed,poor,{round:2,score:[1,0]});
   assert.equal(armed.guns[1].id,'acr');
   assert.equal(armed.armor,50);
+});
+
+test('one speed table drives player and bot running, silent walking and crouching',()=>{
+  const p={...actor(),...newAccount(),motion:{slot:3}};
+  for(const [id,expected] of Object.entries({knife:6.6,usp:6.45,p228:6.45,deagle:6.45,
+      mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4,bomb:6.6})) {
+    const slot=guns[id]?.slot??(id==='knife'?3:4);
+    if(guns[id]) p.guns[slot]=freshGun(id);
+    p.motion.slot=slot;
+    const walk=keys=>gait(p,new Set(keys),.2);
+    assert.equal(walk([]),expected,id);
+    for(const urgent of [true,false]) assert.equal(navigationPace(p,null,null,urgent,true),expected,id);
+    assert.equal(walk(['ShiftLeft']),2.5);
+    assert.equal(navigationPace(p,{x:3,z:4},null,false,false),2.5);
+    assert.equal(walk(['ControlLeft']),1.95);
+    assert.equal(navigationPace(p,null,null,false,true),1.95);
+  }
 });

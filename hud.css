@@ -56,12 +56,14 @@
 #feed span:not(.killWeapon){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:clamp(90px,11vw,168px)}
 #feed .blue{color:var(--blue)}
 #feed .red{color:var(--rival)}
-#feed .killWeapon{display:grid;justify-items:center;color:#edeeee;font-size:10px;line-height:1.15}
+#feed .killWeapon{display:block;transform:scaleX(-1)}
+#feed .headshot{width:21px;height:21px;color:#ffcb69;margin-left:-5px;flex:none}
 .killWeapon img,.killWeapon svg{width:62px;height:21px;object-fit:contain;display:block;margin:0;fill:currentColor;filter:brightness(0) invert(1)}
 @media(max-width:1080px){#feed{top:calc(var(--top) + 60px)}}
 @media(max-width:950px){#feed{top:calc(var(--top) + 102px)}}
 #board td:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #notice{top:62%}
+#notice.spectating{top:auto;bottom:var(--base)}
 #pickup{bottom:27%}
 #toast{bottom:17%;color:var(--gold)}
 #damage{position:absolute;inset:0;background:radial-gradient(transparent 42%,#ffffff99);opacity:0}

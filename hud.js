@@ -66,20 +66,32 @@ export function createKillFeed(container,viewer) {
     if(p===viewer) node.classList.add('self');
     return node;
   }
-  function add(killer,victim) {
+  function add(killer,victim,zone) {
     const row=document.createElement('div'), gun=currentGun(killer);
     const art=document.createElement('span');
     art.className='killWeapon';
+    art.setAttribute('role','img');
+    art.setAttribute('aria-label',gun?.name||'Dao găm');
     if(gun) {
       const icon=new Image();
       icon.alt='';
       icon.src='models/'+gun.id+'.webp?v=rounds1';
-      art.append(icon,gun.name);
+      art.append(icon);
     } else {
-      art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>Dao găm';
+      art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';
     }
     if(killer===viewer || victim===viewer) row.className='involved';
-    row.append(tag(killer),art,tag(victim));
+    row.append(tag(killer),art);
+    if(gun && zone==='head') {
+      row.insertAdjacentHTML('beforeend',`<svg class="headshot" viewBox="0 0 24 24" role="img" aria-label="Hạ gục bằng phát bắn vào đầu">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8.8"/>
+          <path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>
+        </g>
+        <path fill="currentColor" d="M12 6.6c-2.1 0-3.4 1.5-3.4 3.6 0 2.4 1.5 4.6 3.4 4.6s3.4-2.2 3.4-4.6c0-2.1-1.3-3.6-3.4-3.6ZM7 17.4l2.2-2.5a4 4 0 0 0 5.6 0l2.2 2.5A7 7 0 0 1 7 17.4Z"/>
+      </svg>`);
+    }
+    row.append(tag(victim));
     row.remaining=4;
     container.prepend(row);
     if(container.childElementCount>4) container.lastElementChild.remove();

@@ -1,4 +1,4 @@
-import {noiseKind} from './acoustics.js?v=ai1';
+import {noiseKind} from './acoustics.js?v=case2';
 // Cue times in seconds on the actual hand clips. Crossing a marker triggers
 // just that sound, so interrupted reloads cannot keep playing future cues.
 export const cues={
@@ -89,6 +89,15 @@ export function synthesize(name,rate=44100) {
     case 'deploy':
       layer(0,.21,.57,147,58);air(0,.185,.82,100,1640);
       metal(.024,.5,.82);metal(.093,.24,1.12);break;
+    case 'defuseStart':
+    case 'defuseHalf': {
+      // A single contact click and tone. Raise the saved checkpoint a whole step.
+      const hz=740*(name==='defuseHalf'?2**(2/12):1);
+      air(0,.04,.22,850,5900);
+      layer(.008,.31,.29,hz,hz,false,.004);
+      layer(.008,.165,.07,hz*2,hz*2,false,.003);
+      break;
+    }
     case 'beep': layer(0,.099,.13,1190,1170);break;
     case 'boom':
       layer(0,.71,.95,133,32);air(0,.82,1.35,50,1200);air(0,.23,.9,450,4900);break;
@@ -191,7 +200,8 @@ export function createWeaponAudio(menu,camera,worldSound) {
     sound.buffer=buffers.get(name);
     const pitch=({mp5:1.36,m1a:.81,m700:.67,acr:1.04,deagle:.87,p228:1.23})[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    sound.playbackRate.value=pitch*(.966+.068*Math.random());
+    const defuseCue=name==='defuseStart' || name==='defuseHalf';
+    sound.playbackRate.value=defuseCue?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
     if(source && context.createStereoPanner) {
