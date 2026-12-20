@@ -357,6 +357,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         // Draw only one face so alpha is not applied twice on the fallback sphere.
         const eye=camera.position;
         const inside=Math.hypot(eye.x-o.x,eye.y-o.y-centreHeight,eye.z-o.z)<o.radius;
+        // Inside, the exit surface may lie behind a wall. Fog the wall too.
+        mat.depthTest=!inside;
         const side=inside?T.BackSide:T.FrontSide;
         if(mat.side!==side) {mat.side=side;mat.needsUpdate=true;}
       }

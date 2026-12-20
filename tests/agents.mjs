@@ -107,32 +107,30 @@ test('Alloy armor duration and 600 HP wall collision, removal and expiry',()=>{
   step(6.02);assert(!k.armor);
   a.cash+=300;purchaseSkill(a,'C');cast('C');step(45);assert(arena.open(a,b));
 });
-test('Smoke keeps its full opacity until second 14 and fades smoothly until second 16',()=>{
-  assert.equal(smokeOpacity(0),1);
-  assert.equal(smokeOpacity(14),1);
-  assert.equal(smokeOpacity(15),.5);
+test('The two-second warning leaves smoke opaque until the last 350 ms',()=>{
+  for(const age of [0,14,14.5,15,15.64,15.65]) assert.equal(smokeOpacity(age),1);
+  for(let i=0;i<=350;i++) {
+    const opacity=smokeOpacity(15.65+i/1000);
+    assert(Math.abs(opacity-(1-i/350))<1e-8);
+  }
   assert.equal(smokeOpacity(16),0);
   assert.equal(smokeOpacity(17),0);
-  for(let i=0;i<120;i++) {
-    const a=smokeOpacity(14+i/60),b=smokeOpacity(14+(i+1)/60);
-    assert(b<a && a-b<.013);
-  }
 });
 test('Fading smoke restores sight halfway through the fade unless a fresh cloud blocks it',()=>{
   const {a,b,s,cast,step}=match('Bastion');
   assert(purchaseSkill(a,'E'));
   const first=cast('E',0,false,{x:7,z:0});
-  step(14.98);
+  step(15.824);
   assert(s.blocked(a,b));
-  step(.04);
+  step(.001);
   assert(!s.blocked(a,b));
   assert(s.objects.has(first));
   const next=cast('E',0,false,{x:8,z:0});
   assert(s.blocked(a,b));
-  step(.98);
+  step(.175);
   assert(!s.objects.has(first) && s.objects.has(next));
   assert(s.blocked(a,b));
-  step(15.02);
+  step(15.825);
   assert(!s.objects.has(next) && !s.blocked(a,b));
 });
 test('Two smokes cost one extra charge and the free charge returns after 45 seconds',()=>{
