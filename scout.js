@@ -1,6 +1,6 @@
 import {createReaction} from './reactions.js';
 import * as T from 'three';
-import {createHandMotion} from './hand-motion.js?v=armory1';
+import {createHandMotion} from './hand-motion.js?v=quay1';
 
 export const colors=[0x159cd1, 0xff5024];
 
@@ -43,13 +43,18 @@ export function createScout(asset,team) {
   recolor(scene,team);
   const locomotion=new T.AnimationMixer(scene);
   const loop=name=>locomotion.clipAction(T.AnimationClip.findByName(asset.animations,name)).play();
-  loop('Hold');
-  const walk=loop('Walk');
-  walk.weight=0;
+  const hold=loop('Hold'), walk=loop('Walk'), low=loop('Crouch'), sneak=loop('CrouchWalk');
+  let moving=0;
+  walk.weight=low.weight=sneak.weight=0;
   // Hold and Walk animate the spine and legs. One-shots own only the arms and weapon.
   const motion=createHandMotion({scene,animations:asset.animations});
-  return {scene,motion,reaction:createReaction(scene,asset.animations),update(dt,speed) {
-    walk.weight=T.MathUtils.damp(walk.weight,speed>0?1:0,15,dt);
+  return {scene,motion,reaction:createReaction(scene,asset.animations),update(dt,speed,duck=0) {
+    moving=T.MathUtils.damp(moving,speed>.01?1:0,15,dt);
+    hold.weight=(1-duck)*(1-moving);
+    walk.weight=(1-duck)*moving;
+    low.weight=duck*(1-moving);
+    sneak.weight=duck*moving;
+    sneak.timeScale=Math.max(1,speed/.9);
     walk.timeScale=Math.max(1,speed/1.7);
     locomotion.update(dt);
     return motion.advance(dt);

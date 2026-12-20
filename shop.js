@@ -82,7 +82,7 @@ export function createShop(player,{practice=false,buy,close}) {
     action.dataset.buy=id;
     const previous=gun&&player.guns[gun.slot];
     el('#receipt').textContent=message||(id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
-      'Mua sẽ thả '+guns[previous.id].name+' xuống đất.':!gun&&player.armor?'Giáp mới thay giáp hiện tại.':''):'');
+      'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':!gun&&player.armor?'Giáp mới thay giáp hiện tại.':''):'');
     el('.belt').innerHTML=[1,2,3].map(slot=>{
       const held=player.guns[slot];
       return `<span><kbd>${slot}</kbd>${slot===3?'Dao găm':held?guns[held.id].name:'Trống'}</span>`;
@@ -101,7 +101,7 @@ export function createShop(player,{practice=false,buy,close}) {
   shop.oncancel=e=>{e.preventDefault();close();};
   return {
     open(round) {
-      el('#round').textContent=practice?'TRƯỜNG TẬP BẮN':'CẢNG ĐÔI　/　ROUND '+round;
+      el('#round').textContent=practice?'Trường tập bắn':(document.body.dataset.map||'Cảng Đôi')+' · Ván '+round;
       select(practice?'mp5':player.guns[2]?.id==='usp'?'p228':player.guns[player.motion.slot]?.id||'usp');
       shop.showModal();
       shop.scrollTop=0;

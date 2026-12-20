@@ -1,15 +1,16 @@
 import {createScope} from './scope.js';
-import {bindArsenal} from './armory-models.js';
-import {createShop} from './shop.js';
+import {bindArsenal} from './armory-models.js?v=quay1';
+import {createShop} from './shop.js?v=quay1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=armory1';
+import {gait,footsteps} from './movement.js';
+import {createWeaponAudio} from './weapon-audio.js?v=quay1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload} from './inventory.js?v=armory1';
+import {fireGun,advanceWeapon,reload} from './inventory.js?v=quay1';
 import {freshGun,currentGun,guns} from './loadout.js?v=armory1';
-import {loadModel} from './game-assets.js?v=armory1';
+import {loadModel} from './game-assets.js?v=quay1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=armory1';
+import {createHandMotion} from './hand-motion.js?v=quay1';
 
 const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
 const button = dialog.querySelector('button'), message = document.querySelector('#message');
@@ -34,7 +35,7 @@ function light(scene) {
 function reset(){
   marks.clear();
   camera.position.set(0,1.63,9); yaw=pitch=score=kick=bob=step=0; time=60;
-  Object.assign(practice,{motion,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
+  Object.assign(practice,{motion,duck:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
   motion.reset();motion.equip(1);
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
@@ -90,10 +91,13 @@ function frame(now){
   if(state==='play'){
     time=Math.max(0,time-elapsed); if(!time)pause(true);
     let x=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
-    const moving=Math.hypot(x,z),run=keys.has('ShiftLeft')||keys.has('ShiftRight');
-    if(moving){const d=dt*(run?6.6:4.2)/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
+    const moving=Math.hypot(x,z),speed=gait(practice,keys,dt);
+    const pos=camera.position,ox=pos.x,oz=pos.z;
+    pos.y=1.63-.44*practice.duck;
+    if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
     aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
-    bob=T.MathUtils.damp(bob,moving?1:0,10,dt);step+=dt*(run?12:8);
+    bob=T.MathUtils.damp(bob,moving?1:0,10,dt);step+=dt*speed*1.9;
+    footsteps(practice,Math.hypot(pos.x-ox,pos.z-oz),speed>3,audio);
     updateHUD();
   }
   if (state === 'play' || state === 'end') {
@@ -178,5 +182,5 @@ try{
   practice.motion=motion;
   bindArsenal(practice,assets[3].scene,hands);
   audio.bind(motion);
-  reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent='Vào Trường Tập Bắn';requestAnimationFrame(frame);
-}catch(err){console.error(err);message.textContent='Không thể tải sân 3D. Hãy kiểm tra WebGL và tải lại trang.';}
+  reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent='Bắt đầu tập';requestAnimationFrame(frame);
+}catch(err){console.error(err);message.textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';}

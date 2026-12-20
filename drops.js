@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {distance} from './arena.js';
+import {distance} from './arena.js?v=quay1';
 import {takeGun,pickup,guns} from './loadout.js?v=armory1';
-import {restWeapon} from './armory-models.js';
+import {restWeapon} from './armory-models.js?v=quay1';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
 export function createDrops(scene,rig,arena,playSound,library) {
@@ -93,7 +93,7 @@ export function createDrops(scene,rig,arena,playSound,library) {
     }
     return best;
   }
-  function update(dt,p) {
+  function update(dt,p,autoPickup=true) {
     for(const item of items) {
       const previous=item.age;
       item.age+=dt;
@@ -110,7 +110,7 @@ export function createDrops(scene,rig,arena,playSound,library) {
       item.mesh.children[1].position.y=-y+.034;
       item.mesh.children[1].visible=t===1;
       item.mesh.updateMatrixWorld(true);
-      if(t<1 || !p.hp) continue;
+      if(t<1 || !p.hp || !autoPickup) continue;
       const d=distance(p,item);
       if(d>1.05) item.blocked=false;
       if(item.owner===p && (item.age<.7||item.blocked)) continue;

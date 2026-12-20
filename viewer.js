@@ -1,8 +1,8 @@
-import {loadModel,modelURL} from './game-assets.js?v=impact1';
+import {loadModel,modelURL} from './game-assets.js?v=quay1';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor} from './scout.js?v=impact1';
+import {recolor} from './scout.js?v=quay1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -85,7 +85,7 @@ try {
     HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
-    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Bước đi',
+    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Bước đi', Crouch:'Ngồi', CrouchWalk:'Đi khom',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
@@ -112,7 +112,7 @@ try {
     const clip=(first?hands:body).animations.find(c=>c.name===pose);
     active=clip && mixer.clipAction(clip);
     if(active) {
-      if(!['Hold','Walk','KnifeHold','AKHold'].includes(pose)) {
+      if(!['Hold','Walk','Crouch','CrouchWalk','KnifeHold','AKHold'].includes(pose)) {
         active.setLoop(T.LoopOnce,1);
         active.clampWhenFinished=true;
       }
@@ -137,7 +137,7 @@ try {
     for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).setAttribute('aria-pressed',slot===i+1);
     const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
-    if(!first&&!impact&&slot===2) names.push('Walk');
+    if(!first&&!impact&&slot===2) names.push('Walk','Crouch','CrouchWalk');
     $('.clips').replaceChildren(...names.map(name=>{
       const b=document.createElement('button');
       b.dataset.clip=name;

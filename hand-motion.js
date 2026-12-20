@@ -4,7 +4,7 @@ export const strikes = {
   Slash: { kind:'Slash', impact: .14, damage: 35, range: 1.78, arc: .72 },
   Stab:  { kind:'Stab', impact: .30, damage: 80, range: 2.03, arc: .92 },
 };
-const draw = {1:'AKDraw', 2:'Draw', 3:'KnifeDraw'};
+const draw = {1:'AKDraw', 2:'Draw', 3:'KnifeDraw', 4:'Draw'};
 const hold = {1:'AKHold', 3:'KnifeHold'};
 
 // The player controls one action timeline. The full-body mixer mirrors it.
@@ -58,6 +58,7 @@ export function createHandMotion({scene, animations}, companion) {
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
       else if (hold[slot]) play(hold[slot]);
+      else if(slot===4) {mixer.stopAllAction();current=undefined;}
       else reset();
     }
     if (contact) return strike;

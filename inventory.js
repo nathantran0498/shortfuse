@@ -22,7 +22,7 @@ export function fireGun(p,held=false) {
 export function advanceWeapon(p,dt,speed=0) {
   const {motion}=p, item=p.guns[motion.slot],gun=currentGun(p);
   const loading=motion.reloading;
-  const strike=p.model?.motion===motion ? p.model.update(dt,speed) : motion.advance(dt);
+  const strike=p.model?.motion===motion ? p.model.update(dt,speed,p.duck) : motion.advance(dt);
   if(p.bolt) {
     p.bolt=Math.max(0,p.bolt-dt);
     p.cycleBolt?.(p.bolt);

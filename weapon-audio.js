@@ -60,6 +60,12 @@ export function synthesize(name,rate=44100) {
       air(.005,.14,.84,90,1300);
       metal(.012,.31,1.55);metal(.066,.34,1.21);
       break;
+    case 'step':
+      layer(0,.119,.27,152,58);air(.004,.125,.47,79,710);
+      air(.033,.127,.21,630,3800,.008);break;
+    case 'beep': layer(0,.099,.13,1190,1170);break;
+    case 'boom':
+      layer(0,.71,.95,133,32);air(0,.82,1.35,50,1200);air(0,.23,.9,450,4900);break;
     case 'lift': air(0,.32,.48,260,3300,.054);air(.07,.18,.38,100,950,.032);break;
     case 'slide': air(0,.25,.46,1500,7800,.045);metal(.026,.19,2);break;
     case 'catch': metal(0,.47,1.55);metal(.024,.24,2.05);break;

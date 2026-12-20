@@ -8,6 +8,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="stylesheet" href="sensitivity.css">
 <link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="briefing.css">
 <body>
 <canvas></canvas>
 <div id="hud" hidden>
@@ -24,13 +25,20 @@
 </div>
 <dialog open id="menu">
   <img src="shortfuse.png" alt="Shortfuse">
-  <div class="label">SINH TỬ ĐỘI　 /　 3 ĐẤU 3</div>
+  <div class="label">TDM · 3 đấu 3</div>
   <h1>Cảng Đôi</h1>
-  <p id="message">Cùng hai bot đội xanh đấu với ba bot đội cam. Chạm 15 điểm hoặc dẫn trước sau 3 phút để thắng. Khởi đầu với USP và 800$.</p>
-  <section>WASD di chuyển　·　Shift chạy<br>Chuột ngắm và bắn　·　R thay băng<br>1 Súng chính　·　2 Pistol　·　3 Dao găm<br>B mua　·　F nhặt　·　G vứt súng<br>Dao găm · Trái chém nhẹ, phải đâm mạnh<br>V đổi góc nhìn　·　Esc cài đặt<br>Hoặc dùng phím mũi tên và Space</section>
+  <p id="message">Bạn ở đội xanh. Cùng hai đồng đội ghi 15 điểm trước đội cam, hoặc dẫn trước khi hết 3 phút. Bị hạ thì 2,5 giây sau bạn lại vào sân.</p>
+  <details><summary>Phím điều khiển</summary>
+    WASD chạy · Giữ Shift để đi êm<br>
+    Giữ Ctrl hoặc C để ngồi · V đổi góc nhìn<br>
+    1 súng chính · 2 súng lục · 3 dao găm<br>
+    Chuột trái bắn hoặc chém · Chuột phải đâm<br>
+    R nạp đạn · B mua · F nhặt · G vứt<br>
+    Phím mũi tên để ngắm · Space để bắn<br>Esc tạm dừng và chỉnh cài đặt
+  </details>
   <button id="play" disabled>Đang tải bản đồ…</button>
-  <nav><a href="scout.html">Xem nhân vật</a><a href="./">Trường Tập Bắn</a></nav>
+  <nav><a href="./">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=armory1"></script>
+<script type="module" src="deathmatch.js?v=quay1"></script>
 </body>
 </html>

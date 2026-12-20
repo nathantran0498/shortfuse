@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortfuse · Đặt Bom</title>
+<link rel="icon" href="shortfuse.png">
+<link rel="stylesheet" href="team.css?v=armory1">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="sensitivity.css">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="defuse.css">
+<link rel="stylesheet" href="briefing.css">
+<body data-mode="defuse" data-map="Khu Cảng Bỏ Hoang">
+<canvas></canvas>
+<div id="hud" hidden>
+  <div id="damage"></div>
+  <header><strong id="blue">0</strong><div><time>03:00</time><small id="clockLabel">CÒN SỐNG</small></div><strong id="orange">0</strong></header>
+  <div id="feed"></div>
+  <div id="cross"></div>
+  <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
+  <div class="wallet"><strong id="cash"></strong> <kbd>B</kbd> Mua</div>
+  <canvas id="radar" width="184" height="228" aria-label="Bản đồ chiến thuật"></canvas>
+  <div id="task"><span id="mission"></span><progress id="work" max="1" hidden></progress></div>
+  <div id="bombSlot" hidden>4　/　BOM</div>
+  <footer>
+    <div><small id="side">ĐỎ / CÔNG</small><b id="hp"></b> <span id="armor"></span><meter min="0" max="100" value="100"></meter></div>
+    <div><small id="weapon">2　/　USP PHỤ</small><b id="ammo"></b></div>
+  </footer>
+</div>
+<dialog open id="menu">
+  <img src="shortfuse.png" alt="Shortfuse">
+  <div class="label">Đặt Bom · 3 đấu 3</div>
+  <h1>Khu Cảng Bỏ Hoang</h1>
+  <label class="sideSelect">Chọn đội
+    <select id="role">
+      <option value="red">Đỏ · Tấn công</option>
+      <option value="blue">Xanh · Phòng thủ</option>
+      <option value="solo">Tập một mình · Đặt rồi gỡ</option>
+    </select>
+  </label>
+  <p id="message">Chạy qua bom để nhặt vào ô 4. Đến A hoặc B, giữ 4 trong 4 giây để đặt rồi bảo vệ bom đến khi nổ.</p>
+  <details><summary>Phím điều khiển</summary>
+    WASD chạy · Giữ Shift để đi êm<br>
+    Giữ Ctrl hoặc C để ngồi · V đổi góc nhìn<br>
+    1 súng chính · 2 súng lục · 3 dao · 4 bom<br>
+    Chuột trái bắn hoặc chém · Chuột phải đâm<br>
+    R nạp đạn · B mua · F nhặt · G vứt<br>
+    Esc tạm dừng và chỉnh cài đặt
+  </details>
+  <button id="play" disabled>Đang tải bản đồ…</button>
+  <nav><a href="./">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
+</dialog>
+<script type="module" src="deathmatch.js?v=quay1"></script>
+</body>
+</html>

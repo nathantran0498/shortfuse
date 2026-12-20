@@ -1,18 +1,27 @@
 # Shortfuse
 
-Bản web có Trường Tập Bắn (5 bia trong 60 giây) và Sinh tử đội với bot.
+Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. Các trận 3v3 chạy với năm bot trên máy của bạn.
 
 ## Chơi trên trình duyệt
 
 Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `models/`.
 
-Dùng WASD để di chuyển, giữ Shift để chạy, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
+Dùng WASD để chạy, giữ Shift để đi êm, giữ Ctrl hoặc C để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
+
+## Đặt Bom 3v3
+
+Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Cả hai đường dài dẫn đến A và B, đường giữa nối sang cả hai điểm.
+
+- Đội đỏ có 3 phút để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả cho đồng đội. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Sau đó bảo vệ bom trong 40 giây.
+- Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó.
+- Hạ hết đội kia để thắng. Nếu đã đặt bom, đội xanh vẫn cần gỡ trước khi bom nổ.
+- Trong [chế độ tập một mình](./defuse.html#solo), bạn tự chuyển sang đội xanh sau khi đặt bom. Thả rồi giữ **4** lần nữa để tập gỡ.
 
 ## Vết đạn, vết dao và âm thanh
 
 AK-47 để lại lỗ lớn có mép sứt, USP có vết nhỏ hơn. Khi đứng sát tường hoặc cúi nhìn sàn, chém nhẹ tạo vết xước theo đường mũi dao, đâm mạnh tạo vết ngắn. Mỗi sân giữ tối đa 96 vết gần nhất và xóa khi bắt đầu lượt mới.
 
-Nhấn **Esc** để chỉnh âm lượng. Cả hai chế độ dùng chung mức âm lượng. Âm thanh được tổng hợp trên trình duyệt sau khi vào chơi. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Trong Cảng Đôi, tiếng bot và súng rơi thay đổi theo hướng và khoảng cách. Vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
+Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Âm thanh được tổng hợp trên trình duyệt sau khi vào chơi. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Trong Cảng Đôi, tiếng bot và súng rơi thay đổi theo hướng và khoảng cách. Vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
 
 ## Sinh tử đội trên web
 

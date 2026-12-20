@@ -48,6 +48,7 @@ export function bindArsenal(actor,library,...rigs) {
   const installed={};
   let bolts=[],last=0;
   actor.motion.onEquip=slot=>{
+    actor.showCase?.(slot===4);
     actor.bolt=last=0;
     for(const bolt of bolts) {bolt.rotation.z=0;bolt.position.z=-.039;}
     const id=actor.guns[slot]?.id;

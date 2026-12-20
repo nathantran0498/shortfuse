@@ -1,8 +1,8 @@
-// The floor plan is stored in Port.glb, in metres on the XZ plane.
+// The floor plan is stored in each map asset, in metres on the XZ plane.
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
-export function createArena({bounds, walls, spawns}) {
+export function createArena({bounds, walls, spawns, attackSpawns}) {
   const boxes = walls.map(([x,z,w,d,h]) => ({
     left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
@@ -75,6 +75,7 @@ export function createArena({bounds, walls, spawns}) {
     if(clear(p.x,p.z+dz)) p.z+=dz;
   }
   function spawn(team,slot) {
+    if(team && attackSpawns) {const [x,z]=attackSpawns[slot];return {x,z};}
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
