@@ -2,23 +2,29 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
 <title>Shortfuse · Đặt Bom</title>
 <link rel="icon" href="shortfuse.png">
-<link rel="stylesheet" href="team.css?v=armory1">
+<link rel="stylesheet" href="team.css?v=rounds1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="stylesheet" href="sensitivity.css">
-<link rel="stylesheet" href="shop.css">
-<link rel="stylesheet" href="defuse.css">
-<link rel="stylesheet" href="briefing.css">
+<link rel="stylesheet" href="shop.css?v=rounds1">
+<link rel="stylesheet" href="defuse.css?v=rounds1">
+<link rel="stylesheet" href="briefing.css?v=rounds1">
 <body data-mode="defuse" data-map="Khu Cảng Bỏ Hoang">
 <canvas></canvas>
 <div id="hud" hidden>
   <div id="damage"></div>
-  <header><strong id="blue">0</strong><div><time>03:00</time><small id="clockLabel">CÒN SỐNG</small></div><strong id="orange">0</strong></header>
+  <header><div class="members" id="blueMembers" role="img"><i></i><i></i><i></i></div><strong id="blue">0</strong><div><time>03:00</time><small id="clockLabel">CÒN SỐNG</small></div><strong id="orange">0</strong><div class="members" id="redMembers" role="img"><i></i><i></i><i></i></div></header>
+  <div id="result" hidden role="status">
+    <strong id="outcome"></strong>
+    <span id="why"></span>
+    <span id="nextRound"></span>
+  </div>
   <div id="feed"></div>
   <div id="cross"></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
-  <div class="wallet"><strong id="cash"></strong> <kbd>B</kbd> Mua</div>
+  <div class="wallet"><strong id="cash"></strong> <span id="buyKey"><kbd>B</kbd> Mua</span></div>
   <canvas id="radar" width="184" height="228" aria-label="Bản đồ chiến thuật"></canvas>
   <div id="task"><span id="mission"></span><progress id="work" max="1" hidden></progress></div>
   <div id="bombSlot" hidden>4　/　BOM</div>
@@ -39,6 +45,7 @@
     </select>
   </label>
   <p id="message">Chạy qua bom để nhặt vào ô 4. Đến A hoặc B, giữ 4 trong 4 giây để đặt rồi bảo vệ bom đến khi nổ.</p>
+  <div id="rules">Mỗi ván có 30 giây mua đồ. Đội nào thắng 5 ván trước sẽ thắng trận.</div>
   <details><summary>Phím điều khiển</summary>
     WASD chạy · Giữ Shift để đi êm<br>
     Giữ Ctrl hoặc C để ngồi · V đổi góc nhìn<br>
@@ -50,6 +57,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=quay2"></script>
+<script type="module" src="deathmatch.js?v=rounds1"></script>
 </body>
 </html>

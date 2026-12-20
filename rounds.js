@@ -1,0 +1,46 @@
+import {settleRound} from './loadout.js?v=armory1';
+
+export const buySeconds=30, breakSeconds=5, winTarget=5;
+// One boundary across every exit, including the narrow paths by the dock rail.
+// Indexed like the roster, blue (defenders) first and red (attackers) second.
+export const gates=[24,-23];
+
+export class DefuseMatch {
+  constructor() {
+    this.score=[0,0];
+    this.round=1;
+    this.phase='buy';
+    this.seconds=buySeconds;
+    this.winner=null;
+  }
+  get buying() {return this.phase==='buy';}
+  advance(dt) {
+    if(!this.buying && this.phase!=='break') return;
+    this.seconds=Math.max(0,this.seconds-dt);
+    if(this.seconds>1e-8) return;
+    if(this.buying) {
+      this.seconds=0;
+      this.phase='live';
+    } else {
+      this.round++;
+      this.phase='buy';
+      this.seconds=buySeconds;
+    }
+    return this.phase;
+  }
+  award(team,roster,player) {
+    if(this.phase!=='live') return;
+    this.score[team]++;
+    for(const p of roster) {
+      const cash=settleRound(p,p.team===team?1:-1);
+      if(p===player) this.reward=cash;
+    }
+    if(this.score[team]===winTarget) {
+      this.winner=team;
+      this.phase='over';
+    } else {
+      this.phase='break';
+      this.seconds=breakSeconds;
+    }
+  }
+}

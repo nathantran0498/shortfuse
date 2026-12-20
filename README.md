@@ -10,18 +10,27 @@ Dùng WASD để chạy, giữ Shift để đi êm, giữ Ctrl hoặc C để ng
 
 ## Đặt Bom 3v3
 
-Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng khoảng 58 × 78 m. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Từ Mid, bạn có thể rẽ sang cả hai điểm hoặc vòng ra sau khu đặt bom.
+Vào [Khu Cảng Bỏ Hoang](./defuse.html) và chọn đội. Mỗi người có một mạng mỗi ván. Sân rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Từ Mid, bạn có thể rẽ sang cả hai điểm hoặc vòng ra sau khu đặt bom.
 
+- Thắng 5 ván trước để thắng trận. Nghỉ 5 giây giữa các ván. Ba chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
+- Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Bạn có thể đi lại và nhặt bom trong khu xuất phát. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
 - Đội đỏ có 3 phút để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả cho đồng đội. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Sau đó bảo vệ bom trong 40 giây.
+- Khi bom được đặt, hai đội nghe “Bomb has been planted!”. Ban đầu bom kêu mỗi giây. Từ mốc 20, 10 và 5 giây còn lại, khoảng cách giữa các tiếng tít lần lượt là 0,5 giây, 0,25 giây và 0,125 giây.
 - Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó.
 - Hạ hết đội kia để thắng. Nếu đã đặt bom, đội xanh vẫn cần gỡ trước khi bom nổ.
 - Trong [chế độ tập một mình](./defuse.html#solo), bạn tự chuyển sang đội xanh sau khi đặt bom. Thả rồi giữ **4** lần nữa để tập gỡ.
+
+## Độ giật và tản đạn
+
+Ở cả ba sân, mỗi viên đạn đi theo một tia từ camera. Khi đứng yên và tâm đã hồi, viên đầu đi đúng tâm, trừ M700 không bật ống ngắm. Bắn liên tiếp làm camera ngẩng lên, lệch ngang và tăng độ tản. AK-47 giật mạnh nhất, tiếp đến MP5 rồi ACR. ACR có giảm thanh và tiếng bắn riêng. M1A ổn định khi nhấn từng phát. Desert Eagle cần 0,54 giây để hồi hẳn. M700 bắn không ngắm có góc tản tối đa 4,5° ngay cả khi đứng yên.
+
+Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc lệch tối đa của tia đạn khỏi tâm ngắm. Khi di chuyển, góc này tăng theo tốc độ thực tế sau khi tính va chạm. Giữ Shift để đi chậm sẽ ít tản hơn chạy. Bot vẫn dùng xác suất trúng theo khoảng cách.
 
 ## Vết đạn, vết dao và âm thanh
 
 AK-47 để lại lỗ lớn có mép sứt, USP có vết nhỏ hơn. Khi đứng sát tường hoặc cúi nhìn sàn, chém nhẹ tạo vết xước theo đường mũi dao, đâm mạnh tạo vết ngắn. Mỗi sân giữ tối đa 96 vết gần nhất và xóa khi bắt đầu lượt mới.
 
-Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Âm thanh được tổng hợp trên trình duyệt sau khi vào chơi. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Trong Cảng Đôi, tiếng bot và súng rơi thay đổi theo hướng và khoảng cách. Vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
+Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Hiệu ứng được tổng hợp trong trình duyệt. Giọng thông báo dùng bản thu tổng hợp bằng Piper (en_US-lessac-medium) trong `audio/planted.mp3`. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Trong Cảng Đôi, tiếng bot và súng rơi thay đổi theo hướng và khoảng cách. Vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
 
 ## Sinh tử đội trên web
 
@@ -57,7 +66,7 @@ Mỗi trận Cảng Đôi là một round. Bắt đầu với 800$, USP miễn p
 | Rifle | AK-47 | 2.900$ | 25 / 50 | 160 | 40 | 33 | 9,25 |
 | Sniper Rifle | M700 | 900$ | 5 / 10 | 185 | 101 | 48 | 1,5 |
 
-Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Chọn **Round tiếp theo** để giữ tiền, chuỗi thua và trang bị còn lại. Tải lại trang bắt đầu phiên mới.
+Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Trong TDM, chọn **Chơi ván tiếp** để giữ tiền, chuỗi thua và trang bị còn lại. Trong Đặt Bom, ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
 
 ## Dùng lại bản đồ và mẫu Scout
 
@@ -70,7 +79,8 @@ Mở [trang xem Scout](./scout.html) để chọn góc nhìn, đổi vũ khí v�
 - `Hold` tạo chuyển động thở, `Walk` điều khiển hông và chân. Có thể phát hai lớp này cùng chuyển động tay. Tư thế mặc định cầm USP. Phát `KnifeHold` lặp lại khi cầm dao.
 - Hai góc nhìn dùng chung tên và thời lượng hoạt ảnh vũ khí. AK-47 có `AKHold`, `AKDraw`, `AKFire`, `AKReload`. USP có `Draw`, `Fire`, `Reload`. Dao có `KnifeDraw`, `KnifeHold`, `Slash`, `Stab`. Giữ cả cây đối tượng khi nhập để chuyển động tay, vũ khí và băng đạn khớp nhau.
 - `models/Port.glb` có dữ liệu va chạm trên nút `Port`. Trong `extras`, mỗi phần tử `walls` gồm tọa độ tâm X, Z, chiều rộng, chiều sâu và chiều cao tính bằng mét. `bounds` chứa nửa kích thước sân. `spawns` chứa ba điểm xuất phát. Xoay 180° quanh tâm để có vị trí đội đối diện.
-- Chạy `node tests/arena.mjs`, `node tests/game-assets.mjs`, `node tests/reactions.mjs`, `node tests/weapon-effects.mjs` và `node tests/economy.mjs` với Node 22.7 trở lên để kiểm tra đối xứng, đường đi, khung xương và hoạt ảnh vũ khí.
+- Chạy `node --test tests/*.mjs` với Node 22.7 trở lên để kiểm tra các sân, luật ván đấu, âm thanh, độ giật, khung xương và hoạt ảnh.
+- Phông chữ Be Vietnam được lưu cùng giấy phép SIL OFL trong `vendor/be-vietnam/`.
 
 ## Dự án Godot
 

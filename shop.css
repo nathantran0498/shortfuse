@@ -1,9 +1,9 @@
 #shop,#shop *{box-sizing:border-box}
-#shop{--accent:#ffb36e;--ice:#93e5e5;--gap:clamp(8px,1.1vw,18px);inset:0;margin:auto;width:min(1390px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;padding:clamp(14px,2vw,29px);color:#eff6f5;background:linear-gradient(125deg,#122f37 0%,#0d1e2a 75%);border:1px solid #54717a;border-top:3px solid var(--accent);border-radius:6px;font:15px system-ui;font-variant-numeric:tabular-nums;box-shadow:0 24px 100px #06121bcc}
+#shop{--accent:#ffb36e;--ice:#93e5e5;--gap:clamp(8px,1.1vw,18px);inset:0;margin:auto;width:min(1390px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;padding:clamp(14px,2vw,29px);color:#eff6f5;background:linear-gradient(125deg,#122f37 0%,#0d1e2a 75%);border:1px solid #54717a;border-top:3px solid var(--accent);border-radius:6px;font:15px var(--ui);font-variant-numeric:tabular-nums;box-shadow:0 24px 100px #06121bcc}
 #shop::backdrop{background:#07121bd6;backdrop-filter:blur(6px)}
 #shop button{margin:0;width:auto;cursor:pointer;font:inherit;border-radius:4px}
 #shop button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-#shop kbd{font:700 12px system-ui;display:inline-block;border:1px solid #8db0bc77;color:#ddf3f6;background:#132d3a;border-radius:3px;min-width:23px;text-align:center;padding:2px 5px;margin:0}
+#shop kbd{font:700 12px var(--ui);display:inline-block;border:1px solid #8db0bc77;color:#ddf3f6;background:#132d3a;border-radius:3px;min-width:23px;text-align:center;padding:2px 5px;margin:0}
 .shop-head,.belt,.spec{display:flex;align-items:center}
 .shop-head{gap:var(--gap);padding-bottom:var(--gap);border-bottom:1px solid #7198a644}
 #shop .shop-head img{width:clamp(108px,12vw,180px);margin:0;border-right:1px solid #7198a655;padding-right:var(--gap)}
@@ -26,7 +26,7 @@
 #shop .item b{font-size:clamp(12px,1.15vw,17px);line-height:1.35;white-space:nowrap}
 .item span{font-size:14px;color:var(--accent);font-weight:750}
 .unaffordable span{color:#b5c8d1}
-.item i:not(:empty){position:absolute;top:5px;right:6px;font:800 13px system-ui;background:var(--ice);color:#133e45;width:20px;line-height:20px;text-align:center;border-radius:50%}
+.item i:not(:empty){position:absolute;top:5px;right:6px;font:800 13px var(--ui);background:var(--ice);color:#133e45;width:20px;line-height:20px;text-align:center;border-radius:50%}
 #shop .protection{grid-column:1/-1}
 #shop .protection .item{grid-template-columns:clamp(46px,5vw,70px) 1fr;grid-template-rows:auto auto;column-gap:14px}
 #shop .protection svg{grid-row:1/3;height:48px}

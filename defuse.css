@@ -14,3 +14,16 @@
 #toast{top:50%}
 @media(max-width:660px){#radar{top:137px;width:88px}.wallet{top:auto;bottom:calc(4% + 90px)}#task{width:max-content;max-width:93%}#feed{top:30%}}
 @media(max-height:720px){#menu{padding:15px 22px}#menu img{width:41%;margin-bottom:8px}#menu .sensitivity{margin-top:8px}#menu nav{margin-top:10px}}
+#rules{color:#ffc181;font-size:14px;line-height:1.45}
+#hud[data-phase=buy] header{border-bottom:2px solid #ffb875}
+#hud[data-phase=buy] time,#hud[data-phase=buy] #clockLabel{color:#ffbe7e}
+#hud[data-phase=break] #task,#hud[data-phase=over] #task{display:none}
+#hud[data-phase=buy] #task{top:calc(3% + 66px)}
+#result{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:linear-gradient(130deg,#102b39f5,#091624f5);text-align:center;padding:17px 32px;border-radius:7px;border-top:3px solid #ff9965;box-shadow:0 9px 55px #05151e66}
+#result[data-won=true]{border-color:#78edcb}
+#outcome{font:italic 800 clamp(29px,3.4vw,58px)/1.28 var(--ui);color:#ffb687}
+#result[data-won=true] #outcome{color:#94f2db}
+#result span{display:block;margin-top:8px;font-weight:650}
+#nextRound{font-size:14px;color:#b8d1dd}
+#shop #round{color:#ffbe7e}
+#clockLabel{padding-inline:7px}

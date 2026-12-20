@@ -4,7 +4,7 @@ const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');
 const zones=['Pistol','SMG','Rifle','Sniper Rifle'];
 function art(id) {
-  if(guns[id]) return '<img src="models/'+id+'.webp?v=armory1" alt="">';
+  if(guns[id]) return '<img src="models/'+id+'.webp?v=rounds1" alt="">';
   return `<svg viewBox="0 0 100 100" aria-hidden="true">
     <path d="M9 35 11 15 33 7Q50 29 67 7L89 15 91 35 81 42 87 90H13L19 42Z"/>
     <path d="M25 28 50 36 75 28 72 77H28Z" fill="#39586b"/>
@@ -81,7 +81,7 @@ export function createShop(player,{practice=false,buy,close}) {
       owned?'Đã trang bị':short?'Thiếu '+money(missing):'Mua　·　'+money(item.price);
     action.dataset.buy=id;
     const previous=gun&&player.guns[gun.slot];
-    el('#receipt').textContent=message||(id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
+    el('#receipt').textContent=message||(id==='acr'?'ACR có sẵn ống giảm thanh.':id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
       'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':!gun&&player.armor?'Giáp mới thay giáp hiện tại.':''):'');
     el('.belt').innerHTML=[1,2,3].map(slot=>{
       const held=player.guns[slot];

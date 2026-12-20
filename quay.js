@@ -1,3 +1,4 @@
+import {gates} from './rounds.js';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
 import {plantTime,defuseTime} from './objective.js';
@@ -24,7 +25,7 @@ export function signs(world,layout) {
     }
     ctx.textAlign='center';
     ctx.fillStyle=color;
-    ctx.font='900 '+height*(floor?.98:.78)+'px sans-serif';
+    ctx.font='800 '+height*(floor?.98:.78)+'px "Be Vietnam", sans-serif';
     ctx.fillText(text,width/2,height*.76,width*.92);
     mesh.rotation.y=angle;
     if(floor) mesh.rotateX(-Math.PI/2);
@@ -48,7 +49,7 @@ export function signs(world,layout) {
   }
 }
 
-function radar(canvas,o,player,roster,yaw) {
+function radar(canvas,o,player,roster,yaw,buying) {
   const ctx=canvas.getContext('2d'),s=player.team?-1:1;
   const [w,h]=o.layout.bounds;
   const scale=s*Math.min(canvas.width/(2*w+2),canvas.height/(2*h+2));
@@ -59,12 +60,16 @@ function radar(canvas,o,player,roster,yaw) {
   ctx.fillRect(-w,-h,w*2,h*2);
   ctx.fillStyle='#65808b';
   for(const [x,z,w,d] of o.layout.walls) ctx.fillRect(x-w/2,z-d/2,w,d);
+  if(buying) {
+    ctx.fillStyle=player.team?'#ff9755':'#67f2ff';
+    ctx.fillRect(-w,gates[player.team]-.35,w*2,.7);
+  }
   for(const t of o.layout.sites) {
     ctx.fillStyle=t.name==='A'?'#ffbf50':'#6cecf1';
     ctx.fillRect(t.x-3,t.z-3,6,6);
     ctx.save();
     ctx.translate(t.x,t.z);ctx.scale(s,s);
-    ctx.fillStyle='#082530';ctx.font='bold 5px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#082530';ctx.font='bold 5px "Be Vietnam", sans-serif';ctx.textAlign='center';
     ctx.fillText(t.name,0,1.8);
     ctx.restore();
   }
@@ -95,8 +100,8 @@ export function createCase(world,asset,o,player,roster) {
   const marker=panel(.84,.29);
   const ctx=marker.ctx;
   ctx.fillStyle='#ffb42b';ctx.fillRect(0,0,512,180);
-  ctx.fillStyle='#122633';ctx.font='900 115px sans-serif';ctx.textAlign='center';
-  ctx.fillText('BOM',256,129);
+  ctx.fillStyle='#122633';ctx.font='800 115px "Be Vietnam", sans-serif';ctx.textAlign='center';
+  ctx.fillText('BOM',256,129,485);
   world.add(device,ring,marker.mesh);
   function attach(p,...rigs) {
     const cases=rigs.map(rig=>{
@@ -117,14 +122,14 @@ export function createCase(world,asset,o,player,roster) {
   }
   const el=id=>document.getElementById(id);
   let last;
-  function update(camera,yaw,solo) {
+  function update(camera,yaw,solo,buying) {
     const carrying=o.carrier===player,working=o.worker===player;
     const value=o.site?o.winner===0?'SAFE':o.fuse.toFixed(1):'SF 04';
     if(last!==value) {
       const c=screen.ctx;
       c.fillStyle='#091f2b';c.fillRect(0,0,256,134);
       c.fillStyle=o.site?'#ff7345':'#61f8de';
-      c.font='bold 77px monospace';c.textAlign='center';c.fillText(value,128,92);
+      c.font='bold 70px "Be Vietnam", sans-serif';c.textAlign='center';c.fillText(value,128,92,240);
       screen.map.needsUpdate=true;
       last=value;
     }
@@ -136,7 +141,7 @@ export function createCase(world,asset,o,player,roster) {
     marker.mesh.visible=!o.carrier && (o.site || player.team===1) && distance(player,o.position)>1.1;
     marker.mesh.position.set(x,.79,z);
     marker.mesh.quaternion.copy(camera.quaternion);
-    radar(el('radar'),o,player,roster,yaw);
+    radar(el('radar'),o,player,roster,yaw,buying);
     el('side').textContent=player.team?'ĐỎ  /  CÔNG':'XANH  /  THỦ';
     el('bombSlot').hidden=!carrying || player.motion.slot===4;
     el('clockLabel').textContent=o.site?'BOM  /  '+o.site.name:solo?'TẬP':'CÒN SỐNG';

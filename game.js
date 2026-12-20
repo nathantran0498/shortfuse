@@ -1,13 +1,14 @@
+import {Recoil} from './recoil.js';
 import {createScope} from './scope.js';
-import {bindArsenal} from './armory-models.js?v=quay1';
-import {createShop} from './shop.js?v=quay1';
+import {bindArsenal} from './armory-models.js?v=rounds1';
+import {createShop} from './shop.js?v=rounds1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps} from './movement.js';
-import {createWeaponAudio} from './weapon-audio.js?v=quay1';
+import {createWeaponAudio} from './weapon-audio.js?v=rounds1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=quay1';
 import {freshGun,currentGun,guns} from './loadout.js?v=armory1';
-import {loadModel} from './game-assets.js?v=quay1';
+import {loadModel} from './game-assets.js?v=rounds1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=quay1';
@@ -24,9 +25,10 @@ const loader = new GLTFLoader(), keys = new Set(), ray = new T.Raycaster();
 const stations = [[-5,-7],[-2,-4],[0,-9],[3,-6],[6,-3]];
 const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
 const scope=createScope(camera,canvas);
+const recoil=new Recoil();
 const audio=createWeaponAudio(dialog,camera);
 let renderer, hands, motion, architecture, marks;
-let state='ready', time=60, score=0, kick=0, step=0, bob=0, dragged=false;
+let state='ready', time=60, score=0, step=0, bob=0, dragged=false;
 let yaw=0,pitch=0, previous=performance.now();
 function light(scene) {
   scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
@@ -34,14 +36,15 @@ function light(scene) {
 }
 function reset(){
   marks.clear();
-  camera.position.set(0,1.63,9); yaw=pitch=score=kick=bob=step=0; time=60;
+  recoil.reset();
+  camera.position.set(0,1.63,9); yaw=pitch=score=bob=step=0; time=60;
   Object.assign(practice,{motion,duck:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
   motion.reset();motion.equip(1);
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
 function syncCamera(){
   scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy);
-  camera.rotation.set(pitch+kick*.02,yaw,0,'YXZ');camera.updateMatrixWorld();}
+  camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();}
 function updateHUD(){
   const item=practice.guns[motion.slot];
   const weapon=!item?'3 · Dao găm':currentGun(practice).name+'  '+item.ammo+' / '+item.reserve+
@@ -60,10 +63,11 @@ function shoot(heavy=false,repeat=false){
   if(state!=='play') return;
   if(motion.slot===3){motion.attack(heavy);return;}
   if(heavy||!fireGun(practice,repeat))return;
-  checkHit(Infinity,motion.slot);
+  checkHit(Infinity,motion.slot,currentGun(practice).id);
 }
-function checkHit(range,kind){
+function checkHit(range,kind,id){
   syncCamera();ray.setFromCamera(new T.Vector2(),camera);
+  if(id) recoil.fire(id,scope.active,ray.ray.direction,camera.quaternion);
   const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible)],true)[0];
   if(hit && hit.distance<=range){
     let node=hit.object;
@@ -87,6 +91,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const elapsed = Math.max(0, (now - previous) / 1000);
   const dt = Math.min(.05, elapsed);
+  let movementSpeed=0;
   previous = now;
   if(state==='play'){
     time=Math.max(0,time-elapsed); if(!time)pause(true);
@@ -97,22 +102,24 @@ function frame(now){
     if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
     aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
     bob=T.MathUtils.damp(bob,moving?1:0,10,dt);step+=dt*speed*1.9;
-    footsteps(practice,Math.hypot(pos.x-ox,pos.z-oz),speed>3,audio);
+    const travel=Math.hypot(pos.x-ox,pos.z-oz);
+    movementSpeed=dt?travel/dt:0;
+    footsteps(practice,travel,speed>3,audio);
     updateHUD();
   }
   if (state === 'play' || state === 'end') {
     marks.update(elapsed);
 
     let left=Math.min(.5,elapsed);
-    while(left>0) {
+    while(left>1e-8) {
       const step=Math.min(.033,left);
       practice.cooldown=Math.max(0,practice.cooldown)-step;
+      recoil.advance(step,movementSpeed);
       const strike=advanceWeapon(practice,step);
       if(strike && state==='play') checkHit(strike.range,strike.kind);
       if(motion.slot===1 && (held||keys.has('Space'))) shoot(false,true);
       left-=step;
     }
-    kick=motion.kick;
     updateHUD();
   }
   hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);

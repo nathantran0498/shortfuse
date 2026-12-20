@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;background:#10212a;color:#f8f4e5;font:16px system-ui;overflow:hidden}
+body{margin:0;background:#10212a;color:#f8f4e5;font:16px var(--ui);overflow:hidden}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 dialog,aside{background:linear-gradient(135deg,#102f32fa,#081a20fa);box-shadow:0 16px 48px #00181955;
   border:1px solid #bdd3ce50;border-top:3px solid #ff9949;color:inherit;padding:clamp(18px,3vw,36px);
@@ -52,3 +52,10 @@ kbd{display:inline-block;margin:0 4px 0 14px;border:1px solid #96c4ce;border-rad
 #pickup{top:55%;left:50%;transform:translateX(-50%)}
 #toast{left:3%;top:14%}
 @media(max-width:590px){.wallet{top:14%}#toast{top:26%}}
+.members:not([hidden]){display:flex;gap:6px;padding:0 13px;align-items:center;color:#6addff;background:#102535}
+#blueMembers{flex-direction:row-reverse}
+#redMembers{color:#ff9565}
+[data-mode=defuse] #redMembers{color:#ff6975}
+.members i{height:10px;width:10px;border:1.5px solid currentColor;border-radius:50%;opacity:.46}
+.members .lit{background:currentColor;box-shadow:0 0 7px currentColor;opacity:1}
+@media(max-width:690px){.members:not([hidden]){padding:0 7px;gap:4px}.members i{width:7px;height:7px}header strong{min-width:42px}}

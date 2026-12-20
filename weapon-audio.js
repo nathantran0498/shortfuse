@@ -46,6 +46,12 @@ export function synthesize(name,rate=44100) {
     }
   }
   switch(name) {
+    case 'suppressed':
+      air(0,.072,.54,150,2600);
+      layer(0,.118,.39,385,78);
+      air(.01,.135,.39,80,960);
+      metal(.031,.09,1.13);
+      break;
     case 'rifle':
       air(0,.096,1.55,730,14800);
       air(.001,.36,1.55,80,2900);
@@ -99,7 +105,7 @@ export function synthesize(name,rate=44100) {
 }
 
 export function createWeaponAudio(menu,camera) {
-  let context,output,disabled=false;
+  let context,output,disabled=false,announcement;
   const buffers=new Map();
   const label=document.createElement('label');
   label.className='sensitivity';
@@ -123,6 +129,10 @@ export function createWeaponAudio(menu,camera) {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
+        if(document.body.dataset.mode==='defuse') {
+          announcement=new Audio('./audio/planted.mp3');
+          context.createMediaElementSource(announcement).connect(output);
+        }
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
@@ -138,12 +148,16 @@ export function createWeaponAudio(menu,camera) {
   }
   function play(name,slot,source=null,weaponId) {
     if(!context||disabled||!input.valueAsNumber) return;
+    if(name==='rifle' && weaponId==='acr') name='suppressed';
     let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;
       const distance=Math.hypot(dx,dz);
-      if(distance>40) return;
-      level*=.86/(1+.21*distance);
+      if(name==='beep') level*=.38+.62/(1+.12*distance);
+      else {
+        if(distance>40) return;
+        level*=.86/(1+.21*distance);
+      }
       pan=(dx*camera.matrixWorld.elements[0]+dz*camera.matrixWorld.elements[2])/Math.max(1,distance);
     }
     if(!buffers.has(name)) {
@@ -175,5 +189,10 @@ export function createWeaponAudio(menu,camera) {
       }
     };
   }
-  return {start,play,bind};
+  function announcePlant() {
+    if(!announcement || disabled || !input.valueAsNumber) return;
+    announcement.currentTime=0;
+    announcement.play().catch(()=>{});
+  }
+  return {start,play,bind,announcePlant};
 }

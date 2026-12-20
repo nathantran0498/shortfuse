@@ -32,7 +32,8 @@ export function fitWeapon(root,id,library) {
   const variant=id!=='ak';
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id!=='m700';
-  find('AKFlash').position.z=({ak:-.643,acr:-.60,mp5:-.41,m1a:-.746,m700:-.77})[id];
+  find('AKFlash').visible=id!=='acr';
+  find('AKFlash').position.z=({ak:-.643,acr:-.72,mp5:-.41,m1a:-.746,m700:-.77})[id];
   for(const name of ['AKMagazine','AKFreshMagazine'])
     replace(find(name),variant?id+'Mag':null,library);
   const body=mount(find('AK47'),variant?id+'Body':null,library);

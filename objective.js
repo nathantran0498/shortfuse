@@ -95,3 +95,11 @@ export class Objective {
     }
   }
 }
+
+// Thresholds are exact multiples of 1/8 second. Test the boundary crossed
+// during the simulation step, rather than resetting a timer after each tick.
+export function fusePulse(before,after) {
+  if(after<=1e-8 || before<=after) return false;
+  const step=before>20?1:before>10?.5:before>5?.25:.125;
+  return Math.ceil((before-1e-8)/step)>Math.ceil((after-1e-8)/step);
+}

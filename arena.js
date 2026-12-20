@@ -7,7 +7,12 @@ export function createArena({bounds, walls, spawns, attackSpawns}) {
     left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
 
+  // Temporary barriers constrain movement, camera and tossed items. They are
+  // removed before pathfinding resumes, so the static graph stays reusable.
+  let limits=null;
+  function setGates(lines) {limits=lines;}
   function clear(x,z) {
+    if(limits?.some(line=>Math.abs(z-line)<=radius)) return false;
     return Math.abs(x)<bounds[0]-radius && Math.abs(z)<bounds[1]-radius &&
       boxes.every(b => x<b.left-radius || x>b.right+radius || z<b.near-radius || z>b.far+radius);
   }
@@ -72,6 +77,7 @@ export function createArena({bounds, walls, spawns, attackSpawns}) {
   }
   function move(p,dx,dz) {
     if(clear(p.x+dx,p.z)) p.x+=dx;
+    if(limits?.some(line=>(p.z-line)*(p.z+dz-line)<=0)) return;
     if(clear(p.x,p.z+dz)) p.z+=dz;
   }
   function spawn(team,slot) {
@@ -79,5 +85,5 @@ export function createArena({bounds, walls, spawns, attackSpawns}) {
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {boxes,clear,open,next,move,spawn};
+  return {boxes,clear,open,next,move,spawn,setGates};
 }
