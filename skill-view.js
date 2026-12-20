@@ -1,3 +1,5 @@
+import {isZone} from './zones.js';
+import {attachZone} from './zone-view.js';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=holo1';
 import {agents,keys,full} from './agents.js';
@@ -250,11 +252,11 @@ function createDevice(o) {
     }
     case 'smoke':g.add(smokeCloud(o.radius));break;
     case 'laser':line(g,o,.018,0xff572a);return g;
-    case 'barrage':circle(g,o.radius,0xff823e);circle(g,o.radius*.92,gold);break;
+    case 'barrage':break;
     default:
       if(o.kind!=='grenade' || o.flying) g.add(gadget(o.kind,c));
       if(!o.flying && ['alarm','trap','lock','grenade'].includes(o.kind)) glow(g,o.kind==='trap'?ice:violet,0,o.kind==='lock'?1.1:.16,0,o.kind==='lock'?2:1);
-      if(!o.flying && ['grenade','lock'].includes(o.kind)) circle(g,o.radius,o.kind==='lock'?c:gold);
+      if(!o.flying && o.kind==='grenade') circle(g,o.radius,gold);
   }
   g.position.copy(pos(o));return g;
 }
@@ -262,6 +264,7 @@ function createDevice(o) {
 export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
   const hud=document.getElementById('hud');
   hud.insertAdjacentHTML('beforeend',`
+    <div id="zones"></div>
     <div id="kit" hidden></div><div id="status"></div><div id="glare"></div>
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
@@ -312,7 +315,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
     effects.length=0;
     for(const tag of tags.values()) tag.hidden=true;
   }
-  function update(skills,pov,camera,dt,active,remote,buying) {
+  function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
     for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying) {
       world.remove(g);g.userData.dispose?.();devices.delete(o);
     }
@@ -320,6 +323,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
       if(!devices.has(o)) {
         const g=createDevice(o);
         g.userData.flying=o.flying;
+        if(isZone(o)) attachZone(g,o,el('zones'));
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();
         world.add(g);devices.set(o,g);
       }
@@ -333,10 +337,13 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena) {
         g.userData.rise=(g.userData.rise||0)+dt;
         g.scale.y=.1+.9*T.MathUtils.smoothstep(g.userData.rise,0,.24);
       }
-      if(o.kind==='lock') g.rotation.y=o.age*.68;
+      if(g.userData.updateZone) {
+        g.visible=g.visible && zonesActive;
+        if(o.kind==='lock') g.children[0].rotation.y=o.age*.68;
+        g.userData.updateZone(pov,camera);
+      }
       if(o.trigger) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
       if(o.kind==='smoke') g.children[0].material.uniforms.age.value=o.age;
-      if(o.kind==='barrage') g.scale.setScalar(.98+.02*Math.cos(o.age*16));
     }
     for(let i=effects.length-1;i>=0;i--) {
       const e=effects[i];e.age+=dt;

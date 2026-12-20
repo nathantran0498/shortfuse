@@ -1,3 +1,4 @@
+import {isZone,zoneState} from './zones.js';
 import {soundMeters,soundRadius} from './acoustics.js?v=radar1';
 import {gates} from './rounds.js';
 
@@ -60,7 +61,7 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
-  function draw(player,roster,yaw,objective,buying,contacts=[]) {
+  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[]) {
     const s=player.team?-1:1,unit=extent/33;
     const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
@@ -85,6 +86,27 @@ export function createRadar(layout) {
       disk(player.x,player.z,pulse.radius,'#53ffca1c','#071923a0',1.05*unit);
       ctx.lineWidth=.56*unit;ctx.strokeStyle='#76ffda';ctx.stroke();
       ctx.globalAlpha=1;
+    }
+    // Use the map's world transform, so switching sides also rotates the zones.
+    if(!buying) for(const o of objects) {
+      if(!isZone(o)) continue;
+      const {artillery,color,fraction}=zoneState(o,player);
+      ctx.save();
+      ctx.beginPath();ctx.rect(-w,-h,2*w,2*h);ctx.clip();
+      disk(o.x,o.z,o.radius,color+'34','#0a101bd0',1.05*unit);
+      if(!artillery) ctx.setLineDash([2*unit,unit]);
+      ctx.strokeStyle=color;ctx.lineWidth=.65*unit;ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(o.x,o.z,o.radius-.85*unit,-Math.PI/2,circle*fraction-Math.PI/2);
+      ctx.lineWidth=.4*unit;ctx.strokeStyle='white';ctx.stroke();
+      ctx.translate(o.x,o.z);ctx.scale(unit,unit);
+      if(artillery) disk(0,0,1.2,color,'#15182a',.45);
+      else {
+        ctx.rotate(Math.PI/4);
+        ctx.fillStyle=color;ctx.fillRect(-1.45,-1.45,2.9,2.9);
+        ctx.strokeStyle='#15182a';ctx.lineWidth=.55;ctx.strokeRect(-1.45,-1.45,2.9,2.9);
+      }
+      ctx.restore();
     }
     for(const t of layout.sites||[]) {
       ctx.fillStyle=t.name==='A'?'#ffbf63':'#6cecf1';

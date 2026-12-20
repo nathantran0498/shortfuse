@@ -82,3 +82,24 @@
 #hud #board table[data-team="0"]{--team:#6adaff}
 #hud #status{white-space:nowrap}
 #hud:has(#tablet:not([hidden])) :is(#kit,#status){visibility:hidden}
+
+/* Area warnings sit below the clock and objective, clear of the sights. */
+#zones{position:absolute;top:calc(var(--top) + 67px);left:50%;transform:translateX(-50%);display:flex;justify-content:center;gap:7px;flex-wrap:wrap;width:62vw}
+#hud:has(#task:not([hidden])) #zones{top:calc(var(--top) + 102px)}
+#hud:has(#work:not([hidden])) #zones{top:calc(var(--top) + 120px)}
+#hud:has(#announcer:not([hidden])) #zones{top:calc(var(--top) + 162px)}
+#hud:has(#task:not([hidden])):has(#announcer:not([hidden])) #zones{top:calc(var(--top) + 207px)}
+#hud:has(#board:not([hidden])) #zones{visibility:hidden}
+.zoneAlert{position:relative;display:flex;align-items:center;gap:.8em;white-space:nowrap;font-size:clamp(11px,.94vw,16px);
+  background:#091824eb;border:1px solid #b8e5ff45;padding:.58em 1em .76em;color:var(--zone);border-radius:4px;overflow:hidden}
+.zoneAlert.danger{border-color:var(--zone);background:linear-gradient(105deg,color-mix(in srgb,var(--zone) 28%,#111722),#0b111cf5 65%)}
+.zoneAlert svg{height:2.24em;width:2.24em;stroke:currentColor;stroke-width:2;fill:none}
+.zoneAlert strong{display:block;letter-spacing:.045em;font-weight:900}
+.zoneAlert svg.exit{height:1.26em;width:1.26em;vertical-align:middle;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.zoneAlert span{display:inline-block;white-space:pre;color:#f5faff;margin-top:.28em;font-size:.94em;font-weight:600}
+.zoneAlert b{color:white;min-width:3.1em;text-align:right;font-size:1.5em;font-weight:800}
+.zoneAlert i{position:absolute;bottom:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--zone)}
+@media(max-height:650px){
+  #hud:has(#announcer:not([hidden])) #zones{top:calc(var(--top) + 151px)}
+  .zoneAlert{font-size:10px}
+}

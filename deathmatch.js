@@ -1,11 +1,11 @@
-import {createSkills,metre} from './skills.js';
-import {skillView} from './skill-view.js';
+import {createSkills,metre} from './skills.js?v=zones1';
+import {skillView} from './skill-view.js?v=zones1';
 import {casting,remoteView,botCast} from './casting.js';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js';
 import {chooseRoster} from './draft.js';
 import {dress,sleeves} from './uniforms.js';
 import {audibility} from './acoustics.js?v=radar1';
-import {createRadar} from './radar.js?v=agents1';
+import {createRadar} from './radar.js?v=zones1';
 import {cameraSees,createSpotting} from './spotting.js?v=spot1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=agents1';
 import {createAnnouncer,roundHonors} from './announcer.js?v=awards1';
@@ -900,6 +900,7 @@ function showMembers(team,element) {
   for(const [i,dot] of [...element.children].entries()) dot.classList.toggle('lit',i<count);
 }
 
+const zonesActive=()=>match?.phase!=='break' && state!=='finishing' && state!=='end';
 function hud() {
   board.update(match?.score || score);
   $('#hud').classList.toggle('redLeft',player.team===1);
@@ -910,7 +911,7 @@ function hud() {
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
-  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team));
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[]);
   const points=t=>match?match.score[t]:defuse?alive(t).length:score[t];
   $('#blue').textContent=points(player.team);
   $('#orange').textContent=points(1-player.team);
@@ -985,7 +986,7 @@ function frame(now) {
     closeSparks.update(Math.min(frameTime,.09));
     hud();
     const pov=following||player;
-    visual.update(skills,pov,camera,frameTime,caster.active,pov.remote,match?.buying);
+    visual.update(skills,pov,camera,frameTime,caster.active,pov.remote,match?.buying,zonesActive());
   }
   renderer.clear();
   for(const p of roster) p.model.reaction.apply();

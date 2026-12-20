@@ -1,3 +1,4 @@
+import {barrageDelay,barrageDuration,lockDelay,lockHealth} from './zones.js';
 import {Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill,tickKit} from './agents.js';
 import {distance} from './arena.js?v=agents1';
@@ -12,7 +13,7 @@ const type={
   Miro:{Q:'alarm',C:'grenade',E:'camera',R:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
-const strength={wall:600,lock:400,drone:40,camera:30,trap:20,alarm:35};
+const strength={wall:600,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
 export const bastionRange=16;
 export const radii={smoke:3.75,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
@@ -282,8 +283,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           break;
         }
         case 'lock':
-          if(t>=10) {
-            for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,24)) q.kit.slow=4;
+          if(t>=lockDelay) {
+            for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,radii.lock)) q.kit.slow=4;
             fx('pulse',o,o.radius);sound('boom',o);remove(o);
           }
           break;
@@ -302,10 +303,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           break;
         case 'barrage':
-          while(o.ticks<12 && t>=2+o.ticks/3) {
+          while(o.ticks<barrageDuration*3 && t>=barrageDelay+o.ticks/3) {
             o.ticks++;area(o,30,15);fx('strike',o,o.radius);sound('boom',o);
           }
-          if(t>=6) remove(o);
+          if(t>=barrageDelay+barrageDuration) remove(o);
           break;
       }
     }
