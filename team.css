@@ -35,10 +35,10 @@ meter{display:block;width:128px;height:10px}
 meter::-webkit-meter-bar{border:0;background:#415664}
 meter::-webkit-meter-optimum-value{background:#6dedfc}
 #cross{top:50%;border:2px solid white;width:7px;height:7px;border-radius:100%;box-shadow:0 0 0 1px #142530}
-#cross.hit{outline:2px solid #ffb254;outline-offset:6px}
+#cross.hit{outline:2px solid white;outline-offset:6px}
 #notice{top:61%;text-align:center;font-weight:bold}
 #feed{position:absolute;right:3%;top:14%;font-weight:750;font-size:14px}
-#damage{position:absolute;inset:0;background:radial-gradient(transparent 35%,#cc2a13cc);opacity:0}
+#damage{position:absolute;inset:0;background:radial-gradient(transparent 42%,#ffffff99);opacity:0}
 #menu{padding:clamp(16px,2.4vw,30px)}
 #menu img{width:70%;margin-bottom:17px}
 #menu section{font-size:13px}

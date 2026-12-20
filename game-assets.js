@@ -1,13 +1,13 @@
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Hands'||name==='Scout'?'ak5':'ak4';
+  const version=name==='Scout'?'impact1':name==='Hands'?'ak5':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
 const weaponClips=['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
   if(name==='Hands'||name==='Scout') {
-    const required=name==='Scout'?[...weaponClips,'Walk','Hold']:weaponClips;
+    const required=name==='Scout'?[...weaponClips,'Walk','Hold','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;
     const missing=required.filter(key=>!asset.animations.some(clip=>clip.name===key));
     if(missing.length) throw new Error('Thiếu hoạt ảnh '+missing.join(', '));
   }

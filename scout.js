@@ -1,3 +1,4 @@
+import {createReaction} from './reactions.js';
 import * as T from 'three';
 import {createHandMotion} from './hand-motion.js?v=ak4';
 
@@ -47,7 +48,7 @@ export function createScout(asset,team) {
   walk.weight=0;
   // Hold and Walk animate the spine and legs. One-shots own only the arms and weapon.
   const motion=createHandMotion({scene,animations:asset.animations});
-  return {scene,motion,update(dt,speed) {
+  return {scene,motion,reaction:createReaction(scene,asset.animations),update(dt,speed) {
     walk.weight=T.MathUtils.damp(walk.weight,speed>0?1:0,15,dt);
     walk.timeScale=Math.max(1,speed/1.7);
     locomotion.update(dt);

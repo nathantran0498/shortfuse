@@ -1,7 +1,8 @@
-import {loadModel,modelURL} from './game-assets.js?v=ak5';
+import {loadModel,modelURL} from './game-assets.js?v=impact1';
+import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor} from './scout.js?v=ak4';
+import {recolor} from './scout.js?v=impact1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -12,6 +13,8 @@ try {
   const loader=new GLTFLoader();
   const [body,hands]=await Promise.all(['Scout','Hands'].map(name=>loadModel(loader,renderer,name)));
   const model=body.scene;
+  const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
+  let framedImpact=false, impact=location.hash==='#impact', previewTime=0, falling=false;
   const fpCamera=new T.PerspectiveCamera(60,1,.02,3);
   hands.scene.visible=false;
   scene.add(hands.scene);
@@ -79,6 +82,8 @@ try {
     e.target.style.color=team?'#ff9769':'#74d9ff';
   };
   const clips={
+    HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
+    DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
     Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Bước đi',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
@@ -86,14 +91,28 @@ try {
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
   let active, mixer, first=false, slot=1, current='AKHold', rest=0;
   function select(name) {
+    reaction.reset();
+    sparks.clear();
+    previewTime=0;
+    const death=name.startsWith('Death');
+    if(death!==falling || impact!==framedImpact) {
+      framedImpact=impact;
+      close=false;
+      $('#zoom').textContent='Cận cảnh tay';
+      focus.set(0,death?.66:impact?1.07:.92,death?0:-.1);
+      orbit.set(death?5.05:impact?4.08:3.45,death?.94:1.42,orbit.theta);
+      base.scale.x=base.scale.z=rim.scale.x=rim.scale.z=death?1.84:1;
+    }
+    falling=death;
     current=name;
     rest=0;
     mixers.forEach(m=>m.stopAllAction());
     mixer=mixers[Number(first)];
-    const clip=(first?hands:body).animations.find(c=>c.name===name);
+    const pose=impact?'AKHold':name;
+    const clip=(first?hands:body).animations.find(c=>c.name===pose);
     active=clip && mixer.clipAction(clip);
     if(active) {
-      if(!['Hold','Walk','KnifeHold','AKHold'].includes(name)) {
+      if(!['Hold','Walk','KnifeHold','AKHold'].includes(pose)) {
         active.setLoop(T.LoopOnce,1);
         active.clampWhenFinished=true;
       }
@@ -104,6 +123,9 @@ try {
     }
   }
   function updatePanel() {
+    $('.weapons').hidden=impact;
+    $('#zoom').hidden=impact;
+    $('#impact').setAttribute('aria-pressed',impact);
     model.visible=base.visible=rim.visible=!first;
     hands.scene.visible=first;
     bones.visible=!first && $('#bones').checked;
@@ -111,11 +133,11 @@ try {
     $('#file').href=modelURL(first?'Hands':'Scout');
     $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
     $('#first').setAttribute('aria-pressed',first);
-    $('#third').setAttribute('aria-pressed',!first);
+    $('#third').setAttribute('aria-pressed',!first&&!impact);
     for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).setAttribute('aria-pressed',slot===i+1);
-    const names=slot===1?['AKHold','AKDraw','AKFire','AKReload']:
+    const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
-    if(!first&&slot===2) names.push('Walk');
+    if(!first&&!impact&&slot===2) names.push('Walk');
     $('.clips').replaceChildren(...names.map(name=>{
       const b=document.createElement('button');
       b.dataset.clip=name;
@@ -123,13 +145,25 @@ try {
       b.onclick=()=>select(name);
       return b;
     }));
+    if(impact) {
+      for(const [name,title] of [['HitHead','Trúng đạn'],['DeathFront','Bị hạ · Hướng đạn đến']]) {
+        const label=document.createElement('small');
+        label.textContent=title.toUpperCase();
+        $('[data-clip='+name+']').before(label);
+      }
+    }
     select(names.includes(current)?current:names[0]);
   }
-  $('#first').onclick=()=>{first=true;updatePanel();};
-  $('#third').onclick=()=>{first=false;updatePanel();};
+  function mode(id) {
+    first=id==='first';
+    impact=id==='impact';
+    history.replaceState(null,'',location.pathname+location.search+(impact?'#impact':''));
+    updatePanel();
+  }
+  for(const id of ['first','third','impact']) $('#'+id).onclick=()=>mode(id);
   for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).onclick=()=>{slot=i+1;updatePanel();};
   window.onkeydown=e=>{
-    if(['Digit1','Digit2','Digit3'].includes(e.code)) {slot=Number(e.code.at(-1));updatePanel();}
+    if(!impact && ['Digit1','Digit2','Digit3'].includes(e.code)) {slot=Number(e.code.at(-1));updatePanel();}
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onmousedown=e=>{
@@ -137,16 +171,50 @@ try {
     if(slot===3) select(e.button===2?'Stab':'Slash');
     else if(e.button===0) select(slot===1?'AKFire':'Fire');
   };
+  const contact=new T.Vector3();
+  function preview(dt) {
+    const before=previewTime;
+    previewTime+=dt;
+    if(before<.28) {
+      mixer.update(dt);
+      if(previewTime>=.28) {
+        const name=falling?'HitBody':current;
+        const zone=name==='HitHead'?'head':name==='HitBody'?'body':'legs';
+        const bone=zone==='head'?'Head':zone==='body'?'Chest':'Shin'+name.at(-1);
+        model.getObjectByName(bone).getWorldPosition(contact);
+        contact.y+=zone==='head'?.055:zone==='body'?-.17:0;
+        const angle=orbit.theta;
+        const offset=zone==='body'?.29:.16;
+        contact.x+=Math.sin(angle)*offset;
+        contact.z+=Math.cos(angle)*offset;
+        sparks.burst(contact,zone,angle);
+        reaction.play(name,falling?current.slice(5):null);
+        dt=previewTime-.28;
+      }
+    } else if(!falling) mixer.update(dt);
+    reaction.update(dt);
+    sparks.update(dt);
+    if(previewTime>(falling?2.55:1.32)) {
+      reaction.reset();
+      previewTime=0;
+    }
+  }
   updatePanel();
   const clock=new T.Clock();
   renderer.setAnimationLoop(()=>{
     const dt=Math.min(.1,clock.getDelta());
-    mixer.update(dt*($('#slow').checked ? .25 : 1));
+    const seconds=dt*($('#slow').checked ? .25 : 1);
+    if(impact) preview(seconds);
+    else mixer.update(seconds);
     if(!active||active.isRunning()) rest=0;
     else if((rest+=dt)>.6) {active.reset().play();rest=0;}
-    camera.position.setFromSpherical(orbit).add(focus);
+    camera.position.setFromSpherical(orbit);
+    if(impact && camera.aspect<1) camera.position.multiplyScalar(Math.min(2,1/camera.aspect));
+    camera.position.add(focus);
     camera.lookAt(focus);
+    reaction.apply();
     renderer.render(scene,first?fpCamera:camera);
+    reaction.restore();
   });
 } catch(error) {
   console.error(error);

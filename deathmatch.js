@@ -2,11 +2,12 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js';
 import {guns,store,money,newAccount,purchase,applyDamage,rewardKill,settleRound} from './loadout.js';
 import {createDrops} from './drops.js';
-import {loadModel} from './game-assets.js?v=ak5';
+import {loadModel} from './game-assets.js?v=impact1';
+import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=ak4';
-import {createScout,colors} from './scout.js?v=ak4';
+import {createScout,colors} from './scout.js?v=impact1';
 import {createArena,distance} from './arena.js';
 
 const $=selector=>document.querySelector(selector);
@@ -16,6 +17,8 @@ const shop=$('#shop');
 let held=false,drops,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
+const sparks=createSparks(world), closeSparks=createSparks(view);
+let flinch=0,tilt=0,ending=0;
 const camera=new T.PerspectiveCamera(68,1,.025,125);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
@@ -59,7 +62,7 @@ function addBot(asset,team,slot) {
   mark.position.y=2.09;
   group.add(shadow,mark);
   world.add(group);
-  roster.push({team,slot,name:(team?'Cam ':'Xanh ')+(slot+1),group,model,motion:model.motion});
+  roster.push({team,slot,name:(team?'Cam ':'Xanh ')+(slot+1),group,mark,shadow,model,motion:model.motion});
 }
 
 function spawn(p) {
@@ -68,14 +71,17 @@ function spawn(p) {
   Object.assign(p,arena.spawn(p.team,p.slot),{
     hp:100,cooldown:0,shield:1.25,goal,target:null,waypoint:null,plan:0,dead:0
   });
+  p.model.reaction.reset();
   p.motion.reset();
   p.guns[2]??=guns[2].capacity;
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
-    yaw=pitch=bob=step=hurt=hit=0;
+    yaw=pitch=bob=step=hurt=hit=flinch=tilt=0;
+    closeSparks.clear();
+    hands.rotation.set(0,0,0);
     syncCamera();
   } else {
-    p.group.visible=true;
+    p.mark.visible=p.shadow.visible=true;
     p.group.position.set(p.x,0,p.z);
     p.group.rotation.y=p.team?Math.PI:0;
     p.model.update(0,0);
@@ -86,6 +92,8 @@ function reset() {
   score.fill(0);
   elapsed=deaths=feed=toastTime=0;
   drops.clear();
+  sparks.clear();
+  ending=0;
   round++;
   for(const p of roster) {
     p.kills=0;
@@ -130,7 +138,7 @@ function syncCamera() {
 }
 
 function pause(end=false) {
-  if(state!=='play') return;
+  if(state!=='play' && !(end && state==='finishing')) return;
   state=end?'end':'paused';
   keys.clear();
   drag=held=false;
@@ -151,19 +159,66 @@ function pause(end=false) {
   $('#hud').hidden=true;
 }
 
-function damage(p,by,value) {
+// Choose a clear diagonal view, with a higher angle in tight corners.
+const deathBoom=new T.Vector3();
+function startDeathCamera() {
+  player.model.scene.visible=true;
+  let best=0;
+  for(const offset of [.78,-.78,2.36,-2.36,0,Math.PI,1.57,-1.57]) {
+    const x=Math.sin(yaw+offset),z=Math.cos(yaw+offset);
+    let d=0;
+    while(d<2.6 && arena.clear(player.x+x*(d+.1),player.z+z*(d+.1))) d+=.1;
+    if(d>best) {
+      best=d;
+      deathBoom.set(x*d,2.1+(2.6-d)*.55,z*d);
+    }
+    if(best>=2.6) break;
+  }
+  deathCamera();
+}
+function deathCamera() {
+  const t=2.5-player.dead;
+  focus.set(player.x,1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
+  camera.position.copy(focus).addScaledVector(deathBoom,.78+.22*T.MathUtils.smoothstep(t,0,.6));
+  camera.lookAt(focus);
+}
+
+function damage(p,by,value,zone='body',contact=null) {
   if(p.hp<=0||p.shield>0) return;
   applyDamage(p,value);
-  if(p===player) hurt=1;
+  const facing=p===player?yaw:p.group.rotation.y;
+  const angle=Math.atan2(by.x-p.x,by.z-p.z);
+  const side=contact ? (contact.x-p.x)*Math.cos(facing)-(contact.z-p.z)*Math.sin(facing)
+    : Math.random()<.5?-.14:.14;
+  const clip=zone==='legs'?(side>0?'HitLegR':'HitLegL'):zone==='head'?'HitHead':'HitBody';
+  p.model.reaction.play(clip,p.hp?null:incoming(p,by,facing));
+  if(p===player) {
+    hurt=1;
+    flinch=zone==='head'?.14:zone==='body'?.072:-.045;
+    tilt=Math.sin(angle-facing)*.09;
+    if(p.hp && !player.model.scene.visible) {
+      const x=Math.sin(angle-facing)*.21*viewCamera.aspect;
+      const y=zone==='head'?.21:zone==='body'?-.095:-.24;
+      closeSparks.burst(new T.Vector3(x,y,-.55),zone,0,.14);
+    }
+  }
+  if(p!==player || player.model.scene.visible || !p.hp) {
+    const leg=zone==='legs'?side:0;
+    const offset=zone==='body'?.25:.17;
+    const surface=contact || new T.Vector3(
+      p.x+offset*Math.sin(angle)+leg*Math.cos(facing),
+      zone==='head'?1.68:zone==='body'?1.25:.47,
+      p.z+offset*Math.cos(angle)-leg*Math.sin(facing));
+    sparks.burst(surface,zone,angle);
+  }
   if(by===player) hit=.19;
   if(p.hp>0) return;
   p.dead=2.5;
   if(p===player) {
     deaths++;
     held=false;
-    player.model.scene.visible=false;
-  }
-  else p.group.visible=false;
+    startDeathCamera();
+  } else p.mark.visible=p.shadow.visible=false;
   drops.onDeath(p);
   p.armor=0;
   const bonus=rewardKill(by);
@@ -171,7 +226,12 @@ function damage(p,by,value) {
   score[by.team]++;
   $('#feed').textContent=by.name+'  ▸  '+p.name;
   feed=2.3;
-  if(score[by.team]>=limit) pause(true);
+  if(score[by.team]>=limit) {
+    ending=1.35;
+    state='finishing';
+    held=drag=false;
+    keys.clear();
+  }
 }
 
 function fire(p) {
@@ -208,22 +268,22 @@ function shoot(heavy=false) {
   syncCamera();
   ray.origin.copy(camera.position);
   camera.getWorldDirection(ray.direction);
-  let closest=Infinity, victim, value;
+  let closest=Infinity, victim, zone, contact;
   const damageTable=guns[player.motion.slot].damage;
   for(const box of wallBoxes) {
     if(ray.intersectBox(box,point)) closest=Math.min(closest,point.distanceTo(ray.origin));
   }
   for(const p of roster) {
     if(p.team===player.team||!p.hp) continue;
-    for(const [bottom,top,width,damageValue] of [[1.53,1.86,.18,damageTable.head],[.82,1.53,.29,damageTable.body],[.03,.82,.24,damageTable.legs]]) {
+    for(const [bottom,top,width,part] of [[1.53,1.86,.18,'head'],[.82,1.53,.29,'body'],[.03,.82,.24,'legs']]) {
       targetBox.min.set(p.x-width,bottom,p.z-width);
       targetBox.max.set(p.x+width,top,p.z+width);
       if(!ray.intersectBox(targetBox,point)) continue;
       const d=point.distanceTo(ray.origin);
-      if(d<closest) {closest=d;victim=p;value=damageValue;}
+      if(d<closest) {closest=d;victim=p;zone=part;contact=point.clone();}
     }
   }
-  if(victim && arena.open(player,victim)) damage(victim,player,value);
+  if(victim && arena.open(player,victim)) damage(victim,player,damageTable[zone],zone,contact);
 }
 
 function aim(dx,dy) {
@@ -246,6 +306,8 @@ function control(dt) {
   const strike=advanceWeapon(player,dt);
   if(player.motion.slot===1 && (held||keys.has('Space'))) shoot();
   if(strike) melee(player,strike);
+  const impulse=Math.max(0,(hurt-.38)/.62);
+  hands.rotation.set(flinch*impulse,0,tilt*impulse);
   hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
   syncCamera();
 }
@@ -272,7 +334,7 @@ function bot(p,dt) {
     }
     if(range<21 && fire(p)&&Math.random()<Math.max(.16,.52-range*.016)) {
       const roll=Math.random(), zone=roll<.045?'head':roll<.29?'legs':'body';
-      damage(target,p,guns[p.motion.slot].damage[zone]);
+      damage(target,p,guns[p.motion.slot].damage[zone],zone);
     }
   } else {
     if(p.goal&&distance(p,p.goal)<.3) p.goal=null;
@@ -303,7 +365,21 @@ function bot(p,dt) {
   if(strike) melee(p,strike);
 }
 
+function animateHits(dt) {
+  for(const p of roster) p.model.reaction.update(dt);
+}
+
 function tick(dt) {
+  animateHits(dt);
+  if(state==='finishing') {
+    drops.update(dt,player);
+    if(!player.hp) player.dead=Math.max(0,player.dead-dt);
+    hurt=Math.max(0,hurt-dt*2.2);
+    hit-=dt;
+    ending-=dt;
+    if(ending<=0) pause(true);
+    return;
+  }
   elapsed+=dt;
   if(!remaining()) {pause(true);return;}
   hurt=Math.max(0,hurt-dt*2.2);
@@ -341,34 +417,43 @@ function hud() {
   $('meter').value=player.hp;
   const knife=player.motion.slot===3;
   const slot=player.motion.slot;
-  $('#weapon').textContent=slot+'　/　'+(knife?'DAO GĂM':guns[slot].name);
-  $('#ammo').textContent=knife ? ({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[player.motion.active]||'Sẵn sàng')
+  $('#weapon').parentElement.hidden=!player.hp;
+  $('#weapon').textContent=!player.hp?'':slot+'　/　'+(knife?'DAO GĂM':guns[slot].name);
+  $('#ammo').textContent=!player.hp?'':knife ? ({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[player.motion.active]||'Sẵn sàng')
     : player.motion.reloading?'Đang nạp…':player.guns[slot]+' / '+guns[slot].capacity;
   $('#cross').classList.toggle('hit',hit>0);
   $('#cross').hidden=!player.hp;
-  $('#damage').style.opacity=player.hp?hurt:.8;
+  $('#damage').style.opacity=player.hp?hurt*.55:.28;
   if(feed<=0) $('#feed').textContent='';
-  $('#notice').textContent=player.hp?'':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
+  $('#notice').textContent=player.hp||state==='finishing'?'':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
 
+const animating=()=>state==='play'||state==='finishing';
 function frame(now) {
-  let delta=T.MathUtils.clamp((now-previous)/1000,0,.5);
+  const frameTime=T.MathUtils.clamp((now-previous)/1000,0,.5);
+  let delta=frameTime;
   previous=now;
-  if(state==='play') {
-    while(delta>0 && state==='play') {
+  if(animating()) {
+    while(delta>0 && animating()) {
       const dt=Math.min(.033,delta);
       tick(dt);
       delta-=dt;
     }
+    if(!player.hp) deathCamera();
+    // Keep a visible impact frame even when several simulation ticks are due.
+    sparks.update(Math.min(frameTime,.09));
+    closeSparks.update(Math.min(frameTime,.09));
     hud();
   }
   renderer.clear();
+  for(const p of roster) p.model.reaction.apply();
   renderer.render(world,camera);
+  for(const p of roster) p.model.reaction.restore();
   if(player.hp && !player.model.scene.visible && state!=='ready') {
     renderer.clearDepth();
     renderer.render(view,viewCamera);
   }
-  if(state==='play') frameId=requestAnimationFrame(frame);
+  if(animating()) frameId=requestAnimationFrame(frame);
 }
 
 function resize() {
@@ -376,7 +461,7 @@ function resize() {
   camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   viewCamera.updateProjectionMatrix();
-  if(state!=='play') frame(performance.now());
+  if(!animating()) frame(performance.now());
 }
 
 play.onclick=()=>{

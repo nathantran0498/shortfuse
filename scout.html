@@ -10,10 +10,10 @@ body{display:flex;background:radial-gradient(ellipse at 63% 40%,#415867,#101f29 
 aside{margin:auto 0 auto 4vw;max-height:94dvh;overflow:auto;flex-shrink:0;width:min(350px,38vw);padding:clamp(16px,2.5vw,30px)}
 canvas{flex:1;width:0;cursor:grab;outline:none}
 canvas:active{cursor:grabbing}
-.clips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:17px 0}
+.clips small{grid-column:span 2;margin:4px 0}.clips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:17px 0}
 .clips button:first-child:nth-last-child(odd){grid-column:span 2}
-.switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-.weapons{grid-template-columns:repeat(3,1fr)}.weapons button{padding-inline:3px}.switch button[aria-pressed=true]{color:#90ebfa;box-shadow:inset 0 -2px #90ebfa}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.switch button{padding-inline:3px}.switch button[aria-pressed=true]{color:#90ebfa;box-shadow:inset 0 -2px #90ebfa}
 [hidden]{display:none!important}
 @media(max-height:780px){aside img{width:55%;margin-bottom:10px}.label{display:none}aside{padding:16px}h1{font-size:28px;margin:4px 0 10px}button{padding:7px 6px}.clips,nav{margin-block:9px}#load{font-size:12px}}
 .clips button[aria-pressed=true]{background:#ffad65;color:#13272a}
@@ -38,7 +38,7 @@ input{height:17px;width:17px;accent-color:#ffad65}
   <img src="shortfuse.png" alt="Shortfuse">
   <div class="label">NHÂN VẬT　/　01</div>
   <h1>Scout</h1>
-  <div class="switch"><button id="third" aria-pressed="true">Toàn thân</button><button id="first">Góc nhìn FPS</button></div>
+  <div class="switch"><button id="third" aria-pressed="true">Toàn thân</button><button id="first">Góc FPS</button><button id="impact">Trúng đạn</button></div>
   <div class="switch weapons"><button id="ak">1 AK-47</button><button id="usp">2 USP</button><button id="knife">3 Dao</button></div>
   <div class="clips"></div>
   <label>Hiện khung xương <input id="bones" type="checkbox"></label>
@@ -49,6 +49,6 @@ input{height:17px;width:17px;accent-color:#ffad65}
   <nav><a href="deathmatch.html">Vào Cảng Đôi</a><a href="./">Menu</a></nav>
 </aside>
 <canvas></canvas>
-<script type="module" src="viewer.js?v=ak5"></script>
+<script type="module" src="viewer.js?v=impact1"></script>
 </body>
 </html>
