@@ -1,7 +1,7 @@
 import {thermalPass,concussionPass} from './vision.js?v=concuss1';
 import {duration as effectDuration} from './status-effects.js?v=concuss1';
 import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=concuss1';
+import {createSkills,metre} from './skills.js?v=perches1';
 import {skillView,holdDevice} from './skill-view.js?v=concuss1';
 import {casting,remoteView,botCast} from './casting.js?v=concuss1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss2';
@@ -20,7 +20,7 @@ import {createCombatReport} from './combat-report.js?v=report2';
 import {showResults} from './results.js?v=results1';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=report2';
 import {Recoil} from './recoil.js';
-import {Objective,fusePulse} from './objective.js?v=rounds1';
+import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=setup1';
 import {createCase,signs} from './quay.js?v=temple1';
@@ -35,14 +35,14 @@ import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
-import {createDrops} from './drops.js?v=temple1';
+import {createDrops} from './drops.js?v=perches1';
 import {loadModel} from './game-assets.js?v=suture1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=parity1';
 import {createScout,cloneRig,colors,recolor} from './scout.js?v=parity1';
-import {createArena,distance,feet} from './arena.js?v=temple1';
+import {createArena,distance,feet} from './arena.js?v=perches1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -275,7 +275,7 @@ function syncCamera() {
     boom.set(1.03,.48,2.65).applyQuaternion(camera.quaternion);
     for(let i=1;i<=22;i++) {
       point.copy(eye).addScaledVector(boom,i/22);
-      if(point.y<arena.ground(point.x,point.z)+.18 || point.y>arena.ceiling(point.x,point.z)-.08 || !arena.clear(point.x,point.z)) break;
+      if(point.y<arena.ground(point.x,point.z)+.18 || point.y>arena.ceiling(point.x,point.z)-.08 || !arena.clear(point.x,point.z,point.y-.18)) break;
       camera.position.copy(point);
     }
     if(camera.position.distanceTo(eye)>.82) {
@@ -321,7 +321,7 @@ function startDeathCamera() {
   for(const offset of [.78,-.78,2.36,-2.36,0,Math.PI,1.57,-1.57]) {
     const x=Math.sin(yaw+offset),z=Math.cos(yaw+offset);
     let d=0;
-    while(d<2.6 && arena.clear(player.x+x*(d+.1),player.z+z*(d+.1))) d+=.1;
+    while(d<2.6 && arena.clear(player.x+x*(d+.1),player.z+z*(d+.1),feet(player))) d+=.1;
     if(d>best) {
       best=d;
       deathBoom.set(x*d,2.1+(2.6-d)*.55,z*d);
@@ -470,7 +470,7 @@ function melee(p,strike) {
   const steep=p===player && Math.abs(pitch)>.95;
   let closest=strike.range, victim;
   for(const q of roster) {
-    if(steep||q.team===p.team||!q.hp||q.shield) continue;
+    if(steep||q.team===p.team||!q.hp||q.shield||Math.abs(feet(q)-feet(p))>1.6) continue;
     const d=distance(p,q);
     const facing=(p.x-q.x)*Math.sin(angle)+(p.z-q.z)*Math.cos(angle);
     if(d<=closest && facing>=strike.arc*d && arena.open(p,q)) {
@@ -641,7 +641,7 @@ function fight(p,target,ranged,dt) {
   steer(p,aim,dt);
   const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
-  if(p.kit.stun) p.motion.equip(ranged);
+  if(p.kit.stun || Math.abs(feet(target)-feet(p))>1.6) p.motion.equip(ranged);
   else if(range<1.65 && !p.motion.busy) p.motion.equip(3);
   else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
@@ -1309,7 +1309,7 @@ try {
   const models=[map,'Scout','Hands','Arsenal'];
   if(defuse) models.push('Case');
   const [outfits,port,scout,grip,arsenal,device]=await Promise.all([
-    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=cover1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
+    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=perches1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
   ]);
   stage='scene';
   architecture=port.scene;

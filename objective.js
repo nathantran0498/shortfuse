@@ -38,12 +38,12 @@ export class Objective {
   drop(p) {
     this.interrupt(p);
     if(this.carrier!==p) return;
-    this.position={x:p.x,z:p.z};
+    this.position=this.arena.dropPoint?.(p)??{x:p.x,z:p.z};
     this.carrier=null;
     this.excluded=p;
   }
   action(p) {
-    if(!p.hp || this.winner!==null) return;
+    if(!p.hp || this.winner!==null || this.arena.perchAt?.(p.x,p.z)) return;
     if(p===this.carrier && this.siteAt(p)) return 'plant';
     if(this.site && p.team===0 && distance(p,this.position)<=reach+epsilon &&
        this.arena.open(p,this.position)) return 'defuse';

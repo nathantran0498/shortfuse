@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {templeLayout,bridge,peakDistance} from './temple-layout.js?v=cover1';
+import {templeLayout,bridge,peakDistance} from './temple-layout.js?v=perches1';
 import {stoneTexture,sky} from './temple-materials.js';
 
 // Static architecture is batched by material. No per-block draw calls.
@@ -122,7 +122,45 @@ export function createTemple(world) {
     band(x,h,z,w,.09,w,moss,.97,8);
     if(random()>.45) lantern(x,h+.12,z);
   }
+  // Weathered stone courses with a flat cap. All solid parts stay inside
+  // the collision envelope, including the projecting rim.
+  function stoneCover(x,z,w,d,h,perch) {
+    const enamel=perch?(x>0?0x923c28:0x216268):0x324d4c;
+    const stoneColor=perch?0xddd3be:0x9cb1ae;
+    brick(x,0,z,w,.24,d,0x727674,.97);
+    brick(x,.24,z,w-.08,h-.66,d-.08,stoneColor);
+    band(x,.25,z,w-.04,.09,d-.04,dark);
+    band(x,h-.47,z,w-.04,.16,d-.04,enamel);
+    band(x,h-.34,z,w,.045,d,bronze);
+    brick(x,h-.29,z,w,.21,d,0xaba386,.97);
+    tiles.block(x,h-.08,z,w-.06,.08,d-.06,0xe1d7bd);
+    for(const side of [-1,1]) {
+      for(const edge of [-1,1]) {
+        const u=x+side*(w/2-.165),v=z+edge*(d/2-.165);
+        brick(u,.34,v,.32,h-.81,.32,0xa2a392);
+        for(const y of [.35,h-.65]) band(u,y,v,.33,.075,.33,bronze);
+      }
+      // Eight-point rosette in a recessed diamond on each face.
+      for(const lateral of [false,true]) {
+        const span=lateral?d:w;
+        const face=(u,v,depth)=>lateral?[x+side*(w/2-depth),v,z+u]:[x+u,v,z+side*(d/2-depth)];
+        const mid=(h-.14)/2,r=Math.min(span*.26,h*.25);
+        const ring=(a,k,depth)=>face(r*k*Math.cos(a),mid+r*k*Math.sin(a),depth);
+        for(let i=0;i<8;i++) {
+          const a=i*Math.PI/4,b=a+Math.PI/4;
+          trim.tri(face(0,mid,.033),ring(a,1,.033),ring(b,1,.033),new T.Color(dark));
+          trim.tri(ring(a-.28,.32,.024),ring(a,.89,.024),ring(a+.28,.32,.024),new T.Color(i%2?bronze:gold));
+          trim.tri(face(0,mid,.016),ring(a,.25,.016),ring(b,.25,.016),new T.Color(enamel));
+        }
+        for(let i=0;i<7;i++) {
+          const u=(i-3)*(span-.7)/7,l=.11+.31*Math.sin(i*5+z)**4;
+          trim.tri(face(u-.1,h-.3,.008),face(u+.11,h-.3,.008),face(u+.02,h-.3-l,.008),tint(moss,.55+.08*i));
+        }
+      }
+    }
+  }
   function wall(x,z,w,d,h,kind) {
+    if(kind==='perch' || kind==='screen') return stoneCover(x,z,w,d,h,kind==='perch');
     if(kind==='pillar') return pillar(x,z,w,h);
     brick(x,0,z,w,h,d,tint(0xfff6ee,.79+random()*.26));
     band(x,.01,z,w+.12,.24,d+.12,dark);

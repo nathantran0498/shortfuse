@@ -35,6 +35,10 @@ export function templeLayout() {
   wall(0,-7.5,2,25,4.65);
   wall(-9,-7,2,26,5.5);wall(9,-7.5,2,25,4.65);
   pillar(-6.9,-13);pillar(-2.1,-5);
+  // Three alternating screens cut the sightline through the wet passage.
+  wall(-3,-16.9,4,1.45,2.18,'screen');
+  wall(-6,-9.5,4,1.65,2.58,'screen');
+  wall(-3,1.05,4,1.45,2.03,'screen');
   pillar(2.15,-10,1.85,7.2);pillar(6.85,-4.6,1.8,7);
   shrine(0,-27.6,8,3.2,4.9);
   pillar(0,-21.9,2.1,5.6);
@@ -74,6 +78,10 @@ export function templeLayout() {
     wall(s*14.1,15.1,2.7,5.2);
     pillar(s*18,12.5,1.75);
     pillar(s*26.4,18.7,2.4,6);
+    // Opposite corners leave a continuous ground-level route to the plant mark.
+    const metre=1.82/1.7;
+    wall(s*23.9,13.75,2.5,2.35,2.55*metre,'perch');
+    wall(s*18.15,18.55,2.35,2.3,2.65*metre,'perch');
     shrine(21*s,23.6,7,3.8,4.6);
     wall(13.3*s,24,2.8,9.5);
     pillar(7*s,30.4,1.9);

@@ -49,7 +49,11 @@ export function createDrops(scene,rig,arena,playSound,library) {
     // Travel at the original throw speed until the path hits cover.
     // Stop horizontal motion there while the weapon continues falling.
     item.stop=1;
-    for(let i=1;i<=64;i++) {
+    const edge=arena.dropPoint(owner);
+    if(edge) {
+      Object.assign(item,edge);
+      item.ledge=owner.ground+owner.height;
+    } else for(let i=1;i<=64;i++) {
       const d=travel*i/64;
       const x=owner.x-Math.sin(angle)*d,z=owner.z-Math.cos(angle)*d;
       if(!arena.clear(x,z)) {item.stop=(i-1)/64;break;}
@@ -102,7 +106,9 @@ export function createDrops(scene,rig,arena,playSound,library) {
       const progress=item.stop===0?1:Math.min(t/item.stop,1);
       item.mesh.position.set(T.MathUtils.lerp(item.start.x,item.x,progress),
         y+(1-t)*(1+1.3*t),T.MathUtils.lerp(item.start.z,item.z,progress));
-      item.mesh.position.y+=arena.ground?.(item.mesh.position.x,item.mesh.position.z)||0;
+      // Slide to the rim before falling, so the mesh never sinks into the stone.
+      item.mesh.position.y+=item.ledge?item.ledge*(1-Math.max(0,(t-.7)/.3)**2):
+        arena.ground?.(item.mesh.position.x,item.mesh.position.z)||0;
       if(item.stop<1 && !item.collided && t>=item.stop) {
         item.collided=true;
         playSound('wall',item.slot,item);

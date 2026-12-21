@@ -300,7 +300,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     rebuild();
     // Move straddling actors just outside the new collision plane.
     const axis=o.w>o.d?'z':'x';
-    for(const q of roster) if(q.hp && !arena.clear(q.x,q.z)) {
+    for(const q of roster) if(q.hp && !arena.clear(q.x,q.z,feet(q))) {
       const sign=Math.sign(q[axis]-o[axis])||1;
       for(const delta of [.41,-.41,.6,-.6]) {
         const test={x:q.x,z:q.z};
@@ -441,7 +441,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
               q.height=q.rise=0;remove(o);
             }
           }
-          q.ground=ground(q.x,q.z);
+          if(o.from) q.ground=ground(q.x,q.z);
           break;
         }
         case 'echo':

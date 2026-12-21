@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena,distance} from '../arena.js';
+import {createArena,distance,feet} from '../arena.js';
+import {advanceJump,jump} from '../movement.js';
+import {heroes,startKit,tickKit} from '../agents.js';
+import {Objective} from '../objective.js';
 import {bridgeOccludes,peakDistance,templeLayout} from '../temple-layout.js';
 import {planRound,plans,coverWithSmoke} from '../tactics.js';
 import {teamSize} from '../draft.js';
-import {heroes} from '../agents.js';
 import {nextBots} from '../profile.js';
 import {gates} from '../rounds.js';
 import {roundHonors} from '../announcer.js';
@@ -134,5 +136,71 @@ test('Scenic peaks stay outside the arena and both spawns have solid corner wall
       assert(!arena.clear(side*16,end*42));
       assert(!arena.clear(side*28,end*39));
     }
+  }
+});
+
+test('Tunnel screens break straight sightlines and leave a walkable zigzag under the roof',()=>{
+  const layout=templeLayout(),arena=createArena(layout);
+  const screens=layout.walls.filter(w=>w[5]==='screen');
+  assert.equal(screens.length,3);
+  for(const [x,z,w,d,h] of screens) {
+    assert(h>1.86 && h<arena.ceiling(x,z));
+    assert(!arena.clear(x,z));
+  }
+  for(let x=-7.6;x<-1.33;x+=.2) assert(!arena.open({x,z:-20},{x,z:5}));
+  const start={x:-4.6,z:-21},exit={x:-4.6,z:6.6};
+  const path=walk(arena,start,exit);
+  assert(path>distance(start,exit) && path<34);
+  walk(arena,exit,start);
+});
+
+test('All four perches require a high jump, support a landing and let agents drop back down',()=>{
+  const layout=templeLayout(),arena=createArena(layout);
+  const perches=arena.boxes.filter(b=>b.perch);
+  assert.equal(perches.length,4);
+  for(const b of perches) {
+    const x=(b.left+b.right)/2,z=(b.far+b.near)/2;
+    assert(b.height>=2.5*metre && b.height<=2.7*metre);
+    const dir=Math.sign(x)*(Math.abs(x)>21?1:-1);
+    const p={hero:'Myth',hp:100,x:x-dir*2.9,z,height:0,ground:0,rise:0,team:1};
+    const sounds=[],audio={play:id=>sounds.push(id)};
+    assert(arena.clear(p.x,z));
+    jump(p);
+    for(let i=0;i<40;i++) {advanceJump(p,.02);arena.move(p,.125*dir,0);}
+    assert.equal(p.ground,0);
+    assert(!arena.perchAt(p.x,z));
+    startKit(p,true,true);
+    p.kit.flight=.33;
+    tickKit(p,.33);
+    assert(p.rise>10);
+    for(let i=0;i<62;i++) {
+      advanceJump(p,.02,audio);
+      const y=feet(p);
+      if(Math.abs(p.x-x)>.07) arena.move(p,.125*dir,0);
+      assert(Math.abs(y-feet(p))<1e-7);
+    }
+    assert.equal(p.ground,b.height);
+    assert.equal(p.height,0);
+    assert.equal(p.rise,0);
+    assert.deepEqual(sounds,['land']);
+    assert(arena.clear(x,z,feet(p)));
+    assert(!arena.clear(x,z));
+    const objective=new Objective(layout,arena);
+    objective.carrier=p;
+    assert(objective.siteAt(p));
+    assert(!objective.action(p));
+    objective.drop(p);
+    const drop=objective.position;
+    assert(arena.clear(drop.x,drop.z));
+    const ally={...drop,team:1,hp:100};
+    assert.equal(objective.pickup([ally]),ally);
+    const site=layout.sites.find(s=>s.x*x>0);
+    assert(arena.next(p,site));
+    for(let i=0;i<18;i++) arena.move(p,-dir*.125,0);
+    assert.equal(p.ground,0);
+    assert.equal(p.height,b.height);
+    for(let i=0;i<40;i++) advanceJump(p,.02,audio);
+    assert.equal(feet(p),0);
+    assert.deepEqual(sounds,['land','land']);
   }
 });

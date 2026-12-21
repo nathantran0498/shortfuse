@@ -78,7 +78,7 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 
 Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh một site, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Bot thủ giữ hai site và đường giữa, đặt thiết bị gần các lối vào. Bastion dùng khói để che đường viện binh hoặc hỗ trợ gỡ bom.
 
-[Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá rồi rẽ qua các cổng so le vào A, B hoặc vòng qua sân sau đội thủ.
+[Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá có ba vách chắn so le rồi rẽ qua các cổng vào A, B hoặc vòng qua sân sau đội thủ. Mỗi site có hai bệ đá cao 2,55 m và 2,65 m ở hai góc chéo nhau. Myth dùng Phi Bộ để lên bệ, sau đó có thể nhảy hoặc bước xuống. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
 
 [Khu Cảng Bỏ Hoang](./defuse.html) rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
 
