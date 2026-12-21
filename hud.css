@@ -214,7 +214,7 @@
   --out:#77eed2;--in:#ff938a;--row:clamp(35px,6.65vh,63px);
   color:#f3f8fa;background:linear-gradient(110deg,#112735f5,#07131ef5);
   font:700 clamp(11px,min(1vw,1.85vh),17px)/1.26 var(--ui);font-variant-numeric:tabular-nums;
-  width:25em;box-shadow:0 8px 24px #04101b3d;border:1px solid #b6e6ee38;border-top:2px solid #ffb978;
+  width:28em;box-shadow:0 8px 24px #04101b3d;border:1px solid #b6e6ee38;border-top:2px solid #ffb978;
   border-radius:4px;overflow:hidden;text-align:left;
 }
 #hud>#combatReport{position:absolute;right:var(--edge);top:51%;transform:translateY(-50%)}
@@ -224,12 +224,18 @@
   background:repeating-linear-gradient(90deg,#ffb978 0 23%,transparent 23% 38%)}
 #combatReport .reportTitle span{margin-left:auto;font-size:.83em;color:#ffc68f;letter-spacing:.055em}
 #combatReport .reportGrid{display:grid;align-items:center;text-align:center}
-#combatReport .reportLabels{grid-template-columns:35% 30% 35%;font-size:.8em;letter-spacing:.055em;text-transform:uppercase;
+#combatReport .reportLabels{grid-template-columns:26% 22% 26%;justify-content:center;font-size:.8em;letter-spacing:.055em;text-transform:uppercase;
   padding:.54em 0;background:#9cd5ed0e;color:#bdcbd7}
 #combatReport .reportLabels>span:first-child,#combatReport :is(.dealt,.fromViewer){color:var(--out)}
 #combatReport .reportLabels>span:last-child,#combatReport :is(.taken,.fromOther){color:var(--in)}
 #combatReport .reportRow{min-height:var(--row);border-top:1px solid #bbdae41c;
-  grid-template-columns:20% 15% 30% 15% 20%;padding-block:.23em}
+  grid-template-columns:13% 16% 10% 22% 10% 16% 13%;padding-block:.23em}
+#combatReport .hitMap{display:grid;grid-template-columns:1.36em 1.6em;grid-template-rows:repeat(3,1em);
+  justify-content:center;align-items:center;font-size:.94em;line-height:1;font-weight:800;color:var(--out)}
+#combatReport .hitMap.received{color:var(--in);grid-template-columns:1.6em 1.36em}
+#combatReport .hitMap svg{grid-area:1/1/4/2;width:100%;height:100%;fill:currentColor}
+#combatReport .hitMap.received svg{grid-column:2}
+#combatReport .hitMap .miss{color:#8a9eaa}
 #combatReport .reportRow.fatal{background:linear-gradient(270deg,#f2595c22,transparent);box-shadow:inset -3px 0 var(--in)}
 #combatReport :is(.taken,.dealt){font-size:1.25em;font-weight:800;letter-spacing:-.035em}
 #combatReport .agentIcon{width:2.8em;height:2.95em;margin:0 auto;object-fit:contain}
@@ -241,6 +247,7 @@
 #combatReport .killWeapon :is(img,svg){width:5.7em;height:1.68em;object-fit:contain}
 #combatReport .skillKill svg{display:block;height:1.86em;width:1.86em}
 #shop #combatReport svg{stroke:none;filter:none}
+#shop #combatReport .hitMap svg{fill:currentColor}
 #shop #combatReport .killWeapon svg{fill:white}
 #combatReport .reportOutcome{font-size:.77em;letter-spacing:.055em;font-weight:800;white-space:nowrap}
 #combatReport .emptyReport{display:block;text-align:center;padding:1.4em .25em;color:#beccd7}
@@ -249,7 +256,7 @@
 #combatReport.compact .reportRow{padding-block:.08em}
 #combatReport.compact .reportAttacks :is(img,svg){height:1.35em}
 #hud:has(>#combatReport:not([hidden])) #board:not([hidden]){
-  left:var(--edge);width:calc(100% - 3 * var(--edge) - clamp(275px,25vw,425px));
+  left:var(--edge);width:calc(100% - 3 * var(--edge) - clamp(308px,28vw,476px));
   transform:translateY(-50%);gap:6px;
 }
 #hud:has(>#combatReport:not([hidden])) #board table{font-size:clamp(11px,1.1vw,15px)}
@@ -269,7 +276,7 @@
 }
 /* The modal shop occupies the browser top layer. Reserve its right column
    for the same report instead of obscuring purchase buttons. */
-#shop>#combatReport{align-self:center;justify-self:end;width:100%;font-size:clamp(10px,.91vw,15px)}
+#shop>#combatReport{align-self:center;justify-self:end;width:100%;font-size:clamp(9.5px,.84vw,14px)}
 @media(min-width:791px){
   #shop:has(>#combatReport:not([hidden])){width:min(1710px,97vw);grid-template-columns:minmax(0,1fr) clamp(253px,23vw,385px);column-gap:var(--gap)}
   #shop:has(>#combatReport:not([hidden]))>:not(#combatReport){grid-column:1}

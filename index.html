@@ -7,6 +7,7 @@
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
   <link rel="stylesheet" href="lobby.css?v=bank1">
+  <link rel="stylesheet" href="music.css">
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
@@ -79,10 +80,12 @@
     </div>
   </main>
   <script type="module">
+    import {menuMusic} from './music.js';
     import {nameField,savedName} from './profile.js?v=names1';
     const el=id=>document.getElementById(id);
     const input=el('nickname'),confirm=nameField(input);
     const nav=document.querySelector('nav');
+    let music;
     function welcome(edit=false) {
       const name=savedName();
       const returning=!!name && !edit;
@@ -98,6 +101,7 @@
       else {input.value=name;input.select();}
     }
     function enter(name) {
+      music??=menuMusic(nav,'lobby');
       el('profile').textContent=name;
       el('profile').setAttribute('aria-label','Đổi tên '+name);
       nav.hidden=el('choices').hidden=false;

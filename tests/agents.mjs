@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js';
-import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,full,pace,rate} from '../agents.js';
+import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,refundSkill,full,pace,rate} from '../agents.js';
 import {createSkills,metre,pruneTargets,canUseDuringBuy} from '../skills.js';
 import {createArena} from '../arena.js';
 import {smokeOpacity} from '../smoke.js';
@@ -355,7 +355,7 @@ test('Smoke clips only the part between the eye and the sampled body point',()=>
   const eye={x:0,y:.48,z:0},edge=cloud.x-cloud.radius;
   assert(!s.blocked(eye,{...eye,x:edge-.1}));
   assert(s.blocked(eye,{...eye,x:edge+.6}));
-  assert(!s.blocked({...eye,x:edge+.02},eye));
+  assert(s.blocked({...eye,x:edge+.02},eye)); // Even a shallow crossing hits the shell.
   assert(s.blocked({...eye,x:8},eye));
   assert(!s.blocked({...eye,x:8},{...eye,x:8.1}));
 });
@@ -735,5 +735,126 @@ test('Bots respect the new beam ranges before spending a charge',()=>{
     k.wait=0;b.x=range*metre;
     botCast(a,s,b,null,.016);
     assert(!k[key]);
+  }
+});
+
+test('recalling a deployed charge never restores its sale value, the spare can still be sold',()=>{
+  const {a,cast,step,s,k}=match('Miro');
+  a.z=-30;
+  assert(purchaseSkill(a,'C') && purchaseSkill(a,'C'));
+  const grenade=cast('C',-.7,true);
+  step(1,true);
+  s.remove(grenade,true);
+  assert.equal(k.C,2);
+  assert(refundSkill(a,'C'));
+  assert(!refundSkill(a,'C'));
+  assert.deepEqual([a.cash,a.spent,k.C],[600,200,1]);
+  assert(purchaseSkill(a,'Q'));
+  const robot=cast('Q',-.7,true);
+  s.remove(robot,true);
+  assert(!refundSkill(a,'Q'));
+  assert.equal(k.Q,1);
+});
+
+test('free and carried charges cannot be sold, undoing bonus smoke keeps the free charge',()=>{
+  for(const hero of ['Bastion','Dune']) {
+    const {a,k}=match(hero);
+    assert(!refundSkill(a,'E'));
+    assert(purchaseSkill(a,'E'));
+    assert(refundSkill(a,'E'));
+    assert.deepEqual([a.cash,a.spent,k.E,k.extra],[800,0,1,false]);
+    assert(purchaseSkill(a,'E') && purchaseSkill(a,'Q'));
+    startKit(a,false,true);
+    assert(!refundSkill(a,'E') && !refundSkill(a,'Q'));
+  }
+});
+
+test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
+  const {s}=match();
+  for(const sand of [false,true]) {
+    const radius=(sand?4.65:3.75)*metre;
+    const cloud={kind:'smoke',sand,x:3,y:1,z:2,radius,age:2,duration:sand?14.5:16};
+    s.objects.add(cloud);
+    const at=(x,y=0)=>({x:x+3,y:1+(sand?0:.45)+y,z:2});
+    const inside=at(radius-.01),outside=at(radius+.01);
+    assert(!s.blocked(at(-radius+.01),inside));
+    assert(!s.blocked(at(0),at(0,radius-.01)));
+    assert(s.blocked(at(0),at(0,radius+.01)));
+    assert(s.blocked(inside,outside));
+    assert(s.blocked(outside,inside));
+    assert(s.blocked(at(-radius-1),outside));
+    assert(!s.blocked(outside,at(radius+1)));
+    s.objects.add({...cloud,x:3+radius});
+    assert(s.blocked(at(-1),inside));
+    s.objects.clear();
+  }
+});
+
+test('level throws start their drop at the requested range, short throws use half velocity and range',()=>{
+  const ranges=[['Scout','Q',12],['Myth','C',13.5],['Miro','C',13.5],
+    ['Dune','C',12.5],['Dune','E',14],['Scout','E',6.5]];
+  for(const [hero,key,metres] of ranges) for(const dt of [1/30,1/60,1/144]) {
+    let fullPower;
+    for(const short of [false,true]) {
+      const {a,k,s}=match(hero);
+      a.x=3;a.z=7;
+      k[key]=1;
+      const yaw=.61;
+      assert(s.cast(a,key,yaw,0,false,null,short));
+      const o=[...s.objects][0],y=o.y;
+      if(short) assert(o.velocity.equals(fullPower.clone().multiplyScalar(.5)));
+      else fullPower=o.velocity.clone();
+      const range=metres*metre*(short ? .5 : 1);
+      const distance=()=>Math.hypot(o.x-a.x,o.z-a.z);
+      while(o.glide>0) {
+        if(o.kind!=='trap') assert.equal(o.y,y);
+        assert(o.flying && o.age<2);
+        s.tick(dt);
+        assert(distance()<=range+1e-7);
+      }
+      assert(Math.abs(distance()-range)<1e-7);
+      s.tick(.04);
+      assert(o.y<y && o.flying);
+      while(o.flying && o.age<2) s.tick(dt);
+      assert(!o.flying && Math.abs(distance()-range)<1e-7);
+      assert.equal(k[key],0);
+    }
+  }
+});
+
+test('both trap holograms match their throws, and both floor devices stay within 6.5 m of their caster',()=>{
+  for(const short of [false,true]) for(const pitch of [-.65,0,.46]) {
+    const {a,s}=match();
+    a.x=-7;a.z=13;
+    const ghost=s.preview(a,'trap',.84,pitch,false,short);
+    assert(ghost.valid);
+    assert(s.cast(a,'E',.84,pitch,false,null,short));
+    const o=s.owned(a,'trap');
+    for(let i=0;i<180 && o.flying;i++) s.tick(.033);
+    assert(!o.flying);
+    assert.deepEqual([o.x,o.y,o.z],ghost.at.toArray());
+    assert(Math.hypot(o.x-a.x,o.z-a.z)<=6.5*metre+1e-8);
+  }
+  const {a,s,k}=match('Miro');
+  a.x=12;a.z=-4;k.Q=1;
+  const ghost=s.preview(a,'alarm',.4,0);
+  assert(ghost.valid && s.cast(a,'Q',.4,0));
+  const alarm=s.owned(a,'alarm');
+  assert(Math.abs(Math.hypot(alarm.x-a.x,alarm.z-a.z)-6.5*metre)<1e-8);
+  assert.deepEqual([alarm.x,alarm.z],[ghost.at.x,ghost.at.z]);
+});
+
+test('both buttons respect an early wall hit before the drop point',()=>{
+  for(const [hero,key] of [['Scout','Q'],['Myth','C'],['Miro','C'],['Dune','C'],['Dune','E'],['Scout','E']]) {
+    for(const short of [false,true]) {
+      const {a,k,s}=match(hero,[[0,-2,8,.2,4]]);
+      k[key]=1;
+      assert(s.cast(a,key,0,0,false,null,short));
+      const o=[...s.objects][0];
+      for(let i=0;i<180 && o.flying;i++) s.tick(.016);
+      assert(!o.flying && o.z>=-1.9 && o.z< -1.55);
+      if(['sandorb','satchel','flash'].includes(o.kind)) assert(o.y>1);
+      else assert(o.y<.12);
+    }
   }
 });

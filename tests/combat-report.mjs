@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {formatDamage} from '../scoreboard.js';
 import {CombatReport} from '../combat-report.js';
 import {freshGun,newAccount,applyDamage} from '../loadout.js';
 
@@ -64,4 +65,21 @@ test('Nonlethal exchanges remember the last hit source and which way to face it'
   assert.deepEqual(row.lastHit,{source:'X',incoming:true});
   assert.equal(row.kills.size,0);
   assert.equal(row.killedBy,null);
+});
+
+test('bullet locations are per opponent and direction, independent of knife and skill damage',()=>{
+  const me=actor('Local',1),a=actor('A',0),b=actor('B',0);
+  const r=new CombatReport(me);
+  r.record(me,a,33,'legs');
+  r.record(me,a,33,'legs');
+  r.record(a,me,25,'body');
+  r.record(a,me,67,'head');
+  r.record(me,a,1,null,'Q');
+  r.record(a,me,5);
+  r.record(me,b,67,'head');
+  assert.deepEqual(r.rows.get(a).received,{head:0,body:0,legs:2});
+  assert.deepEqual(r.rows.get(a).landed,{head:1,body:1,legs:0});
+  assert.deepEqual(r.rows.get(b).received,{head:1,body:0,legs:0});
+  assert.deepEqual(r.rows.get(b).landed,{head:0,body:0,legs:0});
+  assert.deepEqual([0,.01,.5,10.25,10.5,125].map(formatDamage),['—','1','1','10','11','125']);
 });

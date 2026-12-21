@@ -1,6 +1,8 @@
 import {avatar} from './avatars.js';
 import {money} from './loadout.js?v=armory1';
 
+export const formatDamage=value=>value>0?Math.max(1,Math.round(value)).toLocaleString('vi-VN'):'—';
+
 // Match totals are independent of the round kill counter used for cash rewards.
 export function beginRound(p,newMatch) {
   if(newMatch) {
@@ -11,6 +13,8 @@ export function beginRound(p,newMatch) {
   p.startCash=p.cash;
   p.spent=0;
   p.armorBought=false;
+  p.vestReceipt=null;
+  p.gunReceipts={};
   // Capture carried weapons before bot shopping, pickups and drops.
   p.startedWithPrimary=!!p.guns[1];
   p.boughtPrimary=false;

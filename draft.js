@@ -1,5 +1,6 @@
+import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=beam1';
+import {agents,heroes,available,keys} from './agents.js?v=throws1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -18,7 +19,7 @@ export function chooseRoster(name,defuse,solo,audio) {
   const times=names.map((_,i)=>i?2+i*1.2+Math.random()*3:60);
   view.innerHTML=`
     <div class="pickTop"><a href="./#modes">←　Chọn chế độ</a>
-      <b>${defuse?'Đặt Bom 5v5':'TDM 3v3'}　 /　${document.body.dataset.map}</b><img src="shortfuse.png" alt="Shortfuse"></div>
+      <b>${defuse?'Đặt Bom 5v5':'TDM 3v3'}　 /　${document.body.dataset.map}</b><div class="pickBrand"><img src="shortfuse.png" alt="Shortfuse"></div></div>
     <div class="pickHeading"><small>CHỌN NHÂN VẬT</small><strong id="count">60</strong></div>
     <div class="lineups"></div>
     <div class="heroScene"><div class="portrait"><img alt=""></div>
@@ -27,6 +28,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     <button id="lock">Khoá nhân vật</button></div>
     <div id="loading" hidden><img src="shortfuse.png" alt=""><strong></strong><span>Đang tải sân…</span></div>`;
   const el=s=>view.querySelector(s);
+  const music=menuMusic(el('.pickBrand'),'pick');
   const rows=names.map((n,i)=>{
     const row=document.createElement('div');
     row.className='pickRow '+(i>=size?'other':'ours');
@@ -40,7 +42,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     picks[0][0]=selected;
     audio.start();
     audio.play('pickLock');
-    audio.announce('lock/'+selected.toLowerCase(),.94);
+    music.lock(audio.announce('lock/'+selected.toLowerCase(),.94));
   }
   function draw() {
     const info=agents[selected];
@@ -93,6 +95,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       }
       if(!end && picks.flat().length===names.length) {
         end=now+5;
+        music.countdown();
         el('.pickHeading small').textContent='VÀO TRẬN SAU';
       }
       const count=Math.ceil(Math.max(0,(end||60)-now-1e-8));
@@ -106,6 +109,7 @@ export function chooseRoster(name,defuse,solo,audio) {
         audio.play(count===1?'countdownLast':'countdown');
       }
       if(end && now>=end) {
+        music.stop();
         loading=true;
         clearInterval(timer);
         const team=solo?1:Math.floor(Math.random()*2);

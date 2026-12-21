@@ -2,13 +2,13 @@ import {castMotion,gripTransition,usesDevice} from './cast-motion.js';
 import {sand} from './sand.js';
 import {thermalPass,concussionPass} from './vision.js?v=motion2';
 import {duration as effectDuration} from './status-effects.js?v=dune1';
-import {createSmokePass} from './smoke.js?v=dune1';
-import {createSkills,metre,kindOf} from './skills.js?v=beam1';
-import {skillView,holdDevice} from './skill-view.js?v=beam1';
-import {casting,remoteView,botCast} from './casting.js?v=beam1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=beam1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=dune1';
-import {chooseRoster,teamSize} from './draft.js?v=beam1';
+import {createSmokePass} from './smoke.js?v=shell1';
+import {createSkills,metre,kindOf} from './skills.js?v=throws1';
+import {skillView,holdDevice} from './skill-view.js?v=throws1';
+import {casting,remoteView,botCast} from './casting.js?v=throws1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=throws1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=throws1';
+import {chooseRoster,teamSize} from './draft.js?v=throws1';
 import {dress,sleeves} from './uniforms.js?v=scout3';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=temple1';
@@ -17,9 +17,9 @@ import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,n
 import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=motion2';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=results1';
-import {createCombatReport} from './combat-report.js?v=report2';
-import {showResults} from './results.js?v=dune1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=menu2';
+import {createCombatReport} from './combat-report.js?v=menu2';
+import {showResults} from './results.js?v=menu2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=dune1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=perches1';
@@ -27,16 +27,16 @@ import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=motion2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=dune1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=jump2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=beam1';
+import {createShop} from './shop.js?v=menu2';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=results1';
 import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
-import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=pistols1';
+import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=menu2';
 import {createDrops} from './drops.js?v=bank1';
 import {loadModel} from './game-assets.js?v=scout3';
 import {createSparks,incoming} from './reactions.js';
@@ -1321,10 +1321,14 @@ document.onvisibilitychange=()=>{if(document.hidden) pause();};
 
 const shop=createShop(player,{
   close:closeShop,
+  canBuy:()=>state==='shop' && (!match || match.buying) && player.hp>0,
+  onRefund(slot) {
+    if(slot && slot===player.motion.slot) restoreWeapon(player);
+  },
   buy(id) {
     const slot=store[id].slot;
     const previous=player.guns[slot];
-    if(state!=='shop'||(match && !match.buying)||!purchase(player,id)) return false;
+    if(!purchase(player,id)) return false;
     if(slot) {
       if(previous) drops.toss(player,previous,yaw,1.4);
       player.motion.equip(slot,true);
@@ -1375,7 +1379,7 @@ try {
   const loader=new GLTFLoader();
   const map=bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
-    if(name==='Bank') return import('./bank.js').then(m=>m.createBank());
+    if(name==='Bank') return import('./bank.js?v=jump2').then(m=>m.createBank());
     if(name==='Temple') return import('./temple.js?v=perches1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
   }

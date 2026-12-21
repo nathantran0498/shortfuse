@@ -237,7 +237,7 @@ test('Bank has two separate site levels, independent routes and shorter defensiv
 
 test('Bank perches use the local storey for jumping, landing and dropped equipment',()=>{
   const arena=createArena(bankLayout());
-  const perches=arena.boxes.filter(b=>b.perch);
+  const perches=arena.boxes.filter(b=>b.perch && b.height-b.base>2);
   assert.equal(perches.length,7);
   for(const b of perches) {
     const x=(b.left+b.right)/2,z=(b.near+b.far)/2,ground=arena.ground(x,z);
@@ -285,5 +285,30 @@ test('Dune can replace each agent in a five-player defense without sharing a pos
     const posts=players.map(p=>order.assignments.get(p).hold);
     assert.equal(new Set(posts.map(p=>JSON.stringify(p))).size,5);
     assert(posts.every(p=>arena.clear(p.x,p.z)));
+  }
+});
+
+test('all agents clear the staff door and land on the office desk or vault stacks during setup',()=>{
+  const arena=createArena(bankLayout());
+  arena.setGates(gates);
+  for(const hero of heroes) for(const side of [-1,1]) for(const dt of [.016,.033]) {
+    const x=26*side,z=26.15;
+    const p={hero,x,z,hp:100,height:0,rise:0,ground:arena.ground(x,z)};
+    startKit(p,true,true);
+    arena.move(p,0,0);
+    jump(p);
+    for(let i=0;i<1/dt;i++) {
+      advanceJump(p,dt);
+      if(p.z>23.25) arena.move(p,0,-6.35*dt);
+    }
+    const top=arena.perchAt(x,23.2);
+    assert(top && Math.abs(p.z-23.2)<.2,hero+' failed to clear the doorway');
+    assert.equal(p.ground,top.height);
+    assert.equal(p.height,0);
+    for(let i=0;i<1/dt;i++) {
+      advanceJump(p,dt);
+      if(p.z>20) arena.move(p,0,-6.35*dt);
+    }
+    assert.equal(feet(p),arena.ground(x,20));
   }
 });

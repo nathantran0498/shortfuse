@@ -1,9 +1,9 @@
 import {beams} from './beams.js';
 import {castMotion,usesDevice} from './cast-motion.js';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=beam1';
-import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=beam1';
-import {holdDevice} from './skill-view.js?v=beam1';
+import {agents,full} from './agents.js?v=throws1';
+import {canUseDuringBuy,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=throws1';
+import {holdDevice} from './skill-view.js?v=throws1';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {
@@ -47,7 +47,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     const lowering=gesture.lowering;
     const playing=gesture.advance(dt,()=>{
       const target=active.map?active.targets:active.target;
-      if(skills.cast(player,key,yaw,pitch,match?.buying,target)) return true;
+      if(skills.cast(player,key,yaw,pitch,match?.buying,target,active.shortThrow)) return true;
       active.release=false;
       notify(kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
         kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
@@ -57,6 +57,10 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     if(gesture.lowering) return;
     if(lowering) putAway();
     const pose=gesture.sample();
+    if(active.shortThrow) {
+      pose.pull*=.5;
+      pose.push*=.6;
+    }
     for(const rig of rigs) rig(kind,player.team,dt,pose);
   }
   function press(key,yaw,pitch) {
@@ -124,6 +128,9 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
       release();
+    } else if(throwable(active.kind)) {
+      active.shortThrow=e.button===2;
+      release();
     } else if(active.kind==='tether') {
       release(e.button===2?player:null);
     } else if(e.button===2) {
@@ -169,26 +176,27 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const dy=(goal?.ground||0)+(goal?.height||0)-(p.ground||0)-(p.height||0)
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
+  const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
   if(target && k.X===full(p) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
   if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
-    if(goal && k.C && d>5 && d<13 && !skills.owned(p,'quicksand')) use('C',Math.atan2(.05*d*d-1.6,d)-.1);
+    if(goal && k.C && d>5 && d<13 && !skills.owned(p,'quicksand')) use('C',floorPitch);
     else if(goal && k.Q && d>8) use('Q');
-    else if(!tactical && goal && k.E && d>6 && d<15 && !skills.owned(p,'smoke')) use('E',0);
+    else if(!tactical && goal && k.E && d>6 && d<15 && !skills.owned(p,'smoke')) use('E',floorPitch);
   } else if(p.hero==='Suture') {
     if(goal && k.Q && range<=beams.warp.range*metre) use('Q',Math.atan2(dy,d));
     else if(k.E && goal && d>6) skills.cast(p,'E',yaw,0,false,p);
     else if(!target && k.C) use('C',0);
   } else if(p.hero==='Myth') {
     if(target && k.Q) use('Q');
-    else if(target && d>5 && d<14 && k.C) use('C',0);
+    else if(target && d>5 && d<14 && k.C) use('C',floorPitch);
     else if(k.E && target && d<11) use('E');
   } else if(p.hero==='Scout') {
     const satchel=skills.owned(p,'satchel');
     if(satchel && target && !satchel.flying && satchel.age>=.5 && distance(target,satchel)<4.5*metre) skills.burst(satchel);
-    else if(target && d>6 && d<16 && k.Q) use('Q',.1);
+    else if(target && d>6 && d<16 && k.Q) use('Q',floorPitch);
     else if(!target && clue && k.C) use('C');
     else if(!target && k.E) use('E',-.65);
   } else if(p.hero==='Bastion') {
@@ -196,7 +204,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!tactical && !target && clue && d<=bastionRange*metre && k.E) use('E');
     else if(target && p.hp<50 && k.C) use('C',-.55);
   } else {
-    if(target && k.C && d>4 && d<14) use('C',-.08);
+    if(target && k.C && d>4 && d<14) use('C',floorPitch);
     else if(!target && k.Q) use('Q',-.55);
     else if(!target && k.E) use('E',.08);
     else if(!target && !clue) {

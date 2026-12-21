@@ -34,6 +34,7 @@ export function clearArmor(p) {
   p.armor=0;
   p.armorTier=null;
   p.armorBought=false;
+  p.vestReceipt=null;
 }
 
 // A damaged heavy vest at 25/50 is not an intact light vest. Only a new
@@ -52,11 +53,18 @@ export function offer(p,id) {
 export function purchase(p,id) {
   const item=store[id];
   if(!item) return false;
-  const {cost,owned,blocked,missing}=offer(p,id);
+  const {cost,owned,blocked,missing,exchange}=offer(p,id);
   if(owned || blocked || missing) return false;
   if(item.slot) {
-    p.guns[item.slot]=freshGun(id);
+    const gun=freshGun(id);
+    p.guns[item.slot]=gun;
+    // Ownership follows this exact instance, never the weapon ID on a pickup.
+    p.gunReceipts??={};
+    p.gunReceipts[item.slot]={gun,previousPrimary:!!p.boughtPrimary};
   } else {
+    // Reverse the net amount paid this round, preserving any carried armor.
+    if(!p.armorBought || !exchange) p.vestReceipt={armor:p.armor,tier:p.armorTier,paid:0};
+    p.vestReceipt.paid+=cost;
     p.armorTier=id;
     p.armorBought=true;
     p.armor=item.armor;
@@ -67,7 +75,37 @@ export function purchase(p,id) {
   return true;
 }
 
+export function refundPrice(p,id) {
+  const item=store[id];
+  if(!item?.price) return 0;
+  if(item.slot) {
+    const gun=p.guns[item.slot];
+    if(gun?.id!==id || p.gunReceipts?.[item.slot]?.gun!==gun) return 0;
+    return gun.ammo===item.capacity && gun.reserve===item.reserve ? item.price : 0;
+  }
+  return p.armorBought && p.armorTier===id && p.armor===item.armor ? p.vestReceipt?.paid||0 : 0;
+}
+
+export function refundItem(p,id) {
+  const amount=refundPrice(p,id);
+  if(!amount) return false;
+  const {slot}=store[id];
+  if(slot) {
+    if(slot===1) p.boughtPrimary=p.gunReceipts[slot].previousPrimary;
+    takeGun(p,slot);
+  } else {
+    p.armor=p.vestReceipt.armor;
+    p.armorTier=p.vestReceipt.tier;
+    p.armorBought=false;
+    p.vestReceipt=null;
+  }
+  p.cash+=amount;
+  p.spent-=amount;
+  return true;
+}
+
 export function takeGun(p,slot) {
+  if(p.gunReceipts) delete p.gunReceipts[slot];
   const gun=p.guns[slot];
   delete p.guns[slot];
   return gun;

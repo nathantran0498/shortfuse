@@ -2,10 +2,10 @@ import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js';
 import {cameraSees} from './spotting.js?v=temple1';
 import {normalFov} from './scope.js';
 import {duration} from './status-effects.js?v=dune1';
-import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=dune1';
+import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=shell1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=beam1';
+import {agents,full,useSkill,tickKit} from './agents.js?v=throws1';
 import {distance,feet} from './arena.js?v=temple1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -28,6 +28,9 @@ const type={
 export const kindOf=(p,key)=>type[p.hero][key];
 const strength={wall:600,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
 export const bastionRange=16;
+const deviceRange=6.5;
+export const throwRanges={satchel:12,flash:13.5,grenade:13.5,quicksand:12.5,sandorb:14,trap:deviceRange};
+export const throwable=kind=>Object.hasOwn(throwRanges,kind);
 export const radii={quicksand:4.75,sandorb:4.65,sandstorm:15,smoke:3.75,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,1.63+feet(p)-.44*p.duck,p.z);
@@ -162,7 +165,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       return {valid:valid && allowed,reason:!allowed?'Ngoài khu vực mua đồ':'Chọn mặt tường cao tối đa 2,75 m',
         at:{x:pos.x,y:pos.y-.13,z:pos.z,yaw:hit.yaw,base:hit.yaw,w:.29,h:.3,d:.29}};
     }
-    const pos=floor(p,yaw,pitch,kind==='drone'?1:kind==='wall'?5:6);
+    const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='drone'?1:kind==='wall'?5:6);
     const at={x:pos.x,z:pos.z,y:pos.y};
     let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
     if(kind==='wall') {
@@ -177,17 +180,23 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(kind==='lock') Object.assign(at,{y:ground(at.x,at.z),w:.65,h:1.05,d:.65});
     return {valid,at,reason:'Không thể đặt ở đây'};
   }
-  function launch(p,kind,yaw,pitch) {
-    const start=eyes(p),velocity=forward(yaw,pitch).multiplyScalar(kind==='trap'?9:13);
-    velocity.y+=1.3;
-    return {x:start.x,y:start.y-.08,z:start.z,flying:true,velocity};
+  function launch(p,kind,yaw,pitch,shortThrow) {
+    const power=shortThrow ? .5 : 1;
+    const speed=kind==='trap'?9:13;
+    const start=eyes(p),velocity=forward(yaw,pitch).multiplyScalar(speed*power);
+    // Both buttons have the same flight time. Half speed covers half the distance.
+    const glide=throwRanges[kind]*metre/speed;
+    // Give the trap a shallow arc back to the aim line before it drops.
+    const lift=kind==='trap'?1.3*power:0;
+    velocity.y+=lift;
+    return {x:start.x,y:start.y-.08,z:start.z,flying:true,velocity,glide,arc:2*lift/glide};
   }
   // Keep trap prediction independent of the display refresh rate. Only the
   // live projectile creates a collider, consumes a charge and makes noise.
   const trapStep=1/90;
-  function preview(p,kind,yaw,pitch,buying=false) {
+  function preview(p,kind,yaw,pitch,buying=false,shortThrow=false) {
     if(kind!=='trap') return placement(p,kind,yaw,pitch,buying);
-    const probe={kind,owner:p,...launch(p,kind,yaw,pitch)};
+    const probe={kind,owner:p,...launch(p,kind,yaw,pitch,shortThrow)};
     const path=[vec(probe)];
     for(let i=1;i<=270 && probe.flying;i++) {
       moveProjectile(probe,trapStep,buying);
@@ -200,16 +209,16 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     return false;
   }
   // One confirmation can spend both smoke charges. Speak once, after success.
-  function cast(p,key,yaw,pitch,buying=false,target) {
+  function cast(p,key,yaw,pitch,buying=false,target,shortThrow=false) {
     let used=false;
     const targets=Array.isArray(target)?target:[target];
     for(const at of targets) {
-      if(castOne(p,key,yaw,pitch,buying,at)) used=true;
+      if(castOne(p,key,yaw,pitch,buying,at,shortThrow)) used=true;
     }
     if(used) onCast?.(p,key);
     return used;
   }
-  function castOne(p,key,yaw,pitch,buying,target) {
+  function castOne(p,key,yaw,pitch,buying,target,shortThrow) {
     const k=p.kit,kind=kindOf(p,key);
     if(!type[p.hero][key] || (key==='X' && k.boost)) return false;
     if(!p.hp || k.suppressed || k.stun || !k[key] || (key==='X' && k.X<full(p))) return false;
@@ -250,8 +259,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     } else if(['smoke','barrage'].includes(kind)) {
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return rejectPlacement(p);
       o.x=target.x;o.z=target.z;o.y=ground(o.x,o.z)+.03;o.ticks=0;
-    } else if(['satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind)) {
-      Object.assign(o,launch(p,kind,yaw,pitch));
+    } else if(throwable(kind)) {
+      Object.assign(o,launch(p,kind,yaw,pitch,shortThrow));
       if(kind==='trap') o.pending=0;
     } else {
       const {valid,at}=placement(p,kind,yaw,pitch,buying);
@@ -334,10 +343,23 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     sound(o.weapon==='usp'?'pistol':'rifle',emitter,o.weapon);
   }
   function moveProjectile(o,dt,buying) {
-    o.velocity.y-=17*dt;
-    const start=vec(o),vel=o.velocity;
-    const hit=wallHit(start,vel.clone().normalize(),vel.length()*dt+.025);
-    let pos=start.clone().addScaledVector(vel,dt);
+    // Split the step at the range boundary so even a slow frame cannot overshoot.
+    if(o.glide>0) {
+      const travel=Math.min(dt,o.glide);
+      o.glide-=travel;
+      moveSegment(o,travel,o.arc,buying);
+      dt-=travel;
+      if(!o.glide) o.velocity.set(0,Math.min(0,o.velocity.y),0);
+    }
+    if(o.flying && dt>0) moveSegment(o,dt,17,buying);
+  }
+  function moveSegment(o,dt,gravity,buying) {
+    const start=vec(o),vel=o.velocity,delta=vel.clone().multiplyScalar(dt);
+    delta.y-=.5*gravity*dt*dt;
+    vel.y-=gravity*dt;
+    let pos=start.clone().add(delta);
+    const length=delta.length(),dir=delta.normalize();
+    const hit=wallHit(start,dir,length);
     const side=pos.z;
     if(buying) sideLimit(pos,o.owner.team);
     const edge=Math.abs(pos.x)>layout.bounds[0]-.2||Math.abs(pos.z)>layout.bounds[1]-.2||side!==pos.z;
@@ -345,13 +367,21 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(hit || edge || pos.y<=baseY+.1) {
       if(hit?.horizontal && hit.pos.y>=hit.box.max.y-.001) {pos=hit.pos;pos.y+=.055;o.flying=false;}
       else if(hit || edge) {
-        pos=hit?hit.pos.addScaledVector(vel.clone().normalize(),-.06):start;
+        pos=hit?hit.pos.addScaledVector(dir,-.06):start;
         if(['grenade','trap','quicksand'].includes(o.kind) && pos.y>baseY+.12) {
+          o.glide=0;
           vel.set(0,Math.min(vel.y,0),0);
           if(hit) pos.addScaledVector(forward(hit.yaw),.15);
           pos.y=Math.max(baseY+.1,pos.y-.04);
         } else o.flying=false;
-      } else {pos.y=baseY+.08;o.flying=false;}
+      } else {
+        // Align aimed floor hits across frame rates, including sloping floors.
+        const above=start.y-ground(start.x,start.z)-.1;
+        const below=baseY+.1-pos.y;
+        if(above>0) pos.lerp(start,below/(above+below));
+        pos.y=ground(pos.x,pos.z)+.08;
+        o.flying=false;
+      }
     }
     o.x=pos.x;o.y=Math.max(ground(pos.x,pos.z)+.06,pos.y);o.z=pos.z;
   }

@@ -3,9 +3,9 @@ export const keys=['Q','C','E','X'];
 const ability=(name,price,text,max=1)=>({name,price,text,max});
 export const agents={
   Scout:{role:'Initiator',color:'#76ebe0',
-    Q:ability('Túi Mù',250,'Ném túi dính lên bề mặt. Sau 5 giây, đẩy lùi và giảm 50% tốc độ di chuyển, tốc độ bắn trong 2,25 giây ở bán kính 4,5 m. Bấm Q để kích nổ sớm sau khi bám 0,5 giây.'),
+    Q:ability('Túi Mù',250,'Ném xa 12 m hoặc gần 6 m. Túi dính vào bề mặt đầu tiên. Sau 5 giây, đẩy lùi và giảm 50% tốc độ di chuyển, tốc độ bắn trong 2,25 giây ở bán kính 4,5 m. Bấm Q để kích nổ sớm sau khi bám 0,5 giây.'),
     C:ability('Drone Do Thám',300,'Lái drone mặt đất bằng WASD trong 8 giây. Rê chuột để quan sát. Drone có thể bị bắn hạ. Bấm C để thoát.'),
-    E:ability('Bẫy Ảnh',0,'Bẫy ẩn sau 1,25 giây. Địch giẫm lên sẽ làm lộ những kẻ ở gần trong 2 giây sau 0,5 giây. Bán kính 5 m, hồi 45 giây.'),
+    E:ability('Bẫy Ảnh',0,'Ném bẫy tối đa 6,5 m. Bẫy ẩn sau 1,25 giây. Địch giẫm lên sẽ làm lộ những kẻ ở gần trong 2 giây sau 0,5 giây. Bán kính 5 m, hồi 45 giây.'),
     X:ability('Laser Bộc Phá',0,'Có 10 giây để bắn. Tia rộng 2,4 m, dài tối đa 18 m. Sau 1,5 giây, địch trúng tia mất 100 máu và lộ diện 2 giây. Đồng đội mất 65 máu.',8)},
   Bastion:{role:'Controller',color:'#ffb86b',
     Q:ability('Giáp Hợp Kim',300,'Kích hoạt ngay lớp hợp kim giảm 50% sát thương nhận vào trong 6 giây.'),
@@ -14,12 +14,12 @@ export const agents={
     X:ability('Vùng Chiến Tranh',0,'Chọn vùng bán kính 5,25 m trong tầm 16 m rồi nhấn chuột phải. Sau 2 giây, pháo kích 3 lần/giây trong 4 giây. Mỗi đòn gây 30 sát thương, đồng đội nhận 15.',8)},
   Myth:{role:'Vanguard',color:'#ffe56b',
     Q:ability('Hành Cước',300,'Kích hoạt giày công nghệ để tăng 35% tốc độ di chuyển trong 6 giây.'),
-    C:ability('Bom Choáng',250,'Loé sáng sau khi va chạm 0,85 giây hoặc sau 2 giây trên không. Nhìn trực diện bị chói mắt 2,25 giây, quay đi giảm còn 0,65 giây.'),
+    C:ability('Bom Choáng',250,'Ném xa 13,5 m hoặc gần 6,75 m. Loé sáng sau khi va chạm 0,85 giây hoặc sau 2 giây trên không. Nhìn trực diện bị chói mắt 2,25 giây, quay đi giảm còn 0,65 giây.'),
     E:ability('Phi Bộ',0,'Sau 0,33 giây, bật lên cao 3 m. Hạ hai đối thủ để dùng lại.'),
     X:ability('Găng Tay Tăng Lực',0,'Tăng 35% tốc độ bắn và hồi 5 máu/giây đến hết ván. Sau khi trúng đòn, hồi máu tạm dừng 2 giây.',7)},
   Miro:{role:'Defender',color:'#d2adff',
-    Q:ability('Robot Báo Động',250,'Ẩn sau 1,25 giây. Phát hiện địch ở 4,5 m, báo cả đội rồi nổ sau 2,5 giây. Trong 3,75 m, gây tối đa 75 sát thương, đồng đội nhận tối đa 35.'),
-    C:ability('Lựu Đạn Nổ',200,'Khi chạm đất, tạo vùng bán kính 4,5 m trong 5 giây. Cứ 0,5 giây gây 2 sát thương cho địch, 1 cho đồng đội.',2),
+    Q:ability('Robot Báo Động',250,'Đặt trong 6,5 m. Ẩn sau 1,25 giây. Phát hiện địch ở 4,5 m, báo cả đội rồi nổ sau 2,5 giây. Trong 3,75 m, gây tối đa 75 sát thương, đồng đội nhận tối đa 35.'),
+    C:ability('Lựu Đạn Nổ',200,'Ném xa 13,5 m hoặc gần 6,75 m. Khi chạm đất, tạo vùng bán kính 4,5 m trong 5 giây. Cứ 0,5 giây gây 2 sát thương cho địch, 1 cho đồng đội.',2),
     E:ability('Máy Quay Trộm',0,'Gắn lên tường ở độ cao tối đa 2,75 m. Bấm E để xem hoặc thoát. Góc xoay 90°. Hồi 45 giây sau khi bị phá.'),
     X:ability('Thiết Bị Khoá Chân',0,'Đặt thiết bị 400 máu. Sau 10 giây, giảm 80% tốc độ di chuyển và tốc độ bắn của địch trong 24 m suốt 4 giây.',8)},
   Suture:{role:'Defender',color:'#bd9aff',
@@ -29,8 +29,8 @@ export const agents={
     X:ability('Thực Tế Ảo',0,'Đặt bản sao nhìn theo tâm ngắm. Sau 1,5 giây, nó canh gác trong 24 m. Khi thấy địch, bản sao bắn giả, làm lộ mục tiêu 2 giây rồi biến mất.',8)},
   Dune:{role:'Controller',color:'#f3c477',
     Q:ability('Tường Cát',300,'Dựng màn cát rộng 8 m, cao 3 m, tiến về trước 4,5 m/s. Nhấn Q lần nữa để dừng. Tường tan sau 10 giây.'),
-    C:ability('Cát Lún',200,'Ném bọc cát tạo vùng bán kính 4,75 m trong 6 giây. Giảm 65% tốc độ di chuyển và hạn chế lướt, bật nhảy.',2),
-    E:ability('Bão Cát',250,'Cầu cát bám vào bề mặt đầu tiên rồi bung khói sau 0,45 giây. Bán kính 4,65 m, kéo dài 14,5 giây. Một lượt miễn phí, hồi 45 giây.',2),
+    C:ability('Cát Lún',200,'Ném xa 12,5 m hoặc gần 6,25 m. Tạo vùng bán kính 4,75 m trong 6 giây. Giảm 65% tốc độ di chuyển và hạn chế lướt, bật nhảy.',2),
+    E:ability('Bão Cát',250,'Ném xa 14 m hoặc gần 7 m. Cầu cát bám vào bề mặt đầu tiên rồi bung khói sau 0,45 giây. Bán kính 4,65 m, kéo dài 14,5 giây. Một lượt miễn phí, hồi 45 giây.',2),
     X:ability('Cát Càn Quét',0,'Dựng màn bão cát bán kính 15 m quanh vị trí hiện tại trong 20 giây. Băng qua sẽ bị Cận Thị 2,5 giây, tầm nhìn còn 7 m.',8)}
 };
 export const heroes=Object.keys(agents);
@@ -38,7 +38,7 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    placed:{},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    placed:{},refundable:{Q:0,C:0,E:0},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -49,14 +49,27 @@ export function pointFor(p,event) {
 export function purchaseSkill(p,key) {
   const item=agents[p.hero][key],k=p.kit;
   if(!item?.price || p.cash<item.price || k[key]+(k.placed[key]||0)>=item.max || (key==='E' && k.extra)) return false;
-  p.spent+=item.price;p.cash-=item.price;k[key]++;
+  p.spent=(p.spent||0)+item.price;p.cash-=item.price;k[key]++;
+  k.refundable[key]++;
   if(key==='E') k.extra=true;
+  return true;
+}
+export function refundSkill(p,key) {
+  const k=p.kit,item=agents[p.hero][key];
+  if(!item?.price || !k.refundable[key] || !k[key]) return false;
+  k.refundable[key]--;
+  k[key]--;
+  if(key==='E') k.extra=false;
+  p.cash+=item.price;
+  p.spent-=item.price;
   return true;
 }
 export function useSkill(p,key) {
   const k=p.kit;
   if(key==='X') k.X=0;
   else {
+    // A recall restores the charge, never the right to sell it.
+    if(k.refundable[key]) k.refundable[key]--;
     k[key]--;
     if(key==='E' && p.hero==='Suture') k.cooldown=45;
     if(key==='E' && agents[p.hero].E.max===2) {

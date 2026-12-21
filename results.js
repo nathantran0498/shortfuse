@@ -1,4 +1,4 @@
-import {rankMatch} from './scoreboard.js?v=results1';
+import {rankMatch,formatDamage} from './scoreboard.js?v=menu2';
 import {agentCard,avatar} from './avatars.js';
 import {agents} from './agents.js?v=dune1';
 
@@ -42,7 +42,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
           <div>ACS<b>${fmt(mvp.acs)}</b></div>
           <div>K / D / A<b>${p.stats.kills} / ${p.stats.deaths} / ${p.stats.assists}</b></div>
           <div>HS%<b>${accuracy(mvp)}</b></div>
-          <div>Sát thương<b>${fmt(p.combat.damage)}</b></div>
+          <div>Sát thương<b>${formatDamage(p.combat.damage)}</b></div>
         </div>
         <div class="squad"></div>
       </div>
@@ -83,7 +83,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
     identity.append(avatar(p.hero),name);
     if(p===viewer) identity.insertAdjacentHTML('beforeend','<em>Bạn</em>');
     if(row===mvp || row===bestEnemy) identity.insertAdjacentHTML('beforeend','<span title="MVP đội">'+medal+'</span>');
-    const data=[fmt(acs),kills,deaths,assists,accuracy(row),fmt(p.combat.damage)];
+    const data=[fmt(acs),kills,deaths,assists,accuracy(row),formatDamage(p.combat.damage)];
     if(bomb) data.push(p.combat.plants,p.combat.defuses);
     for(const value of data) tr.insertCell().textContent=value;
     tr.cells[6].title=p.combat.heads+' viên trúng đầu / '+p.combat.hits+' viên trúng địch';

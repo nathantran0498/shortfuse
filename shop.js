@@ -1,5 +1,5 @@
-import {agents,purchaseSkill} from './agents.js?v=beam1';
-import {guns,store,money,offer} from './loadout.js?v=pistols1';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=menu2';
+import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=menu2';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');
@@ -13,17 +13,33 @@ function art(id) {
   </svg>`;
 }
 
-export function createShop(player,{practice=false,buy,close}) {
+export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRefund}) {
   const shop=document.createElement('dialog');
   shop.id='shop';
   shop.setAttribute('aria-labelledby','shopTitle');
   document.body.append(shop);
   const el=q=>shop.querySelector(q);
+  const trading=()=>shop.open && canBuy();
+  function undoButton(key,name,amount,refund) {
+    const button=document.createElement('button');
+    button.className='undo';
+    button.dataset.undo=key;
+    button.title='Hoàn '+name+' · +'+money(amount);
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
+    button.onclick=()=>{
+      if(!trading() || !button.isConnected || !refund()) return;
+      onRefund?.(store[key]?.slot);
+      select(selected,'Đã hoàn '+name+' · +'+money(amount));
+    };
+    return button;
+  }
   function card(id) {
     const item=store[id];
-    return `<button class="item" data-item="${id}">
+    const button=`<button class="item" data-item="${id}">
       ${art(id)}<b>${item.name}</b><span>${money(item.price)}</span><i></i>
     </button>`;
+    return practice?button:`<div class="shopCard">${button}</div>`;
   }
   function zone(name) {
     const ids=Object.keys(guns).filter(id=>guns[id].zone===name);
@@ -67,9 +83,13 @@ export function createShop(player,{practice=false,buy,close}) {
       b.classList.toggle('unaffordable',!free && n<a.max && a.price>player.cash);
       b.innerHTML='<kbd>'+key+'</kbd><div><b>'+a.name+'</b><br>'+(placed?'Đã đặt':free?'Miễn phí':money(a.price))+' · '+n+'/'+a.max+'</div>';
       b.onclick=()=>{
-        if(shop.open && purchaseSkill(player,key)) select(selected,'Đã mua '+a.name+'.');
+        if(trading() && purchaseSkill(player,key)) select(selected,'Đã mua '+a.name+'.');
       };
-      abilities.append(b);
+      const card=document.createElement('div');
+      card.className='shopCard';
+      card.append(b);
+      if(player.kit.refundable[key]) card.append(undoButton(key,a.name,a.price,()=>refundSkill(player,key)));
+      abilities.append(card);
     }
   }
   function select(id,message='') {
@@ -82,7 +102,13 @@ export function createShop(player,{practice=false,buy,close}) {
       button.classList.toggle('owned',deal.owned);
       button.classList.toggle('unaffordable',!practice && (deal.missing>0 || deal.blocked));
       button.setAttribute('aria-pressed',id===key);
-      button.querySelector('i').textContent=deal.owned?'✓':'';
+      const amount=practice?0:refundPrice(player,key);
+      button.querySelector('i').textContent=deal.owned && !amount?'✓':'';
+      if(!practice) {
+        const card=button.parentNode;
+        card.querySelector('.undo')?.remove();
+        if(amount) card.append(undoButton(key,store[key].name,amount,()=>refundItem(player,key)));
+      }
       button.querySelector('span').textContent=deal.blocked?'Đã có giáp nặng':
         deal.cost<0?'Hoàn '+money(-deal.cost):deal.exchange?'Bù '+money(deal.cost):money(deal.cost);
     }
@@ -119,7 +145,7 @@ export function createShop(player,{practice=false,buy,close}) {
     }).join('')+(practice?'':'<span>Giáp　'+armorStatus+'</span>');
   }
   function buySelected() {
-    if(!shop.open || el('#buyAction').disabled) return;
+    if(!trading() || el('#buyAction').disabled) return;
     const {cost,exchange}=offer(player,selected);
     if(!buy(selected)) return;
     if(practice) {close();return;}

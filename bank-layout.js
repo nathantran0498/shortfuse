@@ -2,6 +2,7 @@
 // stairways: the outer main, the Mid entrance and the staff exit.
 const unit=1.82/1.7;
 export const halfWidth=32*unit,halfLength=39*unit,storey=4.6;
+export const staffLintel=3.56;
 const clamp=t=>Math.min(1,Math.max(0,t));
 export function bankGround(x,z) {
   return Math.sign(x)*storey*clamp((Math.abs(x)-9)/10)*clamp((z+9)/11) || 0;
@@ -23,7 +24,7 @@ export function bankCeiling(x,z) {
   const y=bankGround(x,z),u=Math.abs(x);
   if(u<9.2 && Math.abs(z+25.55)<.55) return 3.17;
   if(Math.abs(u-25.5)<3.05 && Math.abs(z-5.9)<1.15) return y+3.91;
-  if(Math.abs(u-26)<2.85 && Math.abs(z-25.5)<1.36) return y+3.13;
+  if(Math.abs(u-26)<2.85 && Math.abs(z-25.5)<1.36) return y+staffLintel;
   return y+6.35;
 }
 
@@ -36,6 +37,12 @@ export function bankLayout() {
     const base=bankGround(x,z);
     walls.push([x,z,w,d,base+h,land?'perch':kind,base,kind]);
   }
+  // Match the walkable tops to the desk slab, upholstery and bullion stacks.
+  // Teller windows have full-height bars, unlike the open desks.
+  const furniture=(kind,x,z,w,d)=>{
+    const top={seats:.705,treasure:1.34,desks:.935,executive:.935}[kind];
+    item(kind,x,z,w,d,top,true);
+  };
   const column=(x,z)=>item('column',x,z,1.65,1.65,7.5);
   const perch=(kind,x,z,w,d,m)=>item(kind,x,z,w,d,m*unit,true);
   const barricade=(x,z,w,d)=>item('barricade',x,z,w,d,2.45);
@@ -43,13 +50,13 @@ export function bankLayout() {
   for(const s of [1,-1]) {
     column(9*s,-36);column(17*s,-28.5);
     item('teller',s*12,-31.7,9,2.3,1.33);
-    item('seats',s*25,-36,9,2.5,1.25);
+    furniture('seats',s*25,-36,9,2.5);
     wall(32*s,-25,5,2);
     // Three masonry cores separate the main stairs, Mid and staff stairs.
     wall(14*s,-9,10,32);
     wall(14*s,19.5,10,13);
     wall(14*s,(32+halfLength)/2,10,halfLength-32);
-    item('desks',s*22.3,-21,6.5,3.2,1.38);
+    furniture('desks',s*22.3,-21,6.5,3.2);
     wall(s*29,-15,11,2.1);
     column(s*21,-12);
     // Staggered stair screens stop end-to-end sniping down the main lanes.
@@ -62,18 +69,18 @@ export function bankLayout() {
     wall(32*s,14,4.6,1.4);
     wall(31.2*s,25.5,6.6,2);
     wall(21*s,25.5,4,2);
-    item(s>0?'executive':'treasure',s*26,23.2,5.8,1.9,1.35);
+    furniture(s>0?'executive':'treasure',s*26,23.2,5.8,1.9);
     item(s>0?'books':'lockers',s*33.35,19,1.65,7.8,2.6);
     perch(s>0?'partition':'broken',s*21,18,2.45,3.9,2.6);
     perch('files',s*30.95,21,2.45,2.45,2.55);
-    item(s>0?'seats':'treasure',s*31.5,29,4.7,2.4,1.3);
+    furniture(s>0?'seats':'treasure',s*31.5,29,4.7,2.4);
     wall(s*26,34,16,2);
     wall(s*26,(35+halfLength)/2,16,halfLength-35);
   }
   // A bent steel vault door has been thrown against the side of the opening.
   item('door',-32.32,9.45,2.7,4.95,4.95);
-  item('treasure',-28.15,13,2.55,2.2,1.25);
-  item('desks',27.9,12.6,3.1,2.35,1.35);
+  furniture('treasure',-28.15,13,2.55,2.2);
+  furniture('desks',27.9,12.6,3.1,2.35);
   // Reinforced furniture and broken supports in the centre gallery.
   barricade(-3.3,-24,10,2.35);
   perch('broken',5.35,-19,2.65,2.65,2.68);
@@ -85,7 +92,7 @@ export function bankLayout() {
   // The service spine isolates the two Mid doors and the rear galleries.
   wall(0,19,2.6,30);
   wall(3,13,3.6,1.6);wall(-3,17,3.6,1.6);
-  item('desks',6.6,20,4.7,2.6,1.4);
+  furniture('desks',6.6,20,4.7,2.6);
   barricade(-6.85,23,4.3,2.2);
   wall(3,27,3.6,1.5);wall(-3,29.5,3.6,1.5);
   return {name:'Bank',bounds:[halfWidth,halfLength],walls,overhead:bankCeiling,ground:bankGround,occludes:bankOccludes,

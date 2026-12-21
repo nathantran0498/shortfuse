@@ -1,8 +1,7 @@
 import {avatar} from './avatars.js';
 import {attackIcon} from './hud.js?v=report2';
 import {currentGun} from './loadout.js?v=armory1';
-
-const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
+import {formatDamage} from './scoreboard.js?v=menu2';
 
 // Capture identity and lethal weapon before death drops, respawns or side swaps.
 export class CombatReport {
@@ -19,10 +18,12 @@ export class CombatReport {
     let row=this.rows.get(other);
     if(!row) {
       row={hero:other.hero,name:other.name,self:other===this.viewer,ally:other.team===this.viewer.team,
+        received:{head:0,body:0,legs:0},landed:{head:0,body:0,legs:0},
         dealt:0,taken:0,kills:new Map(),killedBy:null};
       this.rows.set(other,row);
     }
     row[incoming?'taken':'dealt']+=hundredths;
+    if(bulletZone && !skill) row[incoming?'received':'landed'][bulletZone]++;
     const source=skill || (bulletZone?currentGun(attacker).id:'knife');
     row.lastHit={source,incoming};
     if(!victim.hp) {
@@ -43,6 +44,21 @@ function label(parent,style,value) {
   node.textContent=value;
   parent.append(node);
   return node;
+}
+
+function hitMap(counts,incoming) {
+  const map=document.createElement('span');
+  map.className='hitMap '+(incoming?'received':'landed');
+  map.setAttribute('role','img');
+  map.setAttribute('aria-label',(incoming?'Đạn nhận':'Đạn bắn trúng')+
+    ` · Đầu ${counts.head}, thân ${counts.body}, chân ${counts.legs}`);
+  map.innerHTML=`<svg viewBox="0 0 24 48" aria-hidden="true">
+    <path opacity="${counts.head?1:.28}" d="M7 6Q7 1 12 1T17 6L16 11 14 13H10L8 11Z"/>
+    <path opacity="${counts.body?1:.28}" d="M9 14.5h6l6 2.5 2.5 12-3.5 1-3-9 .5 9h-11l.5-9-3 9-3.5-1L3 17Z"/>
+    <path opacity="${counts.legs?1:.28}" d="M6.5 31.5h11L19 47h-5l-2-12-2 12H5Z"/>
+  </svg>`;
+  for(const zone of ['head','body','legs']) label(map,counts[zone]?'':'miss',counts[zone]);
+  return map;
 }
 
 function showAttack(parent,hero,source,incoming,result='') {
@@ -78,7 +94,8 @@ export function createCombatReport(viewer,hud) {
     for(const row of sorted) {
       const line=document.createElement('div');
       line.className='reportGrid reportRow';
-      label(line,'dealt',number.format(row.dealt/100));
+      line.append(hitMap(row.received,true));
+      label(line,'dealt',formatDamage(row.dealt/100));
       line.append(portrait(viewer.hero,'Bạn'));
       const attacks=label(line,'reportAttacks','');
       for(const [source,count] of row.kills) {
@@ -94,7 +111,8 @@ export function createCombatReport(viewer,hud) {
       const other=label(line,'reportOther','');
       other.append(portrait(row.hero,row.self?'Bạn':row.name));
       if(row.ally) label(other,'reportAlly',row.self?'Bạn':'Đồng đội');
-      label(line,'taken',number.format(row.taken/100));
+      label(line,'taken',formatDamage(row.taken/100));
+      line.append(hitMap(row.landed,false));
       rows.append(line);
     }
     if(!sorted.length) label(rows,'emptyReport','Chưa gây hoặc nhận sát thương');

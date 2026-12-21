@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H} from './bank-layout.js';
+import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H,staffLintel} from './bank-layout.js?v=jump2';
 
 const pi=Math.PI,brass=0xe4af59,bronze=0x976032,ink=0x14242d,jade=0x145253,
   walnut=0x71382c,oak=0xa65f40,steel=0x537085,chrome=0xa8bdc6,leather=0x852f37,
@@ -410,12 +410,13 @@ export function createBank() {
     }
     label(s>0?'A':'B',s*26,y+.06,z,3.4,3.4,pi,true,s>0?'#ffe784':'#adffff');
     // Signature feature wall behind the desk / cash pallets.
-    box(ink,26*s,y+5.57,25.5,5.06,4.86,2.05);
-    for(const a of [-1,1]) trim(brass,26*s+a*2.5,y+5.57,24.44,.09,4.86,.09);
-    trim(brass,26*s,y+3.18,24.44,5.05,.1,.1);
+    const lintelHeight=8-staffLintel,mid=y+staffLintel+lintelHeight/2;
+    box(ink,26*s,mid,25.5,5.06,lintelHeight,2.05);
+    for(const a of [-1,1]) trim(brass,26*s+a*2.5,mid,24.44,.09,lintelHeight,.09);
+    trim(brass,26*s,y+staffLintel+.05,24.44,5.05,.1,.1);
     for(const j of [-1,1]) for(let n=0;n<4;n++)
-      trim(brass,s*26+j*(1.52+n*.24),y+4.87,24.44,.11,2.7-n*.5,.09);
-    label(s>0?'A':'B',s*26,y+4.88,24.43,2.9,3.26,pi,false,s>0?'#ffde8e':'#8de8ff');
+      trim(brass,s*26+j*(1.52+n*.24),y+5.26,24.44,.11,2.7-n*.5,.09);
+    label(s>0?'A':'B',s*26,y+5.27,24.43,2.9,3.26,pi,false,s>0?'#ffde8e':'#8de8ff');
     for(const k of [1,2,3]) scatter(25*s,y,11+4*k,11,5,21,s<0);
     for(const dz of [10,29]) {
       const sign=s>0?'A   /   02':'B   /   −01';

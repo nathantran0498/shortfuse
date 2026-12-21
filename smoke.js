@@ -1,9 +1,8 @@
 import * as T from './vendor/three.module.min.js';
 
-// The depth of a particular pixel, not the actor's origin, decides how much
-// smoke separates it from the eye. The weapon pass comes after this pass.
+// A hollow shell blocks the first crossing between the eye and each pixel.
+// Inside the cloud, that crossing is the far wall of the sphere.
 export const centreHeight=.45;
-export const opaqueDepth=.46;
 export const smokeDuration=16;
 export const smokeWarningAt=smokeDuration-2;
 const fadeDuration=.35;
@@ -23,7 +22,8 @@ export function obscured(a,b,o) {
   const chord=mid*mid+o.radius*o.radius-x*x-y*y-z*z;
   if(chord<=0) return false;
   const half=Math.sqrt(chord);
-  return Math.min(length,mid+half)-Math.max(0,mid-half)>=opaqueDepth;
+  const surface=mid-half>0 ? mid-half : mid+half;
+  return surface>=0 && surface<length;
 }
 
 // Both render paths use the same rising wave and accelerated wisps.
@@ -106,19 +106,18 @@ export function createSmokePass(renderer) {
           float h2=r*r-dot(centre,centre)+mid*mid;
           if(h2<=0.) continue;
           float halfLen=sqrt(h2);
-          float entry=max(0.,mid-halfLen);
-          float travel=min(end,mid+halfLen)-entry;
-          if(travel<=0.) continue;
-          float density=smoothstep(0.,${opaqueDepth},travel)*timing[i].y;
-          if(entry>=nearest && opacity>=1.) continue;
-          vec3 local=((entry+min(.54,travel*.5))*dir-centre)/r;
+          float surface=mid-halfLen>0. ? mid-halfLen : mid+halfLen;
+          if(surface<0. || surface>=end) continue;
+          float density=timing[i].y;
+          if(surface>=nearest && opacity>=1.) continue;
+          vec3 local=(surface*dir-centre)/r;
           float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
           vec3 tint=smokeColor(local,timing[i].x,rim);
           if(timing[i].z>0.) tint=sandColor(tint);
           // An expiring cloud cannot clear another smoke in the same sightline.
-          if(entry<nearest){
+          if(surface<nearest){
             haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);
-            nearest=entry;
+            nearest=surface;
           } else if(density>opacity){
             haze=mix(tint,haze,opacity/density);
           }

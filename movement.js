@@ -1,4 +1,4 @@
-import {sand} from './sand.js';
+import {metre,sand} from './sand.js';
 export const walkSpeed=2.5,crouchSpeed=1.95;
 const running={usp:6.45,p228:6.45,deagle:6.45,mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4};
 export function runSpeed(p) {
@@ -26,15 +26,15 @@ export function footsteps(p,travel,running,audio,source=null) {
   }
 }
 
+const gravity=19, jumpHeight=1.4*metre;
 // Vertical motion never bypasses the arena's horizontal collision checks.
 export function jump(p,audio) {
   if(p.height>0 || p.rise>0) return;
-  p.rise=5.2*Math.sqrt(p.kit?.quicksand?sand.slowFactor:1);
+  p.rise=Math.sqrt(2*gravity*jumpHeight*(p.kit?.quicksand?sand.slowFactor:1));
   audio?.play('jump',0);
 }
 export function advanceJump(p,dt,audio) {
   if(!p.height && !p.rise) return;
-  const gravity=19;
   p.height+=dt*(p.rise-.5*gravity*dt);
   p.rise-=gravity*dt;
   if(p.height>p.headroom) {p.height=p.headroom;p.rise=Math.min(p.rise,0);}

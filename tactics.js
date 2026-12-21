@@ -1,6 +1,6 @@
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=temple1';
-import {inCastRange} from './skills.js?v=dune1';
+import {inCastRange,metre,throwRanges} from './skills.js?v=throws1';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
@@ -147,14 +147,9 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
       [...skills.objects].some(o=>o.kind==='smoke' && distance(o,target)<o.radius)) return false;
   if(p.hero==='Dune') {
     const d=distance(p,target);
-    if(d<5 || d>14 || !arena.open(p,target,.15)) return false;
-    const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-1.47;
-    // Solve for the low arc of the thrown orb, including its initial lift.
-    let pitch=0;
-    for(let i=0;i<5;i++) {
-      const t=d/(13*Math.cos(pitch));
-      pitch=Math.atan2(drop+8.5*t*t-1.3*t,d);
-    }
+    const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-(p.height||0)-1.45+.44*(p.duck||0);
+    if(d<5 || Math.hypot(d,drop)>throwRanges.sandorb*metre || !arena.open(p,target,.15)) return false;
+    const pitch=Math.atan2(drop,d);
     if(!skills.cast(p,'E',angleTo(p,target),pitch)) return false;
   } else if(!skills.cast(p,'E',0,0,false,target)) return false;
   task.nextSmoke=elapsed+10;

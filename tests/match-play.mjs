@@ -34,9 +34,14 @@ test('Jump does not double, leave either map or cross buy barriers',()=>{
       const edge=layout.bounds[axis==='x'?0:1];
       p[axis]=sign*(edge-.41);
       jump(p);
-      for(let i=0;i<30;i++) {
+      for(let i=0;i<45;i++) {
         advanceJump(p,.02);
-        if(i===12) {assert(p.height>.7 && p.height<.72);jump(p);}
+        if(i===19) {
+          assert(p.height>1.49 && p.height<1.5);
+          const rise=p.rise;
+          jump(p);
+          assert.equal(p.rise,rise);
+        }
         arena.move(p,axis==='x'?sign*.132:0,axis==='z'?sign*.132:0);
         assert(Math.abs(p[axis])<=edge-.33);
       }

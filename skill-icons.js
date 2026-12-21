@@ -68,7 +68,8 @@ const mouse=(x,right)=>`<g transform="translate(${x} 6)">
 // Mouse gestures are driven by the equipped action, never by a remote camera,
 // passive effect or the button used to detonate an already placed device.
 const actions={
-  toss:['ném','M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
+  toss:['ném xa','M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
+  shortToss:['ném gần với 50% lực','M3 18Q9 3 15 16m-5-1 5 1 1-5M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 21h7'],
   place:['đặt','M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5'],
   mount:['gắn lên tường','M2 12h13m-6-6 6 6-6 6M20 2v20'],
   drive:['điều khiển drone','M8 6h8q4 0 5 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 5-5M6 11h4M8 9v4m7-1h.2M18 10h.2'],
@@ -89,7 +90,7 @@ const clicks={
 function mouseHint(kind) {
   const left=clicks[kind];
   if(!left) return '';
-  const right=kind==='laser'?null:left==='pin'?'confirm':left==='ally'?'self':'cancel';
+  const right=kind==='laser'?null:left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
   const label='Chuột trái '+actions[left][0]+(right?', chuột phải '+actions[right][0]:'');
   const width=right?126:64;
   const icon=(action,x,color)=>`<path data-action="${action}" transform="translate(${x} 5)"

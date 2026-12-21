@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DefuseMatch} from '../rounds.js';
-import {applyDamage,clearArmor,freshGun,newAccount,offer,purchase} from '../loadout.js';
+import {applyDamage,clearArmor,freshGun,newAccount,offer,purchase,pickup,takeGun,refundPrice,refundItem} from '../loadout.js';
 import {beginRound} from '../scoreboard.js';
 import {buyForBot} from '../bot-ai.js';
 
@@ -173,4 +173,51 @@ test('4–4 gives both squads exactly $5000 before any purchases, independent of
     buyForBot(roster[3],[],m);
     assert.equal(roster[3].cash+roster[3].spent,5000);
   }
+});
+
+test('only the purchased gun is refundable until a drop, swap, shot or new round',()=>{
+  const p=account(10000);
+  assert.equal(refundPrice(p,'usp'),0);
+  assert(purchase(p,'ak'));
+  assert(purchase(p,'p228'));
+  assert(refundItem(p,'ak'));
+  assert(!p.guns[1] && !p.boughtPrimary);
+  assert(!refundItem(p,'ak'));
+  assert.deepEqual([p.cash,p.spent],[9600,400]);
+  const drop=takeGun(p,2);
+  assert(pickup(p,drop).taken);
+  assert(!refundItem(p,'p228'));
+  assert(purchase(p,'mp5'));
+  assert(pickup(p,freshGun('mp5'),true).taken);
+  assert(!refundItem(p,'mp5'));
+  assert(purchase(p,'ak'));
+  assert(refundItem(p,'ak'));
+  assert(p.boughtPrimary);
+  assert(purchase(p,'mp5'));
+  p.guns[1].ammo--;
+  assert(!refundItem(p,'mp5'));
+  assert(purchase(p,'deagle'));
+  beginRound(p,false);
+  assert(!refundItem(p,'deagle'));
+});
+
+test('undo returns only the net armor cost and restores the carried vest',()=>{
+  const p=account(4000);
+  assert(purchase(p,'heavy'));
+  assert(purchase(p,'light'));
+  assert(refundItem(p,'light'));
+  assert.deepEqual([p.cash,p.spent,p.armor],[4000,0,0]);
+  assert(purchase(p,'light'));
+  beginRound(p,false);
+  assert(purchase(p,'heavy'));
+  assert.equal(refundPrice(p,'heavy'),550);
+  assert(refundItem(p,'heavy'));
+  assert.deepEqual([p.cash,p.spent,p.armor,p.armorTier],[3550,0,25,'light']);
+  assert(!refundItem(p,'light'));
+  applyDamage(p,1/.66);
+  assert(purchase(p,'heavy'));
+  assert.equal(refundPrice(p,'heavy'),1000);
+  assert(refundItem(p,'heavy'));
+  assert.equal(p.armor,24);
+  assert(!refundItem(p,'light'));
 });

@@ -56,11 +56,11 @@ test('Distinct white SVGs, charge segments and seven or eight ultimate pips',()=
 
 test('Equipped actions show only valid mouse gestures, without visible instructions',()=>{
   const expected={
-    Dune:['place cancel','toss cancel','toss cancel','place cancel'],
-    Scout:['toss cancel','drive cancel','toss cancel','fire'],
+    Dune:['place cancel','toss shortToss','toss shortToss','place cancel'],
+    Scout:['toss shortToss','drive cancel','toss shortToss','fire'],
     Bastion:['','place cancel','pin confirm','pin confirm'],
-    Myth:['','toss cancel','',''],
-    Miro:['place cancel','toss cancel','mount cancel','place cancel'],
+    Myth:['','toss shortToss','',''],
+    Miro:['place cancel','toss shortToss','mount cancel','place cancel'],
     Suture:['fire cancel','mount cancel','ally self','place cancel']
   };
   for(const hero of heroes) for(const [i,key] of keys.entries()) {

@@ -1,0 +1,9 @@
+nav .musicToggle,#draft .pickTop .musicToggle{
+  display:grid;place-items:center;flex:none;width:clamp(32px,5vh,42px);aspect-ratio:1;padding:0;
+  border-radius:6px;border:1px solid #dae7e742;background:#0a1926b8;color:#aec5ce
+}
+nav .musicToggle[aria-pressed=true],#draft .pickTop .musicToggle[aria-pressed=true]{color:var(--accent)}
+.musicToggle:is(:hover,:focus-visible){outline:1px solid currentColor;outline-offset:2px}
+.musicToggle svg{display:block;width:55%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.musicToggle[aria-pressed=true] .muteLine{display:none}
+.pickBrand{display:flex;align-items:center;gap:1em}

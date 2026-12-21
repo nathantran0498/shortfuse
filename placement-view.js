@@ -3,7 +3,7 @@ import {metre} from './skills.js?v=suture1';
 
 // Local only. Preview geometry never participates in raycasts, spotting, audio
 // or the ability inventory. Reuse the same four meshes while aiming.
-export function placementView(world,makeGadget) {
+export function placementView(world,makeGadget,color=0x13ffca) {
   const root=new T.Group(),models=new Map();
   root.name='Placement';root.visible=false;world.add(root);
   const uniforms={tint:{value:new T.Color()},time:{value:0}};
@@ -94,7 +94,7 @@ export function placementView(world,makeGadget) {
     if(kind==='rift') model.scale.set(at.w,at.h,at.d);
     model.rotation.y=kind==='wall' && at.d>at.w?Math.PI/2:at.yaw||0;
     uniforms.time.value+=dt;
-    const tint=uniforms.tint.value.setHex(valid?0x13ffca:0xff354c);
+    const tint=uniforms.tint.value.setHex(valid?color:0xff354c);
     ink.color.copy(tint);wire.color.copy(tint);dots.color.copy(tint);
     trail.visible=!!path;
     if(path) {

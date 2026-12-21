@@ -61,7 +61,7 @@ test('Dune can lower a held skill without spending it and suppression interrupts
   const {controller,player,calls,step}=demo();
   controller.press('E',0,0);
   step(120);
-  controller.click({button:2},0,0);
+  controller.press('E',0,0);
   step(8);
   const pose=controller.active.gesture.sample();
   assert(pose.drop>0 && pose.drop<1 && pose.size<1);
@@ -167,4 +167,27 @@ test('Instant skills still cast on keydown and a rejected device can be aimed ag
   step(55);
   assert.equal(tries,2);
   assert(!controller.active);
+});
+
+test('right click commits a single short throw through the wind-up for each throwable',()=>{
+  for(const [hero,key] of [['Scout','Q'],['Scout','E'],['Miro','C'],['Myth','C'],['Dune','C'],['Dune','E']]) {
+    const {controller,skills,step,calls}=demo(hero);
+    skills.cast=(p,key,yaw,pitch,buying,target,short)=>{calls.push({key,short});return true;};
+    for(const button of [2,0]) {
+      controller.press(key,0,0);
+      controller.click({button},0,0);
+      controller.click({button:2-button},0,0);
+      step(20);
+      assert.equal(calls.length,0);
+      step(100);
+      assert.deepEqual(calls.splice(0),[{key,short:button===2}]);
+      assert(!controller.active);
+    }
+  }
+  const {controller,step,calls}=demo('Miro');
+  controller.press('Q',0,0);
+  step(55);
+  controller.click({button:2},0,0);
+  step(20);
+  assert(!controller.active && !calls.length);
 });

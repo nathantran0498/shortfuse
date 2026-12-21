@@ -2,14 +2,14 @@ import {sandSurface,sandGather} from './sand-view.js?v=rise1';
 import {duneRig,isSandTool} from './dune-motion.js?v=motion2';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=motion2';
 import {cameraOverlay} from './vision.js?v=motion2';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=dune1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=shell1';
 import {effectBar} from './status-effects.js?v=dune1';
-import {placementView} from './placement-view.js?v=suture1';
+import {placementView} from './placement-view.js?v=throws1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=motion2';
-import {abilityBar} from './skill-icons.js?v=dune1';
+import {abilityBar} from './skill-icons.js?v=throws1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=hints1';
 
@@ -473,6 +473,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const warning=warningIcon();
   const updateEffects=effectBar(el('effects'));
   const project=placementView(world,kind=>gadget(kind,ice));
+  const projectNear=placementView(world,kind=>gadget(kind,ice),0xd5baff);
   const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
   const ice='#8bf6ec';
   function effect(kind,o,r) {
@@ -510,6 +511,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   }
   function clear() {
     project();
+    projectNear();
     for(const g of devices.values()) {world.remove(g);g.userData.dispose?.();}
     devices.clear();
     for(const e of effects) world.remove(e.g);
@@ -562,9 +564,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         mat.uniforms.opacity.value=smokeOpacity(o.age,o.duration);
         // Draw only one face so alpha is not applied twice on the fallback sphere.
         const eye=camera.position;
-        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-(o.sand?0:centreHeight),eye.z-o.z)<o.radius;
-        // Inside, the exit surface may lie behind a wall. Fog the wall too.
-        mat.depthTest=!inside;
+        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-(o.sand?0:centreHeight),eye.z-o.z)<=o.radius;
         const side=inside?T.BackSide:T.FrontSide;
         if(mat.side!==side) {mat.side=side;mat.needsUpdate=true;}
       }
@@ -616,6 +616,9 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera'].includes(active?.kind);
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
     project(active?.kind,preview,dt);
+    const near=placing && active.kind==='trap' && skills.preview(player,'trap',player.lookYaw,player.lookPitch,buying,true);
+    // A nearby wall can leave the two holograms on top of one another.
+    projectNear('trap',near && near.at.distanceTo(preview.at)>.15?near:null,dt);
     const labels=[];
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
