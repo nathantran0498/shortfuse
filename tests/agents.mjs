@@ -406,21 +406,24 @@ test('Q C E X are the only skill keys on every agent',()=>{
   }
 });
 
-test('Warp pierces cover, suppresses both teams and only reveals enemies, ending at 8 m',()=>{
+test('Warp pierces cover, suppresses both teams and only reveals enemies, ending at 10 m',()=>{
   const {a,b,c,s,k,cast,step,events}=match('Suture',[[0,-2,5,.45,4]]);
   assert(purchaseSkill(a,'Q'));assert.equal(a.cash,550);
   Object.assign(b,{x:0,z:-7*metre});Object.assign(c,{x:0,z:-4});
   b.remote={kind:'camera'};
   const beam=cast('Q');
-  assert.equal(beam.start.distanceTo(beam.end),8*metre);
+  assert.equal(beam.start.distanceTo(beam.end),10*metre);
+  step(.12);
+  assert(!b.kit.suppressed && c.kit.suppressed>0);
+  step(.08);
   assert.equal(b.remote,null);
   assert.equal(k.suppressed,0);
-  assert.equal(b.kit.suppressed,4);assert.equal(c.kit.suppressed,4);
+  assert.equal(b.kit.suppressed,4);assert.ok(Math.abs(c.kit.suppressed-3.92)<1e-6);
   assert.equal(c.kit.reveal,0);assert.equal(b.kit.reveal,1);
   step(1);assert(!b.kit.reveal);
   assert(!s.cast(b,'E',0,0));step(3);assert(s.cast(b,'E',0,0));
-  b.z=-9*metre;k.Q=1;cast('Q');assert(!b.kit.suppressed);
-  step(4);k.Q=1;cast('Q',.65);assert(!c.kit.suppressed);
+  b.z=-10.01*metre;k.Q=1;cast('Q');step(.28);assert(!b.kit.suppressed);
+  step(4);k.Q=1;cast('Q',.65);step(.28);assert(!c.kit.suppressed);
   assert(!events.length);
 });
 
@@ -484,9 +487,9 @@ test('Reveal sounds once at the affected player, not on refresh, for both agents
       k.X=8;cast('X');step(1.5);
       assert.deepEqual(cues,[b]);
     } else {
-      k.Q=1;cast('Q');step(.5);k.Q=1;cast('Q');
+      k.Q=1;cast('Q');step(.5);k.Q=1;cast('Q');step(.12);
       assert.deepEqual(cues,[b]);
-      step(1);k.Q=1;cast('Q');
+      step(1);k.Q=1;cast('Q');step(.12);
       assert.deepEqual(cues,[b,b]);
     }
     assert(!a.kit.reveal && !c.kit.reveal);
@@ -648,4 +651,89 @@ test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for
   assert.equal(b.kit.nearsight,2.5);assert.equal(c.kit.nearsight,2.5);
   assert.equal(storm.x,0);assert.equal(storm.z,0);
   step(17.47);assert(!s.objects.size);assert(!s.blocked(a,b));
+});
+
+for(const [hero,key,range,halfWidth,delay] of [
+  ['Scout','X',18,1.2,1.5],['Suture','Q',10,1.125,.28]
+]) {
+  test(hero+' beam has flat ends and exact full width on a diagonal',()=>{
+    for(const sign of [-1,1]) {
+      const yaw=Math.PI/4;
+      const {a,b,c,k,s,step,events}=match(hero);
+      k[key]=full(a);
+      function place(q,along,side) {
+        q.x=metre*(Math.cos(yaw)*side-Math.sin(yaw)*along);
+        q.z=metre*(-Math.sin(yaw)*side-Math.cos(yaw)*along);
+      }
+      place(b,range,sign*halfWidth);
+      place(c,range/2,sign*(halfWidth+.001));
+      assert(s.cast(a,key,yaw,0));
+      const beam=[...s.objects][0];
+      assert.equal(beam.radius,halfWidth*metre);
+      a.x=4;a.z=5;
+      step(delay);
+      assert(b.kit.reveal>0 && !c.kit.reveal);
+      if(hero==='Scout') assert.deepEqual(events,[[b,100]]);
+      else assert(b.kit.suppressed && !c.kit.suppressed);
+      assert(!s.objects.has(beam));
+    }
+  });
+  test(hero+' beam excludes targets behind or just beyond the shot',()=>{
+    const {b,c,k,cast,step,events}=match(hero);
+    k[key]=8;
+    Object.assign(b,{x:0,z:metre*.01});
+    Object.assign(c,{x:0,z:-(range+.001)*metre});
+    cast(key);step(delay);
+    assert(!b.kit.reveal && !c.kit.reveal && !b.kit.suppressed && !c.kit.suppressed);
+    assert(!events.length);
+  });
+  test(hero+' beam follows vertical aim from the current floor',()=>{
+    const {a,b,c,k,cast,step}=match(hero);
+    k[key]=8;a.ground=3;
+    Object.assign(b,{x:0,z:-5,ground:8});
+    Object.assign(c,{x:0,z:-5,ground:3});
+    const shot=cast(key,Math.PI/4);
+    assert(Math.abs(shot.end.y-shot.start.y-range*metre/Math.sqrt(2))<1e-7);
+    step(delay);
+    assert(b.kit.reveal>0 && !c.kit.reveal);
+  });
+}
+
+test('Warp sweeps the distance between frames once and cannot hit behind its wavefront',()=>{
+  const {b,c,k,cast,s}=match('Suture');
+  k.Q=1;
+  Object.assign(b,{x:0,z:-9*metre});Object.assign(c,{x:4,z:-2*metre});
+  const wave=cast('Q');
+  s.tick(.14,false);
+  assert(!b.kit.suppressed);
+  assert(Math.abs(wave.traveled-5*metre)<.00001);
+  c.x=0;s.tick(.2,false);
+  assert(b.kit.suppressed && !c.kit.suppressed);
+});
+
+test('Laser damages destructible cover across its width but not beyond the end',()=>{
+  const {c,s,k,cast,step}=match();
+  const wall=(x,z)=>{
+    const box=new Box3(new Vector3(x-.1,0,z-.1),new Vector3(x+.1,2,z+.1));
+    const obj={kind:'wall',owner:c,x,z,box,hp:600,age:0};
+    s.objects.add(obj);return obj;
+  };
+  const inside=wall(1.2*metre+.05,-12*metre);
+  const distant=wall(0,-18*metre-.11);
+  const outside=wall(1.2*metre+.11,-10*metre);
+  k.X=8;cast('X');step(1.5);
+  assert.deepEqual([inside.hp,distant.hp,outside.hp],[500,600,600]);
+});
+
+test('Bots respect the new beam ranges before spending a charge',()=>{
+  for(const [hero,key,range] of [['Scout','X',18],['Suture','Q',10]]) {
+    const {a,b,k,s}=match(hero);
+    k.Q=1;k.X=hero==='Scout'?8:0;k.E=k.C=k.wait=0;
+    b.x=(range+.5)*metre;
+    botCast(a,s,b,null,.016);
+    assert(k[key]>0);
+    k.wait=0;b.x=range*metre;
+    botCast(a,s,b,null,.016);
+    assert(!k[key]);
+  }
 });

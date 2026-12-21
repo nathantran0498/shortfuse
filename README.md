@@ -46,7 +46,7 @@ K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đ
 
 ## Chọn nhân vật và kỹ năng
 
-Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, icon, thanh kỹ năng và bong bóng thao tác.
+Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, icon, thanh kỹ năng và bong bóng thao tác. Khi dựng mới hoặc chỉnh sửa model 3D, thực hiện các bước kiểm tra mỹ thuật ở mục 5 của quy chuẩn này.
 
 Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi mọi người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
 
@@ -69,7 +69,8 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. Bấm c
 - **X · Cát Càn Quét** dựng màn cát hình trụ bán kính 15 m quanh điểm kích hoạt trong 20 giây. Mọi người đi vào hoặc đi ra qua màn cát đều bị Cận Thị trong 2,5 giây, tầm nhìn tối đa 7 m.
 
 - Mua kỹ năng bằng **B**. Mỗi ván có sẵn một lượt **E**. Dùng phím kỹ năng để kích hoạt hoặc chuẩn bị thiết bị, nhấp trái để dùng. Trong 30 giây chuẩn bị của Đặt Bom, ngắm thiết bị của mình trong vòng 8 m rồi bấm **F** để lấy lại lượt dùng.
-- **Q của Suture** bắn thẳng theo tâm ngắm, xuyên tường tối đa 8 m. Người trúng tia bị áp chế 4 giây, kể cả đồng đội. Địch trúng tia còn bị lộ trong 1 giây.
+- **X của Scout** trang bị súng Laser Bộc Phá trong 10 giây. Bắn theo tâm ngắm tạo vùng rộng 2,4 m, dài tối đa 18 m. Sau 1,5 giây, địch trong vùng nhận 100 sát thương và lộ diện 2 giây. Đồng minh nhận 65 sát thương.
+- **Q của Suture** bắn tia rộng 2,25 m đi thẳng theo tâm ngắm, xuyên tường tối đa 10 m trong 0,28 giây. Người trúng tia bị áp chế 4 giây, kể cả đồng đội. Địch trúng tia còn bị lộ trong 1 giây.
 - **C của Suture** gắn một vết rách dọc lên tường. Khi địch đi ngang, cả đội nhận cảnh báo. Tường trong suốt dài tối đa 7 m chặn đường đi và đạn trong 6 giây. Cả tường và vết rách đều không thể bị phá.
 - **E của Suture** tạo neo dưới chân. Nhấp trái vào đồng đội trong 5 m hoặc nhấp phải để tự nối dây. Trong 10 giây, Suture hoặc người được nối có thể bấm **F** để kéo người được nối về neo. Kỹ năng hồi sau 45 giây.
 - **X của Suture** đặt thiết bị tại chỗ. Suture và đồng đội nghe “My double’s on watch!”, còn đối thủ nghe “Go on… Shoot the wrong one!” Sau 1,5 giây, bản sao xuất hiện với súng chính nếu có, nhìn theo hướng đã ngắm khi đặt. Nó bắn giả một lần khi thấy địch trong 24 m, làm lộ mục tiêu 2 giây rồi biến mất. Đạn giả không gây sát thương.

@@ -52,3 +52,16 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 2. Kiểm tra icon trên nền sáng, tối và các dòng killfeed sát nhau. Xem cả màu đỏ và xanh trong [phòng xem nhân vật](../scout.html?hero=Dune).
 3. Kiểm tra từng phím khi sẵn sàng, đang cầm, dùng sai vị trí, đã dùng, hết lượt và đang hồi. Thử hủy bằng chuột phải rồi đổi vũ khí. Kiểm tra cả trường hợp một và hai nút chuột.
 4. Thêm ánh xạ thao tác mong đợi trong [tests/effects.mjs](../tests/effects.mjs) và chạy `node --test tests/*.mjs`. Số đặc vụ có thể tăng mà đội Đặt Bom vẫn gồm năm người mỗi bên.
+
+## 5. Kiểm tra mỹ thuật 3D trước khi bàn giao
+
+Áp dụng mỗi khi dựng mới hoặc sửa model Shortfuse. Đánh giá trên tệp đã xuất và kiểm tra lại các phần liên quan sau mỗi lần sửa.
+
+1. **Khối và tỷ lệ.** Đối chiếu với hình mẫu từ trước, sau, hai bên và góc ba phần tư. Kiểm tra dáng toàn thân ở khoảng cách chơi thực tế rồi soi cận cảnh đường viền, độ dày vải, nếp gấp và vị trí phụ kiện.
+2. **Bề mặt.** Tìm cạnh hở ngoài ý muốn, mặt trùng, mặt lộn và chỗ nhìn xuyên thấu trên nền tương phản. Kiểm tra cả hai phía của đường cắt khi tách trang phục. Với vật thể kín, ghép các đỉnh cùng vị trí và trọng số xương trước khi đếm cạnh hở để loại trừ đường nối UV. Giữ nguyên các khoảng mở có chủ đích như gấu áo.
+3. **Khớp và chuyển động.** Xem từ phía dưới khi giơ tay, từ sau khi xoay vai và từ bên khi ngồi. Dừng ở đầu, giữa, biên độ lớn nhất và cuối động tác. Soi hai nách, vai, khuỷu, cổ tay, kẽ ngón, háng, đầu gối và chỗ áo choàng chạm người. Sửa các vùng bị kéo nhọn, xẹp, xuyên nhau hoặc lộ nền.
+4. **Vật liệu và trang phục.** Soi đường nối UV, họa tiết kéo giãn, độ bóng, màu da và chi tiết kim loại dưới ánh sáng game. Thử cả hai màu đội. Quan sát khi đổi đặc vụ để phát hiện phụ kiện hoặc vật liệu còn sót.
+5. **Góc nhìn và tương tác.** Kiểm tra tay người chơi và toàn thân khi rút, ngắm, bắn, thay đạn, chém, đâm và dùng từng kỹ năng. Kiểm tra ngón trỏ chạm cò, bàn tay đỡ, băng đạn, điểm tiếp xúc vật cầm và đồng bộ thời điểm thả. Với vật thể không có rig, kiểm tra các điểm đặt, tỷ lệ và va chạm tương ứng.
+6. **Bản xuất.** Mở lại GLB bằng trình xem, chạy thử trong game và kiểm tra các chuyển động liên quan. So sánh trước và sau bằng cùng góc máy, tư thế và ánh sáng. Nếu thấy lỗi, sửa rồi lặp lại phép thử đã làm lộ lỗi. Ghi rõ các góc hoặc tình huống chưa kiểm tra khi bàn giao.
+
+[Kiểm thử lưới Dune, Suture, Bastion, Myth và Scout](../tests/dune-mesh.mjs) bảo vệ đường may thân và tay áo. Kiểm tra trực quan vẫn cần thiết để phát hiện vải xuyên nhau hoặc biến dạng khi chuyển động.

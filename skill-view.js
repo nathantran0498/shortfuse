@@ -35,15 +35,23 @@ function circle(root,r,c) {
   const m=mesh(root,ring,c,0,.055,0,r,r,r,true);m.rotation.x=-Math.PI/2;
   m.userData.radius=r;return m;
 }
-function line(root,o,r,c) {
-  // Emit just below the sight line. A beam starting at the eye covers the
-  // entire screen when the shooter looks down its axis.
-  const start=o.start.clone().lerp(o.end,.011);
-  start.y-=.22;
-  const dir=o.end.clone().sub(start),mid=start.clone().lerp(o.end,.5);
-  const m=mesh(root,cylinder,c,mid.x,mid.y,mid.z,r,dir.length(),r,true);
-  m.quaternion.setFromUnitVectors(up,dir.normalize());
-  return m;
+const beamEdges=new T.EdgesGeometry(cube);
+const beamColors=new Map();
+// Local -Z follows the cast, even if the shooter has since turned.
+// Only the bright core is lowered slightly to keep the crosshair clear.
+function beamView(g,o,color,thickness) {
+  g.position.copy(o.start);
+  g.rotation.set(o.pitch,o.yaw,0,'YXZ');
+  if(!beamColors.has(color)) beamColors.set(color,new T.LineBasicMaterial({
+    color,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending
+  }));
+  const frame=new T.LineSegments(beamEdges,beamColors.get(color));
+  frame.position.z=-o.length/2;
+  frame.scale.set(2*o.radius,2*o.radius,o.length);
+  g.add(frame);
+  const core=mesh(g,cylinder,color,0,-.22,-o.length/2,thickness,o.length,thickness,true);
+  core.rotation.x=Math.PI/2;
+  return core;
 }
 const torus=new T.TorusGeometry(1,.085,8,28);
 const faceted=new T.CylinderGeometry(1,.93,1,8);
@@ -360,15 +368,12 @@ function createDevice(o,createEcho) {
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
   switch(o.kind) {
     case 'warp': {
-      line(g,o,.042,violet);
-      line(g,o,.019,ice);
-      const dir=o.end.clone().sub(o.start);
+      beamView(g,o,violet,.042);
       for(let i=1;i<=8;i++) {
-        const p=o.start.clone().lerp(o.end,i/8);
-        const m=mesh(g,torus,i%2?violet:ice,p.x,p.y-.22*(1-i/8),p.z,.13,.13,.12,true);
-        m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.normalize());
+        mesh(g,torus,i%2?violet:ice,0,-.22,-o.length*i/8,.13,.13,.12,true);
       }
-      glow(g,violet,o.end.x,o.end.y,o.end.z,.78);
+      glow(g,violet,0,-.22,-o.length,.78);
+      g.userData.animate=()=>{g.scale.z=o.traveled/o.length;};
       return g;
     }
     case 'rift': {
@@ -443,7 +448,7 @@ function createDevice(o,createEcho) {
       break;
     }
     case 'smoke':g.add(smokeCloud(o.radius,o.sand));break;
-    case 'laser':line(g,o,.018,0xff572a);return g;
+    case 'laser':beamView(g,o,0xff572a,.018);return g;
     case 'barrage':break;
     default:
       if(o.kind!=='grenade' || o.flying) g.add(gadget(o.kind,c));
@@ -474,12 +479,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const g=new T.Group(),sparks=[];
     let shock,flare,beam;
     if(kind==='laser') {
-      beam=line(g,o,.076,0xffebb4);
-      const dir=o.end.clone().sub(o.start).normalize();
-      for(let j=1;j<=8;j++) {
-        const pt=o.start.clone().addScaledVector(dir,1.9*j);
-        glow(g,0xff681d,pt.x,pt.y-.2,pt.z,1.15);
-      }
+      beam=beamView(g,o,0xffebb4,.076);
+      for(let j=1;j<=8;j++) glow(g,0xff681d,0,-.22,-o.length*j/8,1.15);
     } else {
       g.position.copy(pos(o));
       const air=kind==='burst'||kind==='break'||kind==='flash';

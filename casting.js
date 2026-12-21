@@ -1,8 +1,9 @@
+import {beams} from './beams.js';
 import {castMotion,usesDevice} from './cast-motion.js';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=dune1';
-import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=dune1';
-import {holdDevice} from './skill-view.js?v=motion2';
+import {agents,full} from './agents.js?v=beam1';
+import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=beam1';
+import {holdDevice} from './skill-view.js?v=beam1';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {
@@ -164,7 +165,12 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const yaw=goal?Math.atan2(p.x-goal.x,p.z-goal.z):p.group.rotation.y;
   const d=goal?distance(p,goal):Infinity;
   const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
-  if(target && k.X===full(p) && use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(-.45,d):-.4)) {k.wait=2;return;}
+  // Aim level on flat ground so a bot can use the full advertised range.
+  const dy=(goal?.ground||0)+(goal?.height||0)-(p.ground||0)-(p.height||0)
+    +.44*((p.duck||0)-(goal?.duck||0));
+  const range=Math.hypot(d,dy);
+  if(target && k.X===full(p) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
+      use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
   if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
@@ -172,7 +178,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(goal && k.Q && d>8) use('Q');
     else if(!tactical && goal && k.E && d>6 && d<15 && !skills.owned(p,'smoke')) use('E',0);
   } else if(p.hero==='Suture') {
-    if(goal && k.Q && d<=8*metre) use('Q',Math.atan2(-.45,d));
+    if(goal && k.Q && range<=beams.warp.range*metre) use('Q',Math.atan2(dy,d));
     else if(k.E && goal && d>6) skills.cast(p,'E',yaw,0,false,p);
     else if(!target && k.C) use('C',0);
   } else if(p.hero==='Myth') {

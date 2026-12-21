@@ -1,10 +1,11 @@
+import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js';
 import {cameraSees} from './spotting.js?v=temple1';
 import {normalFov} from './scope.js';
 import {duration} from './status-effects.js?v=dune1';
 import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=dune1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
-import {PerspectiveCamera,Box3,Vector3,Ray,Line3,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=dune1';
+import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
+import {agents,full,useSkill,tickKit} from './agents.js?v=beam1';
 import {distance,feet} from './arena.js?v=temple1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -230,15 +231,9 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       o.y=ground(o.x,o.z);
     } else if(kind==='sandstorm') {
       o.inside=new Set(roster.filter(q=>q.hp && distance(q,o)<=o.radius));
-    } else if(kind==='warp') {
-      o.start=start;
-      o.end=start.clone().addScaledVector(dir,8*metre);
-      for(const q of roster) if(q!==p && q.hp && aimed(start,dir,q,8*metre)) {
-        q.kit.suppressed=duration.suppressed;
-        if(q.team!==p.team) reveal(q,1);
-        if(q.remote?.kind==='drone') remove(q.remote);
-        q.remote=null;
-      }
+    } else if(kind==='warp' || kind==='laser') {
+      o.pitch=pitch;
+      initBeam(o,start,dir);
     } else if(kind==='tether') {
       const ally=target===p?p:aimedAlly(p,yaw,pitch);
       if(!ally || ally.kit.tether || p.height>.05 || !arena.clear(p.x,p.z)) return rejectPlacement(p);
@@ -255,10 +250,6 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     } else if(['smoke','barrage'].includes(kind)) {
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return rejectPlacement(p);
       o.x=target.x;o.z=target.z;o.y=ground(o.x,o.z)+.03;o.ticks=0;
-    } else if(kind==='laser') {
-      o.start=start;
-      o.end=start.clone().addScaledVector(dir,100);
-      o.line=new Line3(start,o.end);
     } else if(['satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind)) {
       Object.assign(o,launch(p,kind,yaw,pitch));
       if(kind==='trap') o.pending=0;
@@ -474,7 +465,20 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
             sound('smokeDrop',o);
           }
           break;
-        case 'warp': if(t>=.28) remove(o);break;
+        case 'warp': {
+          const to=o.length*Math.min(1,t/beams.warp.travel);
+          for(const q of roster) {
+            if(q===p || !q.hp || o.hit.has(q) || !hitsAgent(o,q,o.traveled,to)) continue;
+            o.hit.add(q);
+            q.kit.suppressed=duration.suppressed;
+            if(q.team!==p.team) reveal(q,1);
+            if(q.remote?.kind==='drone') remove(q.remote);
+            q.remote=null;
+          }
+          o.traveled=to;
+          if(t>=beams.warp.travel) remove(o);
+          break;
+        }
         case 'rift':
           if(o.barrier) {
             if(t>=6) remove(o);
@@ -538,17 +542,13 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           break;
         case 'laser':
-          if(t>=1.5) {
-            for(const q of roster) if(q.hp && q!==p) {
-              const center=v(q.x,feet(q)+.85-q.duck*.2,q.z);
-              const near=o.line.closestPointToPoint(center,true,new Vector3());
-              if(distance(near,q)>.68 || near.y<feet(q)-.35 || near.y>feet(q)+2.15-.44*q.duck) continue;
+          if(t>=beams.laser.delay) {
+            for(const q of roster) if(q.hp && q!==p && hitsAgent(o,q)) {
               if(q.team!==p.team) reveal(q,duration.reveal);
               damage(q,p,q.team===p.team?65:100,o.key);
             }
-            const beam=new Ray(o.start,o.end.clone().sub(o.start).normalize());
-            for(const other of objects) if(other.box && beam.intersectsBox(other.box)) hitObject(other,100);
-            sound('boom',o);fx('laser',o,1);remove(o);
+            for(const other of objects) if(other.box && hitsDevice(o,other.box)) hitObject(other,100);
+            sound('boom',o);fx('laser',o,o.radius);remove(o);
           }
           break;
         case 'barrage':

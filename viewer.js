@@ -1,12 +1,12 @@
 import {agents,heroes} from './agents.js?v=dune1';
-import {dress,sleeves} from './uniforms.js?v=motion2';
+import {dress,sleeves} from './uniforms.js?v=scout3';
 import {fitWeapon} from './armory-models.js?v=rounds1';
 import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=motion2';
+import {loadModel,modelURL} from './game-assets.js?v=scout3';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor,colors} from './scout.js?v=motion2';
+import {recolor,colors} from './scout.js?v=scout3';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -70,6 +70,8 @@ try {
     renderer.setSize(w,h,false);
     camera.aspect=fpCamera.aspect=w/h;
     fpCamera.fov=2*T.MathUtils.radToDeg(Math.atan(Math.tan(Math.PI/6)*Math.max(1,1.52/fpCamera.aspect)));
+    // A tall preview must not reveal the cut ends of the 1P forearms.
+    fpCamera.fov=Math.min(fpCamera.fov,74);
     fpCamera.updateProjectionMatrix();
     camera.updateProjectionMatrix();
   }).observe(canvas);

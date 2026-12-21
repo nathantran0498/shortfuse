@@ -49,3 +49,19 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
     assert.equal(icon.readUIntLE(27,3)+1,224,hero);
   }
 });
+
+for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Scout']) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
+  const bytes=readFileSync(new URL(hero==='Scout'?'../models/Scout.glb':'../models/Outfits.glb',import.meta.url));
+  const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  const body=gltf.nodes.find(n=>n.name===hero);
+  const charts=gltf.meshes[body.mesh].primitives;
+  assert(charts.length>0);
+  for(const {attributes,material} of charts) {
+    const base=gltf.materials[material].pbrMetallicRoughness.baseColorTexture;
+    const image=gltf.images[gltf.textures[base.index].source];
+    assert(gltf.bufferViews[image.bufferView].byteLength>0);
+    for(const key of ['TEXCOORD_0','NORMAL','JOINTS_0','WEIGHTS_0']) {
+      assert.equal(gltf.accessors[attributes[key]].count,gltf.accessors[attributes.POSITION].count);
+    }
+  }
+});

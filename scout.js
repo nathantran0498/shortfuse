@@ -1,3 +1,4 @@
+import {teamFabric} from './miro.js?v=scout3';
 import {createReaction} from './reactions.js';
 import * as T from 'three';
 import {createHandMotion} from './hand-motion.js?v=motion2';
@@ -6,6 +7,10 @@ export const colors=[0x159cd1, 0xff5024];
 
 export function recolor(scene,team) {
   scene.traverse(node=>{
+    if(node.material?.name==='Bastion plate') node.material.color.setHex(team?0x993141:0x204588);
+    if(node.material?.name==='Suture cloth') node.material.color.setHex(team?0xb02a49:0x216eb3);
+    if(node.material?.name==='Dune enamel') node.material.color.setHex(team?0x9a202d:0x32205e);
+    if(node.material?.name==='Miro cloth') node.material.color.setHex(team?0xa62b34:0x20458c);
     if(node.material?.name==='Team') node.material.color.setHex(colors[team]);
   });
 }
@@ -32,12 +37,14 @@ export function cloneRig(root) {
       copy.bind(skeletons.get(source),original.bindMatrix);
       copy.frustumCulled=false;
     }
-    if(copy.material?.name==='Team') {
+    const scoutFabric=copy.material?.map && copy.material.name.startsWith('Scout ');
+    if(scoutFabric || copy.material?.name==='Team') {
       // Material.clone() omits the WebGL 1 shader callbacks.
       const material=copy.material;
       copy.material=material.clone();
       copy.material.onBeforeCompile=material.onBeforeCompile;
       copy.material.customProgramCacheKey=material.customProgramCacheKey;
+      if(scoutFabric) teamFabric(copy.material);
     }
   }
   return scene;

@@ -4,7 +4,7 @@ import {createRadar} from './radar.js?v=radar1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=pistols1';
+import {createShop} from './shop.js?v=beam1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=pace1';
 import {createWeaponAudio} from './weapon-audio.js?v=ai1';
