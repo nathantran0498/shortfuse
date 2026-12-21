@@ -4,9 +4,9 @@ import {createSmokePass} from './smoke.js?v=smokesfx1';
 import {createSkills,metre} from './skills.js?v=concuss1';
 import {skillView,holdDevice} from './skill-view.js?v=concuss1';
 import {casting,remoteView,botCast} from './casting.js?v=concuss1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss2';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=temple1';
-import {chooseRoster,teamSize} from './draft.js?v=concuss1';
+import {chooseRoster,teamSize} from './draft.js?v=results1';
 import {dress,sleeves} from './uniforms.js?v=suture1';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=temple1';
@@ -15,8 +15,10 @@ import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,n
 import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=avatars1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=medals1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=results1';
+import {createCombatReport} from './combat-report.js?v=report2';
+import {showResults} from './results.js?v=results1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=report2';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=rounds1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
@@ -28,7 +30,7 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
 import {createShop} from './shop.js?v=suture1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=voice1';
+import {createWeaponAudio} from './weapon-audio.js?v=results1';
 import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
@@ -74,6 +76,7 @@ const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,defuse);
+const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
 solo=defuse && location.hash==='#solo';
@@ -146,7 +149,7 @@ function addBot(asset,team,slot) {
   const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
-  bot.sees=target=>!bot.kit.stun && !bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
+  bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -164,6 +167,7 @@ function spawn(p) {
   p.guns[2]??=freshGun('usp');
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
+    if(!defuse) report.clear();
     following=null;
     bombCamera=null;
     radar.clear();
@@ -292,25 +296,18 @@ function pause(end=false) {
   objective?.interrupt(player);
   drag=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
-  const title=solo?(score[0]?'Gỡ thành công!':'Hết giờ!'):
-    match?(match.winner===player.team?'Đội bạn thắng trận!':'Đội bạn thua trận'):
-    score[0]===score[1]?'Hai đội hòa nhau':score[player.team]>score[1-player.team]?'Đội bạn thắng!':'Đội bạn thua rồi';
-  $('h1').textContent=end?title:'Tạm dừng';
-  let reward=0;
-  if(end && !match) {
-    for(const p of roster) {
-      const cash=settleRound(p,score[p.team]-score[1-p.team]);
-      if(p===player) reward=cash;
-    }
+  if(end && !match) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
+  if(end && !solo) {
+    $('#hud').hidden=true;
+    showResults(player,roster,match?.score??score,match?.round??1,resume,audio);
+    return;
   }
-  const result=defuse?(objective.reason||document.body.dataset.map):'Đội bạn '+score[player.team]+' – '+score[1-player.team]+' Đối thủ';
-  const stats='Bạn hạ được '+player.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
-  $('#message').textContent=solo?result:result+'. '+stats+(end?' Bạn nhận thêm '+money(reward)+'.':'');
-  if(match) {
-    const total='Đội bạn '+match.score[player.team]+' – '+match.score[1-player.team]+' Đối thủ';
-    $('#message').textContent=total+' · Ván '+round+(end?'. '+objective.reason+'.':'');
-  }
-  play.textContent=end?(match?'Chơi trận mới':'Chơi ván tiếp'):'Tiếp tục';
+  $('#menu h1').textContent=end?(score[0]?'Gỡ thành công!':'Hết giờ!'):'Tạm dừng';
+  const scores=match?.score??score;
+  const total='Đội bạn '+scores[player.team]+' – '+scores[1-player.team]+' Đối thủ';
+  $('#message').textContent=solo?(objective.reason||document.body.dataset.map):
+    match?total+' · Ván '+round:total+'. Bạn hạ được '+player.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
+  play.textContent=end?'Chơi ván tiếp':'Tiếp tục';
   $('dialog').open=true;
   $('#hud').hidden=true;
 }
@@ -376,11 +373,18 @@ function deathCamera(dt=0,step=0) {
   camera.lookAt(focus);
 }
 
-function damage(p,by,value,zone='body',contact=null,skill=null) {
+function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(p.hp<=0||p.shield>0||match?.phase==='break') return;
   p.kit.regen=effectDuration.regen;
+  const durability=p.hp+p.armor;
   applyDamage(p,value*(p.kit.armor?.5:1));
-  recordHit(p,by);
+  const dealt=durability-p.hp-p.armor;
+  recordHit(p,by,dealt,bulletZone);
+  if(!solo && !match?.buying) {
+    report.record(p,by,dealt,bulletZone,skill);
+    if(p===player && !p.hp) report.show(match?.round);
+  }
+  const zone=bulletZone??'body';
   const facing=p===player?yaw:p.group.rotation.y;
   const angle=Math.atan2(by.x-p.x,by.z-p.z);
   const side=contact ? (contact.x-p.x)*Math.cos(facing)-(contact.z-p.z)*Math.sin(facing)
@@ -434,6 +438,7 @@ function damage(p,by,value,zone='body',contact=null,skill=null) {
   }
   feed.add(by,p,zone,skill);
   if(score[by.team]>=limit) {
+    report.show();
     ending=1.35;
     state='finishing';
     held=drag=false;
@@ -442,7 +447,7 @@ function damage(p,by,value,zone='body',contact=null,skill=null) {
 }
 
 function fire(p,repeat=false) {
-  if(!p.hp || p.kit.stun || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
+  if(!p.hp || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
   p.shield=0;
   return true;
 }
@@ -488,9 +493,9 @@ function melee(p,strike) {
 }
 
 function shoot(heavy=false,repeat=false) {
-  if(state!=='play'||!player.hp||caster.active||player.remote||player.kit.stun||match?.buying||objective?.worker===player) return;
+  if(state!=='play'||!player.hp||caster.active||player.remote||match?.buying||objective?.worker===player) return;
   if(player.motion.slot===3) {
-    if(player.motion.attack(heavy)) player.shield=0;
+    if(!player.kit.stun && player.motion.attack(heavy)) player.shield=0;
     return;
   }
   if(heavy||!fire(player,repeat)) return;
@@ -555,6 +560,7 @@ function operate(p,dt) {
     plantSounds(before,objective.progress,name=>audio.play(name,0,p===player?null:p));
   }
   if(result==='planted') {
+    p.combat.plants++;
     pointFor(p,'plant');
     restoreWeapon(p);
     if(p===player) radar.emit('bomb');
@@ -568,6 +574,7 @@ function operate(p,dt) {
     }
   }
   if(result==='defused') {
+    p.combat.defuses++;
     pointFor(p,'defuse');
     if(p===player) radar.emit('bomb');
     audio.play('defused',0,objective.position);
@@ -634,10 +641,12 @@ function fight(p,target,ranged,dt) {
   steer(p,aim,dt);
   const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
-  if(range<1.65 && !p.motion.busy) p.motion.equip(3);
+  if(p.kit.stun) p.motion.equip(ranged);
+  else if(range<1.65 && !p.motion.busy) p.motion.equip(3);
   else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
   if(p.motion.slot===3) {
+    if(p.kit.stun) return;
     if(range<1.6) p.motion.attack(Math.random()<.48);
     else arena.move(p,dx*dt*runSpeed(p)*pace(p),dz*dt*runSpeed(p)*pace(p));
     return;
@@ -820,7 +829,7 @@ function bot(p,dt) {
   if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!p.kit.stun && !p.kit.flash && !target && !rushing && attackDevice(p,ranged,dt);
+  p.aimingDevice=!p.kit.flash && !target && !rushing && attackDevice(p,ranged,dt);
   if(target) fight(p,target,ranged,dt);
   else if(!p.aimingDevice) navigate(p,mission,ranged,dt);
   p.target=target;
@@ -845,6 +854,7 @@ function advancePhase(dt) {
     state='play';
     reset();
   } else if(next==='live') {
+    report.clear();
     arena.setGates(null);
     for(const p of roster) {p.plan=0;p.waypoint=null;p.endCast?.();}
     barriers.show(false,player,roster);
@@ -884,7 +894,12 @@ function tick(dt) {
   if(!match?.buying && !intermission) elapsed+=dt;
   if(!intermission) skills.tick(dt,match?.buying);
   if(state==='finishing') return;
-  if(!defuse && !remaining()) {pause(true);return;}
+  if(!defuse && !remaining()) {
+    report.show();
+    state='finishing';
+    ending=1.35;
+    return;
+  }
   const planted=objective?.site;
   const fuse=objective?.fuse;
   if(defuse && !objective.site) {
@@ -949,6 +964,7 @@ function tick(dt) {
   if(objective.winner!==null) {
     if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
     if(match) {
+      report.show(match.round);
       match.award(objective.winner,roster,player,objective);
       announcer.finishRound(roster,objective,match.round);
     } else score[objective.winner]=1;
@@ -1148,7 +1164,7 @@ canvas.onmousedown=e=>{
     }
     return;
   }
-  if(player.remote || player.kit.stun) return;
+  if(player.remote) return;
   if(caster.active && (e.button===0||e.button===2)) {caster.click(e,yaw,pitch);return;}
   if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}
 };
@@ -1168,7 +1184,7 @@ window.onkeydown=e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') {pause();return;}
-  if(!player.hp || (player.kit.stun && !player.remote && e.code!=='Space')) return;
+  if(!player.hp || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
   const key=e.code.startsWith('Key')?e.code.slice(3):null;
   if(skillKeys.includes(key)) {
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
@@ -1256,11 +1272,13 @@ function openShop() {
   keys.clear();
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   $('#hud').hidden=true;
+  report.moveToShop($('#shop'));
   shop.open(round);
   if(match) hud();
 }
 function closeShop() {
   shop.close();
+  report.returnToHud();
   hud();
   play.onclick();
 }
@@ -1273,7 +1291,7 @@ try {
   }
   player.name=confirmProfile();
   $('#menu').open=false;
-  selection=await chooseRoster(player.name,defuse,solo);
+  selection=await chooseRoster(player.name,defuse,solo,audio);
   player.team=selection.team;
   if(defuse && !solo) match=new DefuseMatch();
   const context=canvas.getContext('webgl2',{antialias:true}) || canvas.getContext('webgl2') ||
@@ -1376,7 +1394,7 @@ try {
   }
   visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
   skills=createSkills({roster,arena,layout,objective,walls:wallBoxes,
-    damage:(target,source,value,key)=>damage(target,source,value,'body',null,key),
+    damage:(target,source,value,key)=>damage(target,source,value,null,null,key),
     alert:(team,text,o)=>{
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});

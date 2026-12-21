@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {killMedal} from '../hud.js';
-import {beginRound,visibleCash,recordHit} from '../scoreboard.js';
+import {beginRound,visibleCash,recordHit,rankMatch} from '../scoreboard.js';
 import {rewardKill,purchase,newAccount} from '../loadout.js';
 
 function actor(team) {
@@ -55,4 +55,38 @@ test('Third, fourth and fifth enemy kills each earn a separate round badge',()=>
   assert.equal(killMedal(killer,enemy),'');
   assert.equal(rows[0]+rows[1]+rows[5],'');
   for(const n of [3,4,5]) assert(rows[n-1].includes('data-kills="'+n+'"'));
+});
+
+test('Only the highest multikill tier applies per round, including TDM past five',()=>{
+  const p=actor(0),victim=actor(1);
+  victim.hp=0;
+  for(const bonus of [0,10,20,35,50,50]) {
+    recordHit(victim,p,100,'body');
+    assert.equal(p.combat.bonus,bonus);
+    assert.equal(rankMatch([p],1)[0].acs,105*p.stats.kills+bonus);
+  }
+  beginRound(p,false);
+  recordHit(victim,p,70,'head');
+  assert.equal(p.combat.bonus,50);
+  assert.equal(rankMatch([p],2)[0].acs,(670+35+50)/2);
+});
+
+test('ACS spans side swaps and counts enemy damage, assists and completed objectives',()=>{
+  const a=actor(0),b=actor(0),v=actor(1);
+  recordHit(v,a,20,'head');
+  recordHit(v,a,5); // skill
+  recordHit(v,a,10,'legs');
+  recordHit(b,a,40,'head'); // ally
+  v.hp=0;
+  recordHit(v,b,65,'body');
+  a.combat.defuses++;
+  for(const p of [a,b,v]) {p.team=1-p.team;beginRound(p,false);}
+  a.combat.plants++;
+  const rows=rankMatch([a,b,v],2);
+  assert.deepEqual(rows.map(r=>r.p),[b,a,v]);
+  assert.deepEqual(rows.map(r=>r.acs),[35,29,0]);
+  assert.deepEqual(rows.map(r=>r.hs),[0,50,0]);
+  beginRound(a,true);
+  assert.equal(rankMatch([a],1)[0].acs,0);
+  assert.equal(a.combat.hits,0);
 });

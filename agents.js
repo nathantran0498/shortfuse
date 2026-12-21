@@ -2,7 +2,7 @@ export const keys=['Q','C','E','X'];
 const ability=(name,price,text,max=1)=>({name,price,text,max});
 export const agents={
   Scout:{role:'Initiator',color:'#76ebe0',
-    Q:ability('Túi Mù',250,'Ném túi dính lên bề mặt. Sau 5 giây, đẩy lùi và choáng 2,25 giây trong 4,5 m. Bấm Q để kích nổ sớm sau khi bám 0,5 giây.'),
+    Q:ability('Túi Mù',250,'Ném túi dính lên bề mặt. Sau 5 giây, đẩy lùi và giảm 50% tốc độ di chuyển, tốc độ bắn trong 2,25 giây ở bán kính 4,5 m. Bấm Q để kích nổ sớm sau khi bám 0,5 giây.'),
     C:ability('Drone Do Thám',300,'Lái drone mặt đất bằng WASD trong 8 giây. Rê chuột để quan sát. Drone có thể bị bắn hạ. Bấm C để thoát.'),
     E:ability('Bẫy Ảnh',0,'Bẫy ẩn sau 1,25 giây. Địch giẫm lên sẽ làm lộ những kẻ ở gần trong 2 giây sau 0,5 giây. Bán kính 5 m, hồi 45 giây.'),
     X:ability('Laser Bộc Phá',0,'Bắn trong 10 giây. Sau 1,5 giây, tia laser gây 100 sát thương và làm lộ địch trong 2 giây. Đồng đội trúng tia mất 65 máu.',8)},
@@ -69,5 +69,7 @@ export function tickKit(p,dt) {
   }
   if(p.hp && k.boost && !k.regen) p.hp=Math.min(100,p.hp+5*dt);
 }
-export const pace=p=>(p.kit?.haste?1.35:1)*(p.kit?.slow?.2:1);
-export const rate=p=>(p.kit?.boost?1.35:1)*(p.kit?.slow?.2:1);
+// Concussion halves the current movement and firing rates, including buffs.
+const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
+export const pace=p=>(p.kit?.haste?1.35:1)*speedFactor(p.kit);
+export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

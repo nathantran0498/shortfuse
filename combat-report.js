@@ -1,0 +1,125 @@
+import {avatar} from './avatars.js';
+import {attackIcon} from './hud.js?v=report2';
+import {currentGun} from './loadout.js?v=armory1';
+
+const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
+
+// Capture identity and lethal weapon before death drops, respawns or side swaps.
+export class CombatReport {
+  constructor(viewer) {
+    this.viewer=viewer;
+    this.rows=new Map();
+  }
+  record(victim,attacker,amount,bulletZone,skill) {
+    const incoming=victim===this.viewer;
+    if(!incoming && attacker!==this.viewer) return;
+    const hundredths=Math.round(amount*100);
+    if(hundredths<=0) return;
+    const other=incoming?attacker:victim;
+    let row=this.rows.get(other);
+    if(!row) {
+      row={hero:other.hero,name:other.name,self:other===this.viewer,ally:other.team===this.viewer.team,
+        dealt:0,taken:0,kills:new Map(),killedBy:null};
+      this.rows.set(other,row);
+    }
+    row[incoming?'taken':'dealt']+=hundredths;
+    const source=skill || (bulletZone?currentGun(attacker).id:'knife');
+    row.lastHit={source,incoming};
+    if(!victim.hp) {
+      if(incoming) row.killedBy=source;
+      else row.kills.set(source,(row.kills.get(source)||0)+1);
+    }
+    return row;
+  }
+  sorted() {
+    return [...this.rows.values()].sort((a,b)=>Number(!!b.killedBy)-Number(!!a.killedBy) ||
+      Number(!!b.kills.size)-Number(!!a.kills.size) || b.dealt+b.taken-a.dealt-a.taken);
+  }
+}
+
+function label(parent,style,value) {
+  const node=document.createElement('span');
+  node.className=style;
+  node.textContent=value;
+  parent.append(node);
+  return node;
+}
+
+function showAttack(parent,hero,source,incoming,result='') {
+  const attack=label(parent,incoming?'fromOther':'fromViewer','');
+  const icon=attackIcon(hero,source);
+  icon.title=icon.getAttribute('aria-label');
+  attack.append(icon);
+  if(result) label(attack,'reportOutcome',result);
+}
+
+function portrait(hero,name) {
+  const icon=avatar(hero);
+  icon.alt=icon.title=name+' · '+hero;
+  return icon;
+}
+
+export function createCombatReport(viewer,hud) {
+  const report=new CombatReport(viewer);
+  const panel=document.createElement('div');
+  panel.id='combatReport';
+  panel.hidden=true;
+  panel.setAttribute('role','region');
+  panel.setAttribute('aria-label','Sát thương của bạn');
+  panel.innerHTML=`<div class="reportTitle">Sát thương <span></span></div>
+    <div class="reportGrid reportLabels"><span>Gây ra</span><span>Vũ khí</span><span>Nhận vào</span></div>
+    <div class="reportRows"></div>`;
+  hud.append(panel);
+  const rows=panel.querySelector('.reportRows');
+  function render() {
+    rows.replaceChildren();
+    const sorted=report.sorted();
+    panel.classList.toggle('compact',sorted.length>5);
+    for(const row of sorted) {
+      const line=document.createElement('div');
+      line.className='reportGrid reportRow';
+      label(line,'dealt',number.format(row.dealt/100));
+      line.append(portrait(viewer.hero,'Bạn'));
+      const attacks=label(line,'reportAttacks','');
+      for(const [source,count] of row.kills) {
+        showAttack(attacks,viewer.hero,source,false,count>1?'KILLED ×'+count:'KILLED');
+      }
+      if(row.killedBy) {
+        line.classList.add('fatal');
+        showAttack(attacks,row.hero,row.killedBy,true,row.self?'TỰ HẠ':'KILLED YOU');
+      } else if(!row.kills.size) {
+        const {source,incoming}=row.lastHit;
+        showAttack(attacks,incoming?row.hero:viewer.hero,source,incoming);
+      }
+      const other=label(line,'reportOther','');
+      other.append(portrait(row.hero,row.self?'Bạn':row.name));
+      if(row.ally) label(other,'reportAlly',row.self?'Bạn':'Đồng đội');
+      label(line,'taken',number.format(row.taken/100));
+      rows.append(line);
+    }
+    if(!sorted.length) label(rows,'emptyReport','Chưa gây hoặc nhận sát thương');
+  }
+  return {
+    record(...args) {
+      if(report.record(...args) && !panel.hidden) render();
+    },
+    show(round) {
+      if(!panel.hidden) return;
+      panel.querySelector('.reportTitle span').textContent=round?'Ván '+round:'Lượt sống';
+      render();
+      panel.hidden=false;
+    },
+    clear() {
+      panel.hidden=true;
+      report.rows.clear();
+      rows.replaceChildren();
+      if(panel.parentNode!==hud) hud.append(panel);
+    },
+    moveToShop(shop) {
+      if(!panel.hidden) shop.append(panel);
+    },
+    returnToHud() {
+      if(panel.parentNode!==hud) hud.append(panel);
+    }
+  };
+}

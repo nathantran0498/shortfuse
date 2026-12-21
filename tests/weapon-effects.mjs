@@ -92,3 +92,15 @@ test('Spatial reveal pulse, echo and warp are distinct generated sounds',()=>{
   assert(audibility({x:0,z:0},{x:20,z:0},'scan')>0);
   assert.equal(audibility({x:0,z:0},{x:25,z:0},'scan'),0);
 });
+
+test('Selection, lock and countdown use distinct cues and all results have audio',()=>{
+  const cues=['pick','pickLock','countdown','countdownLast'].map(name=>synthesize(name));
+  for(const data of cues) assert(data.some(sample=>Math.abs(sample)>.1));
+  assert.notDeepEqual(cues[2],cues[3]);
+  const clips=['scout','bastion','myth','miro','suture'].map(hero=>'lock/'+hero);
+  for(const screen of ['victory','defeat','draw','mvp','standings']) clips.push('results-'+screen);
+  for(const name of clips) {
+    const bytes=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+    assert(bytes.length>10000,name);
+  }
+});

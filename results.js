@@ -1,0 +1,121 @@
+import {rankMatch} from './scoreboard.js?v=results1';
+import {agentCard,avatar} from './avatars.js';
+import {agents} from './agents.js?v=concuss2';
+
+const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+const fmt=n=>number.format(n);
+const accuracy=row=>row.p.combat.hits?fmt(row.hs)+'%':'—';
+const arrow='<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M0 10H29M20 1L29 10L20 19" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+const medal=`<svg viewBox="0 0 64 56" aria-hidden="true" fill="currentColor">
+  <path d="M0 10L15 14L25 32L9 25ZM64 10L49 14L39 32L55 25ZM32 0L46 14L32 39L18 14ZM11 32L32 45L53 32L49 43L32 55L15 43Z"/></svg>`;
+
+export function showResults(viewer,roster,scores,rounds,play,audio) {
+  const {mode,map,temple}=document.body.dataset;
+  const bomb=mode==='defuse';
+  const ranked=rankMatch(roster,rounds);
+  const team=ranked.filter(row=>row.p.team===viewer.team);
+  const mvp=team[0],p=mvp.p;
+  const ours=scores[viewer.team],theirs=scores[1-viewer.team];
+  const outcome=ours===theirs?'draw':ours>theirs?'victory':'defeat';
+  const root=document.createElement('main');
+  root.id='results';
+  root.className=outcome;
+  root.style.setProperty('--map','url(models/'+(temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
+  root.style.setProperty('--hero',agents[p.hero].color);
+  root.innerHTML=`
+    <div class="resultMap"></div>
+    <div class="resultTop"><img src="shortfuse.png" alt="Shortfuse">
+      <div class="finalScore"><b>${outcome}</b> ${ours} <i>/</i> ${theirs}</div>
+      <div>${bomb?'Đặt Bom 5v5':'TDM 3v3'} <i>/</i> <span></span></div>
+    </div>
+    <div class="reveal">
+      <div class="ribbon"><strong>${outcome}</strong></div>
+      <div class="duel"><span>Đội bạn</span><b>${ours}</b><i>/</i><b>${theirs}</b><span>Đối thủ</span></div>
+    </div>
+    <div class="spotlight" hidden>
+      <div class="artFrame"><img src="${agentCard(p.hero)}" alt="${p.hero}"></div>
+      <div class="honors">
+        <div class="award">${medal} MVP đội bạn</div>
+        <h2></h2>
+        <div class="specialist">${p.hero} <i>/</i> ${agents[p.hero].role}</div>
+        <div class="summary">
+          <div>ACS<b>${fmt(mvp.acs)}</b></div>
+          <div>K / D / A<b>${p.stats.kills} / ${p.stats.deaths} / ${p.stats.assists}</b></div>
+          <div>HS%<b>${accuracy(mvp)}</b></div>
+          <div>Sát thương<b>${fmt(p.combat.damage)}</b></div>
+        </div>
+        <div class="squad"></div>
+      </div>
+    </div>
+    <div class="standings" hidden>
+      <div class="boardHead"><h2>Bảng điểm</h2><span>Đội bạn</span><span>Đối thủ</span></div>
+      <table aria-label="Xếp hạng cả trận">
+        <thead><tr><th>#</th><th>Người chơi</th><th aria-sort="descending">ACS ↓</th>
+          <th>Hạ</th><th>Chết</th><th>Hỗ trợ</th><th title="Số viên trúng đầu chia cho số viên trúng địch">HS%</th>
+          <th>Sát thương</th>${bomb?'<th>Đặt</th><th>Gỡ</th>':''}</tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="resultFoot"><a href="./#modes">← &nbsp; Về sảnh</a>
+      <div class="rules" hidden><b>ACS</b> = Tổng điểm ÷ ${rounds} ván · 1 điểm mỗi sát thương · Hạ +5 · Hỗ trợ +3${bomb?' · Đặt hoặc gỡ +10':''}
+        <br>Hạ 2 / 3 / 4 / 5 địch trong một ván được thưởng 10 / 20 / 35 / 50 điểm theo mốc cao nhất.</div>
+      <button type="button"></button>
+    </div>`;
+  const el=s=>root.querySelector(s);
+  el('.resultTop span').textContent=map;
+  el('.honors h2').textContent=p.name;
+  el('.honors h2').style.setProperty('--letters',Math.max(7,Array.from(p.name).length));
+  for(const row of team) {
+    const img=avatar(row.p.hero);
+    img.title=row.p.name+' · '+row.p.hero;
+    el('.squad').append(img);
+  }
+  const bestEnemy=ranked.find(row=>row.p.team!==viewer.team);
+  ranked.forEach((row,index)=>{
+    const {p,acs}=row,{kills,deaths,assists}=p.stats;
+    const tr=el('tbody').insertRow();
+    tr.style.setProperty('--order',index);
+    tr.className=p.team===viewer.team?'friendly':'opponent';
+    if(p===viewer) tr.classList.add('you');
+    tr.insertCell().textContent=index+1;
+    const identity=tr.insertCell(),name=document.createElement('b');
+    name.textContent=p.name;
+    identity.append(avatar(p.hero),name);
+    if(p===viewer) identity.insertAdjacentHTML('beforeend','<em>Bạn</em>');
+    if(row===mvp || row===bestEnemy) identity.insertAdjacentHTML('beforeend','<span title="MVP đội">'+medal+'</span>');
+    const data=[fmt(acs),kills,deaths,assists,accuracy(row),fmt(p.combat.damage)];
+    if(bomb) data.push(p.combat.plants,p.combat.defuses);
+    for(const value of data) tr.insertCell().textContent=value;
+    tr.cells[6].title=p.combat.heads+' viên trúng đầu / '+p.combat.hits+' viên trúng địch';
+  });
+  const button=el('button');
+  function action(label,fn) {
+    button.innerHTML=label+arrow;
+    button.onclick=fn;
+  }
+  let cue;
+  function sound(id) {
+    cue?.pause();
+    cue=audio.announce('results-'+id);
+  }
+  function board() {
+    root.dataset.screen='standings';
+    el('.spotlight').hidden=true;
+    el('.standings').hidden=el('.rules').hidden=false;
+    action('Chơi tiếp',play);
+    sound('standings');
+  }
+  function spotlight() {
+    clearTimeout(timer);
+    root.dataset.screen='mvp';
+    el('.reveal').hidden=true;
+    el('.spotlight').hidden=false;
+    action('Next',board);
+    sound('mvp');
+  }
+  root.dataset.screen='outcome';
+  document.body.append(root);
+  action('Bỏ qua',spotlight);
+  sound(outcome);
+  const timer=setTimeout(spotlight,3100);
+}

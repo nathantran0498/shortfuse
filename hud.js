@@ -1,7 +1,7 @@
 import {skillIcon} from './skill-icons.js?v=suture1';
 import {agents} from './agents.js?v=suture1';
 import {avatar} from './avatars.js';
-import {currentGun} from './loadout.js?v=armory1';
+import {currentGun,guns} from './loadout.js?v=armory1';
 
 const el=id=>document.getElementById(id);
 function write(node,value) {
@@ -80,6 +80,27 @@ export function killMedal(killer,victim) {
   </svg>`;
 }
 
+// Weapon silhouettes face left in the assets. The surrounding HUD decides direction.
+export function attackIcon(hero,source) {
+  const gun=guns[source];
+  const skill=gun || source==='knife'?null:source;
+  const art=document.createElement('span');
+  art.className=skill?'skillKill':'killWeapon';
+  art.setAttribute('role','img');
+  art.setAttribute('aria-label',skill?agents[hero][skill].name:gun?.name||'Dao găm');
+  if(skill) {
+    art.innerHTML=skillIcon(hero,skill);
+  } else if(gun) {
+    const icon=new Image();
+    icon.alt='';
+    icon.src='models/'+gun.id+'.webp?v=rounds1';
+    art.append(icon);
+  } else {
+    art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';
+  }
+  return art;
+}
+
 export function createKillFeed(container,viewer) {
   container.setAttribute('role','log');
   container.setAttribute('aria-label','Hạ gục');
@@ -93,20 +114,7 @@ export function createKillFeed(container,viewer) {
   function add(killer,victim,zone,skillKey) {
     const row=document.createElement('div');
     const gun=skillKey?null:currentGun(killer);
-    const art=document.createElement('span');
-    art.className=skillKey?'skillKill':'killWeapon';
-    art.setAttribute('role','img');
-    art.setAttribute('aria-label',skillKey?agents[killer.hero][skillKey].name:gun?.name||'Dao găm');
-    if(skillKey) {
-      art.innerHTML=skillIcon(killer.hero,skillKey);
-    } else if(gun) {
-      const icon=new Image();
-      icon.alt='';
-      icon.src='models/'+gun.id+'.webp?v=rounds1';
-      art.append(icon);
-    } else {
-      art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';
-    }
+    const art=attackIcon(killer.hero,skillKey || gun?.id || 'knife');
     if(killer===viewer || victim===viewer) row.className='involved';
     row.innerHTML=killMedal(killer,victim);
     row.append(avatar(killer.hero),tag(killer),art);

@@ -3,7 +3,11 @@ import {money} from './loadout.js?v=armory1';
 
 // Match totals are independent of the round kill counter used for cash rewards.
 export function beginRound(p,newMatch) {
-  if(newMatch) p.stats={kills:0,deaths:0,assists:0};
+  if(newMatch) {
+    p.stats={kills:0,deaths:0,assists:0};
+    p.combat={damage:0,hits:0,heads:0,plants:0,defuses:0,bonus:0};
+  }
+  p.roundStartKills=p.stats.kills;
   p.startCash=p.cash;
   p.spent=0;
   p.armorBought=false;
@@ -13,16 +17,40 @@ export function beginRound(p,newMatch) {
   p.kills=0;
 }
 
-export function recordHit(victim,attacker) {
-  if(victim.team===attacker.team) return;
+const multiBonus=[0,0,10,20,35,50];
+
+// Only bullet hits supply a zone. Damage includes armor lost, never overkill.
+export function recordHit(victim,attacker,damage=0,bulletZone=null) {
+  if(victim.team===attacker.team) {
+    if(!victim.hp) victim.contributors.clear();
+    return;
+  }
+  const combat=attacker.combat;
+  combat.damage=Math.round((combat.damage+damage)*100)/100;
+  if(bulletZone) {
+    combat.hits++;
+    if(bulletZone==='head') combat.heads++;
+  }
   if(victim.hp>0) {
     victim.contributors.add(attacker);
     return;
   }
-  attacker.stats.kills++;
+  const kills=++attacker.stats.kills-attacker.roundStartKills;
+  // Upgrade the current tier instead of stacking all lower tiers.
+  if(kills<=5) combat.bonus+=multiBonus[kills]-multiBonus[kills-1];
   victim.stats.deaths++;
   for(const ally of victim.contributors) if(ally!==attacker) ally.stats.assists++;
   victim.contributors.clear();
+}
+
+export function rankMatch(roster,rounds) {
+  return roster.map(p=>{
+    const {kills,assists}=p.stats;
+    const {damage,bonus,plants,defuses,hits,heads}=p.combat;
+    const total=damage+bonus+kills*5+assists*3+(plants+defuses)*10;
+    return {p,acs:total/rounds,hs:hits?100*heads/hits:0};
+  }).sort((a,b)=>b.acs-a.acs || b.p.stats.kills-a.p.stats.kills ||
+    b.p.stats.assists-a.p.stats.assists || a.p.stats.deaths-b.p.stats.deaths);
 }
 
 export function visibleCash(viewer,p) {

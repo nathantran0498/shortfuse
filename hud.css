@@ -208,3 +208,74 @@
   #announcer strong{font-size:20px}
   #hud:has(#announcer:not([hidden])) #task,#hud:is([data-phase=break],[data-phase=over]):has(#announcer:not([hidden])) #result{top:calc(var(--top) + 110px)}
 }
+
+/* Personal combat report stays with the local player while spectating. */
+#combatReport{
+  --out:#77eed2;--in:#ff938a;--row:clamp(35px,6.65vh,63px);
+  color:#f3f8fa;background:linear-gradient(110deg,#112735f5,#07131ef5);
+  font:700 clamp(11px,min(1vw,1.85vh),17px)/1.26 var(--ui);font-variant-numeric:tabular-nums;
+  width:25em;box-shadow:0 8px 24px #04101b3d;border:1px solid #b6e6ee38;border-top:2px solid #ffb978;
+  border-radius:4px;overflow:hidden;text-align:left;
+}
+#hud>#combatReport{position:absolute;right:var(--edge);top:51%;transform:translateY(-50%)}
+#combatReport .reportTitle{display:flex;align-items:center;gap:.65em;padding:.66em .9em .52em;
+  font-size:1.02em;text-transform:uppercase;letter-spacing:.085em;font-weight:800}
+#combatReport .reportTitle:before{content:'';width:.86em;height:.84em;transform:skew(-16deg);
+  background:repeating-linear-gradient(90deg,#ffb978 0 23%,transparent 23% 38%)}
+#combatReport .reportTitle span{margin-left:auto;font-size:.83em;color:#ffc68f;letter-spacing:.055em}
+#combatReport .reportGrid{display:grid;align-items:center;text-align:center}
+#combatReport .reportLabels{grid-template-columns:35% 30% 35%;font-size:.8em;letter-spacing:.055em;text-transform:uppercase;
+  padding:.54em 0;background:#9cd5ed0e;color:#bdcbd7}
+#combatReport .reportLabels>span:first-child,#combatReport :is(.dealt,.fromViewer){color:var(--out)}
+#combatReport .reportLabels>span:last-child,#combatReport :is(.taken,.fromOther){color:var(--in)}
+#combatReport .reportRow{min-height:var(--row);border-top:1px solid #bbdae41c;
+  grid-template-columns:20% 15% 30% 15% 20%;padding-block:.23em}
+#combatReport .reportRow.fatal{background:linear-gradient(270deg,#f2595c22,transparent);box-shadow:inset -3px 0 var(--in)}
+#combatReport :is(.taken,.dealt){font-size:1.25em;font-weight:800;letter-spacing:-.035em}
+#combatReport .agentIcon{width:2.8em;height:2.95em;margin:0 auto;object-fit:contain}
+#combatReport .reportOther .agentIcon{transform:scaleX(-1)}
+#combatReport .reportAlly{display:block;color:#aee7ff;font-size:.77em;white-space:nowrap}
+#combatReport .reportAttacks{display:grid;gap:.32em;justify-items:center}
+#combatReport .reportAttacks>span{display:grid;justify-items:center;gap:.13em}
+#combatReport .fromViewer .killWeapon{transform:scaleX(-1)}
+#combatReport .killWeapon :is(img,svg){width:5.7em;height:1.68em;object-fit:contain}
+#combatReport .skillKill svg{display:block;height:1.86em;width:1.86em}
+#shop #combatReport svg{stroke:none;filter:none}
+#shop #combatReport .killWeapon svg{fill:white}
+#combatReport .reportOutcome{font-size:.77em;letter-spacing:.055em;font-weight:800;white-space:nowrap}
+#combatReport .emptyReport{display:block;text-align:center;padding:1.4em .25em;color:#beccd7}
+#combatReport.compact{--row:3em;font-size:clamp(10px,1.42vh,14px)}
+#combatReport.compact .agentIcon{height:2.1em;width:2.1em}
+#combatReport.compact .reportRow{padding-block:.08em}
+#combatReport.compact .reportAttacks :is(img,svg){height:1.35em}
+#hud:has(>#combatReport:not([hidden])) #board:not([hidden]){
+  left:var(--edge);width:calc(100% - 3 * var(--edge) - clamp(275px,25vw,425px));
+  transform:translateY(-50%);gap:6px;
+}
+#hud:has(>#combatReport:not([hidden])) #board table{font-size:clamp(11px,1.1vw,15px)}
+#hud:has(>#combatReport:not([hidden])) #board td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud:has(>#combatReport:not([hidden])) #feed{top:var(--top)}
+#hud:has(>#combatReport:not([hidden])) #feed .agentIcon{height:min(4.75vh,52px);width:min(4.2vh,45px)}
+#hud:has(>#combatReport:not([hidden])) #feed .killMedal{width:min(4.6vh,48px)}
+@media(max-width:1210px){
+  #hud:has(>#combatReport:not([hidden])) #feed span:not(.killWeapon){max-width:7vw}
+  #hud:has(>#combatReport:not([hidden])) #feed>div{gap:4px}
+}
+@media(max-height:630px){
+  #hud>#combatReport{font-size:10px;--row:6vh}
+  #hud>#combatReport.compact{--row:2.7em}
+  #hud:has(>#combatReport:not([hidden])) #feed>div{font-size:10px}
+  #hud:has(>#combatReport:not([hidden])) #feed{gap:2px}
+}
+/* The modal shop occupies the browser top layer. Reserve its right column
+   for the same report instead of obscuring purchase buttons. */
+#shop>#combatReport{align-self:center;justify-self:end;width:100%;font-size:clamp(10px,.91vw,15px)}
+@media(min-width:791px){
+  #shop:has(>#combatReport:not([hidden])){width:min(1710px,97vw);grid-template-columns:minmax(0,1fr) clamp(253px,23vw,385px);column-gap:var(--gap)}
+  #shop:has(>#combatReport:not([hidden]))>:not(#combatReport){grid-column:1}
+  #shop>#combatReport{grid-column:2;grid-row:1/-1}
+}
+@media(min-width:791px) and (max-width:1200px){
+  #shop:has(>#combatReport:not([hidden])){--gap:8px;padding-inline:10px}
+  #shop:has(>#combatReport:not([hidden]))>:not(#combatReport){zoom:.82}
+}

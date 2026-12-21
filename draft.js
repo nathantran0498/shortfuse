@@ -1,11 +1,11 @@
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=concuss1';
+import {agents,heroes,available,keys} from './agents.js?v=concuss2';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
 
 export const teamSize=defuse=>defuse?5:3;
-export function chooseRoster(name,defuse,solo) {
+export function chooseRoster(name,defuse,solo,audio) {
   const size=teamSize(defuse);
   for(const hero of heroes) new Image().src=agentIcon(hero);
   const view=document.createElement('main');
@@ -35,6 +35,13 @@ export function chooseRoster(name,defuse,solo) {
     el('.lineups').append(row);
     return row;
   });
+  function lockPlayer() {
+    locked=true;
+    picks[0][0]=selected;
+    audio.start();
+    audio.play('pickLock');
+    audio.announce('lock/'+selected.toLowerCase(),.94);
+  }
   function draw() {
     const info=agents[selected];
     view.style.setProperty('--accent',info.color);
@@ -61,11 +68,17 @@ export function chooseRoster(name,defuse,solo) {
     el('#lock').textContent=locked?'Đã khoá · '+selected:'Khoá '+selected;
   }
   for(const b of view.querySelectorAll('[data-hero]')) b.onclick=()=>{
-    if(!b.disabled) {selected=b.dataset.hero;draw();}
+    if(!b.disabled) {
+      audio.start();
+      audio.play('pick');
+      selected=b.dataset.hero;
+      audio.preloadAnnouncement('lock/'+selected.toLowerCase());
+      draw();
+    }
   };
   draw();
   return new Promise(resolve=>{
-    let end=0;
+    let end=0,lastCount=0;
     function update() {
       if(loading) return;
       const now=(performance.now()-start)/1000;
@@ -73,8 +86,8 @@ export function chooseRoster(name,defuse,solo) {
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
           const free=available(picks,t).filter(h=>t || h!==selected);
-          picks[t][slot]=i?random(free):selected;
-          if(!i) locked=true;
+          if(i) picks[t][slot]=random(free);
+          else lockPlayer();
           draw();
         }
       }
@@ -82,7 +95,16 @@ export function chooseRoster(name,defuse,solo) {
         end=now+5;
         el('.pickHeading small').textContent='VÀO TRẬN SAU';
       }
-      el('#count').textContent=Math.ceil(Math.max(0,(end||60)-now));
+      const count=Math.ceil(Math.max(0,(end||60)-now-1e-8));
+      el('#count').textContent=count;
+      if(end && count && count!==lastCount) {
+        lastCount=count;
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          el('#count').animate([{transform:'scale(1.22)',color:'var(--accent)'},{transform:'scale(1)',color:'#fff'}],
+            {duration:310,easing:'ease-out'});
+        }
+        audio.play(count===1?'countdownLast':'countdown');
+      }
       if(end && now>=end) {
         loading=true;
         clearInterval(timer);
@@ -95,8 +117,8 @@ export function chooseRoster(name,defuse,solo) {
     const timer=setInterval(update,100);
     el('#lock').onclick=()=>{
       if(locked) return;
-      picks[0][0]=selected;
-      locked=true;draw();update();
+      lockPlayer();
+      draw();update();
     };
   });
 }

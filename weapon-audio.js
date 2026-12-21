@@ -47,6 +47,26 @@ export function synthesize(name,rate=44100) {
     }
   }
   switch(name) {
+    case 'pick':
+      air(0,.16,.31,430,4800,.016);
+      layer(.008,.125,.19,940,740);
+      layer(.046,.24,.17,1110,1109);
+      break;
+    case 'pickLock':
+      metal(0,.23,.7);
+      layer(0,.38,.38,210,74);
+      for(const [i,f] of [370,554,740].entries()) layer(.03+.066*i,.44,.21,f,f,false,.009);
+      break;
+    case 'countdown':
+    case 'countdownLast': {
+      const f=name==='countdownLast'?880:587.33;
+      air(0,.064,.21,960,6100);
+      layer(0,.21,.32,210,104);
+      layer(.005,.32,.26,f,f,false,.003);
+      layer(.012,.26,.14,f*2,f*2,false,.005);
+      if(name==='countdownLast') layer(.14,.45,.21,1174.66,1174.66,false,.007);
+      break;
+    }
     case 'revealed':
       air(0,.19,.26,1230,6100,.006);
       layer(0,.17,.3,1830,1190,false,.005);
@@ -240,7 +260,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
     sound.buffer=buffers.get(name);
     const pitch=({mp5:1.36,m1a:.81,m700:.67,acr:1.04,deagle:.87,p228:1.23})[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const fixedPitch=name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning';
+    const fixedPitch=name.startsWith('countdown') || name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);

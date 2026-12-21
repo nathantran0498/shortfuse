@@ -73,7 +73,16 @@ test('Satchel sticks on first wall, waits five seconds, knocks back all actors i
   Object.assign(b,{x:1,z:-2});Object.assign(c,{x:-1,z:-2});
   step(4.75);assert(!k.stun);step(.25);
   assert(!s.objects.has(bag));
-  for(const p of [a,b,c]) assert(p.kit.stun>2 && p.kit.push);
+  for(const p of [a,b,c]) {
+    assert(p.kit.stun>2 && p.kit.push);
+    assert.equal(pace(p),.5);
+    assert.equal(rate(p),.5);
+  }
+  step(2.26);
+  for(const p of [a,b,c]) {
+    assert.equal(pace(p),1);
+    assert.equal(rate(p),1);
+  }
 });
 test('Ground drone drives, can be shot, and expires exactly eight seconds later',()=>{
   const {a,s,step,cast}=match();purchaseSkill(a,'C');

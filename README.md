@@ -2,6 +2,18 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
+## Tổng kết trận đấu
+
+Khi khóa, bạn nghe câu thoại riêng của đặc vụ mình chọn. Sau khi cả hai đội khóa xong, mỗi giây trong 5 giây đếm ngược có một âm báo.
+
+Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,1 giây. Nhấn **Next** để xem bảng xếp hạng cả hai đội. **Chơi tiếp** đưa bạn về chọn đặc vụ cho trận mới trên cùng bản đồ.
+
+- ACS (Average Combat Score) là tổng điểm chia cho số ván đã chơi, tính cả trước và sau khi đổi phe. TDM tính là một ván.
+- Mỗi điểm máu hoặc giáp thực sự lấy đi của đối thủ được 1 điểm. Hạ gục được 5 điểm, hỗ trợ 3 điểm, đặt hoặc gỡ bom thành công 10 điểm mỗi lần.
+- Hạ 2, 3, 4 hoặc từ 5 địch trở lên trong một ván được thưởng tương ứng 10, 20, 35 hoặc 50 điểm. Chỉ lấy mốc cao nhất của ván đó.
+- MVP là người đứng đầu đội theo ACS. Khi bằng điểm, ưu tiên số mạng hạ gục cao hơn, rồi số hỗ trợ cao hơn, rồi số lần chết ít hơn.
+- HS% là số viên trúng đầu chia cho số viên trúng người địch. Không tính đạn trượt, dao hoặc kỹ năng. Di chuột lên ô HS% để xem hai số này. Dấu gạch ngang nghĩa là chưa có viên nào trúng địch.
+
 ## Chơi trên trình duyệt
 
 Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `models/`.
@@ -11,6 +23,10 @@ Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **�
 Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
 
 Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị trong cảnh mỗi giây. Dao và bom chạy 6,6. Súng lục, MP5 và M700 chạy 6,45. AK-47 và M1A chạy 6,35. ACR chạy 6,4. Đi bộ là 2,5 và ngồi di chuyển là 1,95. Bot có thể chủ động đi êm khi áp sát hoặc dừng lại để ngắm.
+
+Bảng **Sát thương** bên phải hiện khi bạn bị hạ hoặc khi ván kết thúc. Bên trái là sát thương bạn gây ra và chân dung của bạn. Bên phải là chân dung người kia và sát thương bạn nhận từ họ. Biểu tượng trắng ở giữa cho biết súng, dao hoặc kỹ năng kết liễu. **KILLED** nghĩa là bạn hạ người đó. **KILLED YOU** đánh dấu người hạ bạn ở hàng đầu. Nếu chưa ai bị hạ, biểu tượng chỉ đòn trúng gần nhất. Khi xem đồng đội, bảng vẫn ghi số liệu của bạn.
+
+Trong Đặt Bom, bảng của ván trước vẫn hiện khi mua đồ và biến mất lúc rào mở. Trong TDM, bảng tính theo từng mạng và xóa khi hồi sinh.
 
 Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Nhấp chuột trái để xem đồng đội tiếp theo, chuột phải để quay lại. Khi người đang xem bị hạ, góc nhìn tự chuyển sang đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
 
@@ -51,7 +67,7 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
 - Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
 - Khi cầm kỹ năng, bong bóng phía trên biểu tượng cho biết nút chuột cần bấm. Nửa chuột tô trắng là nút tương ứng. Dấu × để huỷ, dấu ✓ để xác nhận và mũi tên vòng lại để dùng lên bản thân.
-- Khi trúng Túi Mù của Scout, bạn vẫn di chuyển được. Cảnh vật chuyển sang thang xám và tách thành ba ảnh trong 2,25 giây. Bom Choáng của Myth chỉ làm chói mắt, kéo dài 2,25 giây nếu nhìn trực diện hoặc 0,65 giây nếu quay đi.
+- Khi trúng Túi Mù của Scout, bạn vẫn có thể di chuyển và bắn súng. Trong 2,25 giây, tốc độ di chuyển và tốc độ bắn đều giảm 50%, cảnh vật chuyển sang thang xám và tách thành ba ảnh. Bom Choáng của Myth chỉ làm chói mắt, kéo dài 2,25 giây nếu nhìn trực diện hoặc 0,65 giây nếu quay đi.
 - **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Trong Đặt Bom và TDM, mỗi đặc vụ luân phiên hai câu thoại riêng cho từng phím **Q**, **C**, **E** khi kích hoạt thành công. Đồng đội cũng nghe được. Trang bị, huỷ, thu hồi, chuyển sang góc nhìn camera và thử khi chưa hồi chiêu đều không phát thoại. Bastion xác nhận hai điểm khói cùng lúc chỉ nói một câu.
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Mỗi đặc vụ có hai câu báo lỗi luân phiên độc lập với các câu kích hoạt. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
