@@ -55,10 +55,10 @@ export function bindArm(rig,side) {
     const joint=find(bone);
     joint.quaternion.copy(rest.get(joint).q).slerp(rot(x,0,z),weight);
   }
-  function pose(model,reach,press,key) {
+  function pose(model,reach,press,key,release=0,panel=null,inset=0) {
     // Hold the two side rails with the pads of the thumbs above the rim.
     const right=sign===1;
-    const grip=v(sign*(right?.165:.157),.061,.096);
+    const grip=v(sign*((right?.165:.157)-inset),.061,.096);
     const q=rot(-2.16,0,0);
     if(!right) {
       bend('thumb01',.53,-.38);
@@ -83,11 +83,29 @@ export function bindArm(rig,side) {
         const tip=v(0,.026,0);
         for(const bone of index) tip.applyQuaternion(bone.quaternion).add(bone.position);
         const contact=v((key-3.5)*.027*model.scale.x,.16*model.scale.y+.026-.022*press,.07*model.scale.z);
+        // Anchor the tap to the moving watch. Convert through the mount
+        // rather than the scaled case mesh, as the rig uses metres.
+        if(panel) {
+          const screen=panel.localToWorld(v((key-3)*.005,0,.008));
+          model.parent.worldToLocal(screen).sub(model.position).applyQuaternion(model.quaternion.clone().invert());
+          screen.y+=.038*(1-press);
+          contact.lerp(screen,.74+.26*press);
+        }
         grip.lerp(contact.sub(tip.applyQuaternion(tapQ)),reach);
         grip.y+=.056*Math.sin(Math.PI*reach);
         grip.x+=.033*Math.sin(Math.PI*reach);
         q.slerp(tapQ,reach);
       }
+    }
+    if(release) {
+      grip.x+=sign*.078*release;
+      grip.z+=.03*release;
+      for(const f of ['index','middle','ring','little']) {
+        bend(f+'01',0,sign*.15,release);
+        bend(f+'02',0,sign*.19,release);
+        bend(f+'03',0,sign*.12,release);
+      }
+      bend('thumb01',.35,-sign*.42,release);
     }
     const target=grip.applyQuaternion(model.quaternion).add(model.position);
     aim(target,model.quaternion.clone().multiply(q));
@@ -138,20 +156,51 @@ export function bindCase(rig,model) {
     if(!active) for(const arm of arms) arm.restore();
     else update(0,0);
   }
-  function update(dt,t,project=false,oneHand=null,placing=false,release=0) {
+  function device(kind,state) {
+    const {age,raise,pull,push,open,drop,burst}=state;
+    const down=Math.max(1-raise,drop),arc=Math.sin(raise*Math.PI);
+    const bob=.003*Math.sin(age*3.2),item=model.children[0];
+    const laser=kind==='laser';
+    if(item) {
+      const visible=laser?1-drop:state.spent?0:1-state.fold;
+      item.visible=visible>0;
+      item.scale.copy(item.userData.gripScale).multiplyScalar(visible);
+    }
+    if(kind==='satchel'||kind==='grenade'||kind==='flash') {
+      // Weighted lob, quick wrist flick and a flatter directed throw.
+      const lob=kind==='grenade',flick=kind==='flash';
+      model.position.set((full?.15:.166)+.047*down+.06*pull-(flick?.119:.082)*push,
+        (full?-.255:-.155)-.32*down+bob+.025*arc+(lob?-.061:.038)*pull+(lob?.105:.067)*push,
+        (full?-.42:-.386)+.083*down+.092*pull-.145*push);
+      model.rotation.set(.13-.47*down-.38*pull+.45*push,.36+.19*pull-.29*push,
+        .08+.14*down+.26*pull-(flick?.54:.29)*push);
+      for(const arm of arms) arm.carry(model,full,kind==='satchel',open);
+      return;
+    }
+    if(kind==='smoke'||kind==='barrage') {
+      // Bring the display into view before the opposite index finger taps.
+      model.position.set(full?.227:.094,(full?-.217:-.122)-.31*down+bob-.009*push,
+        (full?-.596:-.49)+.065*down+.02*pull);
+      model.rotation.set(.62-.24*down,-.18,-.33+.26*down-.04*push);
+      arms[0].pose(model,0,0,0);
+      arms[1].pose(model,ease(raise,.18,1)*(1-drop),push,kind==='smoke'?1:5,0,rig.getObjectByName('WristProjector'));
+      return;
+    }
+    const wall=kind==='wall'||kind==='camera',throwing=kind==='trap';
+    const lift=laser?.039:throwing?.09:wall?.048:kind==='lock'?-.14:-.082;
+    const extend=laser?.035:throwing?.147:wall?.108:.076;
+    model.position.set((full?.105:.062)+.024*down-.033*push,
+      (full?-.288:laser?-.16:-.212)-.29*down+bob+.017*arc-.025*pull+lift*push,
+      (full?-.46:-.496)+.096*down+.055*pull-extend*push+(laser?.058*burst:0));
+    model.rotation.set((laser?.76:.58)-.29*down-.22*pull+(laser?.16*burst:(wall?.31:-.26)*push),
+      -.09+.08*push,-.063+.104*pull-.053*arc);
+    const inset=kind==='drone'?-.012:kind==='wall'||laser?0:.013;
+    for(const arm of arms) arm.pose(model,0,0,0,laser?0:open,null,inset);
+  }
+  function update(dt,t) {
     if(!model.visible) return;
     age+=dt;
     const draw=1-ease(age,0,.39);
-    if(oneHand) {
-      model.position.set(full?.15:.166,(full?-.255:-.155)-.31*draw+.002*Math.sin(age*3),full?-.42:-.386);
-      model.rotation.set(.13-.47*draw,.36,.08+.14*draw);
-      const extend=Math.sin(release*Math.PI);
-      model.position.y+=.07*extend;
-      model.position.z-=.14*extend;
-      model.position.x-=.045*extend;
-      for(const arm of arms) arm.carry(model,full,oneHand==='satchel',ease(release,0,.48));
-      return;
-    }
     const lower=ease(t,3.41,3.98);
     const focus=ease(t,.06,.54)*(1-lower);
     reach=t?ease(t,.24,.59)*(1-ease(t,3.13,3.52)):Math.max(0,reach-dt*5);
@@ -167,18 +216,8 @@ export function bindCase(rig,model) {
       model.position.set(.035-.074*focus,-.165-.29*draw+.031*focus-.28*lower,-.515+.12*draw-.065*lower);
       model.rotation.set(.84+.13*focus-.35*draw-.49*lower,-.05+.09*focus,-.047+.063*focus);
     }
-    if(placing && !full) {
-      model.position.set(.084,-.257-.26*draw,-.535+.08*draw);
-      model.rotation.set(.56,-.13,-.06);
-    }
-    if(project) {
-      // Raise the wrist display. The free hand points to its controls.
-      model.position.set(full?.125:-.005,(full?-.254:-.145)-.31*draw,full?-.46:-.51);
-      model.rotation.set(.62,-.18,-.33);
-      reach=1-draw;key=0;
-    }
     model.position.y+=.002*Math.sin(age*3)-.003*press;
     for(const arm of arms) arm.pose(model,reach,press,key);
   }
-  return {show,update};
+  return {show,update,device};
 }

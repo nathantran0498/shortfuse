@@ -1,5 +1,5 @@
 import {agents,purchaseSkill} from './agents.js?v=dune1';
-import {guns,store,money,offer} from './loadout.js?v=shop2';
+import {guns,store,money,offer} from './loadout.js?v=pistols1';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');

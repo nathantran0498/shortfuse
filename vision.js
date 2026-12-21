@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {adaptSkinning} from './game-assets.js?v=suture1';
+import {adaptSkinning} from './game-assets.js?v=motion2';
 
 // Reuse the exact bones, morphs and weapon pose from this frame. Draw only
 // revealed opponents into a clean depth buffer after world fog and smoke.

@@ -1,4 +1,4 @@
-import { AnimationMixer, LoopOnce, LoopRepeat } from 'three';
+import { AnimationMixer, LoopOnce, LoopRepeat, Vector3, Quaternion, Euler, Matrix4, MathUtils } from './vendor/three.module.min.js';
 
 export const strikes = {
   Slash: { kind:'Slash', impact: .14, damage: 35, range: 1.78, arc: .72 },
@@ -7,30 +7,83 @@ export const strikes = {
 const draw = {1:'AKDraw', 2:'Draw', 3:'KnifeDraw', 4:'Draw'};
 const hold = {1:'AKHold', 3:'KnifeHold'};
 
+// Spend the first part of the existing draw on holstering. The body stays
+// visible, so meet the actual joints of the incoming draw at the cut.
+const switchTime=.135;
+function lowerGrip(scene,clip,cut=switchTime) {
+  const mount=scene.getObjectByName('Presentation');
+  const position=mount.position.clone(),rotation=mount.quaternion.clone();
+  if(!scene.getObjectByName('WeaponMount')) {
+    const pivot=new Vector3(.22,-.14,.04),turn=new Quaternion(),angles=new Euler();
+    return t=>{
+      const amount=MathUtils.smoothstep(t,0,switchTime);
+      turn.setFromEuler(angles.set(-.86*amount,.08*amount,-.19*amount));
+      mount.position.copy(position).sub(pivot).applyQuaternion(turn).add(pivot);
+      mount.quaternion.copy(turn).multiply(rotation);
+    };
+  }
+  const joints=[];
+  for(const track of clip.tracks) {
+    if(!/^(UpperArm|forearm|wrist)[LR]\./.test(track.name)) continue;
+    const [bone,key]=track.name.split('.');
+    const value=scene.getObjectByName(bone)[key];
+    const to=value.clone().fromArray(track.createInterpolant().evaluate(cut));
+    joints.push({value,from:value.clone(),to});
+  }
+  // Carry the outgoing weapon with the palm, independently of locomotion.
+  const hand=scene.getObjectByName('wristR');
+  const relative=new Matrix4(),scale=new Vector3();
+  function wristMatrix() {
+    hand.updateWorldMatrix(true,false);
+    mount.parent.updateWorldMatrix(true,false);
+    return relative.copy(mount.parent.matrixWorld).invert().multiply(hand.matrixWorld);
+  }
+  mount.updateMatrix();
+  const grip=wristMatrix().invert().multiply(mount.matrix).clone();
+  return t=>{
+    const amount=MathUtils.smoothstep(t,0,switchTime);
+    for(const {value,from,to} of joints) {
+      if(value.isQuaternion) value.slerpQuaternions(from,to,amount);
+      else value.lerpVectors(from,to,amount);
+    }
+    if(t>0) wristMatrix().multiply(grip).decompose(mount.position,mount.quaternion,scale);
+    else {mount.position.copy(position);mount.quaternion.copy(rotation);}
+  };
+}
+
 // The player controls one action timeline. The full-body mixer mirrors it.
 export function createHandMotion({scene, animations}, companion) {
   const mixer = new AnimationMixer(scene);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
-  let current, slot = 2, queued;
-  const name = () => current?.getClip().name;
+  let current, slot = 2, queued, lowering;
+  const name = () => lowering ? draw[slot] : current?.getClip().name;
   const reloading = () => name()==='Reload' || name()==='AKReload';
   const busy = () => name()===draw[slot] || reloading();
 
+  function stopLowering() {
+    if(!lowering) return;
+    lowering.sample(0);
+    lowering=undefined;
+  }
   function reset() {
+    stopLowering();
     mixer.stopAllAction();
     companion?.reset();
     current = queued = undefined;
     slot = 2;
   }
-  function play(clip) {
+  function play(clip,offset=0) {
+    stopLowering();
     mixer.stopAllAction();
-    companion?.play(clip);
+    if(!offset || companion?.active!==clip || companion?.lowering) companion?.play(clip,offset);
+    slot=clip.startsWith('AK')?1:clip.startsWith('Knife')||strikes[clip]?3:2;
     current = actions.get(clip);
     const loop=clip==='KnifeHold'||clip==='AKHold';
     current.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     current.play();
+    current.time=offset;
     mixer.update(0);
-    motion.onInterval?.(clip,-1,0);
+    motion.onInterval?.(clip,-1,offset);
   }
   function equip(number,force=false) {
     if (!draw[number]) return;
@@ -41,11 +94,25 @@ export function createHandMotion({scene, animations}, companion) {
     if (slot === number && (!force || slot===4)) return;
     // The case owns its draw, two-hand grip and interaction, independently
     // of the pistol mixer. Restore the bind pose before handing it control.
+    if(!force && number!==4 && slot!==4 && !lowering && !busy()) {
+      lowering={sample:lowerGrip(scene,actions.get(draw[number]).getClip()),time:0};
+      companion?.equip(number);
+      slot=number;
+      queued=undefined;
+      motion.onEquip?.(slot);
+      return;
+    }
     if(number===4) reset();
     queued=undefined;
     slot = number;
     motion.onEquip?.(slot);
     if(slot!==4) play(draw[slot]);
+  }
+  // Skills take over at the lowered pose instead of drawing a new weapon.
+  function holster() {
+    if(slot===4 || lowering) return;
+    const sample=lowerGrip(scene,actions.get(draw[slot]).getClip(),0);
+    return fraction=>sample(fraction*switchTime);
   }
   function attack(heavy) {
     if (slot !== 3 || name() !== 'KnifeHold') return false;
@@ -53,6 +120,12 @@ export function createHandMotion({scene, animations}, companion) {
     return true;
   }
   function advance(seconds) {
+    if(lowering) {
+      lowering.time+=seconds;
+      if(lowering.time<switchTime) {lowering.sample(lowering.time);return;}
+      seconds=lowering.time-switchTime;
+      play(draw[slot],switchTime);
+    }
     if (!current) return;
     const strike = strikes[name()];
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
@@ -68,7 +141,17 @@ export function createHandMotion({scene, animations}, companion) {
   // The spectator mixer samples the existing action without advancing gameplay
   // or triggering audio, strikes, reloads or a second shot.
   function mirror(source) {
-    if(slot!==source.slot || motion.weaponId!==source.weaponId) equip(source.slot,true);
+    if(source.lowering) {
+      if(!lowering) {
+        lowering={sample:lowerGrip(scene,actions.get(draw[source.slot]).getClip()),time:0};
+        slot=source.slot;
+        motion.onEquip?.(slot);
+      }
+      lowering.time=source.time;
+      lowering.sample(lowering.time);
+      return;
+    }
+    if(lowering || slot!==source.slot || motion.weaponId!==source.weaponId) equip(source.slot,true);
     if(!source.active) {
       if(current) reset();
       return;
@@ -78,8 +161,9 @@ export function createHandMotion({scene, animations}, companion) {
     mixer.update(0);
   }
   const motion={
-    play, reset, advance, equip, attack, mirror,
-    get time() { return current?.time||0; },
+    play, reset, advance, equip, attack, mirror, holster,
+    get time() { return lowering?.time??current?.time??0; },
+    get lowering() { return !!lowering; },
     get slot() { return slot; },
     get active() { return name(); },
     get reloading() { return reloading(); },

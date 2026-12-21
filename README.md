@@ -160,9 +160,9 @@ Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau
 
 | Nhóm | Súng | Giá | Băng / Dự trữ | Đầu | Thân | Chân | Phát/giây |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pistol | USP-Silencer | 0$ | 12 / 36 | 78 | 26 | 22 | 6,75 |
-| Pistol | P228 | 400$ | 8 / 24 | 112 | 36 | 30 | 5,25 |
-| Pistol | Desert Eagle | 600$ | 7 / 21 | 140 | 50 | 35 | 4 |
+| Pistol | USP-Silencer | 0$ | 12 / 36 | 67 | 26 | 22 | 6,75 |
+| Pistol | P228 | 400$ | 8 / 24 | 87 | 32 | 25 | 5,25 |
+| Pistol | Desert Eagle | 600$ | 7 / 21 | 126 | 45 | 34 | 4 |
 | SMG | MP5 | 1.600$ | 30 / 60 | 67 | 22 | 18 | 13 |
 | Rifle | M1A | 2.200$ | 12 / 24 | 195 | 55 | 37 | 6,5 |
 | Rifle | Remington ACR | 2.900$ | 30 / 60 | 140 | 35 | 28 | 11 |

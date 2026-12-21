@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {finish} from './finishes.js';
-import {recolor} from './scout.js?v=parity1';
+import {recolor} from './scout.js?v=motion2';
 
 // Outfits use the same joint order as Scout. One skeleton drives the entire
 // outfit, both hands, the original hit reactions and all the weapon clips.

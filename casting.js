@@ -1,9 +1,8 @@
-import {isSandTool,sandAction} from './dune-motion.js';
-import {isSutureAction} from './suture-motion.js?v=suture1';
+import {castMotion,usesDevice} from './cast-motion.js';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=dune1';
 import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=dune1';
-import {holdDevice} from './skill-view.js?v=rise1';
+import {holdDevice} from './skill-view.js?v=motion2';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {
@@ -18,6 +17,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   function cancel() {
     if(!active) return;
     const {slot}=active;
+    active.gesture.restore();
     if(active.kind==='laser') player.kit.X=0;
     active=null;
     for(const rig of rigs) rig(null);
@@ -29,34 +29,34 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     player.motion.onEquip(2);
   }
   function retract() {
-    if(active.sand && !active.sand.lowering) {
-      active.sand.retract();
+    if(!active.gesture.lowering) {
+      active.gesture.retract();
       active.release=true;
     } else cancel();
   }
   function update(dt,yaw,pitch) {
     if(!active) return;
-    if(player.kit.suppressed) {cancel();return;}
-    if(active.sand) {
-      const {sand,key,kind}=active;
-      const lowering=sand.lowering;
-      if(player.kit.stun || !sand.advance(dt,()=>skills.cast(player,key,yaw,pitch,match?.buying))) {
-        cancel();return;
-      }
-      if(sand.lowering) return;
-      if(lowering) putAway();
-      const pose=sand.sample();
-      for(const rig of rigs) rig(kind,player.team,dt,0,pose);
-      return;
-    }
-    if(active.release && (active.release+=dt/active.length)>=1) {cancel();return;}
+    const {gesture,key,kind}=active;
+    if(player.kit.suppressed || player.kit.stun) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
-    if(active.time && (active.time-=dt)<=0) {
+    if(active.time && !gesture.spent && (active.time-=dt)<=0) {
       player.kit.X=0;
-      cancel();notify('Đã hết thời gian bắn laser');
-      return;
+      cancel();notify('Đã hết thời gian bắn laser');return;
     }
-    for(const rig of rigs) rig(active.kind,player.team,dt,active.release);
+    const lowering=gesture.lowering;
+    const playing=gesture.advance(dt,()=>{
+      const target=active.map?active.targets:active.target;
+      if(skills.cast(player,key,yaw,pitch,match?.buying,target)) return true;
+      active.release=false;
+      notify(kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
+        kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
+      return false;
+    },true);
+    if(!playing) {cancel();return;}
+    if(gesture.lowering) return;
+    if(lowering) putAway();
+    const pose=gesture.sample();
+    for(const rig of rigs) rig(kind,player.team,dt,pose);
   }
   function press(key,yaw,pitch) {
     const k=player.kit,kind=kindOf(player,key);
@@ -86,19 +86,17 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     if(match?.buying && !canUseDuringBuy(kind)) {
       notify('Chờ rào mở để dùng kỹ năng này');return;
     }
-    if(['armor','haste','boost','jump'].includes(kind)) {
+    if(!usesDevice(kind)) {
       skills.cast(player,key,yaw,pitch,match?.buying);return;
     }
     active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?10:0};
-    if(isSandTool(kind)) {active.sand=sandAction(kind,player);return;}
+    active.gesture=castMotion(kind,player);
     if(active.map) visual.beginMap(active);
-    putAway();
-    update(0);
   }
-  function release() {
-    if(!isSutureAction(active.kind)) {cancel();return;}
-    active.length={warp:.24,rift:.32,tether:.29,echo:.43}[active.kind];
-    active.release=.001;
+  function release(target=null) {
+    active.target=target;
+    active.gesture.commit();
+    active.release=true;
   }
   function invalidPoint(message) {
     skills.rejectPlacement(player);
@@ -106,15 +104,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   }
   function click(e,yaw,pitch) {
     if(!active || active.release || player.kit.suppressed || player.kit.stun) return;
-    if(active.sand) {
-      if(e.button===2) retract();
-      else {
-        active.sand.commit();
-        active.release=true;
-      }
-      return;
-    }
-    const {key,map,targets}=active;
+    const {map,targets,key}=active;
     if(map) {
       pruneTargets(player,targets);
       if(e.button===0) {
@@ -132,15 +122,12 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       if(targets.some(t=>!arena.clear(t.x,t.z))) {
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
-      skills.cast(player,key,yaw,pitch,false,targets);
-      cancel();
+      release();
     } else if(active.kind==='tether') {
-      if(skills.cast(player,key,yaw,pitch,match?.buying,e.button===2?player:null)) release();
-      else notify('Đứng trên mặt đất và ngắm đồng đội trong 5 m');
+      release(e.button===2?player:null);
     } else if(e.button===2) {
-      if(!active.time) cancel();
-    } else if(skills.cast(player,key,yaw,pitch,match?.buying)) release();
-    else notify(active.kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':'Không thể đặt ở đây');
+      if(!active.time) retract();
+    } else release();
   }
   function turn(dx,dy,e) {
     const o=player.remote;

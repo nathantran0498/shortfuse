@@ -1,0 +1,112 @@
+import {MathUtils,Quaternion} from './vendor/three.module.min.js';
+const smooth=MathUtils.smoothstep;
+
+// Seconds from equip to ready, commitment to release, and follow-through.
+// Players, full-body bots and spectating hands sample the same clock.
+const moves={
+  satchel:  {ready:.32,wind:.14,recover:.27},
+  flash:    {ready:.30,wind:.13,recover:.25},
+  grenade:  {ready:.34,wind:.16,recover:.29},
+  trap:     {ready:.36,wind:.16,recover:.29},
+  drone:    {ready:.38,wind:.16,recover:.24},
+  laser:    {ready:.44,wind:.12,recover:.32},
+  wall:     {ready:.39,wind:.18,recover:.31},
+  smoke:    {ready:.37,wind:.12,recover:.24},
+  barrage:  {ready:.37,wind:.16,recover:.30},
+  alarm:    {ready:.38,wind:.17,recover:.28},
+  camera:   {ready:.35,wind:.15,recover:.27},
+  lock:     {ready:.44,wind:.20,recover:.37},
+  warp:     {ready:.34,wind:.11,recover:.24},
+  rift:     {ready:.35,wind:.13,recover:.28},
+  tether:   {ready:.40,wind:.14,recover:.29},
+  echo:     {ready:.41,wind:.18,recover:.35},
+  sandwall: {ready:.38,wind:.14,recover:.32},
+  quicksand:{ready:.33,wind:.16,recover:.31},
+  sandorb:  {ready:.40,wind:.14,recover:.33},
+  sandstorm:{ready:.53,wind:.23,recover:.43}
+};
+export const usesDevice=kind=>Object.hasOwn(moves,kind);
+
+// The body stays in view while the first-person hands travel below the lens.
+// Blend from the live grip into IK, then into frame zero of the actual draw.
+export function gripTransition(scene,clips) {
+  const bones=[];
+  for(const side of ['L','R']) for(const arm of ['UpperArm','forearm','wrist']) {
+    const bone=scene.getObjectByName(arm+side);
+    bones.push({bone,from:new Quaternion(),to:new Map()});
+  }
+  for(const [slot,name] of [[1,'AKDraw'],[2,'Draw'],[3,'KnifeDraw']]) {
+    const clip=clips.find(c=>c.name===name);
+    for(const {bone,to} of bones) {
+      const track=clip?.tracks.find(t=>t.name===bone.name+'.quaternion');
+      if(track) to.set(slot,new Quaternion().fromArray(track.values));
+    }
+  }
+  return slot=>{
+    for(const {bone,from} of bones) from.copy(bone.quaternion);
+    return (raise,drop)=>{
+      const enter=1-smooth(raise,0,.59),exit=smooth(drop,.04,1);
+      if(!enter && !exit) return;
+      for(const {bone,from,to} of bones) {
+        bone.quaternion.slerp(from,enter);
+        if(exit && to.has(slot)) bone.quaternion.slerp(to.get(slot),exit);
+      }
+    };
+  };
+}
+export function castMotion(kind,actor) {
+  const slot=actor?.motion.slot;
+  let holster=actor?.model?.motion?.holster?.();
+  let blend;
+  function restore() {
+    holster?.(0);
+    holster=null;
+  }
+  const {ready,wind,recover}=moves[kind];
+  const lower=.105;
+  let age=0,start=Infinity,abort=Infinity,miss=-Infinity,spent=false;
+  return {
+    restore,
+    get lowering(){return age<lower;},
+    get dip(){return smooth(age,0,lower);},
+    get spent(){return spent;},
+    commit(){if(!spent && abort===Infinity) start=Math.min(start,Math.max(age,ready));},
+    retract(){if(!spent && abort===Infinity) abort=age;},
+    advance(dt,cast,retry=false){
+      if(age<lower) {
+        holster?.(Math.min(1,(age+dt)/lower));
+        if(age+dt>=lower) {
+          blend=actor?.gripTransition?.(slot);
+          restore();
+        }
+      }
+      age+=dt;
+      if(abort!==Infinity) return age-abort<.17;
+      if(!spent && age+1e-8>=start+wind) {
+        spent=cast();
+        if(!spent) {
+          // Failed placement keeps the same device equipped for another try.
+          miss=start+wind;
+          start=Infinity;
+          return retry;
+        }
+      }
+      return age<start+wind+recover;
+    },
+    sample(){
+      const t=Math.min(age,abort),after=t-start-wind;
+      const fold=smooth(age-abort,0,.17);
+      const reset=1-smooth(t-miss,0,.15);
+      const forward=dt=>smooth(dt,-wind*.64,.055)*(1-smooth(dt,.055,recover));
+      return {
+        age:t,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
+        pull:smooth(t-start,0,wind*.46)*(1-smooth(t-start,wind*.46,wind)),
+        push:Math.max(forward(after),reset*forward(0)),
+        open:Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),
+        drop:Math.max(fold,smooth(after,.055,recover)),
+        burst:smooth(after,-.035,.015)*(1-smooth(after,.015,recover*.78)),
+        size:(1-fold)*(1-smooth(after,-.025,.025))
+      };
+    }
+  };
+}

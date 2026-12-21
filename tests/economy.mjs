@@ -27,7 +27,7 @@ assert.equal(initial-account.cash,0);
 assert(purchase(account,'heavy'));
 
 assert.deepEqual(guns.ak.damage,{head:160,body:40,legs:33});
-assert.deepEqual(guns.usp.damage,{head:78,body:26,legs:22});
+assert.deepEqual(guns.usp.damage,{head:67,body:26,legs:22});
 const target={hp:100,armor:50};
 applyDamage(target,40);
 assert.deepEqual(target,{hp:86.4,armor:23.6});
@@ -61,8 +61,8 @@ assert(purchase(account,'usp'));
 assert.equal(account.guns[2].id,'usp');
 
 const expected={
-  usp:[0,78,26,22,12,36,6.75,'semi'],p228:[400,112,36,30,8,24,5.25,'semi'],
-  deagle:[600,140,50,35,7,21,4,'semi'],mp5:[1600,67,22,18,30,60,13,'auto'],
+  usp:[0,67,26,22,12,36,6.75,'semi'],p228:[400,87,32,25,8,24,5.25,'semi'],
+  deagle:[600,126,45,34,7,21,4,'semi'],mp5:[1600,67,22,18,30,60,13,'auto'],
   m1a:[2200,195,55,37,12,24,6.5,'semi'],acr:[2900,140,35,28,30,60,11,'auto'],
   ak:[2900,160,40,33,25,50,9.25,'auto'],m700:[900,185,101,48,5,10,1.5,'bolt']
 };

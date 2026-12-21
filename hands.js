@@ -1,7 +1,7 @@
-import {loadModel,modelURL} from './game-assets.js?v=place1';
+import {loadModel,modelURL} from './game-assets.js?v=motion2';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { createHandMotion } from './hand-motion.js?v=ak4';
+import { createHandMotion } from './hand-motion.js?v=motion2';
 
 const canvas = document.querySelector('canvas');
 const form = document.querySelector('form');

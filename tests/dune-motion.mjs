@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {Object3D} from '../vendor/three.module.min.js';
 import {casting} from '../casting.js';
-import {sandAction,sandTransitions} from '../dune-motion.js';
+import {castMotion,gripTransition} from '../cast-motion.js';
 
 // Keep the actual model hierarchy and bind poses without a WebGL context.
 function rig(name) {
@@ -21,14 +21,15 @@ function rig(name) {
   for(const part of parts) if(!part.parent) scene.add(part);
   return scene;
 }
-function demo(){
+function demo(hero='Dune',notify=assert.fail){
   const hands=rig('Hands'),scene=rig('Scout'),calls=[];
   const motion={slot:1,onEquip(){},reset(){this.slot=2;},equip(slot){this.slot=slot;}};
-  const player={hero:'Dune',team:0,kit:{Q:1,C:2,E:2,X:8},model:{scene},motion};
+  const player={hero,team:0,x:0,z:0,kit:{Q:1,C:2,E:2,X:8},model:{scene},motion};
   const skills={owned(){},stopWall(){},cast(p,key,yaw,pitch){calls.push({key,yaw,pitch});return true;}};
-  const controller=casting(player,skills,null,null,hands,assert.fail);
+  const visual={beginMap(){},cursor(){return {x:2,z:2};}};
+  const controller=casting(player,skills,visual,{clear:()=>true},hands,notify);
   const step=n=>{for(let i=0;i<n;i++) controller.update(.01,.7,-.3);};
-  return {player,step,controller,calls,rigs:[hands,scene]};
+  return {player,skills,step,controller,calls,rigs:[hands,scene]};
 }
 
 test('A buffered click raises both rigs before casting once using the aim at release',()=>{
@@ -38,7 +39,7 @@ test('A buffered click raises both rigs before casting once using the aim at rel
     controller.click({button:0},0,0);
     controller.click({button:0},0,0);
     step(24);
-    const pose=controller.active.sand.sample();
+    const pose=controller.active.gesture.sample();
     assert(pose.raise>0 && pose.raise<1 && pose.charge>0 && pose.charge<1);
     assert.equal(calls.length,i);
     for(const rig of rigs){
@@ -62,7 +63,7 @@ test('Dune can lower a held skill without spending it and suppression interrupts
   step(120);
   controller.click({button:2},0,0);
   step(8);
-  const pose=controller.active.sand.sample();
+  const pose=controller.active.gesture.sample();
   assert(pose.drop>0 && pose.drop<1 && pose.size<1);
   step(12);
   assert.equal(controller.active,null);
@@ -82,7 +83,7 @@ test('The four wind-ups have distinct release times independent of simulation st
   for(const kind of ['quicksand','sandwall','sandorb','sandstorm']){
     let reference;
     for(const dt of [.01,.033]){
-      const motion=sandAction(kind);
+      const motion=castMotion(kind);
       motion.commit();
       let elapsed=0,count=0;
       const cast=()=>{count++;return true;};
@@ -100,7 +101,7 @@ test('The full body blends from the current grip into the selected weapon draw p
   const body=rig('Scout');
   const elbow=body.getObjectByName('forearmR').quaternion;
   const tracks=[{name:'forearmR.quaternion',values:[0,1,0,0]}];
-  const bind=sandTransitions(body,[{name:'AKDraw',tracks}]);
+  const bind=gripTransition(body,[{name:'AKDraw',tracks}]);
   const initial=elbow.clone(),blend=bind(1);
   elbow.set(1,0,0,0);
   blend(0,0);
@@ -110,4 +111,60 @@ test('The full body blends from the current grip into the selected weapon draw p
   assert(elbow.x>0 && elbow.y>0);
   blend(1,1);
   assert.deepEqual(elbow.toArray(),tracks[0].values);
+});
+
+test('Every equipped device follows both wrists through wind-up and returns to the gun',()=>{
+  for(const [hero,keys] of Object.entries({Scout:'QCEX',Bastion:'CEX',Myth:'C',Miro:'QCEX',Suture:'QCEX'})){
+    const {controller,step,rigs,calls,player}=demo(hero);
+    player.gripTransition=gripTransition(rigs[1],[]);
+    for(const [i,key] of [...keys].entries()){
+      controller.press(key,0,0);
+      step(60);
+      assert.equal(calls.length,i);
+      for(const rig of rigs) assert.equal(rig.getObjectByName('USP').visible,false);
+      controller.click({button:0},0,0);
+      if(controller.active.map) controller.click({button:2},0,0);
+      step(7);
+      assert.equal(calls.length,i);
+      assert(controller.active.gesture.sample().pull>0);
+      step(15);
+      assert.equal(calls.length,i+1);
+      assert.equal(calls.at(-1).key,key);
+      for(const rig of rigs) for(const side of ['L','R']) {
+        const q=rig.getObjectByName('wrist'+side).quaternion;
+        assert(Math.abs(q.length()-1)<1e-5,hero+' '+key);
+      }
+      step(55);
+      assert.equal(controller.active,null);
+      assert.equal(player.motion.slot,1);
+      for(const rig of rigs) assert(rig.getObjectByName('USP').visible);
+    }
+  }
+});
+
+test('Instant skills still cast on keydown and a rejected device can be aimed again',()=>{
+  for(const [hero,keys] of [['Myth','QEX'],['Bastion','Q']]) {
+    const {controller,calls}=demo(hero);
+    for(const key of keys) {
+      controller.press(key,0,0);
+      assert.equal(calls.at(-1).key,key);
+      assert(!controller.active);
+    }
+  }
+  const messages=[];
+  const {controller,skills,step}=demo('Miro',m=>messages.push(m));
+  let tries=0;
+  skills.cast=()=>++tries>1;
+  controller.press('E',0,0);
+  controller.click({button:0},0,0);
+  step(51);
+  assert.equal(messages.length,1);
+  assert(controller.active.gesture.sample().push>.4);
+  step(20);
+  assert(!controller.active.release);
+  assert.equal(controller.active.gesture.sample().push,0);
+  controller.click({button:0},0,0);
+  step(55);
+  assert.equal(tries,2);
+  assert(!controller.active);
 });

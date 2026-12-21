@@ -1,4 +1,4 @@
-import {bindCase,taps} from './case-motion.js?v=names1';
+import {bindCase,taps} from './case-motion.js?v=motion2';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
 import {plantTime,defuseTime} from './objective.js';

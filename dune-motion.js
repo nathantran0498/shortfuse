@@ -1,81 +1,12 @@
 import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=dune1';
+import {bindArm} from './case-motion.js?v=motion2';
 
 const smooth=MathUtils.smoothstep;
 const vec=(...args)=>new Vector3(...args);
 const rot=(...args)=>new Quaternion().setFromEuler(new Euler(...args,'YXZ'));
 const fingers=['index','middle','ring','little'];
 
-// Seconds from equip to ready, commitment to release, and follow-through.
-// Players, full-body bots and spectating hands sample the same clock.
-const moves={
-  sandwall: {ready:.38,wind:.14,recover:.32},
-  quicksand:{ready:.33,wind:.16,recover:.31},
-  sandorb:  {ready:.40,wind:.14,recover:.33},
-  sandstorm:{ready:.53,wind:.23,recover:.43}
-};
-export const isSandTool=kind=>Object.hasOwn(moves,kind);
-// The body stays in view while the first-person hands travel below the lens.
-// Blend from the live grip into IK, then into frame zero of the actual draw.
-export function sandTransitions(scene,clips) {
-  const bones=[];
-  for(const side of ['L','R']) for(const arm of ['UpperArm','forearm','wrist']) {
-    const bone=scene.getObjectByName(arm+side);
-    bones.push({bone,from:new Quaternion(),to:new Map()});
-  }
-  for(const [slot,name] of [[1,'AKDraw'],[2,'Draw'],[3,'KnifeDraw']]) {
-    const clip=clips.find(c=>c.name===name);
-    for(const {bone,to} of bones) {
-      const track=clip?.tracks.find(t=>t.name===bone.name+'.quaternion');
-      if(track) to.set(slot,new Quaternion().fromArray(track.values));
-    }
-  }
-  return slot=>{
-    for(const {bone,from} of bones) from.copy(bone.quaternion);
-    return (raise,drop)=>{
-      const enter=1-smooth(raise,0,.59),exit=smooth(drop,.04,1);
-      if(!enter && !exit) return;
-      for(const {bone,from,to} of bones) {
-        bone.quaternion.slerp(from,enter);
-        if(exit && to.has(slot)) bone.quaternion.slerp(to.get(slot),exit);
-      }
-    };
-  };
-}
-export function sandAction(kind,actor) {
-  const blend=actor?.sandTransitions?.(actor.motion.slot);
-  const {ready,wind,recover}=moves[kind];
-  const lower=.105;
-  let age=0,start=Infinity,abort=Infinity,spent=false;
-  return {
-    get lowering(){return age<lower;},
-    get dip(){return smooth(age,0,lower);},
-    commit(){if(!spent && abort===Infinity) start=Math.min(start,Math.max(age,ready));},
-    retract(){if(!spent && abort===Infinity) abort=age;},
-    advance(dt,cast){
-      age+=dt;
-      if(abort!==Infinity) return age-abort<.17;
-      if(!spent && age+1e-8>=start+wind) {
-        spent=true;
-        if(!cast()) return false;
-      }
-      return age<start+wind+recover;
-    },
-    sample(){
-      const t=Math.min(age,abort),after=t-start-wind;
-      const fold=smooth(age-abort,0,.17);
-      return {
-        age:t,blend,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
-        pull:smooth(t-start,0,wind*.46)*(1-smooth(t-start,wind*.46,wind)),
-        push:smooth(t-start,wind*.36,wind+.055)*(1-smooth(after,.055,recover)),
-        open:smooth(after,-wind*.34,.045),
-        drop:Math.max(fold,smooth(after,.055,recover)),
-        burst:smooth(after,-.035,.015)*(1-smooth(after,.015,recover*.78)),
-        size:(1-fold)*(1-smooth(after,-.025,.025))
-      };
-    }
-  };
-}
+export const isSandTool=kind=>['sandwall','quicksand','sandorb','sandstorm'].includes(kind);
 
 // Wrist positions are in Presentation space. Palm normals point inward at
 // zero roll. The elbow solver distributes twist between forearm and wrist.
@@ -99,7 +30,8 @@ export function duneRig(rig,holder) {
     arm.bend('thumb03',-.31,side*(.23-.14*open));
   }
   function update(kind,state) {
-    const {age,raise,charge,pull,push,open,drop,size,burst}=state;
+    const {age,raise,charge,pull,push,open,drop,burst}=state;
+    const size=kind==='quicksand'?(state.spent?0:1-state.fold):state.size;
     const down=1-raise,breath=Math.sin(age*3.7);
     const y=.004*breath-(full?.103:0)-(full?.20:.27)*Math.max(down,drop);
     const z=(full?-.035:0)+.083*down+.07*drop;
@@ -144,7 +76,6 @@ export function duneRig(rig,holder) {
           z-.344-.053*push),-.72,.6,.08,curl*.85,.08,open);
       } else left.carry(holder,full,false);
     }
-    if(full) state.blend?.(raise,drop);
     const growth=kind==='quicksand'?smooth(raise,.34,.64):.04+.96*charge;
     model.scale.setScalar(growth*size*(1+.16*pull+.025*breath));
     model.visible=size>0;

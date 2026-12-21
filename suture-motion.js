@@ -1,5 +1,5 @@
 import {Vector3,Quaternion,Euler,MathUtils} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=suture1';
+import {bindArm} from './case-motion.js?v=motion2';
 
 const v=(x,y,z)=>new Vector3(x,y,z);
 const rot=(x,y,z)=>new Quaternion().setFromEuler(new Euler(x,y,z,'YXZ'));
@@ -15,17 +15,15 @@ export function sutureRig(rig,holder) {
   const tip=rig.getObjectByName('index03R');
   const thumb=rig.getObjectByName('thumb03R');
   const pistol=rig.getObjectByName('USP');
-  let age=0;
   function show(on) {
-    holder.visible=on;pistol.visible=!on;age=0;
+    holder.visible=on;pistol.visible=!on;
     if(!on) for(const arm of arms) arm.restore();
   }
-  function update(kind,dt,release=0) {
-    age+=dt;
-    const draw=1-ease(age,0,.36),pulse=Math.sin(age*3.4);
-    const cast=ease(release,0,.58),fall=ease(release,.58,1);
-    const lift=.003*pulse-.22*draw-.18*fall-(full?.104:0);
-    const depth=full?-.044:0;
+  function update(kind,state) {
+    const {age,raise,pull,push:cast,drop:fall,open:releaseGrip}=state;
+    const draw=1-raise,pulse=Math.sin(age*3.4);
+    const lift=.003*pulse-.24*Math.max(draw,fall)-.032*pull-(full?.104:0);
+    const depth=(full?-.044:0)+.064*pull+.068*draw;
     function palm(side,x,y,z,yaw,roll,tilt,curls,fan,thumb) {
       const {aim,bend}=arms[side>0?1:0];
       const q=rot(tilt,yaw,-side*roll).multiply(rot(-Math.PI/2,0,0));
@@ -59,7 +57,7 @@ export function sutureRig(rig,holder) {
       rest();
     } else {
       const thread=kind==='tether';
-      const reach=ease(age,.09,.53);
+      const reach=ease(raise,.12,1);
       const x=thread?-.122:-.008;
       const y=thread?-.125:-.118-.086*cast;
       const z=thread?-.464:-.479-.058*cast;
@@ -67,7 +65,6 @@ export function sutureRig(rig,holder) {
       // Wrap the left fingers around the far side of a 54 mm grip.
       // Anchor the wrist in device coordinates so tilting it cannot break contact.
       const local=(x,y,z)=>v(x,y,z).applyQuaternion(holder.quaternion).add(holder.position);
-      const releaseGrip=ease(release,.31,.88);
       const left=arms[0];
       left.aim(local(-.052-releaseGrip*.064,.001,.081),holder.quaternion.clone().multiply(rot(-Math.PI/2,0,0)));
       const grip=[
@@ -99,7 +96,7 @@ export function sutureRig(rig,holder) {
       }
     }
     const held=kind==='tether'||kind==='echo';
-    const size=held?1-ease(release,.42,.92):(1-.65*draw)*(1-ease(release,.03,.51));
+    const size=held?(state.spent?0:1-state.fold):state.size*(.08+.92*state.charge);
     holder.scale.setScalar(size);
     if(kind==='tether' && size>.01) {
       // Keep the animated filament on the pad of the index finger.

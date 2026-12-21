@@ -5,9 +5,9 @@ function weapon(id,name,zone,price,head,body,legs,capacity,reserve,rate,mode) {
 }
 
 export const guns={
-  usp:weapon('usp','USP-Silencer','Pistol',0,78,26,22,12,36,6.75,'semi'),
-  p228:weapon('p228','P228','Pistol',400,112,36,30,8,24,5.25,'semi'),
-  deagle:weapon('deagle','Desert Eagle','Pistol',600,140,50,35,7,21,4,'semi'),
+  usp:weapon('usp','USP-Silencer','Pistol',0,67,26,22,12,36,6.75,'semi'),
+  p228:weapon('p228','P228','Pistol',400,87,32,25,8,24,5.25,'semi'),
+  deagle:weapon('deagle','Desert Eagle','Pistol',600,126,45,34,7,21,4,'semi'),
   mp5:weapon('mp5','MP5','SMG',1600,67,22,18,30,60,13,'auto'),
   m1a:weapon('m1a','M1A','Rifle',2200,195,55,37,12,24,6.5,'semi'),
   acr:weapon('acr','Remington ACR','Rifle',2900,140,35,28,30,60,11,'auto'),

@@ -1,12 +1,12 @@
 import {agents,heroes} from './agents.js?v=dune1';
-import {dress,sleeves} from './uniforms.js?v=dune1';
+import {dress,sleeves} from './uniforms.js?v=motion2';
 import {fitWeapon} from './armory-models.js?v=rounds1';
 import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=dune1';
+import {loadModel,modelURL} from './game-assets.js?v=motion2';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor,colors} from './scout.js?v=quay1';
+import {recolor,colors} from './scout.js?v=motion2';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');

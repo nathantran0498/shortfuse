@@ -1,14 +1,14 @@
 import {sandSurface,sandGather} from './sand-view.js?v=rise1';
-import {duneRig,isSandTool} from './dune-motion.js';
-import {sutureRig,isSutureAction} from './suture-motion.js?v=suture1';
-import {cameraOverlay} from './vision.js?v=dune1';
+import {duneRig,isSandTool} from './dune-motion.js?v=motion2';
+import {sutureRig,isSutureAction} from './suture-motion.js?v=motion2';
+import {cameraOverlay} from './vision.js?v=motion2';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=dune1';
 import {effectBar} from './status-effects.js?v=dune1';
 import {placementView} from './placement-view.js?v=suture1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=dune1';
+import {bindCase} from './case-motion.js?v=motion2';
 import {abilityBar} from './skill-icons.js?v=dune1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=hints1';
@@ -266,59 +266,44 @@ function gadget(kind,c) {
 }
 export function holdDevice(rig) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
+  const full=!!rig.getObjectByName('WeaponMount');
   let last,suture,dune,dust;
-  return (kind,team,dt,release=0,sandPose)=>{
-    if(isSandTool(last) && last!==kind) {
-      dune.hide();
+  return (kind,team,dt,pose)=>{
+    if(last && last!==kind) {
+      if(isSandTool(last)) dune.hide();
+      else if(isSutureAction(last)) suture.show(false);
+      else binding.show(false);
       holder.clear();
       last=null;
     }
-    if(isSandTool(kind)) {
-      if(kind!==last) {
-        dune??=duneRig(rig,holder);
-        dust??=sandGather();
-        holder.clear();
-        holder.scale.setScalar(1);
-        holder.add(gadget(kind,palette[team]),dust);
-        last=kind;
-      }
-      holder.children[0].userData.animate?.(dt);
-      dune.update(kind,sandPose);
-      return;
-    }
-    if(isSutureAction(kind) || isSutureAction(last)) {
-      suture??=sutureRig(rig,holder);
-      if(kind!==last) {
-        if(isSutureAction(last)) suture.show(false);
-        holder.clear();
-        if(isSutureAction(kind)) {
-          holder.add(gadget(kind,palette[team]));
-          suture.show(true);
-        }
-        last=kind;
-      }
-      if(kind) {
-        holder.children[0].userData.animate?.(dt);
-        suture.update(kind,dt,release);
-      }
-      return;
-    }
-    const small=isGrenade(kind)||kind==='satchel';
+    if(!kind) return;
     if(kind!==last) {
-      if(small) holder.scale.setScalar(1);
-      else holder.scale.set(.62,.44,.59);
-      holder.clear();
-      if(kind && kind!=='smoke' && kind!=='barrage') {
+      holder.scale.setScalar(1);
+      if(kind!=='smoke' && kind!=='barrage') {
         const model=gadget(kind,palette[team]);
         if(kind==='lock') model.scale.set(.53,.39,.53);
         if(kind==='laser') model.rotation.x=-.75;
+        model.userData.gripScale=model.scale.clone();
         holder.add(model);
       }
-      binding.show(!!kind);
+      if(isSandTool(kind)) {
+        dune??=duneRig(rig,holder);
+        dust??=sandGather();
+        holder.add(dust);
+      } else if(isSutureAction(kind)) {
+        suture??=sutureRig(rig,holder);
+        suture.show(true);
+      } else {
+        if(!isGrenade(kind) && kind!=='satchel') holder.scale.set(.62,.44,.59);
+        binding.show(true);
+      }
       last=kind;
     }
     holder.children[0]?.userData.animate?.(dt);
-    if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage',small?kind:null,['wall','alarm','camera','trap'].includes(kind),release);
+    if(isSandTool(kind)) dune.update(kind,pose);
+    else if(isSutureAction(kind)) suture.update(kind,pose);
+    else binding.device(kind,pose);
+    if(full) pose.blend?.(pose.raise,pose.drop);
   };
 }
 
