@@ -2,14 +2,6 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
-## Video hướng dẫn Phi Vụ Thế Kỷ
-
-- [Đi từ sảnh qua Main và Mid vào cả hai site · 1 phút 51 giây](https://nathantran0498.github.io/shortfuse/media/bank/walkthrough.mp4)
-- [Myth dùng Phi Bộ lên bảy vị trí cao · 39 giây](https://nathantran0498.github.io/shortfuse/media/bank/myth.mp4)
-- [Sơ đồ đường đi, độ cao và mốc thời gian](media/bank/guide.png)
-
-Video dựng lại hành trình từ dữ liệu di chuyển trong game. Khi quay, bot được tắt và Phi Bộ được hồi giữa các lần nhảy. Trong trận, Myth cần hạ hai đối thủ để hồi kỹ năng.
-
 ## Tổng kết trận đấu
 
 Khi khóa, bạn nghe câu thoại riêng của đặc vụ mình chọn. Sau khi cả hai đội khóa xong, mỗi giây trong 5 giây đếm ngược có một âm báo.
