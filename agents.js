@@ -19,7 +19,7 @@ export const agents={
     X:ability('Găng Tay Tăng Lực',0,'Tăng 35% tốc độ bắn và hồi 5 máu/giây đến hết ván. Sau khi trúng đòn, hồi máu tạm dừng 2 giây.',7)},
   Miro:{role:'Defender',color:'#d2adff',
     Q:ability('Robot Báo Động',250,'Đặt trong 6,5 m. Ẩn sau 1,25 giây. Phát hiện địch ở 4,5 m, báo cả đội rồi nổ sau 2,5 giây. Trong 3,75 m, gây tối đa 75 sát thương, đồng đội nhận tối đa 35.'),
-    C:ability('Lựu Đạn Nổ',200,'Ném xa 13,5 m hoặc gần 6,75 m. Khi chạm đất, tạo vùng bán kính 4,5 m trong 5 giây. Cứ 0,5 giây gây 2 sát thương cho địch, 1 cho đồng đội.',2),
+    C:ability('Lựu Đạn Nổ',200,'Ném xa 13,5 m hoặc gần 6,75 m. Khi chạm đất, tạo vùng bán kính 4,5 m trong 5 giây. Gây 2 sát thương mỗi 0,1 giây lên địch và 1 sát thương mỗi 0,25 giây lên đồng minh.',2),
     E:ability('Máy Quay Trộm',0,'Gắn lên tường ở độ cao tối đa 2,75 m. Bấm E để xem hoặc thoát. Góc xoay 90°. Hồi 45 giây sau khi bị phá.'),
     X:ability('Thiết Bị Khoá Chân',0,'Đặt thiết bị 400 máu. Sau 10 giây, giảm 80% tốc độ di chuyển và tốc độ bắn của địch trong 24 m suốt 4 giây.',8)},
   Suture:{role:'Defender',color:'#bd9aff',

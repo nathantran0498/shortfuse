@@ -7,6 +7,7 @@ import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js'
 import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,refundSkill,full,pace,rate} from '../agents.js';
 import {createSkills,metre,pruneTargets,canUseDuringBuy} from '../skills.js';
 import {createArena} from '../arena.js';
+import {grenadeField} from '../grenade-view.js';
 import {smokeOpacity} from '../smoke.js';
 import {ultimateVoice} from '../weapon-audio.js';
 import {botCast} from '../casting.js';
@@ -213,8 +214,8 @@ test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
   purchaseSkill(a,'Q');purchaseSkill(a,'C');purchaseSkill(a,'C');assert.equal(a.cash,150);
   const bot=cast('Q',-.5);Object.assign(b,{x:0,z:bot.z});
   step(1.26);assert.deepEqual(alerts,[1]);step(2.5);assert.equal(events.at(-1)[1],75);
-  const grenade=cast('C',-.55);step(1);b.z=grenade.z;step(5);
-  assert.equal(events.filter(([p,n])=>p===b && n===2).length,10);
+  const grenade=cast('C',-.55);while(grenade.flying) step(.02);b.z=grenade.z;step(5);
+  assert.equal(events.filter(([p,n])=>p===b && n===2).length,50);
   assert(!s.cast(a,'E',0,.24));const cam=cast('E');s.hitObject(cam,50);assert.equal(k.cooldown,45);
   k.X=8;const lock=cast('X');assert.equal(lock.hp,400);step(10);
   assert.equal(pace(b),.2);assert.equal(rate(b),.2);assert(!k.slow);step(4.02);assert.equal(rate(b),1);
@@ -857,4 +858,53 @@ test('both buttons respect an early wall hit before the drop point',()=>{
       else assert(o.y<.12);
     }
   }
+});
+
+test('Miro grenade uses separate enemy and ally clocks, capped at 100 and 20 damage per target',()=>{
+  for(const short of [false,true]) {
+    const {a,b,c,s,events}=match('Miro');
+    a.z=-31;
+    purchaseSkill(a,'C');
+    assert(s.cast(a,'C',0,-.55,true,null,short));
+    const o=s.owned(a,'grenade');
+    for(let i=0;i<100;i++) s.tick(.02,true);
+    assert(!o.flying && o.age===0);
+    for(const q of [a,b,c]) Object.assign(q,{x:o.x,z:o.z});
+    const totals=()=>[b,c,a].map(q=>events.reduce((n,[p,value])=>p===q?n+value:n,0));
+    s.tick(.099,false);assert.deepEqual(totals(),[0,0,0]);
+    s.tick(.001,false);assert.deepEqual(totals(),[2,0,0]);
+    s.tick(.149,false);assert.deepEqual(totals(),[4,0,0]);
+    s.tick(.001,false);assert.deepEqual(totals(),[4,1,1]);
+    s.tick(.25,false);assert.deepEqual(totals(),[10,2,2]);
+    s.tick(4.49,false);assert.deepEqual(totals(),[98,19,19]);
+    s.tick(.14,false);assert.deepEqual(totals(),[100,20,20]);
+    assert(!s.objects.has(o));
+  }
+});
+
+test('grenade visuals stay dormant in setup, follow the floor and use the gameplay clock',()=>{
+  const o={x:4,y:2.08,z:-3,radius:4.5*metre,age:0,reserved:true};
+  const field=grenadeField(o,x=>x/2);
+  const [disk,blast]=field.children;
+  const vertices=disk.geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++) {
+    const x=vertices.getX(i),z=vertices.getZ(i);
+    assert(Math.hypot(x,z)<=o.radius+1e-5);
+    assert(Math.abs(vertices.getY(i)+o.y-(o.x+x)/2-.045)<1e-5);
+  }
+  field.userData.animate();
+  assert(!blast.visible);
+  assert(disk.material.uniforms.age.value<0);
+  o.reserved=false;
+  for(const age of [0,.1,2.88,4.99]) {
+    o.age=age;
+    field.userData.animate();
+    assert(blast.visible);
+    for(const part of [disk,blast]) assert.equal(part.material.uniforms.age.value,age);
+  }
+  let disposed=0;
+  for(const part of [disk,blast]) for(const asset of [part.geometry,part.material])
+    asset.addEventListener('dispose',()=>disposed++);
+  field.userData.dispose();
+  assert.equal(disposed,4);
 });

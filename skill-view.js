@@ -1,3 +1,4 @@
+import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=rise1';
 import {duneRig,isSandTool} from './dune-motion.js?v=motion2';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=motion2';
@@ -363,7 +364,8 @@ function glow(g,color,x,y,z,size) {
   light.position.set(x,y,z);light.scale.setScalar(size);g.add(light);return light;
 }
 
-function createDevice(o,createEcho) {
+function createDevice(o,createEcho,ground) {
+  if(o.kind==='grenade' && !o.flying) return grenadeField(o,ground);
   const g=new T.Group(),c=palette[o.owner.team];
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
   switch(o.kind) {
@@ -451,9 +453,8 @@ function createDevice(o,createEcho) {
     case 'laser':beamView(g,o,0xff572a,.018);return g;
     case 'barrage':break;
     default:
-      if(o.kind!=='grenade' || o.flying) g.add(gadget(o.kind,c));
-      if(!o.flying && ['alarm','trap','lock','grenade'].includes(o.kind)) glow(g,o.kind==='trap'?ice:violet,0,o.kind==='lock'?1.1:.16,0,o.kind==='lock'?2:1);
-      if(!o.flying && o.kind==='grenade') circle(g,o.radius,gold);
+      g.add(gadget(o.kind,c));
+      if(!o.flying && ['alarm','trap','lock'].includes(o.kind)) glow(g,o.kind==='trap'?ice:violet,0,o.kind==='lock'?1.1:.16,0,o.kind==='lock'?2:1);
   }
   g.position.copy(pos(o));return g;
 }
@@ -525,7 +526,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     for(const o of skills.objects) {
       if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
-        const g=createDevice(o,createEcho);
+        const g=createDevice(o,createEcho,arena.ground);
         g.userData.flying=o.flying;g.userData.kind=o.kind;
         if(isZone(o)) attachZone(g,o,el('zones'));
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();

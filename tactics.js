@@ -1,6 +1,6 @@
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=temple1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=throws1';
+import {inCastRange,metre,throwRanges} from './skills.js?v=miroC2';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);

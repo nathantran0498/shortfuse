@@ -1,9 +1,9 @@
 import {beams} from './beams.js';
 import {castMotion,usesDevice} from './cast-motion.js';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=throws1';
-import {canUseDuringBuy,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=throws1';
-import {holdDevice} from './skill-view.js?v=throws1';
+import {agents,full} from './agents.js?v=miroC2';
+import {canUseDuringBuy,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=miroC2';
+import {holdDevice} from './skill-view.js?v=miroC2';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {

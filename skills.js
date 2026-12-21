@@ -5,7 +5,7 @@ import {duration} from './status-effects.js?v=dune1';
 import {obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=shell1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=throws1';
+import {agents,full,useSkill,tickKit} from './agents.js?v=miroC2';
 import {distance,feet} from './arena.js?v=temple1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -386,12 +386,13 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     o.x=pos.x;o.y=Math.max(ground(pos.x,pos.z)+.06,pos.y);o.z=pos.z;
   }
   function sideLimit(pos,team) {pos.z=team?Math.min(gates[team]-.2,pos.z):Math.max(gates[team]+.2,pos.z);}
-  function area(o,base,friendly,falloff=false) {
+  function area(o,base,friendly,falloff=false,deviceDamage=base) {
     const amount=q=>(q.team===o.owner.team?friendly:base)*(falloff?Math.max(0,1-distance(o,q)/o.radius):1);
     for(const q of roster) if(q.hp && distance(o,q)<=o.radius && amount(q)>0)
       damage(q,o.owner,amount(q),o.key);
+    if(!deviceDamage) return;
     for(const other of objects) if(other!==o && other.box && other.box.distanceToPoint(vec(o))<=o.radius)
-      hitObject(other,base);
+      hitObject(other,deviceDamage);
   }
   function burst(o) {
     const flash=o.kind==='flash';
@@ -546,8 +547,18 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         case 'satchel': if(t>=5) burst(o);break;
         case 'flash': if(t>=.85) burst(o);break;
         case 'grenade':
-          o.ticks??=0;
-          while(o.ticks<10 && t>=(o.ticks+1)*.5) {area(o,2,1);o.ticks++;fx('pulse',o,o.radius);}
+          o.enemyTicks??=0;
+          o.allyTicks??=0;
+          // Catch up missed ticks without extending the five-second damage window.
+          while(o.enemyTicks<50 && t>=(o.enemyTicks+1)*.1) {
+            const pulse=++o.enemyTicks%5===0;
+            // Device damage keeps its original 0.5 s cadence.
+            area(o,2,0,false,pulse?2:0);
+          }
+          while(o.allyTicks<20 && t>=(o.allyTicks+1)*.25) {
+            o.allyTicks++;
+            area(o,0,1,false,0);
+          }
           if(t>=5) remove(o);
           break;
         case 'trap':
