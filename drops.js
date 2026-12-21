@@ -52,7 +52,7 @@ export function createDrops(scene,rig,arena,playSound,library) {
     const edge=arena.dropPoint(owner);
     if(edge) {
       Object.assign(item,edge);
-      item.ledge=owner.ground+owner.height;
+      item.ledge=owner.ground+owner.height-arena.ground(edge.x,edge.z);
     } else for(let i=1;i<=64;i++) {
       const d=travel*i/64;
       const x=owner.x-Math.sin(angle)*d,z=owner.z-Math.cos(angle)*d;
@@ -107,8 +107,8 @@ export function createDrops(scene,rig,arena,playSound,library) {
       item.mesh.position.set(T.MathUtils.lerp(item.start.x,item.x,progress),
         y+(1-t)*(1+1.3*t),T.MathUtils.lerp(item.start.z,item.z,progress));
       // Slide to the rim before falling, so the mesh never sinks into the stone.
-      item.mesh.position.y+=item.ledge?item.ledge*(1-Math.max(0,(t-.7)/.3)**2):
-        arena.ground?.(item.mesh.position.x,item.mesh.position.z)||0;
+      item.mesh.position.y+=arena.ground?.(item.mesh.position.x,item.mesh.position.z)||0;
+      if(item.ledge) item.mesh.position.y+=item.ledge*(1-Math.max(0,(t-.7)/.3)**2);
       if(item.stop<1 && !item.collided && t>=item.stop) {
         item.collided=true;
         playSound('wall',item.slot,item);

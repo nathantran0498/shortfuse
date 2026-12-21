@@ -77,3 +77,10 @@ button:focus-visible{outline:2px solid #ffad75;outline-offset:4px}
 #enter:after{content:"→";font-size:24px;line-height:1}
 #enter:hover{background:#ffb076}
 #edit:hover,#profile:hover{color:white}
+@media(min-width:900px){
+  main:has(#maps:not([hidden]) #mapChoices.options){width:min(100%,1550px)}
+  #mapChoices.options{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #mapChoices.options h2{font-size:clamp(24px,2.26vw,40px)}
+  #mapChoices.options p{min-height:4.5em}
+  body:has(#maps:not([hidden])) .art img{opacity:.28}
+}

@@ -2,20 +2,23 @@ import * as T from 'three';
 import {gates} from './rounds.js?v=setup1';
 
 // A light curtain viewed from spawn, a solid privacy screen viewed from the lane.
-export function createBarriers(world,halfWidth) {
+export function createBarriers(world,halfWidth,ground) {
   const group=new T.Group();
   const height=5.5, width=2*halfWidth;
-  const geometry=new T.PlaneGeometry(width,height);
+
   const back=new T.MeshBasicMaterial({side:T.BackSide,color:0x1a3447});
   const pulse={value:0};
   gates.forEach((z,team)=>{
+    const geometry=new T.PlaneGeometry(width,height,ground?128:1);
+    const pos=geometry.attributes.position;
+    for(let i=0;ground && i<pos.count;i++) pos.setY(i,pos.getY(i)+ground(pos.getX(i),z));
     const face=new T.ShaderMaterial({
       uniforms:{pulse,tint:{value:team?new T.Color(.99,.42,.18):new T.Color(.15,.82,1)}},
       transparent:true,depthWrite:false,
       vertexShader:`
         varying vec2 point;
         void main(){
-          point=position.xy;
+          point=vec2(position.x,(uv.y-.5)*5.5);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`

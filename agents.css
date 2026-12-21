@@ -161,3 +161,4 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 .skillSlot svg.skillHint.single{width:5.38em}
 .invalidAim .skillHint>path,.invalidAim .skillHint [data-action]:first-child{stroke:#ff747b}
 .noTarget .skillHint [data-action=confirm],.noTarget .skillHint [data-action=confirm]+g{opacity:.4}
+[data-bank] #draft{background-image:linear-gradient(108deg,#071a1af7,#14262bdf 54%,#181415eb),url('models/bank.webp')}

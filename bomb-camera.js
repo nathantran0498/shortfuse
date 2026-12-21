@@ -42,9 +42,9 @@ export function createBombCamera(arena,position) {
       angle=((angle+auto*turn/18)%turn+turn)%turn;
       const u=angle*samples/turn,i=Math.floor(u);
       const r=limits[i]+(limits[(i+1)%samples]-limits[i])*(u-i);
-      const {x,z}=position;
-      camera.position.set(x+r*Math.sin(angle),height,z+r*Math.cos(angle));
-      camera.lookAt(x,.14,z);
+      const {x,z}=position,base=arena.ground?.(x,z)||0;
+      camera.position.set(x+r*Math.sin(angle),base+height,z+r*Math.cos(angle));
+      camera.lookAt(x,base+.14,z);
       camera.updateMatrixWorld();
     }
   };

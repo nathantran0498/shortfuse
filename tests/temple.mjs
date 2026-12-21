@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createArena,distance,feet} from '../arena.js';
 import {advanceJump,jump} from '../movement.js';
 import {heroes,startKit,tickKit} from '../agents.js';
+import {bankLayout} from '../bank-layout.js';
 import {Objective} from '../objective.js';
 import {bridgeOccludes,peakDistance,templeLayout} from '../temple-layout.js';
 import {planRound,plans,coverWithSmoke} from '../tactics.js';
@@ -42,7 +43,7 @@ test('team sizes, names and ACE count match the selected mode',()=>{
   assert.equal(roundHonors(team,0,1)[0].id,'ace');
 });
 
-for(const layout of [quay,templeLayout()]) {
+for(const layout of [quay,templeLayout(),bankLayout()]) {
   const map=layout.name||'Quay';
   test(map+' allows setup on both sites from every defender spawn before gates fall',()=>{
     const arena=createArena(layout),seen=new Set();
@@ -202,5 +203,76 @@ test('All four perches require a high jump, support a landing and let agents dro
     for(let i=0;i<40;i++) advanceJump(p,.02,audio);
     assert.equal(feet(p),0);
     assert.deepEqual(sounds,['land','land']);
+  }
+});
+
+test('Bank has two separate site levels, independent routes and shorter defensive rotations',()=>{
+  const layout=bankLayout(),arena=createArena(layout);
+  assert.deepEqual(layout.bounds.map(n=>2*n/metre),[64,78]);
+  assert(!arena.open({x:0,z:-31},{x:0,z:9}));
+  for(const site of layout.sites) {
+    const s=site.name==='A'?1:-1;
+    assert.equal(arena.ground(site.x,site.z),s*4.6);
+    const main={x:s*26,z:0},mid={x:s*14,z:10};
+    const attackers=[],defenders=[];
+    for(let slot=0;slot<5;slot++) {
+      const start=arena.spawn(1,slot);
+      attackers.push(walk(arena,start,site));
+      defenders.push(walk(arena,arena.spawn(0,slot),site));
+    }
+    assert(Math.max(...defenders)<Math.min(...attackers));
+    for(const [entrance,blocked] of [[main,[s*14,10,10,6,12]],[mid,[s*26,0,16,2,12]]]) {
+      arena.setWalls([blocked]);
+      walk(arena,arena.spawn(1,0),entrance);
+      walk(arena,entrance,site);
+      arena.setWalls([]);
+    }
+    const objective=new Objective(layout,arena);
+    const agent={...site,hp:100,team:1};
+    objective.carrier=agent;
+    assert.equal(objective.hold(agent,4),'planted');
+    assert.equal(objective.hold({...agent,team:0},7),'defused');
+  }
+});
+
+test('Bank perches use the local storey for jumping, landing and dropped equipment',()=>{
+  const arena=createArena(bankLayout());
+  const perches=arena.boxes.filter(b=>b.perch);
+  assert.equal(perches.length,7);
+  for(const b of perches) {
+    const x=(b.left+b.right)/2,z=(b.near+b.far)/2,ground=arena.ground(x,z);
+    const edge=arena.dropPoint({x,z});
+    assert(edge && arena.clear(edge.x,edge.z));
+    assert.equal(arena.ground(edge.x,edge.z),ground);
+    assert(!arena.clear(x,z));
+    const h=b.height-ground;
+    assert(h>=2.5*metre && h<=2.7*metre);
+    const p={...edge,hero:'Myth',hp:100,height:0,ground,rise:0};
+    startKit(p,true,true);
+    p.kit.flight=.33;tickKit(p,.33);
+    for(let i=0;i<58;i++) {
+      advanceJump(p,.02);
+      if(i>=22 && i<38) arena.move(p,(x-edge.x)/16,(z-edge.z)/16);
+    }
+    assert.equal(feet(p),b.height);
+    assert(distance(p,{x,z})<.01);
+    assert.equal(p.height,0);
+    for(let i=0;i<16;i++) arena.move(p,(edge.x-x)/16,(edge.z-z)/16);
+    for(let i=0;i<40;i++) advanceJump(p,.02);
+    assert.equal(feet(p),ground);
+  }
+});
+
+test('Bank entrances stop a high jump under each lintel, including the basement',()=>{
+  const arena=createArena(bankLayout());
+  for(const x of [25.5,-25.5]) {
+    const ground=arena.ground(x,5.9);
+    const p={x,z:4.55,ground,height:2.7,rise:0};
+    arena.move(p,0,.5);
+    assert.equal(p.z,4.55);
+    p.height=0;
+    arena.move(p,0,.5);
+    assert.equal(p.z,5.05);
+    assert(p.headroom>1.95 && p.headroom<2.1);
   }
 });

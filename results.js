@@ -10,7 +10,7 @@ const medal=`<svg viewBox="0 0 64 56" aria-hidden="true" fill="currentColor">
   <path d="M0 10L15 14L25 32L9 25ZM64 10L49 14L39 32L55 25ZM32 0L46 14L32 39L18 14ZM11 32L32 45L53 32L49 43L32 55L15 43Z"/></svg>`;
 
 export function showResults(viewer,roster,scores,rounds,play,audio) {
-  const {mode,map,temple}=document.body.dataset;
+  const {mode,map,temple,bank}=document.body.dataset;
   const bomb=mode==='defuse';
   const ranked=rankMatch(roster,rounds);
   const team=ranked.filter(row=>row.p.team===viewer.team);
@@ -20,7 +20,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   const root=document.createElement('main');
   root.id='results';
   root.className=outcome;
-  root.style.setProperty('--map','url(models/'+(temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
+  root.style.setProperty('--map','url(models/'+(bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
   root.style.setProperty('--hero',agents[p.hero].color);
   root.innerHTML=`
     <div class="resultMap"></div>

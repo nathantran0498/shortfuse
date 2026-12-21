@@ -141,14 +141,14 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       const length=next?seam.distanceTo(next.pos):limit;
       const mid=seam.clone().addScaledVector(axis,length/2);
       const at={x:mid.x,z:mid.z,y:ground(mid.x,mid.z),h:2.35*metre,w:alongX?length:.11,d:alongX?.11:length,
-        seam,seamHeight:Math.min(hit.box.max.y,2.35*metre)};
+        seam,seamHeight:Math.min(hit.box.max.y-ground(seam.x,seam.z),2.35*metre)};
       const allowed=!buying || insideGate(p.team,seam.z);
       return {at,valid:allowed && length>.7,reason:allowed?'Chọn khoảng trống rộng hơn':'Ngoài khu vực mua đồ'};
     }
     if(kind==='camera') {
       const start=eyes(p),hit=wallHit(start,forward(yaw,pitch),12*metre);
       if(!hit) return {valid:false,reason:'Ngắm vào tường trong phạm vi 12 m'};
-      const valid=!hit.horizontal && hit.pos.y>=.22 && hit.pos.y<=ground(p.x,p.z)+2.75*metre && hit.pos.y<=start.y+2.95;
+      const valid=!hit.horizontal && hit.pos.y>=ground(hit.pos.x,hit.pos.z)+.22 && hit.pos.y<=ground(hit.pos.x,hit.pos.z)+2.75*metre && hit.pos.y<=start.y+2.95;
       const pos=hit.pos.addScaledVector(forward(hit.yaw),.18);
       const allowed=!buying || insideGate(p.team,pos.z);
       return {valid:valid && allowed,reason:!allowed?'Ngoài khu vực mua đồ':'Chọn mặt tường cao tối đa 2,75 m',
@@ -340,10 +340,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(hit?.horizontal && hit.pos.y>=hit.box.max.y-.001) {pos=hit.pos;pos.y+=.055;o.flying=false;}
       else if(hit || edge) {
         pos=hit?hit.pos.addScaledVector(vel.clone().normalize(),-.06):start;
-        if(['grenade','trap'].includes(o.kind) && pos.y>.12) {
+        if(['grenade','trap'].includes(o.kind) && pos.y>baseY+.12) {
           vel.set(0,Math.min(vel.y,0),0);
           if(hit) pos.addScaledVector(forward(hit.yaw),.15);
-          pos.y=Math.max(.1,pos.y-.04);
+          pos.y=Math.max(baseY+.1,pos.y-.04);
         } else o.flying=false;
       } else {pos.y=baseY+.08;o.flying=false;}
     }

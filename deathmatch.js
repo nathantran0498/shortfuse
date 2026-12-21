@@ -1,11 +1,11 @@
 import {thermalPass,concussionPass} from './vision.js?v=concuss1';
 import {duration as effectDuration} from './status-effects.js?v=concuss1';
 import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=perches1';
+import {createSkills,metre} from './skills.js?v=bank1';
 import {skillView,holdDevice} from './skill-view.js?v=concuss1';
 import {casting,remoteView,botCast} from './casting.js?v=concuss1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss2';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=temple1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=bank1';
 import {chooseRoster,teamSize} from './draft.js?v=results1';
 import {dress,sleeves} from './uniforms.js?v=suture1';
 import {audibility} from './acoustics.js?v=suture1';
@@ -17,14 +17,14 @@ import {plantSounds} from './case-motion.js?v=suture1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=results1';
 import {createCombatReport} from './combat-report.js?v=report2';
-import {showResults} from './results.js?v=results1';
+import {showResults} from './results.js?v=bank1';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=report2';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
-import {createBarriers} from './barriers.js?v=setup1';
+import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=temple1';
-import {createBombCamera,spectateTarget} from './bomb-camera.js?v=cycle1';
+import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=temple1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
@@ -35,14 +35,14 @@ import {createAbilityVoices} from './ability-voices.js?v=voice1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
-import {createDrops} from './drops.js?v=perches1';
+import {createDrops} from './drops.js?v=bank1';
 import {loadModel} from './game-assets.js?v=suture1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=parity1';
 import {createScout,cloneRig,colors,recolor} from './scout.js?v=parity1';
-import {createArena,distance,feet} from './arena.js?v=perches1';
+import {createArena,distance,feet} from './arena.js?v=bank1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -63,11 +63,12 @@ const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
 const size=teamSize(defuse);
-const temple=defuse && new URLSearchParams(location.search).get('map')==='temple';
-if(temple) {
-  document.body.dataset.temple='';
-  document.body.dataset.map='Ngôi Đền Cổ';
-  document.title='Shortfuse · Ngôi Đền Cổ';
+const mapKey=defuse && new URLSearchParams(location.search).get('map');
+const temple=mapKey==='temple',bank=mapKey==='bank';
+if(temple || bank) {
+  document.body.dataset[mapKey]='';
+  document.body.dataset.map=bank?'Phi Vụ Thế Kỷ':'Ngôi Đền Cổ';
+  document.title='Shortfuse · '+document.body.dataset.map;
   $('#menu h1').textContent=document.body.dataset.map;
 }
 const player={name:'',team:defuse?1:0,slot:0};
@@ -108,14 +109,20 @@ function worldSound(kind,source) {
 }
 
 function setupLights(map) {
-  if(!temple) world.background=new T.Color(0xb4def2);
-  if(!temple) world.fog=new T.Fog(0xc6e3ec,21,77);
+  if(!temple && !bank) world.background=new T.Color(0xb4def2);
+  if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,21,77);
   world.add(temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
   if(temple) {
     sun.position.set(-34,26,43);
     sun.color.setHex(0xffb273);sun.intensity=2.55;
+  }
+  if(bank) {
+    sun.position.set(7,36,-12);
+    sun.intensity=1.55;
+    world.fog=new T.FogExp2(0x566071,.019);
+    world.background=new T.Color(0x212b37);
   }
   sun.castShadow=true;
   const extent=defuse?50:32;
@@ -126,7 +133,11 @@ function setupLights(map) {
   sun.shadow.bias=-.00016;
   sun.shadow.autoUpdate=false;
   sun.shadow.needsUpdate=true;
-  map.traverse(o=>{if(o.isMesh) o.castShadow=o.receiveShadow=true;});
+  map.traverse(o=>{
+    if(!o.isMesh) return;
+    o.castShadow=!o.userData.unlit;
+    o.receiveShadow=true;
+  });
   world.add(sun,map);
   view.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
   const key=new T.DirectionalLight(0xfff1d4,2);
@@ -161,6 +172,7 @@ function spawn(p) {
   Object.assign(p,arena.spawn(p.team,p.slot),{
     contributors:new Set(),hp:100,duck:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
+  if(bank) p.headroom=arena.ceiling(p.x,p.z)-1.88;
   p.chest.rotation.x=0;
   p.model.reaction.reset();
   p.motion.reset();
@@ -367,7 +379,7 @@ function deathCamera(dt=0,step=0) {
     return;
   }
   const t=2.5-player.dead;
-  focus.set(player.x,player.ground+1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
+  focus.set(player.x,feet(player)+1.02-.68*T.MathUtils.smoothstep(t,.15,.9),player.z);
   camera.position.copy(focus).addScaledVector(deathBoom,.78+.22*T.MathUtils.smoothstep(t,0,.6));
   camera.position.y=Math.min(camera.position.y,arena.ceiling(camera.position.x,camera.position.z)-.1);
   camera.lookAt(focus);
@@ -414,6 +426,8 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(p.hp>0) return;
   p.endCast?.();
   p.dead=2.5;
+  p.kit.flight=0;
+  p.rise=Math.min(0,p.rise);
   if(p===player) caster.cancel();
   p.remote=null;
   pointFor(p,'death');
@@ -876,9 +890,11 @@ function advancePhase(dt) {
 function tick(dt) {
   announcer.advance(dt);
   animateHits(dt);
-  if(!player.hp && (player.height || player.rise)) {
-    advanceJump(player,dt,audio);
-    player.model.scene.position.y=feet(player);
+  // Dead actors skip control and bot AI, but gravity must run even during
+  // the end-of-round camera. Bot skeletons live inside a translated group.
+  for(const p of roster) if(!p.hp && (p.height || p.rise)) {
+    advanceJump(p,dt,p===player?audio:undefined);
+    (p.group??p.model.scene).position.y=feet(p);
   }
   marks.update(dt);
   if(state==='finishing') {
@@ -1305,11 +1321,16 @@ try {
   renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const map=temple?'Temple':defuse?'Quay':'Port';
+  const map=bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
+  function asset(name) {
+    if(name==='Bank') return import('./bank.js').then(m=>m.createBank());
+    if(name==='Temple') return import('./temple.js?v=perches1').then(m=>m.createTemple(world));
+    return loadModel(loader,renderer,name);
+  }
   const models=[map,'Scout','Hands','Arsenal'];
   if(defuse) models.push('Case');
   const [outfits,port,scout,grip,arsenal,device]=await Promise.all([
-    loadModel(loader,renderer,'Outfits'),...models.map(n=>n==='Temple'?import('./temple.js?v=perches1').then(m=>m.createTemple(world)):loadModel(loader,renderer,n))
+    loadModel(loader,renderer,'Outfits'),...models.map(asset)
   ]);
   stage='scene';
   architecture=port.scene;
@@ -1321,18 +1342,18 @@ try {
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
-    if(!temple) signs(world,layout);
+    if(!temple && !bank) signs(world,layout);
     objective=new Objective(layout,arena);
-    barriers=createBarriers(world,layout.bounds[0]);
+    barriers=createBarriers(world,layout.bounds[0],bank?layout.ground:undefined);
     caseView=createCase(world,device,objective,player,arena);
   }
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
-    new T.Vector3(b.left,0,b.near),new T.Vector3(b.right,b.height,b.far)));
+    new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
   if(layout.roof) {
     const [x,z,w,d,top,bottom]=layout.roof;
     wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
   }
-  firstShotBox=temple?wallBoxes.length:0;
+  firstShotBox=temple || bank?wallBoxes.length:0;
   library=arsenal.scene;
   drops=createDrops(world,grip.scene,arena,audio.play,library);
   hands=grip.scene;

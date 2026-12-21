@@ -3,12 +3,13 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
 export const feet=p=>(p.ground||0)+p.height;
-function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof}) {
+function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead}) {
   function ceiling(x,z) {
+    if(overhead) return overhead(x,z);
     return roof && Math.abs(x-roof[0])<roof[2]/2 && Math.abs(z-roof[1])<roof[3]/2?roof[5]:Infinity;
   }
-  const boxes = walls.map(([x,z,w,d,h,kind]) => ({
-    perch:kind==='perch',left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
+  const boxes = walls.map(([x,z,w,d,h,kind,base=0]) => ({
+    base,perch:kind==='perch',left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
 
   const perches=boxes.filter(b=>b.perch);
@@ -36,7 +37,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof}) {
   // on the spawn side of the line, so the same graph works during setup.
   let limits=null;
   function setGates(lines) {limits=lines;}
-  function clear(x,z,y=0) {
+  function clear(x,z,y=-Infinity) {
     if(limits?.some(line=>Math.abs(z-line)<=radius)) return false;
     return Math.abs(x)<bounds[0]-radius && Math.abs(z)<bounds[1]-radius &&
       boxes.every(b=>!touches(b,x,z) || (b.perch && y>=b.height));
@@ -108,15 +109,15 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof}) {
   function move(p,dx,dz) {
     const y=(p.ground||0)+(p.height||0);
     const before=perchAt(p.x,p.z);
-    if(clear(p.x+dx,p.z,y)) p.x+=dx;
+    if(clear(p.x+dx,p.z,y) && (!overhead || y<=ceiling(p.x+dx,p.z)-1.88)) p.x+=dx;
     if(!limits?.some(line=>(p.z-line)*(p.z+dz-line)<=0) &&
-       clear(p.x,p.z+dz,y) && !(p.height>ceiling(p.x,p.z+dz)-1.88)) p.z+=dz;
+       clear(p.x,p.z+dz,y) && !(y>ceiling(p.x,p.z+dz)-1.88)) p.z+=dz;
     const after=perchAt(p.x,p.z);
     p.ground=after?.height??ground(p.x,p.z);
     // Transfer the current world height, so entering a ledge never adds a
     // second jump and leaving it starts a fall instead of snapping to the floor.
     if(before!==after) p.height=Math.max(0,y-p.ground);
-    if(roof) p.headroom=ceiling(p.x,p.z)-1.88;
+    if(roof || overhead) p.headroom=ceiling(p.x,p.z)-p.ground-1.88;
   }
   function spawn(team,slot) {
     if(team && attackSpawns) {const [x,z]=attackSpawns[slot];return {x,z};}

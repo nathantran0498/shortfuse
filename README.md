@@ -68,7 +68,7 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
 - Khi cầm kỹ năng, bong bóng phía trên biểu tượng cho biết nút chuột cần bấm. Nửa chuột tô trắng là nút tương ứng. Dấu × để huỷ, dấu ✓ để xác nhận và mũi tên vòng lại để dùng lên bản thân.
 - Khi trúng Túi Mù của Scout, bạn vẫn có thể di chuyển và bắn súng. Trong 2,25 giây, tốc độ di chuyển và tốc độ bắn đều giảm 50%, cảnh vật chuyển sang thang xám và tách thành ba ảnh. Bom Choáng của Myth chỉ làm chói mắt, kéo dài 2,25 giây nếu nhìn trực diện hoặc 0,65 giây nếu quay đi.
-- **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
+- **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. Nếu bị hạ trên không, Myth rơi xuống mặt sàn hoặc bệ bên dưới. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Trong Đặt Bom và TDM, mỗi đặc vụ luân phiên hai câu thoại riêng cho từng phím **Q**, **C**, **E** khi kích hoạt thành công. Đồng đội cũng nghe được. Trang bị, huỷ, thu hồi, chuyển sang góc nhìn camera và thử khi chưa hồi chiêu đều không phát thoại. Bastion xác nhận hai điểm khói cùng lúc chỉ nói một câu.
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Mỗi đặc vụ có hai câu báo lỗi luân phiên độc lập với các câu kích hoạt. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay hoặc khi Miro hay Suture đặt thiết bị thành công.
@@ -77,6 +77,8 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 ## Đặt Bom 5v5
 
 Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh một site, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Bot thủ giữ hai site và đường giữa, đặt thiết bị gần các lối vào. Bastion dùng khói để che đường viện binh hoặc hỗ trợ gỡ bom.
+
+[Phi Vụ Thế Kỷ](./defuse.html?map=bank) rộng 64 × 78 m. Phe công xuất phát trong sảnh ngân hàng, nhặt bom trước quầy rồi lên văn phòng giám đốc ở tầng hai bên trái (A) hoặc xuống kho vàng dưới hầm bên phải (B). Mỗi điểm có một đường Main, một cửa vào từ Mid và một lối dành cho nhân viên dẫn về phía đội thủ. Tại Mid, các tủ hồ sơ và bàn lật có thanh giằng chắn đạn. Myth có thể dùng Phi Bộ đáp lên bảy vị trí cao 2,55–2,68 m trên vách ngăn, trụ gãy và tủ hồ sơ.
 
 [Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá có ba vách chắn so le rồi rẽ qua các cổng vào A, B hoặc vòng qua sân sau đội thủ. Mỗi site có hai bệ đá cao 2,55 m và 2,65 m ở hai góc chéo nhau. Myth dùng Phi Bộ để lên bệ, sau đó có thể nhảy hoặc bước xuống. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
 
