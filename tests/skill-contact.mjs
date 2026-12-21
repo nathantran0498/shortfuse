@@ -6,7 +6,7 @@ import {startKit,pointFor,purchaseSkill} from '../agents.js';
 import {createSkills,metre,kindOf,throwRanges} from '../skills.js';
 import {interference} from '../speare.js';
 import {bankCeiling,bankGround} from '../bank-layout.js';
-import {tunnelRoof} from '../temple-layout.js';
+import {templeLayout} from '../temple-layout.js';
 import {wallBox} from '../wall-box.js';
 import {createDevice} from '../skill-view.js';
 
@@ -55,26 +55,28 @@ test('Every throwable respects angled thin panels, for short and long throws at 
     }
   }
 });
-test('All throws meet the bank ceiling and temple soffit from below without passing through or hanging',()=>{
-  for(const [hero,key] of throws) for(const bank of [true,false]) {
-    const {a,s,boxes,k,step}=setup(hero,[],bank?{overhead:bankCeiling,ground:bankGround}:{roof:tunnelRoof});
-    const [x,z,w,d,top,bottom]=tunnelRoof;
-    if(bank) a.z=-25.55;
-    else {
+test('All throws meet the bank ceiling and both Temple roofs from below without passing through or hanging',()=>{
+  const {canopies,ground,overhead}=templeLayout();
+  for(const [hero,key] of throws) for(const roof of [null,...canopies]) {
+    const options=roof?{ground,overhead}:{overhead:bankCeiling,ground:bankGround};
+    const {a,s,boxes,k,step}=setup(hero,[],options);
+    if(roof) {
+      const [x,z,w,d,top,bottom]=roof;
       boxes.push(new Box3(new Vector3(x-w/2,bottom,z-d/2),new Vector3(x+w/2,top,z+d/2)));
-      a.x=x;a.z=z;
-    }
+      a.x=x;a.z=z;a.ground=ground(x,z);
+    } else a.z=-25.55;
+    const ceiling=options.overhead(a.x,a.z);
     k[key]=1;
     assert(s.cast(a,key,0,1.53));
     const o=[...s.objects][0],kind=o.kind;
     let apex=0;
     for(let i=0;i<360 && o.flying;i++) {
       step(1);apex=Math.max(apex,o.y);
-      assert(o.y<(bank?3.17:bottom) && o.y>=0,hero+key);
+      assert(o.y<ceiling && o.y>=a.ground,hero+key);
     }
-    assert(apex>2.9 && !o.flying,hero+key);
-    if(sticky.includes(kind)) assert(o.y>2.9);
-    else if(!bouncing.includes(kind)) assert(o.y<.15);
+    assert(apex>a.ground+2.9 && !o.flying,hero+key);
+    if(sticky.includes(kind)) assert(o.y>a.ground+2.9);
+    else if(!bouncing.includes(kind)) assert(o.y<a.ground+.15);
     else assert(o.bounces>=1);
   }
 });

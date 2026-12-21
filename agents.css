@@ -14,7 +14,7 @@
 [data-mode=defuse] .lineups{top:24%;bottom:26%;gap:.35vh;font-size:min(1em,1.6vh)}
 [data-mode=defuse] .pickRow{height:9%;gap:.75em;line-height:1.18}
 [data-mode=defuse] .pickRow span{font-size:.9em}
-[data-temple] #draft{background-image:linear-gradient(108deg,#081324f7,#272136df 54%,#071621f5),url('models/temple.webp')}
+[data-temple] #draft{background-image:linear-gradient(108deg,#081324f7,#272136df 54%,#071621f5),url('models/temple.webp?v=cloister1')}
 .pickRow span,.pickRow b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:11vw}
 .pickRow span{color:#b1c7ce;font-size:.85em}
 .picked span{color:var(--side)}

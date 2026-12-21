@@ -113,10 +113,10 @@ test('Temple bridge and tunnel connect to both sites and the rear path',()=>{
   for(const x of [-4,4]) {
     const exit={x,z:6.6};
     walk(arena,{x,z:-21},exit);
-    for(const s of [-1,1]) {
-      const turn={x:s*14,z:10};
+    for(const site of templeLayout().sites) {
+      const turn={x:Math.sign(site.x)*11.5,z:10.2};
       walk(arena,exit,turn);
-      walk(arena,turn,{x:s*21,z:16});
+      walk(arena,turn,site);
     }
     walk(arena,exit,{x:0,z:40});
   }
@@ -155,14 +155,15 @@ test('Tunnel screens break straight sightlines and leave a walkable zigzag under
   walk(arena,exit,start);
 });
 
-test('All four perches require a high jump, support a landing and let agents drop back down',()=>{
+test('All four Temple site perches require a high jump, support a landing and let agents drop back down',()=>{
   const layout=templeLayout(),arena=createArena(layout);
-  const perches=arena.boxes.filter(b=>b.perch);
+  const sites=new Objective(layout,arena);
+  const perches=arena.boxes.filter(b=>b.perch && sites.siteAt({x:(b.left+b.right)/2,z:(b.near+b.far)/2}));
   assert.equal(perches.length,4);
   for(const b of perches) {
     const x=(b.left+b.right)/2,z=(b.far+b.near)/2;
     assert(b.height>=2.5*metre && b.height<=2.7*metre);
-    const dir=Math.sign(x)*(Math.abs(x)>21?1:-1);
+    const dir=Math.sign(x-layout.sites.find(s=>s.x*x>0).x);
     const p={hero:'Myth',hp:100,x:x-dir*2.9,z,height:0,ground:0,rise:0,team:1};
     const sounds=[],audio={play:id=>sounds.push(id)};
     assert(arena.clear(p.x,z));
@@ -313,8 +314,8 @@ test('all agents clear the staff door and land on the office desk or vault stack
   }
 });
 
-test('All ten Quay shortcuts are reachable with Phi Bộ only, and have a safe drop',()=>{
-  const arena=createArena(quay);
+for(const map of [templeLayout(),quay]) test(map.name+' has ten boosts reachable with Phi Bộ only and a safe drop',()=>{
+  const arena=createArena(map);
   const perches=arena.boxes.filter(b=>b.perch);
   assert.equal(perches.length,10);
   for(const b of perches) {
@@ -346,17 +347,71 @@ test('All ten Quay shortcuts are reachable with Phi Bộ only, and have a safe d
   }
 });
 
-test('Quay shoreline matches solid walls, even above the highest jump',()=>{
-  const arena=createArena(quay);
-  const inside=(x,z)=>quay.outline.reduce((count,[a,b],i)=>{
-    const [c,d]=quay.outline[(i+1)%quay.outline.length];
+for(const map of [templeLayout(),quay]) test(map.name+' boundary matches solid walls, even above the highest jump',()=>{
+  const arena=createArena(map);
+  const inside=(x,z)=>map.outline.reduce((count,[a,b],i)=>{
+    const [c,d]=map.outline[(i+1)%map.outline.length];
     return count+Number((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b));
   },0)%2;
   let clipped=0;
   for(let x=-31;x<=31;x+=.5) for(let z=-42.75;z<=42.75;z+=.5) {
     if(inside(x,z)) continue;
     clipped++;
-    assert(!arena.clear(x,z,6.2),'Outside port at '+x+','+z);
+    assert(!arena.clear(x,z,6.2),'Outside boundary at '+x+','+z);
   }
-  assert(clipped>3000);
+  assert(clipped>(map===quay?3000:2000));
+});
+
+test('Temple keeps the ascent, upper walkway and damp passage under solid roofs',()=>{
+  const layout=templeLayout(),arena=createArena(layout);
+  assert.equal(layout.canopies.length,2);
+  for(const [x,z,w,d,top,bottom] of layout.canopies) {
+    assert(top>bottom && w>=7 && d>=25);
+    for(let u=-19.9;u<5;u+=.25) {
+      assert.equal(arena.ceiling(x,u),bottom);
+      assert(bottom-arena.ground(x,u)>2);
+    }
+    const p={x,z,ground:arena.ground(x,z),height:0,hero:'Myth',hp:100,team:1,rise:0};
+    startKit(p,true,true);
+    arena.move(p,0,0);
+    p.kit.flight=.33;
+    tickKit(p,.33);
+    let peak=0;
+    for(let i=0;i<90;i++) {
+      advanceJump(p,.016);
+      peak=Math.max(peak,feet(p)+1.88);
+      assert(feet(p)+1.88<=bottom+1e-6);
+    }
+    assert(Math.abs(peak-bottom)<1e-6);
+    assert.equal(p.height,0);
+  }
+});
+
+test('Temple shrine separates the full A and B courts even during a jump from a boost',()=>{
+  const layout=templeLayout();
+  // Keep only the core masonry above the maximum possible eye height.
+  const highestEye=2.7*metre+3*metre+1.7*metre;
+  const core=createArena({...layout,walls:layout.walls.filter(w=>w[4]>highestEye && w[5]==='wall')});
+  const corners=layout.sites.map(site=>[-5,5].flatMap(dx=>[-5,5].map(dz=>({x:site.x+dx,z:site.z+dz}))));
+  for(const a of corners[0]) for(const b of corners[1]) {
+    assert(!core.open(a,b) && !core.open(b,a));
+  }
+});
+
+test('Temple main routes stay on their own flank and defenders reach each site first',()=>{
+  const layout=templeLayout(),arena=createArena(layout);
+  for(const i of [0,1]) {
+    const site=layout.sites[i],s=Math.sign(site.x);
+    const order=planRound(layout,roster,arena,'push',i);
+    const {route}=order.assignments.get(roster.find(p=>p.team));
+    let last=route[0];
+    for(const pt of route) {
+      assert(pt.x*s>7 && arena.clear(pt.x,pt.z));
+      const next=arena.next(last,pt);
+      assert(next && next.x*s>7);
+      last=pt;
+    }
+    const times=team=>roster.filter(p=>p.team===team).map(p=>walk(arena,arena.spawn(team,p.slot),site));
+    assert(Math.max(...times(0))<Math.min(...times(1)));
+  }
 });

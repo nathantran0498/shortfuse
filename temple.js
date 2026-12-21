@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {templeLayout,bridge,peakDistance} from './temple-layout.js?v=perches1';
-import {stoneTexture,sky} from './temple-materials.js';
+import {templeLayout,bridge,peakDistance,galleryRoof} from './temple-layout.js?v=cloister1';
+import {stoneTexture,sky,springWater} from './temple-materials.js?v=cloister1';
 
 // Static architecture is batched by material. No per-block draw calls.
 function batch(root,material) {
@@ -70,7 +70,7 @@ export function createTemple(world) {
       new T.Color(c),(far-near)/5,(right-left)/5);
   }
   ground(-31,-8,-43,43);ground(-8,-1,-43,-20);ground(-8,-1,5,43);
-  ground(-8,-1,-20,5,0,0,0x859a98);
+  ground(-8,-1,-20,5,0,0,0x709798);
   ground(-1,1,-43,43);ground(8,31,-43,43);
   ground(1,8,-43,-20);ground(1,8,5,43);
   for(let i=1;i<bridge.levels.length;i++) {
@@ -120,7 +120,7 @@ export function createTemple(world) {
       band(x+Math.cos(a)*w*.421,y+.68,z+Math.sin(a)*w*.421,.072,size-1.5,.072,0x787564);
     }
     band(x,h,z,w,.09,w,moss,.97,8);
-    if(random()>.45) lantern(x,h+.12,z);
+    if(h>4 && h<6.8 && random()>.45) lantern(x,h+.12,z);
   }
   // Weathered stone courses with a flat cap. All solid parts stay inside
   // the collision envelope, including the projecting rim.
@@ -175,22 +175,127 @@ export function createTemple(world) {
     }
     if(kind==='shrine') tower(x,h+.12,z,Math.min(w,d)*1.22,2);
   }
-  for(const a of layout.walls) wall(...a);
+  const red=0x913a25,teal=0x19575a,slate=0x223b43;
+  // Longitudinal ridge, tiled eaves and painted crossbeams. The underside
+  // is exactly the collision ceiling used by movement and projectiles.
+  const [cx,cz,width,length,top,soffit]=galleryRoof;
+  band(cx,soffit,cz,width,top-soffit,length,0x65352c);
+  for(const s of [-1,1]) {
+    const lip=cx+s*(width/2+.45);
+    band(lip,top-.13,cz,.44,.21,length+.6,gold);
+    for(let i=0;i<10;i++) {
+      const x=lip-s*.45*i;
+      band(x,top+i*.138,cz,.56,.22,length+.84,slate);
+      for(const z of [-20.41,5.41])
+        band(x,top+i*.138,z,.56,.09,.09,bronze);
+    }
+    for(const offset of [1.48,2.86,3.4])
+      band(cx+s*offset,soffit-.015,cz,.075,.02,length,gold);
+  }
+  band(cx,top+1.4,cz,.61,.41,length+1,gold,.8);
+  for(const z of [-20,-16,-12,-8,-4,0,4.9]) {
+    band(cx,soffit-.04,z,7.15,.06,.36,red);
+    for(const s of [-1,1]) {
+      const x=cx+s*3.48,y=layout.ground(x,z);
+      band(x,y,z,.28,soffit-y,.42,red);
+      for(let i=0;i<4;i++)
+        band(x-s*.13*i,soffit-1.04+.25*i,z,.45+.29*i,.24,.58,i%2?teal:bronze);
+      if(z>=-16 && z<=0) {
+        const u=x-s*.39;
+        band(u,soffit-.65,z,.04,.65,.04,gold);
+        lantern(u,soffit-1.33,z);
+      }
+    }
+  }
+  // A cast-bronze temple bell and two vermilion standards above A.
+  function bell(x,z,h) {
+    for(const s of [-1,1]) {
+      band(x+s*2.88,h,z,.46,4.6,.52,red);
+      band(x+s*2.88,h+4.15,z,.98,.26,1.21,gold);
+      band(x+s*2.26,h+.87,z,.74,3.61,.08,red);
+      for(const dy of [1.08,3.84]) band(x+s*2.26,h+dy,z,.75,.07,.09,gold);
+      lantern(x+s*2.88,h+.32,z-.63);
+    }
+    band(x,h+4.43,z,7.65,.38,1.44,red);
+    band(x,h+4.81,z,8.63,.15,4.4,gold);
+    band(x,h+4.96,z,8.68,1.51,4.48,slate,.51);
+    band(x,h+6.48,z,5,.25,.4,gold);
+    band(x,h+3.58,z,.36,1.1,.36,bronze);
+    band(x,h+3.26,z,2.2,.69,2.2,bronze,.38,20);
+    band(x,h+1.1,z,2.74,2.18,2.74,0x88603c,.81,20);
+    band(x,h+.78,z,3.24,.36,3.24,bronze,.84,20);
+    for(const dy of [.8,1.12,1.4,2.96,3.18]) {
+      const w=dy<1?3.32:dy<2?2.82:2.46;
+      band(x,h+dy,z,w,.07,w,gold,1,20);
+    }
+    for(let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      band(x+1.26*Math.sin(a),h+1.96,z+1.26*Math.cos(a),.16,.18,.16,gold,1,8);
+    }
+  }
+  // The spring faces the planting court. The thin water surfaces are
+  // visual only, so shots still hit the masonry behind them.
+  const water=batch(scene,springWater());
+  function spring(x,z,w,d,h) {
+    const lateral=w<d,dir=z>20?-1:1;
+    const at=(u,y,v)=>lateral?[x+w/2+v,y,z+u]:[x+u,y,z+dir*(d/2+v)];
+    const ledge=(u,y,v,a,b,c,color)=>band(...at(u,y,v),lateral?c:a,b,lateral?a:c,color);
+    const span=lateral?d:w;
+    ledge(0,h-.93,.05,span,.89,.15,teal);
+    for(const y of [h-.98,h-.18,.18]) ledge(0,y,.1,span,.07,.19,gold);
+    for(const sign of [-1,1]) {
+      ledge(sign*(span*.5-.33),0,.05,.43,h,.19,slate);
+      lantern(...at(sign*(span*.5-.34),h+.29,0));
+    }
+    for(const u of [-1.5,0,1.5]) {
+      ledge(u,h-1.4,.1,1.15,.34,.28,bronze);
+      for(let j=-10;j<=10;j++) {
+        const a=u+j*.047,b=a+.047;
+        water.quad(at(a,h-1.4,.2),at(b,h-1.4,.2),at(u+(b-u)*1.24,.02,.39),at(u+(a-u)*1.24,.02,.39),
+          tint(0x76c9d9,.56+random()*.6));
+      }
+      for(let j=0;j<36;j++) {
+        const a=u+random()-.5,y=random()**3*(h-1.62);
+        water.tri(at(a,y,.425),at(a+.025,y,.425),at(a+.01,y+.08+random()*.23,.425),new T.Color(0xeaffff));
+      }
+    }
+    water.quad(at(-2.5,.021,.1),at(2.5,.021,.1),at(2.5,.021,1.14),at(-2.5,.021,1.14),new T.Color(0x43898c));
+    for(let j=0;j<60;j++) {
+      const u=random()*4.6-2.3,v=random()*.82+.26;
+      water.tri(at(u,.025,v),at(u+.23,.025,v),at(u,.025,v+.035),new T.Color(0xc5ecdf));
+    }
+  }
+  for(const a of layout.walls) {
+    wall(...a);
+    const [x,z,w,d,h,kind]=a;
+    if(kind==='bell') bell(x,z,h);
+    if(kind==='spring') spring(x,z,w,d,h);
+  }
+  const streams=water.finish();
+  streams.userData.unlit=true;
+  streams.raycast=()=>{};
+  tower(.3,10.77,16.3,6.2,3);
   // A low, wet covered passage under the west colonnade.
-  brick(-4.5,3.14,-7.5,7.4,.48,25,0x788890);
+  const [tx,tz,tw,td,th,ty]=layout.roof;
+  brick(tx,ty,tz,tw,th-ty,td,0x566667);
   for(let z=-19;z<=5;z+=4) {
-    band(-4.5,2.97,z,7.2,.17,.52,0x443534);
+    band(-4.5,3.125,z,7.2,.025,.52,0x443534);
     for(const side of [-1,1]) {
       band(-4.5+side*3.36,0,z,.25,3,.6,0x38444a);
       band(-4.5+side*3,2.63,z,.82,.36,.6,0x715338,1.48);
     }
     const x=z%8===-3?-1.48:-7.52;
     lantern(x,1.82,z);
-    const glow=new T.PointLight(0xff9c45,7,5.4,1.6);
+    const glow=new T.PointLight(0xffa04d,6.2,5.4,1.6);
     glow.position.set(x,2,z+.18);scene.add(glow);
     if(z%8===-3) tower(-4.5,3.67,z,4,1);
+    for(let i=0;i<13;i++) {
+      const px=-7.8+random()*6.6;
+      const len=random()**3*.64+.09;
+      trim.tri([px-.08,3.15,z],[px+.09,3.15,z],[px,3.15-len,z+.03],tint(moss,.47+random()*.7));
+    }
   }
-  const puddle=new T.MeshStandardMaterial({color:0x527690,roughness:.14,metalness:.26,transparent:true,opacity:.33,depthWrite:false});
+  const puddle=new T.MeshStandardMaterial({color:0x498994,roughness:.14,metalness:.26,transparent:true,opacity:.54,depthWrite:false});
   for(let i=0;i<25;i++) {
     const pool=new T.Mesh(new T.CircleGeometry(1,24),puddle);
     const rim=pool.geometry.attributes.position;
@@ -198,7 +303,7 @@ export function createTemple(world) {
       const r=.89+.14*Math.sin(j*Math.PI/3+i)+.1*Math.cos(j*Math.PI/2);
       rim.setXY(j,rim.getX(j)*r,rim.getY(j)*r);
     }
-    pool.rotation.x=-Math.PI/2;pool.scale.set(.17+random()*.77,.3+random()*1.22,1);
+    pool.raycast=()=>{};pool.rotation.x=-Math.PI/2;pool.scale.set(.17+random()*.77,.3+random()*1.22,1);
     pool.position.set(-6.6+random()*4.2,.014,-19+random()*22);scene.add(pool);
   }
   // Stone gateways carry a different textile on each route.
@@ -219,33 +324,39 @@ export function createTemple(world) {
       trim.tri([a-.18,t,z],[a+.18,t,z],[a,t-.36-random()*.27,z],new T.Color([ink,gold,0x763736][i%3]));
     }
   }
-  gate(4.5,-20,7,4.2,0xa84032);gate(-4.5,-20,7,3.16,0x1f6667);
-  gate(4.5,5,7,4.2,0xa84032);gate(-4.5,5,7,3.16,0x1f6667);
+  gate(4.5,-20,7,6.89,red);gate(-4.5,-20,7,3.16,teal);
+  gate(4.5,5,7,6.89,red);gate(-4.5,5,7,3.16,teal);
+  gate(21.5,8,6.1,5.8,red);gate(20.5,-29,11,4.5,red);
+  gate(-16.55,9.6,4.9,5.6,teal);gate(-20.2,-26.2,7.6,5.6,teal);
   for(const s of [-1,1]) {
-    gate(21.7*s,8,7,4.3,s>0?0xb33822:0x31737c);
-    gate(21*s,-29,12,4.5,s>0?0xb33822:0x31737c);
-    for(let x=-30;x<=30;x+=5) wall(x,43.4*s,5,.8,2.3);
-    for(let z=-40;z<=40;z+=5) wall(31.4*s,z,.8,5,2.46);
+    for(let x=-30;x<=30;x+=5) wall(x,43.4*s,5,.8,5.8);
+    for(let z=-40;z<=40;z+=5) wall(31.4*s,z,.8,5,6.4);
     for(let i=0;i<4;i++) tower((i%2?1:-1)*(36+random()*4),0,s*(8+i*9),6+random()*4,3+i%2);
     tower(-10,0,49*s,11,4);
-    for(const x of [s*4.2,s*16.7,s*24.7]) lantern(x,.18,x*x<30?-29.5:21);
+    lantern(s*4.2,.18,-29.5);
   }
+  const amber='#ffca79',jade='#8cefe4';
   for(const {name,x,z} of layout.sites) {
-    const ink=x>0?'#ffca79':'#8cefe4';
+    const ink=name==='A'?amber:jade;
     for(const s of [-1,1]) {
       band(x+s*2.98,.016,z,.09,.017,6,new T.Color(ink));
       band(x,.016,z+s*2.98,6,.017,.09,new T.Color(ink));
     }
     plate(scene,name,x,.042,z,3.8,3.8,ink,Math.PI,true);
-    plate(scene,name,x,2.1,21.67,3.6,3.6,ink);
-    plate(scene,name,x,2.1,25.53,3.6,3.6,ink,0);
-    plate(scene,name,x,4.19,7.55,1.65,1.18,ink);
-    plate(scene,name,x,4.66,-29.45,1.7,1.44,ink);
+  }
+  plate(scene,'A',21,2.1,21.67,3.6,3.6,amber);
+  plate(scene,'A',21,2.1,25.53,3.6,3.6,amber,0);
+  plate(scene,'B',-18.7,2.45,27.73,3.6,3.6,jade,0);
+  for(const [x,z,h,name,ink] of [[21.5,8,5.8,'A',amber],[20.5,-29,4.5,'A',amber],
+      [-16.55,9.6,5.6,'B',jade],[-20.2,-26.2,5.6,'B',jade],[-18.7,24.3,5.4,'B',jade]]) {
+    band(x,h-.48,z-.53,2.25,1.28,.18,slate);
+    plate(scene,name,x,h+.14,z-.64,1.8,1.42,ink);
   }
   plate(scene,'←  A     MID     B  →',0,2,-29.24,7.5,1.35,'#ffe4a1');
   plate(scene,'← B     MID     A →',-1,1.8,34.34,6.6,1.18,'#ffe4a1',0);
-  plate(scene,'←  A      B  →',0,2,8.56,3.86,.95,'#ffdd9d');
-  plate(scene,'HẦM',-4.5,3.38,-20.43,3.6,.8,'#85fae6');
+  plate(scene,'←  A      B  →',.3,2,8.21,4.2,1,'#ffdd9d');
+  plate(scene,'HẦM',-4.5,3.38,-20.64,3.6,.8,jade);
+  plate(scene,'CẦU',4.5,7.14,-20.64,3.6,.8,amber);
   rock.finish();trim.finish();tiles.finish();lamp.finish();
 
   // Broken skyline and snow-lit peaks behind the dark foreground pines.

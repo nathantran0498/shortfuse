@@ -9,7 +9,7 @@ import {createSkills,metre,kindOf} from './skills.js?v=speare1';
 import {skillView,holdDevice} from './skill-view.js?v=dock2';
 import {casting,remoteView,botCast} from './casting.js?v=speare1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=speare1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=dock2';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=cloister1';
 import {chooseRoster,teamSize} from './draft.js?v=speare1';
 import {dress,sleeves} from './uniforms.js?v=speare1';
 import {audibility} from './acoustics.js?v=suture1';
@@ -1394,7 +1394,7 @@ try {
   const map=bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
     if(name==='Bank') return import('./bank.js?v=jump2').then(m=>m.createBank());
-    if(name==='Temple') return import('./temple.js?v=perches1').then(m=>m.createTemple(world));
+    if(name==='Temple') return import('./temple.js?v=cloister1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
   }
   const models=[map,'Scout','Hands','Arsenal'];

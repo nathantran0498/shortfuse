@@ -94,3 +94,40 @@ export function sky(world) {
   world.add(sky);
   world.fog=new T.FogExp2(0xd5abba,.016);
 }
+
+// The falling sheets and their shallow pools share one draw call. Vertical
+// coordinates follow gravity, so the water also works on the side of B.
+export function springWater() {
+  const time={value:0};
+  const material=new T.ShaderMaterial({
+    vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,
+    uniforms:{time},
+    vertexShader:`
+      varying vec3 p, tint;
+      void main(){
+        p=position;
+        tint=color;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform float time;
+      varying vec3 p, tint;
+      void main(){
+        float u=p.x+p.z;
+        float v=p.y+time*2.7;
+        float strand=sin(u*51.+sin(v*4.+u*8.))*.5+.5;
+        float glint=pow(strand,6.)*smoothstep(.25,.97,sin(v*11.+u*72.));
+        float foam=1.-smoothstep(.025,.32+.07*sin(time*9.+u*12.),p.y);
+        if(p.y<.03){
+          float wave=sin(p.x*11.+time*4.)+sin(p.z*9.-time*5.);
+          foam=.13+.52*smoothstep(1.,1.96,wave);
+          glint*=.2;
+        }
+        vec3 c=mix(tint,vec3(.81,1.,1.),foam*.72+glint*.27);
+        gl_FragColor=vec4(c,.61+.19*strand+.17*foam);
+        #include <colorspace_fragment>
+      }`
+  });
+  material.onBeforeRender=()=>{time.value=performance.now()*.001;};
+  return material;
+}

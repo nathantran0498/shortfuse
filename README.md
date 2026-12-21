@@ -108,7 +108,9 @@ Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh m�
 
 [Phi Vụ Thế Kỷ](./defuse.html?map=bank) rộng 64 × 78 m. Phe công xuất phát trong sảnh ngân hàng, nhặt bom trước quầy rồi lên văn phòng giám đốc ở tầng hai bên trái (A) hoặc xuống kho vàng dưới hầm bên phải (B). Mỗi điểm có một đường Main, một cửa vào từ Mid và một lối dành cho nhân viên dẫn về phía đội thủ. Tại Mid, các tủ hồ sơ và bàn lật có thanh giằng chắn đạn. Myth có thể dùng Phi Bộ đáp lên bảy vị trí cao 2,55–2,68 m trên vách ngăn, trụ gãy và tủ hồ sơ.
 
-[Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá có ba vách chắn so le rồi rẽ qua các cổng vào A, B hoặc vòng qua sân sau đội thủ. Mỗi site có hai bệ đá cao 2,55 m và 2,65 m ở hai góc chéo nhau. Myth dùng Phi Bộ để lên bệ, sau đó có thể nhảy hoặc bước xuống. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
+[Ngôi Đền Cổ](./defuse.html?map=temple) có ranh giới uốn theo các bậc đá. Main A xuyên qua các cổng dẫn vào sân chuông, còn Main B men theo kênh nước và rẽ qua cửa cống vào sân thác. Ở Mid, bạn có thể đi trên cầu cao có mái ngói hoặc luồn qua ba vách đá so le trong hầm ẩm thấp. Cả hai đường đều có lối rẽ vào A, B và lối vòng ra sân sau đội thủ. Tường giữa đền chắn tầm nhìn trực tiếp giữa hai site.
+
+Myth có thể dùng Phi Bộ để lên 10 bệ đá cao 2,52–2,70 m, trong đó mỗi site có hai bệ. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
 
 [Khu Cảng Bỏ Hoang](./defuse.html) có đường biên bất đối xứng trong khung 58 × 80 m. Main A luồn qua bãi container đến cầu trục vàng. Main B đi dưới mái thép khu hải quan, vòng qua kho hàng để vào B. Từ Mid, rẽ trước trạm điều hành để sang một trong hai site. Đội thủ có đường xoay phía sau trạm. Mười kiện hàng màu vàng trên minimap cao 2,55–2,70 m, có thể nhảy lên bằng Phi Bộ của Myth.
 
