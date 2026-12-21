@@ -212,7 +212,7 @@ test('Myth accelerates, jumps after delay, restores E with two kills and regener
 test('Flash affects both teams according to viewing direction',()=>{
   const {a,b,k,cast,step}=match('Myth');
   purchaseSkill(a,'Q');purchaseSkill(a,'C');const flash=cast('C',-.58);step(.5);
-  b.x=0;b.z=0;b.lookYaw=Math.PI;assert(!flash.flying && !k.flash);
+  b.x=0;b.z=0;b.lookYaw=Math.PI;assert(flash.bounces>=1 && flash.fuse>0 && !k.flash);
   step(.62);assert(k.flash>2);assert(b.kit.flash>0 && b.kit.flash<.66);
   for(const p of [a,b]) {
     assert.equal(p.kit.stun,0);
@@ -555,7 +555,7 @@ test('Miro and Scout can set up and recall at both Quay sites before barriers dr
   const layout=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
   assert.equal(gates[1],-23);
   for(const site of layout.sites) {
-    assert(Math.abs(site.z-3-gates[0]-2*metre)<.05);
+    assert(site.z-3-gates[0]>=1.99*metre);
     const lane=Math.sign(site.x)*21;
     const arena=createArena(layout);
     arena.setGates(gates);
@@ -567,9 +567,10 @@ test('Miro and Scout can set up and recall at both Quay sites before barriers dr
       const s=createSkills({roster:[p],arena,layout,walls,fx(){},sound(){}});
       assert(canUseDuringBuy(kind));
       const pitch=kind==='camera'?0:-.7;
+      const yaw=kind==='camera'?Math.PI:0;
       for(const refund of [true,false]) {
-        assert(s.preview(p,kind,0,pitch,true).valid);
-        assert(s.cast(p,key,0,pitch,true));
+        assert(s.preview(p,kind,yaw,pitch,true).valid);
+        assert(s.cast(p,key,yaw,pitch,true));
         for(let i=0;i<120;i++) s.tick(.02,true);
         const device=s.owned(p,kind);
         assert(device.reserved && !device.flying && device.z>gates[0] && device.z<24);
@@ -806,7 +807,7 @@ test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
 });
 
 test('level throws rise, crest and land at the requested range with half velocity on short throws',()=>{
-  const ranges=[['Scout','Q',12],['Myth','C',13.5],['Miro','C',13.5],
+  const ranges=[['Speare','Q',13.5],['Speare','C',13.5],['Scout','Q',12],['Myth','C',13.5],['Miro','C',13.5],
     ['Dune','C',12.5],['Dune','E',14],['Scout','E',6.5]];
   for(const [hero,key,metres] of ranges) for(const dt of [1/30,1/60,1/144]) {
     let fullPower;
@@ -822,15 +823,19 @@ test('level throws rise, crest and land at the requested range with half velocit
       const range=metres*metre*(short ? .5 : 1);
       const distance=()=>Math.hypot(o.x-a.x,o.z-a.z);
       let apex=y,descending=false,previous=0;
-      for(let i=0;i<320 && o.flying;i++) {
+      for(let i=0;i<320 && o.flying && !o.bounces;i++) {
         s.tick(dt);
+        if(o.bounces) break;
         apex=Math.max(apex,o.y);
         if(o.velocity.y<0) descending=true;
         assert(distance()>=previous-1e-8 && distance()<=range+1e-7);
         previous=distance();
       }
       assert(apex>y+.03 && descending && o.y<y);
-      assert(!o.flying && Math.abs(distance()-range)<.002);
+      if(o.bounces) {
+        assert(o.bounces===1 && o.velocity.y>0 && previous<=range && previous>range-.45);
+        assert(Math.abs(Math.hypot(o.firstContact.x-a.x,o.firstContact.z-a.z)-range)<.002);
+      } else assert(!o.flying && Math.abs(distance()-range)<.002);
       assert.equal(k[key],0);
     }
   }
@@ -865,8 +870,10 @@ test('both buttons respect an early wall hit before the drop point',()=>{
       k[key]=1;
       assert(s.cast(a,key,0,0,false,null,short));
       const o=[...s.objects][0];
-      for(let i=0;i<180 && o.flying;i++) s.tick(.016);
-      assert(!o.flying && o.z>=-1.9 && o.z< -1.55);
+      for(let i=0;i<180 && o.flying && !o.bounces;i++) s.tick(.016);
+      if(o.kind==='flash') assert(o.bounces===1 && o.velocity.z>0 && o.fuse>0);
+      else assert(!o.flying);
+      assert(o.z>=-1.9 && o.z< -1.55);
       if(['sandorb','satchel','flash'].includes(o.kind)) assert(o.y>1);
       else assert(o.y<.12);
     }

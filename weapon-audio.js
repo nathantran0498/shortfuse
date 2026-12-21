@@ -47,6 +47,21 @@ export function synthesize(name,rate=44100) {
     }
   }
   switch(name) {
+    case 'ricochet':
+      layer(0,.118,.32,655,192);air(0,.096,.28,630,4300);break;
+    case 'dash':
+      air(0,.33,.84,180,3100,.023);layer(0,.27,.51,590,76);break;
+    case 'surge':
+      for(let i=0;i<5;i++) layer(i*.092,.33,.26,220*1.3**i,390*1.3**i,false,.028);
+      break;
+    case 'staticOpen':
+      air(0,.57,.77,200,3000);layer(.03,.42,.35,1030,126);break;
+    case 'interference':
+      for(let i=0;i<6;i++) {
+        air(i*.086,.22,.32,430,4600,.031);
+        layer(i*.086,.17,.11,130+i*71,255,false,.021);
+      }
+      break;
     case 'pick':
       air(0,.16,.31,430,4800,.016);
       layer(.008,.125,.19,940,740);
@@ -204,9 +219,14 @@ export function createWeaponAudio(menu,camera,worldSound) {
   menu.querySelector('button').before(label);
   const input=label.querySelector('input');
   try {input.value=localStorage.getItem('shortfuse.volume')??65;} catch {}
+  let muffled=false,nextStatic=0;
+  function hearing(deaf,jammed) {
+    if(muffled!==!!deaf) {muffled=!!deaf;volume();}
+    if(context && jammed && context.currentTime>=nextStatic) {play('interference');nextStatic=context.currentTime+.49;}
+  }
   function volume() {
     label.querySelector('output').value=input.value+'%';
-    if(output) output.gain.setTargetAtTime(input.valueAsNumber/100,context.currentTime,.012);
+    if(output) output.gain.setTargetAtTime(input.valueAsNumber/100*(muffled?.17:1),context.currentTime,.035);
   }
   input.oninput=()=>{
     volume();
@@ -299,5 +319,5 @@ export function createWeaponAudio(menu,camera,worldSound) {
     voice.play().catch(()=>{});
     return voice;
   }
-  return {start,play,bind,announce,preloadAnnouncement};
+  return {start,play,bind,announce,preloadAnnouncement,hearing};
 }

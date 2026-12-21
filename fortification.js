@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 
-import {wallHealth} from './wall-box.js';
+import {wallHealth} from './wall-box.js?v=speare1';
 const dark=0x111c2a,amber=0xffb341,red=0xff4b28;
 const cube=new T.BoxGeometry(),chip=new T.IcosahedronGeometry(1,0);
 const metal=new T.MeshStandardMaterial({roughness:.5,metalness:.3});

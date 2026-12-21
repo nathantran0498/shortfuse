@@ -90,3 +90,18 @@ test('ACS spans side swaps and counts enemy damage, assists and completed object
   assert.equal(rankMatch([a],1)[0].acs,0);
   assert.equal(a.combat.hits,0);
 });
+
+test('Live ranks change on damage without a kill, stay team-specific and use unrounded ACS',()=>{
+  const me=actor(0),ally=actor(0),a=actor(1),b=actor(1);
+  const roster=[me,a,ally,b];
+  const team=t=>rankMatch(roster,4).map(r=>r.p).filter(p=>p.team===t);
+  recordHit(a,me,60);recordHit(a,ally,60.01);
+  recordHit(me,b,34);recordHit(me,a,30);
+  assert.deepEqual(team(0),[ally,me]);
+  assert.deepEqual(team(1),[b,a]);
+  recordHit(b,me,1);
+  a.combat.plants++;
+  assert.deepEqual(team(0),[me,ally]);
+  assert.deepEqual(team(1),[a,b]);
+  assert.deepEqual(roster,[me,a,ally,b]);
+});

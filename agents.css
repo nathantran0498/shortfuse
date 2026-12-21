@@ -1,4 +1,4 @@
-#draft{position:fixed;inset:0;z-index:40;background:linear-gradient(108deg,#071620f7,#10292eed 54%,#071621f5),url('models/quay.webp') center/cover;color:#f3f9fc;--pad:clamp(24px,4vw,100px);font:600 clamp(12px,1.04vw,19px)/1.4 var(--ui);display:grid;grid-template-rows:8% 1fr 25%;isolation:isolate}
+#draft{position:fixed;inset:0;z-index:40;background:linear-gradient(108deg,#071620f7,#10292eed 54%,#071621f5),url('models/quay.webp?v=dock2') center/cover;color:#f3f9fc;--pad:clamp(24px,4vw,100px);font:600 clamp(12px,1.04vw,19px)/1.4 var(--ui);display:grid;grid-template-rows:8% 1fr 25%;isolation:isolate}
 #draft img{display:block;margin:0;width:100%}
 .pickTop,.pickDock,.cards,.pickRow,.lineups{display:flex;align-items:center}
 .pickTop{justify-content:space-between;padding:0 var(--pad);background:#06151ca3;border-bottom:1px solid #a2e3ed33;letter-spacing:.05em}

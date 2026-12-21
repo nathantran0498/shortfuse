@@ -50,7 +50,7 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
   }
 });
 
-for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Scout']) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
+for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Speare','Scout']) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
   const bytes=readFileSync(new URL(hero==='Scout'?'../models/Scout.glb':'../models/Outfits.glb',import.meta.url));
   const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const body=gltf.nodes.find(n=>n.name===hero);
@@ -63,5 +63,26 @@ for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Scout']) test(hero+'
     for(const key of ['TEXCOORD_0','NORMAL','JOINTS_0','WEIGHTS_0']) {
       assert.equal(gltf.accessors[attributes[key]].count,gltf.accessors[attributes.POSITION].count);
     }
+  }
+});
+
+test('Speare facial and hair triangles have non-collapsed UVs',()=>{
+  const data=readFileSync(new URL('../models/Outfits.glb',import.meta.url));
+  const end=20+data.readUInt32LE(12);
+  const doc=JSON.parse(data.toString('utf8',20,end));
+  const mesh=doc.meshes[doc.nodes.find(n=>n.name==='Speare').mesh];
+  const face=mesh.primitives.find(p=>doc.materials[p.material].name==='Speare Visage');
+  assert(face);
+  function values(id,components) {
+    const a=doc.accessors[id],view=doc.bufferViews[a.bufferView];
+    const Type=({5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType];
+    const start=data.byteOffset+end+8+(view.byteOffset??0)+(a.byteOffset??0);
+    return new Type(data.buffer,start,a.count*components);
+  }
+  const uv=values(face.attributes.TEXCOORD_0,2),idx=values(face.indices,1);
+  for(let i=0;i<idx.length;i+=3) {
+    const a=2*idx[i],b=2*idx[i+1],c=2*idx[i+2];
+    const area=(uv[b]-uv[a])*(uv[c+1]-uv[a+1])-(uv[b+1]-uv[a+1])*(uv[c]-uv[a]);
+    assert(Math.abs(area)>1e-10,'No usable texture area on face triangle '+i/3);
   }
 });

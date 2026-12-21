@@ -61,7 +61,7 @@ export function visibleCash(viewer,p) {
   return viewer.team===p.team?p.cash:p.startCash;
 }
 
-export function createBoard(viewer,roster,defuse) {
+export function createBoard(viewer,roster) {
   const board=document.createElement('div');
   board.id='board';
   board.hidden=true;
@@ -79,24 +79,33 @@ export function createBoard(viewer,roster,defuse) {
         <th scope="col">K</th><th scope="col">D</th><th scope="col">A</th>
         <th scope="col">${team===viewer.team?'Tiền':'Tiền đầu ván'}</th>
       </tr></thead><tbody></tbody>`;
-      const rows=roster.filter(p=>p.team===team).map(p=>{
+      const rows=new Map();
+      for(const p of roster) if(p.team===team) {
         const row=table.tBodies[0].insertRow();
         if(p===viewer) row.className='me';
         const identity=row.insertCell();
         identity.append(avatar(p.hero),p.name+' · '+p.hero);
         for(let i=0;i<4;i++) row.insertCell();
-        return {p,row};
-      });
+        rows.set(p,row);
+      }
       board.append(table);
-      tables.push({team,rows,score:table.querySelector('b')});
+      tables.push({team,rows,body:table.tBodies[0],score:table.querySelector('b')});
     }
   }
-  function update(scores) {
+  function update(scores,rounds=1) {
     if(board.hidden) return;
     if(tables[0]?.team!==viewer.team) build();
-    for(const {team,rows,score} of tables) {
+    // Use the final scoreboard's unrounded ACS and tie breakers, but keep
+    // each team's columns and identity nodes intact while Tab is held.
+    const ranked=rankMatch(roster,rounds);
+    for(const {team,rows,body,score} of tables) {
       if(score.textContent!==String(scores[team])) score.textContent=scores[team];
-      for(const {p,row} of rows) {
+      let index=0;
+      for(const {p} of ranked) {
+        if(p.team!==team) continue;
+        const row=rows.get(p);
+        if(body.rows[index]!==row) body.insertBefore(row,body.rows[index]);
+        index++;
         row.classList.toggle('out',!p.hp);
         const {kills,deaths,assists}=p.stats;
         [kills,deaths,assists,money(visibleCash(viewer,p))].forEach((value,i)=>{
@@ -107,7 +116,7 @@ export function createBoard(viewer,roster,defuse) {
     }
   }
   return {
-    show(scores){board.hidden=false;update(scores);},
+    show(scores,rounds){board.hidden=false;update(scores,rounds);},
     hide(){board.hidden=true;},
     update
   };

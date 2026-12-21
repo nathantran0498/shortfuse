@@ -1,4 +1,4 @@
-import {teamFabric} from './miro.js?v=scout3';
+import {teamFabric} from './miro.js?v=speare1';
 import {createReaction} from './reactions.js';
 import * as T from 'three';
 import {createHandMotion} from './hand-motion.js?v=motion2';

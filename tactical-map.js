@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre,bastionRange,radii,inCastRange} from './skills.js?v=suture1';
+import {metre,bastionRange,radii,inCastRange} from './skills.js?v=speare1';
 
 // Keep targets in world coordinates. Only the projection moves with Bastion.
 export const mapRadius=360;
@@ -84,7 +84,14 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
     const center=screen({x:0,z:0});
     const bx=w*scale,bz=h*scale;
     ctx.save();
-    ctx.beginPath();ctx.rect(center.x-bx,center.y-bz,bx*2,bz*2);
+    ctx.beginPath();
+    if(layout.outline) {
+      for(const [x,z] of layout.outline) {
+        const p=screen({x,z});
+        ctx.lineTo(p.x,p.y);
+      }
+      ctx.closePath();
+    } else ctx.rect(center.x-bx,center.y-bz,bx*2,bz*2);
     ctx.fillStyle='#0d303f';ctx.fill();ctx.clip();
     ctx.lineWidth=1.5;ctx.strokeStyle='#1a4957';
     for(let i=-405;i<=405;i+=45) {
@@ -92,7 +99,8 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
       ctx.beginPath();ctx.moveTo(gx,-360);ctx.lineTo(gx,360);ctx.moveTo(-360,gy);ctx.lineTo(360,gy);ctx.stroke();
     }
     disk(self.x,self.y,range,'#1effe025',true);
-    for(const [wx,wz,ww,wd] of layout.walls) {
+    for(const [wx,wz,ww,wd,,kind] of layout.walls) {
+      if(kind==='edge') continue;
       const wall=screen({x:wx,z:wz});
       const left=wall.x-ww*scale/2,top=wall.y-wd*scale/2;
       ctx.fillStyle='#547583';ctx.fillRect(left,top,ww*scale,wd*scale);

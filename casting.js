@@ -1,9 +1,9 @@
 import {beams} from './beams.js?v=fort1';
-import {castMotion,usesDevice} from './cast-motion.js?v=fort1';
+import {castMotion,usesDevice} from './cast-motion.js?v=speare1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=fort1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=fort1';
-import {holdDevice} from './skill-view.js?v=fort1';
+import {agents,full} from './agents.js?v=speare1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=speare1';
+import {holdDevice} from './skill-view.js?v=speare1';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
@@ -47,7 +47,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     const lowering=gesture.lowering;
     const playing=gesture.advance(dt,()=>{
       const target=active.map?active.targets:active.target;
-      if(skills.cast(player,key,yaw,pitch,match?.buying,target,active.shortThrow)) return true;
+      if(active.triggered || skills.cast(player,key,yaw,pitch,match?.buying,target,active.shortThrow)) return true;
       active.release=false;
       notify(kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
         kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
@@ -64,7 +64,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     }
     for(const rig of rigs) rig(kind,player.team,dt,pose);
   }
-  function press(key,yaw,pitch) {
+  function press(key,yaw,pitch,keys) {
     const k=player.kit,kind=kindOf(player,key);
     if(k.suppressed) {notify('Đang bị áp chế');return;}
     if(player.remote) {
@@ -93,7 +93,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       notify('Chờ rào mở để dùng kỹ năng này');return;
     }
     if(!usesDevice(kind)) {
-      skills.cast(player,key,yaw,pitch,match?.buying);return;
+      skills.cast(player,key,yaw,pitch,match?.buying,kind==='dash'?keys:null);return;
     }
     active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?10:0};
     active.gesture=castMotion(kind,player);
@@ -129,6 +129,12 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
       release();
+    } else if(active.kind==='surge' && e.button===0) {
+      // Start the two-second telegraph at the click, even during the draw.
+      if(skills.cast(player,key,yaw,pitch,match?.buying)) {
+        active.triggered=true;
+        release();
+      }
     } else if(active.kind==='wall') {
       active.wallYaw??=yaw;
       if(e.button===0) release({wallYaw:active.wallYaw});
@@ -185,9 +191,13 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
   const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
-  if(target && k.X===full(p) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
+  if(target && k.X===full(p) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Dune') {
+  if(p.hero==='Speare') {
+    if(target && k.Q && d>6*metre && d<14*metre) use('Q',floorPitch);
+    else if(clue && !target && k.C && d>5 && d<15) use('C',floorPitch);
+    else if(target && k.E && d>10 && d<18 && p.hp>45) use('E');
+  } else if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
     if(goal && k.C && d>5 && d<13 && !skills.owned(p,'quicksand')) use('C',floorPitch);

@@ -2,7 +2,17 @@
 
 Áp dụng cho mọi đặc vụ mới và các lần làm lại hình ảnh. Dùng Dune làm mốc cho cách vẽ nhân vật, Suture cho thao tác hai mục tiêu và Bastion cho thao tác chọn điểm trên bản đồ.
 
-## 1. Chân dung và icon nhận diện
+## 1. Bộ ba ảnh đặc vụ
+
+Mỗi lần thiết kế mới hoặc làm lại tạo hình, bàn giao đủ ba ảnh riêng như bộ Speare. Giữ nhất quán khuôn mặt, kiểu tóc, màu sắc, trang phục và phụ kiện giữa các ảnh.
+
+1. **Ảnh toàn thân cho Meshy** — PNG dọc 2:3, gợi ý 1024 × 1536 px. Nhân vật nhìn chính diện, đứng tư thế A-pose trên nền sáng trung tính. Giữ trọn từ đỉnh đầu đến đế giày, hai tay cách thân, các ngón tay tách rõ.
+2. **Chân dung chọn đặc vụ** — Ảnh dọc bán thân có nền minh họa theo phong cách Shortfuse. Giữ bản PNG độ phân giải cao để làm mẫu cho icon.
+3. **Ảnh khuôn mặt HUD** — Tách đầu và một phần cổ từ chân dung chọn đặc vụ, lưu PNG nền trong suốt. Kiểm tra độ rõ khi thu nhỏ.
+
+Xuất thêm bản WebP cho hai ảnh dùng trong game theo bảng quy cách bên dưới.
+
+### Mẫu chân dung và icon nhận diện
 
 | Dune | Bastion | Myth | Miro | Scout | Suture |
 |:--:|:--:|:--:|:--:|:--:|:--:|
@@ -48,7 +58,7 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 
 ## 4. Kiểm tra trước khi tích hợp
 
-1. Đặt thẻ mới cạnh các thẻ ở trên. So tỷ lệ mặt, ánh viền, khoảng trống và độ rõ khi thu nhỏ.
+1. Đối chiếu đủ ba ảnh toàn thân, chân dung chọn đặc vụ và khuôn mặt HUD. Đặt thẻ mới cạnh các thẻ ở trên. So tỷ lệ mặt, ánh viền, khoảng trống và độ rõ khi thu nhỏ.
 2. Kiểm tra icon trên nền sáng, tối và các dòng killfeed sát nhau. Xem cả màu đỏ và xanh trong [phòng xem nhân vật](../scout.html?hero=Dune).
 3. Kiểm tra từng phím khi sẵn sàng, đang cầm, dùng sai vị trí, đã dùng, hết lượt và đang hồi. Thử hủy bằng chuột phải rồi đổi vũ khí. Kiểm tra cả trường hợp một và hai nút chuột.
 4. Thêm ánh xạ thao tác mong đợi trong [tests/effects.mjs](../tests/effects.mjs) và chạy `node --test tests/*.mjs`. Số đặc vụ có thể tăng mà đội Đặt Bom vẫn gồm năm người mỗi bên.

@@ -4,6 +4,7 @@ import {metre} from './sand.js';
 // Upward impulse and angular speed (radians/sec) for each device. A flat
 // trap sails like a disc while the small flash tumbles end over end.
 const profile={
+  shockorb:[2.9,10.6],scrambler:[3.2,8.2],
   satchel:[2.35,7.4],flash:[2.7,11.8],grenade:[3.55,8.5],
   quicksand:[3.25,5.8],sandorb:[3.05,4.3],trap:[2.1,10.5]
 };
@@ -30,7 +31,7 @@ export function launchThrow(kind,start,yaw,pitch,range,short) {
   }
   const velocity=new Vector3(-Math.sin(yaw)*horizontal,vertical,-Math.cos(yaw)*horizontal).multiplyScalar(power);
   return {x:start.x,y:start.y-.08,z:start.z,flying:true,velocity,drag,spin:spin*Math.sqrt(power),
-    remaining:range*power,pending:0,short,flightTime:0};
+    angle:0,remaining:range*power,pending:0,short,flightTime:0};
 }
 
 export function advanceThrow(o,dt) {
@@ -47,12 +48,13 @@ export function advanceThrow(o,dt) {
   const delta=v.clone().multiplyScalar(speed?travel/speed:0);
   delta.y=(v.y-.5*gravity*dt)*dt;
   v.x/=1+drag;v.z/=1+drag;v.y-=gravity*dt;
+  o.angle+=o.spin*dt;
   o.flightTime+=dt;
   return delta;
 }
 
 export function tumble(model,o) {
-  const t=o.flightTime,angle=o.spin*t;
+  const t=o.flightTime,angle=o.angle;
   const slope=Math.atan2(o.velocity.y,Math.hypot(o.velocity.x,o.velocity.z));
   // Offset the first few frames toward the throwing wrist instead of
   // materialising the projectile on the camera's optical axis.

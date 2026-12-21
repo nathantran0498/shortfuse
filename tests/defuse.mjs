@@ -35,32 +35,36 @@ function checkRoute(points) {
     previous=next;
   }
 }
-const mid=[[0,-31],[-5.8,-31],[-5.8,-24],[-3,-24],[-3,-11],[4,-11],[4,-1],[-4,-1],[-4,6]];
+const mid=[[0,-31],[5,-31],[5,-22],[2.5,-14],[-3,-13],[-3,2]];
+const branch={
+  A:[[5,3],[15.5,3],[15.5,11.4],[16,16]],
+  B:[[-11,1.5],[-11,17.9],[-18,18]]
+};
 const long={
-  A:[[18,-31],[18,-20],[24,-20],[24,-11],[18,-11],[18,-1],[23,-1],[23,6],[21,6],[21,16]],
-  B:[[-19.8,-31],[-19.8,-10.1],[-24,-10.1],[-24,-1],[-20,-1],[-20,6],[-21,6],[-21,16]]
+  A:[[10,-30],[18,-28],[23,-23],[22,-12.5],[17.6,-12.5],[17.6,-4],[22.2,-4],[22,4],[23.8,5],[23.8,11.8],[21,12.5]],
+  B:[[-14.8,-31],[-14.8,-25],[-14.8,-16],[-18,-12],[-22.25,-10],[-22.25,-3],[-20,4.9],[-17.6,5.6],[-17.6,11.6],[-20,14.5]]
 };
 for(const site of layout.sites) {
-  const lengths=[0,1].map(team=>[0,1,2].map(slot=>path(arena.spawn(team,slot),site)));
+  const lengths=[0,1].map(team=>[0,1,2,3,4].map(slot=>path(arena.spawn(team,slot),site)));
   console.log(site.name,'blue/red (m)',lengths.map(t=>t.map(d=>+d.toFixed(2))));
   assert(Math.max(...lengths[0])<Math.min(...lengths[1]));
   const side=Math.sign(site.x);
   assert(Math.min(...lengths[1])>55);
   checkRoute([[0,-31],...long[site.name],[site.x,site.z]]);
-  checkRoute([...mid,[side*16,6],[side*16,14],[site.x,14],[site.x,site.z]]);
-  for(const team of [0,1]) for(let slot=0;slot<3;slot++) {
+  checkRoute([...mid,...branch[site.name],[site.x,site.z]]);
+  for(const team of [0,1]) for(let slot=0;slot<5;slot++) {
     assert(!arena.open(arena.spawn(team,slot),site));
   }
   assert(!arena.open({x:19*side,z:-19},site));
 }
 // Keep the rear rotation open, but prevent cross-site peeks even above low crates.
-const tallCover=createArena({...layout,walls:layout.walls.filter(w=>w[4]>=2.6)});
-assert(arena.open({x:-13,z:24.5},{x:13,z:24.5},.33));
+const tallCover=createArena({...layout,walls:layout.walls.filter(w=>w[4]>=8.8)});
+assert(arena.open({x:-13,z:27},{x:12,z:27},.33));
 const approaches=layout.sites.map(site=>{
   const points=[];
-  for(let x=14;x<=27;x++) for(let z=11;z<=23.5;z+=.5) {
+  for(let x=11;x<=30;x++) for(let z=11;z<=23.5;z+=.5) {
     const point={x:Math.sign(site.x)*x,z};
-    if(arena.clear(point.x,z)) points.push(point);
+    if(arena.clear(point.x,z) || arena.perchAt(point.x,z)) points.push(point);
   }
   return points;
 });

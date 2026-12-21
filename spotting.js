@@ -1,4 +1,4 @@
-import {intersectCover} from './wall-box.js';
+import {intersectCover} from './wall-box.js?v=speare1';
 import {Ray,Vector3} from './vendor/three.module.min.js';
 
 const sample=new Vector3(),screen=new Vector3(),hit=new Vector3(),ray=new Ray();

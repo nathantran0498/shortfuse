@@ -1,4 +1,4 @@
-import {bindCase,taps} from './case-motion.js?v=motion2';
+import {bindCase,taps} from './case-motion.js?v=speare1';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
 import {plantTime,defuseTime} from './objective.js';
@@ -32,21 +32,22 @@ export function signs(world,layout) {
     mesh.position.set(x,y,z);
     world.add(mesh);
   }
-  label('← A    MID ↑    B →',0,1.6,-27.58,7.85,1.36,'#ffcf55');
-  label('←  A       B  →',0,1.64,7.22,3.86,.87,'#ffcd45');
-  label('←  B      MID      A  →',0,1.5,30.08,7.45,1.3,'#88e3ff',0);
-  label('A   ←    MID    →   B',0,6.5,.865,10,1.36,'#ffcd45');
-  label('B   ←    MID    →   A',0,6.5,1.935,10,1.36,'#ffcd45',0);
-  for(const {x,z,name} of layout.sites) {
-    const s=Math.sign(x),c=s>0?'#ffcb37':'#7bffff';
-    label(name+'  LONG',s*10.8,2.1,-24.09,7.4,1.65,c);
-    label(name+'  LONG',s*22,6.5,-6.14,6.4,1.12,c);
-    label('LONG  '+name,s*22,6.5,-5.06,4.5,1.12,c,0);
-    label(name,x,.049,z,3.4,3.4,c,Math.PI,true);
-    label('SITE  '+name,18.8*s,1.49,22.92,6.4,1.6,c);
-    label(name,13.08*s,1.7,15.1,2.13,2.2,c,s*Math.PI/2);
-    label(name+'  /  79',18.8*s,1.4,26.28,5.8,1.5,c,0);
-  }
+  const a='#ffca56',b='#73f7e4';
+  // World +X is left when approaching the sites from the freight entrance.
+  label('← A    MID ↑    B →',-.5,3.12,-28.18,6.5,1.02,a);
+  label('← B      QUAI  07      A →',-1.1,3.28,33.18,10.1,1.13,b,0);
+  label('← A    07    B →',.45,4.3,7.51,8.1,1.74,'#ffe4bc');
+  label('← A       B →',.5,3.28,-1.58,4.5,.87,'#f2e8c9');
+  label('A   /   RAIL',17,4.06,-21.67,5.1,1.16,a);
+  label('B   /   DOUANE',-20.5,3.38,-20.19,5.85,1.12,b);
+  label('A',19.45,3.62,5.82,2.01,2.07,a);
+  label('B',-22.55,3.34,6.91,1.71,1.75,b);
+  label('A    01',18.65,2.5,20.52,5.1,1.66,a);
+  label('B    02',-20.3,3.33,22.12,5.8,1.77,b);
+  label('A   ↑',18.65,2.38,23.63,4.6,1.37,a,0);
+  label('B   ↑',-20.3,3.33,25.03,5.3,1.7,b,0);
+  for(const {name,x,z} of layout.sites)
+    label(name,x,.047,z,3.64,3.64,name==='A'?a:b,Math.PI,true);
 }
 
 export function createCase(world,asset,o,player,arena) {

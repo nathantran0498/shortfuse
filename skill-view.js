@@ -1,20 +1,22 @@
-import {tumble} from './throw-motion.js';
-import {wallWear,wallBreak} from './fortification.js';
+import {crossesStatic} from './speare.js';
+import {staticField,surgeView,energyTool,energyModel} from './speare-view.js';
+import {tumble} from './throw-motion.js?v=speare1';
+import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=rise1';
-import {duneRig,isSandTool} from './dune-motion.js?v=fort1';
-import {sutureRig,isSutureAction} from './suture-motion.js?v=motion2';
-import {cameraOverlay} from './vision.js?v=motion2';
+import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
+import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
+import {cameraOverlay} from './vision.js?v=speare1';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=shell1';
-import {effectBar} from './status-effects.js?v=dune1';
-import {placementView} from './placement-view.js?v=fort1';
+import {effectBar} from './status-effects.js?v=speare1';
+import {placementView} from './placement-view.js?v=speare1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=fort1';
-import {abilityBar} from './skill-icons.js?v=fort1';
+import {bindCase} from './case-motion.js?v=speare1';
+import {abilityBar} from './skill-icons.js?v=speare1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=hints1';
+import {tacticalMap} from './tactical-map.js?v=dock2';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -62,6 +64,7 @@ const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
 let orbMaterial;
 const isGrenade=kind=>kind==='grenade'||kind==='flash';
 function gadget(kind,c) {
+  if(energyTool(kind)) return energyModel(kind,mesh,ball,torus);
   const g=new T.Group();
   const part=(...args)=>mesh(g,cube,...args);
   const disc=(x,y,z,r,h,color,lit=false)=>mesh(g,cylinder,color,x,y,z,r,h,r,lit);
@@ -305,7 +308,7 @@ export function holdDevice(rig) {
         suture??=sutureRig(rig,holder);
         suture.show(true);
       } else {
-        if(!isGrenade(kind) && kind!=='satchel') holder.scale.set(.62,.44,.59);
+        if(!energyTool(kind) && !isGrenade(kind) && kind!=='satchel') holder.scale.set(.62,.44,.59);
         binding.show(true);
       }
       last=kind;
@@ -367,6 +370,8 @@ function glow(g,color,x,y,z,size) {
 }
 
 export function createDevice(o,createEcho,ground) {
+  if(o.kind==='staticField') return staticField(o);
+  if(o.kind==='surge') return surgeView(o,mesh,cube,palette[o.owner.team]);
   if(o.kind==='grenade' && !o.flying) return grenadeField(o,ground);
   const g=new T.Group(),c=palette[o.owner.team];
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
@@ -463,6 +468,7 @@ export function createDevice(o,createEcho,ground) {
 }
 
 export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
+  let insideStatic=false;
   const hud=document.getElementById('hud');
   hud.insertAdjacentHTML('beforeend',`
     <div id="abilityStack">
@@ -494,7 +500,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     } else {
       g.position.copy(pos(o));
       const air=kind==='burst'||kind==='break'||kind==='flash';
-      g.position.y=air?Math.max(.12,o.y||0):.075;
+      g.position.y=air?(o.y??0):arena.ground(o.x,o.z)+.075;
       const color=kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
       shock=circle(g,r,color);
       const impact=kind==='strike';
@@ -528,10 +534,12 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     showFeed(null);
   }
   function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
+    insideStatic=false;
     for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying||o.kind!==g.userData.kind) {
       world.remove(g);g.userData.dispose?.();devices.delete(o);
     }
     for(const o of skills.objects) {
+      if(o.kind==='staticField' && crossesStatic(camera.position,camera.position,o)) insideStatic=true;
       if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
         const g=createDevice(o,createEcho,arena.ground);
@@ -547,6 +555,10 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       g.visible=o!==remote && (!buying || o.owner.team===pov.team) && skills.detectable(o,pov.team,camera.position);
       if(o.flying) tumble(g,o);
+      if(energyTool(o.kind) && o.kind!=='surge') {
+        g.children[0].userData.animate(dt);
+        if(o.fuse!==undefined) g.scale.setScalar(1+.17*Math.sin(o.fuse*59));
+      }
       if(o.kind==='sandorb' || (o.kind==='quicksand' && o.flying)) {
         const item=g.children[0];
         item.userData.animate?.(dt);
@@ -620,7 +632,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     showFeed(remote);
     const k=pov.kit;
     hud.classList.toggle('armored',!!(k.armor&&pov.hp));
-    hud.classList.toggle('fast',!!(k.haste&&pov.hp));
+    hud.classList.toggle('fast',!!((k.haste||k.dash)&&pov.hp));
     updateBar(pov,skills,active,remote);
     if(active?.release) active=null;
     const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera'].includes(active?.kind);
@@ -640,5 +652,5 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
   }
-  return {update,effect,clear,cursor:map.cursor,beginMap:map.begin};
+  return {update,effect,clear,get insideStatic(){return insideStatic;},cursor:map.cursor,beginMap:map.begin};
 }

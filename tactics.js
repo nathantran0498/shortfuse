@@ -1,6 +1,6 @@
 import {distance} from './arena.js?v=temple1';
-import {angleTo} from './bot-ai.js?v=temple1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=miroC2';
+import {angleTo} from './bot-ai.js?v=speare1';
+import {inCastRange,metre,throwRanges} from './skills.js?v=speare1';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
@@ -18,19 +18,24 @@ function openPoint(arena,x,z) {
 // Each pair is a separate lane. The decision to rotate is made once per
 // round, not rerolled whenever an individual bot reaches a corner.
 export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random()*3)],siteIndex=Math.floor(Math.random()*2)) {
-  const temple=layout.name==='Temple',bank=layout.name==='Bank';
+  const temple=layout.name==='Temple',bank=layout.name==='Bank',quay=layout.name==='Quay';
   const main=layout.sites[siteIndex],other=layout.sites[1-siteIndex];
   const point=(x,z)=>openPoint(arena,x,z);
   const outer=site=>{
     const s=sign(site);
+    if(quay) return (s>0?
+      [[10,-30],[18,-28],[23,-23],[22,-12.5],[17.6,-12.5],[17.6,-4],[22.2,-4],[22,4],[23.8,5],[23.8,11.8]]:
+      [[-14.8,-31],[-14.8,-25],[-14.8,-16],[-18,-12],[-22.25,-10],[-22.25,-3],[-20,4.9],[-17.6,5.6],[-17.6,11.6],[-20,14.5]]
+    ).map(([x,z])=>point(x,z));
     if(bank) return [point(s*22,-28),point(s*29,-19),point(s*21,-15),point(s*27,-6),point(s*25,8)];
     return temple?[point(s*22,-26),point(s*16,-13),point(s*28,-3),point(s*24,8)]:
       [point(s*19,-27),point(s*(s>0?24:18),-18),point(s*21,2),point(s*21,9)];
   };
-  const middle=side=>bank?[point(3,-25),point(-4,-14),point(6,-6),point(1,2),point(side*6,7)]:temple?[point(4.6*side,-21),point(4.6*side,-7),point(4.6*side,6.6)]:
+  const middle=side=>quay?[point(5,-31),point(5,-22),point(2.5,-14),point(-3,-13),point(-3,2)]:
+    bank?[point(3,-25),point(-4,-14),point(6,-6),point(1,2),point(side*6,7)]:temple?[point(4.6*side,-21),point(4.6*side,-7),point(4.6*side,6.6)]:
     [point(0,-22),point(-3,-11),point(4,-1),point(-4,6)];
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Miro','Suture','Scout','Myth'];
+  const order=['Bastion','Dune','Miro','Suture','Scout','Myth','Speare'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero):-1;
@@ -42,7 +47,14 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     const mid=flank || (style==='default' && i===2);
     const site=split?other:main,s=sign(site);
     const route=mid?middle(flank?-s:s):outer(site);
-    if(bank && flank) route.push(point(-s*6,24),point(0,36),point(s*7,30),point(s*20,29));
+    if(quay && mid) {
+      const branch=(flank?-s:s)>0?
+        [[5,3],[15.5,3],[15.5,11.4],[16,16]]:
+        [[-11,1.5],[-11,17.9],[-18,18]];
+      for(const [x,z] of branch) route.push(point(x,z));
+      if(flank) route.push(point(-s*14,26.5),point(0,27),point(s*12,27));
+    }
+    else if(bank && flank) route.push(point(-s*6,24),point(0,36),point(s*7,30),point(s*20,29));
     else if(bank && mid) route.push(point(s*14,10),point(s*20,10),point(s*21,15));
     else if(flank) route.push(point(-s*4,12),point(0,25),point(s*9,32),point(site.x,29));
     else if(mid) route.push(point(s*14,9));
@@ -53,10 +65,16 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   // interior entrances and the route back to spawn.
   const defenders=roster.filter(p=>!p.team);
   const posts=['Miro','Scout','Myth','Suture','Bastion'];
-  const vacant=posts.findIndex(hero=>!defenders.some(p=>p.hero===hero));
+  const vacant=posts.map((_,i)=>i).filter(i=>!defenders.some(p=>p.hero===posts[i]));
   for(const p of defenders) {
-    const post=p.hero==='Dune'?vacant:posts.indexOf(p.hero);
+    const post=posts.includes(p.hero)?posts.indexOf(p.hero):vacant.shift();
     const site=layout.sites[post%2],s=sign(site),inner=post>=2;
+    if(quay) {
+      const [x,z,u,v]=[[23.8,12,23,6],[-18.3,14,-17.7,7],[15.8,15.5,15.5,6],
+        [-13,18,-11,13],[6.9,15.2,7,8]][post];
+      assignments.set(p,{site,hold:point(x,z),watch:point(u,v),lane:post===4?'mid':site.name,setup:0});
+      continue;
+    }
     if(bank) {
       const hold=post===4?point(6,14):point(s*(inner?23.5:25),inner?16:14);
       const watch=post===4?point(6,8):point(s*(inner?20:25),inner?14.8:6);

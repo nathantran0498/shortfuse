@@ -1,4 +1,4 @@
-import {ultimateVoice} from './weapon-audio.js?v=voice1';
+import {ultimateVoice} from './weapon-audio.js?v=speare1';
 
 const clip=(p,key,take)=>'abilities/'+p.hero.toLowerCase()+'-'+key.toLowerCase()+'-'+take;
 const retryDelay=1600;

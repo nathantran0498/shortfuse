@@ -1,5 +1,5 @@
 import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=motion2';
+import {bindArm} from './case-motion.js?v=speare1';
 
 const smooth=MathUtils.smoothstep;
 const vec=(...args)=>new Vector3(...args);

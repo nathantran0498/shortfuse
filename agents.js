@@ -27,6 +27,11 @@ export const agents={
     C:ability('Bức Tường Vô Định',300,'Gắn vết rách lên tường. Địch đi qua sẽ báo động cả đội và dựng tường trong suốt không thể phá trong 6 giây.'),
     E:ability('Sợi Dây Thực Tại',0,'Neo tại chỗ. Chuột trái nối đồng đội trong 5 m, chuột phải nối bản thân. Trong 10 giây, bấm F để kéo người được nối về neo. Hồi 45 giây.'),
     X:ability('Thực Tế Ảo',0,'Đặt bản sao nhìn theo tâm ngắm. Sau 1,5 giây, nó canh gác trong 24 m. Khi thấy địch, bản sao bắn giả, làm lộ mục tiêu 2 giây rồi biến mất.',8)},
+  Speare:{role:'Vanguard',color:'#edaa65',
+    Q:ability('Cầu Choáng',300,'Ném cầu năng lượng. Sau lần chạm đầu tiên 0,4 giây, cầu nổ và làm choáng mọi người trong bán kính 4,25 m suốt 2,25 giây.'),
+    C:ability('Nhiễu Loạn',250,'Sau khi chạm đất 0,45 giây, tạo vùng chắn tầm nhìn bán kính 3,75 m, cao 2,75 m trong 4,5 giây. Địch bên trong nghe tiếng nhiễu.'),
+    E:ability('Tụ Hành',0,'Cất vũ khí và lướt 7 m theo hướng di chuyển. Nếu đứng yên hoặc giữ hai hướng đối nhau, lướt về trước. Hạ hai đối thủ để dùng lại.'),
+    X:ability('Năng Lượng Tích Tụ',0,'Nhấp trái để khóa hướng. Sau 2 giây, làm choáng và giảm thính giác mọi người trong vùng dài 20 m, rộng 9 m phía trước trong 4,25 giây.',8)},
   Dune:{role:'Controller',color:'#f3c477',
     Q:ability('Tường Cát',300,'Dựng màn cát rộng 8 m, cao 3 m, tiến về trước 4,5 m/s. Nhấn Q lần nữa để dừng. Tường tan sau 10 giây.'),
     C:ability('Cát Lún',200,'Ném xa 12,5 m hoặc gần 6,25 m. Tạo vùng bán kính 4,75 m trong 6 giây. Giảm 65% tốc độ di chuyển và hạn chế lướt, bật nhảy.',2),
@@ -38,13 +43,13 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    placed:{},refundable:{Q:0,C:0,E:0},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    placed:{},refundable:{Q:0,C:0,E:0},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
   const k=p.kit;
   k.X=Math.min(full(p),k.X+1);
-  if(event==='kill' && p.hero==='Myth' && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
+  if(event==='kill' && (p.hero==='Myth'||p.hero==='Speare') && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
 }
 export function purchaseSkill(p,key) {
   const item=agents[p.hero][key],k=p.kit;
@@ -80,7 +85,7 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  for(const key of ['nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);

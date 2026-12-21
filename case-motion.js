@@ -167,9 +167,9 @@ export function bindCase(rig,model) {
       item.visible=visible>0;
       item.scale.copy(item.userData.gripScale).multiplyScalar(visible);
     }
-    if(kind==='satchel'||kind==='grenade'||kind==='flash') {
+    if(kind==='satchel'||kind==='grenade'||kind==='flash'||kind==='shockorb'||kind==='scrambler') {
       // Weighted lob, quick wrist flick and a flatter directed throw.
-      const lob=kind==='grenade',flick=kind==='flash';
+      const lob=kind==='grenade'||kind==='scrambler',flick=kind==='flash'||kind==='shockorb';
       model.position.set((full?.15:.166)+.047*down+.06*pull-(flick?.119:.082)*push-.043*follow,
         (full?-.255:-.155)-.32*down+bob+.025*arc+(lob?-.061:.038)*pull+(lob?.105:.067)*push-.057*follow,
         (full?-.42:-.386)+.083*down+.092*pull-.145*push);

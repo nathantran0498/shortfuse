@@ -1,7 +1,7 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Outfits'?'scout3':name==='Quay'?'divider1':name==='Arsenal'?'finish2':name==='Scout'?'scout3':name==='Hands'?'motion2':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Outfits'?'tailor2':name==='Quay'?'dock2':name==='Arsenal'?'finish2':name==='Scout'?'scout3':name==='Hands'?'motion2':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 

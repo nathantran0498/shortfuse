@@ -277,10 +277,10 @@ test('Bank entrances stop a high jump under each lintel, including the basement'
   }
 });
 
-test('Dune can replace each agent in a five-player defense without sharing a post',()=>{
+test('Every five-player defense gets distinct posts, including Speare and Dune',()=>{
   const layout=bankLayout(),arena=createArena(layout);
-  for(const absent of heroes) {
-    const players=heroes.filter(h=>h!==absent).map(hero=>({team:0,hero}));
+  for(const absent of heroes) for(const other of heroes.slice(heroes.indexOf(absent)+1)) {
+    const players=heroes.filter(h=>h!==absent && h!==other).map(hero=>({team:0,hero}));
     const order=planRound(layout,players,arena);
     const posts=players.map(p=>order.assignments.get(p).hold);
     assert.equal(new Set(posts.map(p=>JSON.stringify(p))).size,5);
@@ -311,4 +311,52 @@ test('all agents clear the staff door and land on the office desk or vault stack
     }
     assert.equal(feet(p),arena.ground(x,20));
   }
+});
+
+test('All ten Quay shortcuts are reachable with Phi Bộ only, and have a safe drop',()=>{
+  const arena=createArena(quay);
+  const perches=arena.boxes.filter(b=>b.perch);
+  assert.equal(perches.length,10);
+  for(const b of perches) {
+    assert(b.height>=2.5*metre && b.height<=2.7*metre);
+    const x=(b.left+b.right)/2,z=(b.near+b.far)/2;
+    const start=[[b.left-1.1,z,1,0],[b.right+1.1,z,-1,0],[x,b.near-1.1,0,1],[x,b.far+1.1,0,-1]]
+      .find(([u,v])=>arena.clear(u,v));
+    assert(start,'No approach at '+x+','+z);
+    const [u,v,dx,dz]=start;
+    const p={x:u,z:v,hero:'Myth',team:1,hp:100,height:0,ground:0,rise:0};
+    startKit(p,true,true);
+    for(const skill of [false,true]) {
+      Object.assign(p,{x:u,z:v});
+      if(skill) {p.kit.flight=.33;tickKit(p,.33);}
+      else jump(p);
+      for(let i=0;i<70;i++) {
+        advanceJump(p,.02);
+        if(!arena.perchAt(p.x,p.z)) arena.move(p,dx*.12,dz*.12);
+      }
+      assert.equal(p.ground,skill?b.height:0,'Unexpected landing at '+x+','+z);
+      assert.equal(p.height,0);
+    }
+    const drop=arena.dropPoint(p);
+    assert(drop && arena.clear(drop.x,drop.z));
+    arena.move(p,-dx*.58,-dz*.58);
+    assert.equal(feet(p),b.height);
+    for(let i=0;i<40;i++) advanceJump(p,.02);
+    assert.equal(feet(p),0);
+  }
+});
+
+test('Quay shoreline matches solid walls, even above the highest jump',()=>{
+  const arena=createArena(quay);
+  const inside=(x,z)=>quay.outline.reduce((count,[a,b],i)=>{
+    const [c,d]=quay.outline[(i+1)%quay.outline.length];
+    return count+Number((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b));
+  },0)%2;
+  let clipped=0;
+  for(let x=-31;x<=31;x+=.5) for(let z=-42.75;z<=42.75;z+=.5) {
+    if(inside(x,z)) continue;
+    clipped++;
+    assert(!arena.clear(x,z,6.2),'Outside port at '+x+','+z);
+  }
+  assert(clipped>3000);
 });

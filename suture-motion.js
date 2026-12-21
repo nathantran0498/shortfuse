@@ -1,5 +1,5 @@
 import {Vector3,Quaternion,Euler,MathUtils} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=motion2';
+import {bindArm} from './case-motion.js?v=speare1';
 
 const v=(x,y,z)=>new Vector3(x,y,z);
 const rot=(x,y,z)=>new Quaternion().setFromEuler(new Euler(x,y,z,'YXZ'));

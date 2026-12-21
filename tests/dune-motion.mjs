@@ -114,7 +114,7 @@ test('The full body blends from the current grip into the selected weapon draw p
 });
 
 test('Every equipped device follows both wrists through wind-up and returns to the gun',()=>{
-  for(const [hero,keys] of Object.entries({Scout:'QCEX',Bastion:'CEX',Myth:'C',Miro:'QCEX',Suture:'QCEX'})){
+  for(const [hero,keys] of Object.entries({Speare:'QC',Scout:'QCEX',Bastion:'CEX',Myth:'C',Miro:'QCEX',Suture:'QCEX'})){
     const {controller,step,rigs,calls,player}=demo(hero);
     player.gripTransition=gripTransition(rigs[1],[]);
     for(const [i,key] of [...keys].entries()){
@@ -170,7 +170,7 @@ test('Instant skills still cast on keydown and a rejected device can be aimed ag
 });
 
 test('right click commits a single short throw through the wind-up for each throwable',()=>{
-  for(const [hero,key] of [['Scout','Q'],['Scout','E'],['Miro','C'],['Myth','C'],['Dune','C'],['Dune','E']]) {
+  for(const [hero,key] of [['Speare','Q'],['Speare','C'],['Scout','Q'],['Scout','E'],['Miro','C'],['Myth','C'],['Dune','C'],['Dune','E']]) {
     const {controller,skills,step,calls}=demo(hero);
     skills.cast=(p,key,yaw,pitch,buying,target,short)=>{calls.push({key,short});return true;};
     for(const button of [2,0]) {
@@ -193,7 +193,7 @@ test('right click commits a single short throw through the wind-up for each thro
 });
 
 test('Barriers block combat utility, then Scout Q can detonate after half a second attached',()=>{
-  for(const [hero,key] of [['Scout','Q'],['Myth','C'],['Miro','C'],['Bastion','C']]){
+  for(const [hero,key] of [['Speare','Q'],['Speare','C'],['Scout','Q'],['Myth','C'],['Miro','C'],['Bastion','C']]){
     const match={buying:true},messages=[];
     const {controller,skills}=demo(hero,m=>messages.push(m),match);
     controller.press(key,0,0);
@@ -232,5 +232,17 @@ test('Bastion rotates with right drag without moving the camera and locks the pr
   controller.click({button:0},.5,0);
   step(100);
   assert.deepEqual(calls,[{wallYaw:0}]);
+  assert(!controller.active);
+});
+
+test('Speare locks X on the click, not at the end of the wind-up',()=>{
+  const {controller,step,calls}=demo('Speare');
+  controller.press('X',0,0);
+  step(50);
+  assert.equal(calls.length,0);
+  controller.click({button:0},1.4,0);
+  assert.deepEqual(calls,[{key:'X',yaw:1.4,pitch:0}]);
+  step(205);
+  assert.equal(calls.length,1);
   assert(!controller.active);
 });

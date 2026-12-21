@@ -56,6 +56,7 @@ test('Distinct white SVGs, charge segments and seven or eight ultimate pips',()=
 
 test('Equipped actions show only valid mouse gestures, without visible instructions',()=>{
   const expected={
+    Speare:['toss shortToss','toss shortToss','','fire cancel'],
     Dune:['place cancel','toss shortToss','toss shortToss','place cancel'],
     Scout:['toss shortToss','drive cancel','toss shortToss','fire'],
     Bastion:['','place rotate','pin confirm','pin confirm'],

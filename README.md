@@ -40,7 +40,7 @@ Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đ
 
 Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải. Chính giữa là hình vũ khí hoặc biểu tượng của kỹ năng gây đòn kết liễu. Khi cùng một người hạ đối thủ thứ 3, 4 hoặc 5 trong ván, huy hiệu tương ứng hiện ở mép trái thông báo.
 
-Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
+Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
 K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
 
@@ -58,6 +58,14 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 | Miro · Defender | Robot Báo Động · 250$ | Lựu Đạn Nổ · 200$ mỗi quả, tối đa 2 | Máy Quay Trộm | Thiết Bị Khoá Chân · 8 điểm |
 | Suture · Defender | Bẻ Cong Không Gian · 250$ | Bức Tường Vô Định · 300$ | Sợi Dây Thực Tại | Thực Tế Ảo · 8 điểm |
 | Dune · Controller | Tường Cát · 300$ | Cát Lún · 200$ mỗi bọc, tối đa 2 | Bão Cát · 250$ cho lượt thứ hai | Cát Càn Quét · 8 điểm |
+| Speare · Vanguard | Cầu Choáng · 300$ | Nhiễu Loạn · 250$ | Tụ Hành | Năng Lượng Tích Tụ · 8 điểm |
+
+[Speare trong phòng xem nhân vật](scout.html?hero=Speare) có găng da, đồng hồ vàng và áo ghile đổi màu theo đội.
+
+- **Q · Cầu Choáng** nảy khi chạm vật cản. Sau lần va chạm đầu tiên 0,4 giây, cầu làm choáng mọi người trong 4,25 m suốt 2,25 giây.
+- **C · Nhiễu Loạn** nảy khỏi tường và bắt đầu đếm 0,45 giây khi chạm sàn. Vùng hình trụ bán kính 3,75 m, cao 2,75 m che tầm nhìn trong 4,5 giây. Chỉ đối phương bên trong nghe tiếng nhiễu.
+- **E · Tụ Hành** cất vũ khí và lướt 7 m theo WASD, có thể lướt chéo. Khi đứng yên hoặc giữ hai hướng đối nhau, Speare lướt về phía nhìn. Kỹ năng hồi sau hai mạng hạ gục.
+- **X · Năng Lượng Tích Tụ** khoá hướng khi nhấp trái. Sau 2 giây, mọi người trong vùng dài 20 m, rộng 9 m phía trước bị choáng và giảm thính giác trong 4,25 giây.
 
 [Dune trong phòng xem nhân vật](scout.html?hero=Dune) mang khăn quấn mặt, áo choàng thêu vàng và mặt dây ngọc lam. Có thể chọn Dune ở cả Đặt Bom và TDM.
 
@@ -78,7 +86,7 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. Bấm c
 - Khi Miro kích hoạt Thiết Bị Khoá Chân, lưới hologram hình cầu có bán kính 24 m tính cả chênh lệch độ cao. Trong 10 giây đếm ngược, đối thủ trong vùng có cảnh báo trên đầu và trên HUD. Ra khỏi vùng sẽ tắt cảnh báo.
 - Drone Scout có nhiễu hạt và sọc quét nhẹ. Máy quay Miro hiển thị góc xoay từ −45° đến +45°.
 - Scout bấm **Q** lần nữa để nổ sớm sau khi túi bám 0,5 giây. Lái drone bằng **WASD** và chuột, thoát bằng **C**. Miro nhấn **E** để vào và thoát máy quay sau khi gắn. Bẫy và máy quay hồi sau 45 giây kể từ khi bị phá.
-- **Ném kỹ năng** bằng chuột trái để ném xa hoặc chuột phải để ném gần với 50% vận tốc ban đầu. Quỹ đạo cong theo trọng lực. Khi đứng ngắm ngang trên nền phẳng, tầm xa của Túi Mù là 12 m, Bom Choáng và Lựu Đạn Nổ 13,5 m, Cát Lún 12,5 m, Bão Cát 14 m và Bẫy Ảnh 6,5 m. Túi Mù hiện biểu tượng Q sau khi ném, cho phép kích nổ sau khi bám 0,5 giây và tự nổ sau 5 giây tính từ lúc bám.
+- **Ném kỹ năng** bằng chuột trái để ném xa hoặc chuột phải để ném gần với 50% vận tốc ban đầu. Quỹ đạo cong theo trọng lực. Khi đứng ngắm ngang trên nền phẳng, tầm xa của Túi Mù là 12 m, Bom Choáng, Lựu Đạn Nổ, Cầu Choáng và Nhiễu Loạn 13,5 m, Cát Lún 12,5 m, Bão Cát 14 m và Bẫy Ảnh 6,5 m. Các mốc tính đến lần chạm sàn đầu tiên. Bom Choáng của Myth và hai khối năng lượng của Speare nảy mất lực sau va chạm. Lựu Đạn Nổ, Bẫy Ảnh và Cát Lún trượt xuống khi chạm tường. Túi Mù hiện biểu tượng Q sau khi ném, cho phép kích nổ sau khi bám 0,5 giây và tự nổ sau 5 giây tính từ lúc bám.
 - **Kiên Cố của Bastion** mở sau khi rào hạ. Nhấn **C**, giữ chuột phải và rê ngang để xoay tường quanh tâm. Thả chuột phải để giữ góc, nhấp trái để dựng hoặc bấm **C** lần nữa để hủy. Dải sáng ngắn dần và các tấm giáp nứt khi mất máu. Tường vỡ khi mất hết 600 máu hoặc sau 45 giây.
 - Trên bản đồ cổ tay của Bastion, nhấp trái để chọn hoặc bỏ điểm, nhấp phải để xác nhận. Hologram di chuyển theo Bastion, luôn lấy anh làm tâm. Điểm nào xa hơn 16 m tự bị xoá, các điểm còn lại giữ nguyên trên sân. Mỗi đám khói bung kèm tiếng xả khí và phủ bán kính 3,75 m trong 16 giây. Khi còn 2 giây, hai nốt báo hiệu vang lên cùng vệt sáng lướt lên trên đám khói. Khói giữ nguyên độ đục đến giây 15,65 rồi giảm đều từ 100% xuống 0% trong 0,35 giây cuối. Bot và hệ thống phát hiện địch trên bản đồ nhỏ lấy mốc 50% độ đục để tính tầm nhìn. Pháo kích bán kính 5,25 m, bắt đầu sau 2 giây và kéo dài 4 giây.
 - Khi cầm kỹ năng, bong bóng phía trên biểu tượng cho biết nút chuột cần bấm. Nửa chuột tô trắng là nút tương ứng. Dấu × để huỷ, dấu ✓ để xác nhận và mũi tên vòng lại để dùng lên bản thân.
@@ -90,6 +98,10 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. Bấm c
 - Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](audio/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](audio/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
+## Thiết kế bản đồ
+
+Khi tạo hoặc sửa bản đồ, áp dụng [quy chuẩn thiết kế bản đồ Shortfuse](docs/map-design.md). Hai bên có thể bất đối xứng, đường biên được tạo hình tự do và mỗi bản đồ cần có vị trí boosting. Với chế độ Đặt Bom, phải chặn tầm nhìn trực tiếp giữa A và B, kể cả từ các điểm cao trong site.
+
 ## Đặt Bom 5v5
 
 Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh một site, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Bot thủ giữ hai site và đường giữa, đặt thiết bị gần các lối vào. Bastion dùng khói để che đường viện binh hoặc hỗ trợ gỡ bom.
@@ -98,7 +110,9 @@ Mỗi người có một mạng mỗi ván. Bot công có thể đánh nhanh m�
 
 [Ngôi Đền Cổ](./defuse.html?map=temple) có hai đường chính từ sân đội công. Tại Mid, chọn đường trên cao hoặc hầm đá có ba vách chắn so le rồi rẽ qua các cổng vào A, B hoặc vòng qua sân sau đội thủ. Mỗi site có hai bệ đá cao 2,55 m và 2,65 m ở hai góc chéo nhau. Myth dùng Phi Bộ để lên bệ, sau đó có thể nhảy hoặc bước xuống. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
 
-[Khu Cảng Bỏ Hoang](./defuse.html) rộng 58 × 80 m theo tỉ lệ Scout cao 1,70 m tính cả mũ. Mô hình cao 1,82 đơn vị nên mỗi đơn vị trong cảnh tương ứng khoảng 0,934 m theo tỉ lệ này. Đi A Long qua dãy container đỏ hoặc B Long qua khu bồn chứa. Hai bức tường sau dãy container che tầm nhìn giữa A và B. Bạn có thể đổi điểm qua Mid hoặc theo lối vòng phía đội thủ.
+[Khu Cảng Bỏ Hoang](./defuse.html) có đường biên bất đối xứng trong khung 58 × 80 m. Main A luồn qua bãi container đến cầu trục vàng. Main B đi dưới mái thép khu hải quan, vòng qua kho hàng để vào B. Từ Mid, rẽ trước trạm điều hành để sang một trong hai site. Đội thủ có đường xoay phía sau trạm. Mười kiện hàng màu vàng trên minimap cao 2,55–2,70 m, có thể nhảy lên bằng Phi Bộ của Myth.
+
+Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy và Pillow. Hình học sân, đường biên, vật cản và các điểm cao dùng chung dữ liệu trong file này.
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Năm chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
 - Mỗi ván có 30 giây chuẩn bị. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Đội công có thể nhặt bom tại khu xuất phát. Rào đội thủ nằm trước mép site A và B khoảng 2 m về phía đường dài. Khi rào còn đóng, chỉ được dùng Bẫy Ảnh của Scout, Robot Báo Động và Máy Quay Trộm của Miro, cùng Bức Tường Vô Định của Suture trong phần sân đội mình. Ngắm vào thiết bị trong 8 m và nhấn **F** để thu hồi. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
@@ -178,7 +192,7 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 Mở [trang xem nhân vật](./scout.html) để chọn đặc vụ, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
 
-- `models/Outfits.glb` chứa ba bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
+- `models/Outfits.glb` chứa sáu bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
 - `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
 - `models/Scout.glb` có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Dùng vật liệu `Team` để đổi màu. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
 - Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.

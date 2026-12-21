@@ -40,21 +40,35 @@ export function createRadar(layout) {
   const cx=canvas.width/2,cy=canvas.height/2;
   // Cache the floor, grid and cover. A single uniform scale preserves distances.
   map.setTransform(scale,0,0,scale,cx,cy);
+  function boundary(c) {
+    c.beginPath();
+    if(layout.outline) {
+      for(const [x,z] of layout.outline) c.lineTo(x,z);
+      c.closePath();
+    } else c.rect(-w,-h,2*w,2*h);
+  }
+  map.save();
+  boundary(map);
+  map.clip();
   map.fillStyle='#1c3441';
   map.fillRect(-w,-h,2*w,2*h);
-  map.strokeStyle='#9bbdc3aa';map.lineWidth=.28;
-  map.strokeRect(-w,-h,2*w,2*h);
+
   map.fillStyle='#cbeef321';
   for(let i=-5;i<=5;i++) {
     map.fillRect(i*extent/4,-cy/scale,.12,canvas.height/scale);
     map.fillRect(-extent,i*extent/4,2*extent,.12);
   }
-  for(const [x,z,width,depth] of layout.walls) {
-    map.fillStyle='#637e8b';
+  for(const [x,z,width,depth,,kind] of layout.walls) {
+    if(kind==='edge') continue;
+    map.fillStyle=layout.outline && kind==='perch'?'#bb8c48':'#637e8b';
     map.fillRect(x-width/2,z-depth/2,width,depth);
     map.fillStyle='#a1bac3';
     map.fillRect(x-width/2,z-depth/2,width,.32);
   }
+
+  map.restore();
+  map.strokeStyle='#9bbdc3aa';map.lineWidth=.28;
+  boundary(map);map.stroke();
 
   function disk(x,z,r,fill,stroke,width) {
     ctx.beginPath();ctx.arc(x,z,r,0,circle);
@@ -71,8 +85,10 @@ export function createRadar(layout) {
     ctx.drawImage(base,-cx,-cy);
     ctx.scale(scale,scale);
     if(buying) {
+      ctx.save();boundary(ctx);ctx.clip();
       ctx.fillStyle=player.team?'#ff9755':'#67f2ff';
       ctx.fillRect(-w,gates[player.team]-.35,w*2,.7);
+      ctx.restore();
     }
     if(player.hp===0) trail.clear();
     const pulse=trail.read();
@@ -92,7 +108,7 @@ export function createRadar(layout) {
       if(!isZone(o)) continue;
       const {artillery,color,fraction,slice}=zoneState(o,player);
       ctx.save();
-      ctx.beginPath();ctx.rect(-w,-h,2*w,2*h);ctx.clip();
+      boundary(ctx);ctx.clip();
       disk(o.x,o.z,slice,color+'34','#0a101bd0',1.05*unit);
       if(!artillery) ctx.setLineDash([2*unit,unit]);
       ctx.strokeStyle=color;ctx.lineWidth=.65*unit;ctx.stroke();

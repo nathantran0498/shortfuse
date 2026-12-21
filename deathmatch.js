@@ -1,50 +1,51 @@
-import {intersectCover} from './wall-box.js';
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=fort1';
+import {endDash} from './speare.js';
+import {intersectCover} from './wall-box.js?v=speare1';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=speare1';
 import {sand} from './sand.js';
-import {thermalPass,concussionPass} from './vision.js?v=scan1';
-import {duration as effectDuration} from './status-effects.js?v=dune1';
+import {thermalPass,concussionPass} from './vision.js?v=speare1';
+import {duration as effectDuration} from './status-effects.js?v=speare1';
 import {createSmokePass} from './smoke.js?v=scan1';
-import {createSkills,metre,kindOf} from './skills.js?v=fort1';
-import {skillView,holdDevice} from './skill-view.js?v=fort1';
-import {casting,remoteView,botCast} from './casting.js?v=fort1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=fort1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=miroC2';
-import {chooseRoster,teamSize} from './draft.js?v=fort1';
-import {dress,sleeves} from './uniforms.js?v=scout3';
+import {createSkills,metre,kindOf} from './skills.js?v=speare1';
+import {skillView,holdDevice} from './skill-view.js?v=dock2';
+import {casting,remoteView,botCast} from './casting.js?v=speare1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=speare1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=dock2';
+import {chooseRoster,teamSize} from './draft.js?v=speare1';
+import {dress,sleeves} from './uniforms.js?v=speare1';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=temple1';
-import {cameraSees,createSpotting} from './spotting.js?v=fort1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=temple1';
+import {createRadar} from './radar.js?v=dock2';
+import {cameraSees,createSpotting} from './spotting.js?v=speare1';
+import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=speare1';
 import {createAnnouncer} from './announcer.js?v=temple1';
-import {plantSounds} from './case-motion.js?v=fort1';
+import {plantSounds} from './case-motion.js?v=speare1';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=menu2';
-import {createCombatReport} from './combat-report.js?v=shots2';
-import {showResults} from './results.js?v=menu2';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=dune1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
+import {createCombatReport} from './combat-report.js?v=speare1';
+import {showResults} from './results.js?v=speare1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=speare1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=bank1';
-import {createCase,signs} from './quay.js?v=motion2';
+import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=jump2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=fort1';
+import {createShop} from './shop.js?v=speare1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=results1';
-import {createAbilityVoices} from './ability-voices.js?v=voice1';
+import {createWeaponAudio} from './weapon-audio.js?v=speare1';
+import {createAbilityVoices} from './ability-voices.js?v=speare1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
+import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=speare1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=menu2';
 import {createDrops} from './drops.js?v=bank1';
-import {loadModel} from './game-assets.js?v=scout3';
+import {loadModel} from './game-assets.js?v=tailor2';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=motion2';
-import {createScout,cloneRig,colors,recolor} from './scout.js?v=scout3';
+import {createScout,cloneRig,colors,recolor} from './scout.js?v=speare1';
 import {createArena,distance,feet} from './arena.js?v=fort1';
 
 const $=selector=>document.querySelector(selector);
@@ -74,12 +75,13 @@ if(temple || bank) {
   document.title='Shortfuse · '+document.body.dataset.map;
   $('#menu h1').textContent=document.body.dataset.map;
 }
+const staticFog=new T.Fog(0x194c46,.08,.86);
 const player={name:'',team:defuse?1:0,slot:0};
 const voices=createAbilityVoices(audio,player);
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio);
 const feed=createKillFeed($('#feed'),player);
-const board=createBoard(player,roster,defuse);
+const board=createBoard(player,roster);
 const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 colors[1]=0xe03942;
@@ -121,6 +123,13 @@ function setupLights(map) {
     sun.position.set(-34,26,43);
     sun.color.setHex(0xffb273);sun.intensity=2.55;
   }
+  if(defuse && !temple && !bank) {
+    sun.position.set(-22,34,-18);
+    sun.color.setHex(0xffdcaf);
+    sun.intensity=2.45;
+    world.background=new T.Color(0xb1d6e5);
+    world.fog=new T.Fog(0xcadce1,18,76);
+  }
   if(bank) {
     sun.position.set(7,36,-12);
     sun.intensity=1.55;
@@ -156,11 +165,9 @@ function addBot(asset,team,slot) {
     new T.MeshBasicMaterial({color:0x102033,transparent:true,opacity:.4}));
   shadow.rotation.x=-Math.PI/2;
   shadow.position.y=.03;
-  const mark=new T.Mesh(new T.OctahedronGeometry(.093),new T.MeshBasicMaterial({color:colors[team]}));
-  mark.position.y=2.09;
-  group.add(shadow,mark);
+  group.add(shadow);
   world.add(group);
-  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
+  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,shadow,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
   bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,(a,b)=>skills.blocked(a,b,bot));
@@ -198,7 +205,7 @@ function spawn(p) {
     p.scoped=p.aimingDevice=false;
     p.pitch=p.step=p.bob=p.aimYaw=p.aimPitch=0;
     p.recoil.reset();
-    p.mark.visible=p.shadow.visible=true;
+    p.shadow.visible=true;
     p.group.position.set(p.x,feet(p),p.z);
     p.group.rotation.y=p.team?Math.PI:0;
     syncBotEyes(p);
@@ -210,7 +217,6 @@ function changeTeam(p,team) {
   p.team=team;
   if(p===player) recolor(hands,team);
   recolor(p.model.scene,team);
-  if(p.mark) p.mark.material.color.setHex(colors[team]);
 }
 
 function restockBot(p,team,match) {
@@ -433,6 +439,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   p.endCast?.();
   p.dead=2.5;
   p.kit.flight=0;
+  endDash(p);
   p.rise=Math.min(0,p.rise);
   if(p===player) caster.cancel();
   p.remote=null;
@@ -445,7 +452,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(p===player) {
     held=false;
     startDeathCamera();
-  } else p.mark.visible=p.shadow.visible=false;
+  } else p.shadow.visible=false;
   objective?.drop(p);
   p.showCase?.(false);
   drops.onDeath(p);
@@ -467,7 +474,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
 }
 
 function fire(p,repeat=false) {
-  if(!p.hp || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
+  if(!p.hp || p.kit.dash || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
   p.shield=0;
   return true;
 }
@@ -513,7 +520,7 @@ function melee(p,strike) {
 }
 
 function shoot(heavy=false,repeat=false) {
-  if(state!=='play'||!player.hp||caster.active||player.remote||match?.buying||objective?.worker===player) return;
+  if(state!=='play'||!player.hp||player.kit.dash||caster.active||player.remote||match?.buying||objective?.worker===player) return;
   if(player.motion.slot===3) {
     if(!player.kit.stun && player.motion.attack(heavy)) player.shield=0;
     return;
@@ -604,14 +611,14 @@ function operate(p,dt) {
 const usingCase=()=>keys.has('Digit4')||keys.has('Numpad4');
 function control(dt) {
   advanceJump(player,dt,audio);
-  const disabled=player.kit.stun>0 || player.kit.pulling;
+  const disabled=player.kit.stun>0 || player.kit.pulling || player.kit.dash;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
   const speed=gait(player,keys,dt,working)*pace(player);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   if(player.remote?.kind==='drone' && !disabled) skills.drive(player.remote,dt,dx,dz);
-  const length=working||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
+  const length=working||player.kit.dash||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
   if(length) {
     const d=dt*speed/length;
     arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
@@ -835,14 +842,13 @@ function bot(p,dt) {
   p.group.position.y=feet(p);
   if(advanceCast(p,dt)) return;
   if(p.kit.stun || p.kit.pulling) objective?.interrupt(p);
-  if(p.kit.pulling) {
+  if(p.kit.pulling || p.kit.dash) {
     p.group.position.set(p.x,feet(p),p.z);
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
   const mission=defuse?destination(p):null;
   const working=defuse && !p.kit.stun && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
   posture(p,working,dt);
-  p.mark.position.y=2.09-.44*p.duck;
   p.scoped=false;
   p.aimYaw=T.MathUtils.damp(p.aimYaw,0,11,dt);
   p.aimPitch=T.MathUtils.damp(p.aimPitch,0,11,dt);
@@ -868,7 +874,7 @@ function bot(p,dt) {
   const casts=p.castSkills;
   if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,casts,arena,target||clue,elapsed)))
     botCast(p,casts,target,clue,dt,!!match);
-  if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
+  if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
   p.aimingDevice=!p.kit.flash && !target && !rushing && attackDevice(p,ranged,dt);
@@ -887,7 +893,7 @@ function bot(p,dt) {
 }
 
 // Instant skills accent the current grip without delaying firing or changing aim.
-const accents={armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
+const accents={dash:[.16,.12],armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
 function accent(p,node,direction) {
   if(!p.pulse) return;
   const {age,kind}=p.pulse,[dip,roll]=accents[kind];
@@ -976,7 +982,7 @@ function tick(dt) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
+        Object.assign(p.kit,{dash:null,jammed:false,deaf:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         spawn(p);
       }
       continue;
@@ -990,7 +996,6 @@ function tick(dt) {
       if(intermission) {
         posture(p,false,dt);
         p.chest.rotation.x=0;
-        p.mark.position.y=2.09-.44*p.duck;
       }
       p.scoped=false;
       p.recoil.advance(dt,0);
@@ -1026,7 +1031,10 @@ function tick(dt) {
     } else score[objective.winner]=1;
     if(match?.phase==='break') {
       caster.cancel();
-      for(const p of roster) if(p.action) p.endCast();
+      for(const p of roster) {
+        endDash(p);
+        if(p.action) p.endCast();
+      }
       player.remote=null;
       for(const p of roster) if(p.hp && p.motion.slot===4) restoreWeapon(p);
       return;
@@ -1053,7 +1061,7 @@ function showMembers(team,element) {
 
 const zonesActive=()=>match?.phase!=='break' && state!=='finishing' && state!=='end';
 function hud() {
-  board.update(match?.score || score);
+  board.update(match?.score || score,match?.round??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
   showMembers(player.team,$('#blueMembers'));
   showMembers(1-player.team,$('#redMembers'));
@@ -1149,6 +1157,8 @@ function frame(now) {
   if(hidden) following.group.visible=false;
   const eye=following||player;
   const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
+  const fogBefore=world.fog;
+  if(visual?.insideStatic) world.fog=staticFog;
   let sceneDepth;
   if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit);
   else if(limit) {
@@ -1159,10 +1169,12 @@ function frame(now) {
     renderer.render(world,camera);
     world.fog=fog;world.background=background;
   } else renderer.render(world,camera);
+  world.fog=fogBefore;
   thermal(eye.team,match?.buying,limit,sceneDepth);
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
-  if(!(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
+  audio.hearing(eye.hp && eye.kit?.deaf,eye.hp && eye.kit?.jammed && state==='play');
+  if(!eye.kit?.dash && !(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     for(const m of (following?observer.hands:hands).userData.power||[]) m.visible=(following||player).kit.boost;
     hands.visible=!following;
     if(observer) observer.hands.visible=!!following;
@@ -1242,7 +1254,7 @@ window.onmouseup=()=>drag=held=false;
 window.onkeydown=e=>{
   if(e.code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
     e.preventDefault();
-    if(!solo && !e.repeat) board.show(match?.score || score);
+    if(!solo && !e.repeat) board.show(match?.score || score,match?.round??1);
     return;
   }
   if(state==='shop' && ['KeyB','Escape'].includes(e.code) && !e.repeat) {
@@ -1254,12 +1266,12 @@ window.onkeydown=e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') {pause();return;}
-  if(!player.hp || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
+  if(!player.hp || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
   const key=e.code.startsWith('Key')?e.code.slice(3):null;
   if(skillKeys.includes(key)) {
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
     held=false;scope.update(false);
-    caster.press(key,yaw,pitch);
+    caster.press(key,yaw,pitch,keys);
     return;
   }
   if(player.remote && e.code!=='KeyF') return;
@@ -1407,8 +1419,7 @@ try {
   }
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
-  if(layout.roof) {
-    const [x,z,w,d,top,bottom]=layout.roof;
+  for(const [x,z,w,d,top,bottom] of layout.canopies??(layout.roof?[layout.roof]:[])) {
     wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
   }
   firstShotBox=temple || bank?wallBoxes.length:0;

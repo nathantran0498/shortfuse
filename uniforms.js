@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {teamFabric} from './miro.js?v=scout3';
+import {teamFabric} from './miro.js?v=speare1';
 import {finish} from './finishes.js';
-import {recolor} from './scout.js?v=scout3';
+import {recolor} from './scout.js?v=speare1';
 
 // Outfits use the same joint order as Scout. One skeleton drives the entire
 // outfit, both hands, the original hit reactions and all the weapon clips.
@@ -23,7 +23,7 @@ export function dress(rig,outfits,hero,team) {
         if(!m.isSkinnedMesh) return;
         m.bind(base.skeleton,base.bindMatrix);
         m.frustumCulled=false;
-        if(m.material.name==='Team' || m.material.map && (hero==='Miro'||hero==='Dune'||hero==='Suture'||hero==='Bastion'||hero==='Myth')) {
+        if(m.material.name==='Speare Atelier' || m.material.name==='Team' || m.material.map && (hero==='Miro'||hero==='Dune'||hero==='Suture'||hero==='Bastion'||hero==='Myth')) {
           const original=m.material;
           m.material=original.clone();
           m.material.onBeforeCompile=original.onBeforeCompile;
@@ -87,7 +87,7 @@ function fitForearm(rig,side,fore,wrist,hero) {
   rig.getObjectByName('Hand'+side)?.traverse(m=>{
     if(!m.isSkinnedMesh || m.material.name!=='Skin') return;
     const base=m.userData.baseArmGeometry??=m.geometry;
-    const bare=hero==='Myth'||hero==='Scout',cache=bare?slimArms:fitted;
+    const bare=hero==='Myth'||hero==='Scout'||hero==='Speare',cache=bare?slimArms:fitted;
     if(!bare && hero!=='Suture' && hero!=='Bastion') {m.geometry=base;return;}
     if(!cache.has(base)) {
       const bind=bone=>new T.Vector3().setFromMatrixPosition(
@@ -162,7 +162,23 @@ export function sleeves(rig,hero,team) {
         m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
       }
       const band=(y,r,h,c)=>part(group,circle,c,0,y,0,r,h,r);
-      if(hero==='Scout') {
+      if(hero==='Speare') {
+        const first=!rig.getObjectByName('UpperArm'+side);
+        if(first) part(group,turnback,0xf8e2c9,0,-.283,0,.065,.093,.065);
+        band(-.056,.047,.068,0x201b24);
+        band(-.081,.048,.004,0x644139);
+        if(side==='L') {
+          const gold=0xd7a250;
+          band(-.057,.048,.031,gold);
+          for(const y of [-.044,-.07]) band(y,.049,.004,0xffcf80);
+          const face=new T.Group();group.add(face);
+          face.rotation.y=first?-.91:-1.45;
+          for(const [r,z,col] of [[.028,.047,gold],[.023,.052,0x10392f]]) {
+            part(face,circle,col,0,-.057,z,r,.007,r).rotation.x=Math.PI/2;
+          }
+          for(const a of [-.95,.91]) part(face,box,0xffdb91,.007*Math.sin(a),-.052,.057,.002,.017,.002).rotation.z=-a;
+        }
+      } else if(hero==='Scout') {
         const first=!rig.getObjectByName('UpperArm'+side),sign=side==='R'?1:-1;
         // The modelled cuff overlaps both the scanned sleeve and the first-person sleeve.
         if(first) {
@@ -382,11 +398,12 @@ export function sleeves(rig,hero,team) {
       m.color.copy(color);
       if(hero==='Suture') m.color.setHex(m.name==='Skin'?0xd28c69:0xe6ac99);
       if(hero==='Dune') m.color.setHex(m.name==='Skin'?0xad603e:0xd79173);
+      if(hero==='Speare') m.color.setHex(m.name==='Skin'?0xc17c55:0xdf9767);
       if(hero==='Myth') m.color.setHex(m.name==='Skin'?0xd99069:0xedb09a);
       if(hero==='Bastion') m.color.setHex(m.name==='Skin'?0x9c5637:0xb87657);
     }
   }
-  const style=['Scout','Miro','Dune','Bastion'].includes(hero)?hero:null;
+  const style=['Scout','Miro','Dune','Bastion','Speare'].includes(hero)?hero:null;
   if(style && rig.userData.gloved!==style) setGloves(rig,style);
   rig.userData.gloved=style;
   recolor(rig,team);
@@ -438,7 +455,13 @@ function setGloves(rig,style) {
         }
         let color=base.copy(m.material.color);
         if(geometry.attributes.color) color.multiply(vColor.fromBufferAttribute(geometry.attributes.color,i));
-        if(style==='Bastion') {
+        if(style==='Speare') {
+          if(d>-.065 || main!=='forearm'+side) {
+            color=base.setHex(d>-.01?0x241c22:0x33262a).multiplyScalar(.76+.27*weight);
+            v.fromBufferAttribute(position,i).addScaledVector(n.fromBufferAttribute(normal,i),.0013);
+            position.setXYZ(i,v.x,v.y,v.z);
+          }
+        } else if(style==='Bastion') {
           const exposed=/^(thumb|index)03/.test(main);
           if(!exposed) {
             const finger=/^(thumb|index|middle|ring|little)0/.test(main);

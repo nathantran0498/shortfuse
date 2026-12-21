@@ -1,4 +1,4 @@
-import {loadModel,modelURL} from './game-assets.js?v=motion2';
+import {loadModel,modelURL} from './game-assets.js?v=speare1';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { createHandMotion } from './hand-motion.js?v=motion2';

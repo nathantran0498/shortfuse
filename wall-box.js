@@ -28,3 +28,18 @@ export function faceYaw(box,hit) {
     Math.abs(p.z-shape.max.z)<.001?Math.PI:0;
   return yaw+(box.panel?.yaw || 0);
 }
+
+// Separating axes of two upright panels. A rotated panel's enclosing AABB
+// alone would incorrectly reject clear placements near its empty corners.
+export function overlapsCover(a,b) {
+  if(!a.intersectsBox(b) || a.max.y<=b.min.y || a.min.y>=b.max.y) return false;
+  const shape=box=>{
+    const local=box.panel?.local||box,yaw=box.panel?.yaw||0;
+    return {center:box.getCenter(new Vector3()),w:(local.max.x-local.min.x)/2,
+      d:(local.max.z-local.min.z)/2,c:Math.cos(yaw),s:Math.sin(yaw)};
+  };
+  const p=shape(a),q=shape(b),delta=p.center.clone().sub(q.center);
+  const extent=(r,x,z)=>r.w*Math.abs(x*r.c-z*r.s)+r.d*Math.abs(x*r.s+z*r.c);
+  const overlaps=(x,z)=>Math.abs(delta.x*x+delta.z*z)<extent(p,x,z)+extent(q,x,z)-1e-6;
+  return [p,q].every(r=>overlaps(r.c,-r.s) && overlaps(r.s,r.c));
+}

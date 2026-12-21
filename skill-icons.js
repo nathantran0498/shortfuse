@@ -1,5 +1,5 @@
-import {agents,keys} from './agents.js?v=fort1';
-import {satchelFuse,satchelReady} from './skills.js?v=fort1';
+import {agents,keys} from './agents.js?v=speare1';
+import {satchelFuse,satchelReady} from './skills.js?v=speare1';
 
 // Original monochrome silhouettes. All cutouts are transparent, including
 // those inside the lenses, so the same asset works directly over the scene.
@@ -7,6 +7,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Speare:{
+    Q:eye(24,24,12)+solid('M25 3l3 8h-8zM25 45l-5-8h8zM3 24l8-4v8zM45 24l-8 4v-8zM26 14l-9 12h6l-2 8 10-13h-6z')+line('M8 8l5 5m22 22 5 5M8 40l5-5m22-22 5-5'),
+    C:line('M6 15V9Q24 0 42 9V15M6 32v7q18 9 36 0v-7M3 24h7l4-7 5 14 6-21 5 27 5-18 3 5h7'),
+    E:solid('M3 10h17l12 14-12 14H3l14-14zM24 6h7l15 18-15 18h-7l15-18z')+line('M3 20h5M3 28h5'),
+    X:solid('M24 3l8 19-6-3v23h-4V19l-6 3zM13 11L3 40l7-4 6-20zM35 11l10 29-7-4-6-20z')+line('M13 39l3-10m19 10-3-10')
+  },
   Dune:{
     Q:solid('M4 39V15Q10 5 16 12V35Z M19 34V10Q24 15 30 10V34Z M33 35V10L44 6V39Z')+line('M5 44Q23 37 43 44',2),
     C:line('M4 31C-1 20 46 19 44 31S9 42 11 32Q13 26 33 30T20 35')+solid('M20 4H28V15H35L24 25 13 15H20Z'),
@@ -83,6 +89,7 @@ const actions={
   cancel:['huỷ','M5 5l14 14M19 5 5 19']
 };
 const clicks={
+  shockorb:'toss',scrambler:'toss',surge:'fire',
   sandwall:'place',quicksand:'toss',sandorb:'toss',sandstorm:'place',
   satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
   wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
@@ -125,7 +132,7 @@ export function skillSlot(pov,key,selected,reactivate,equipped,satchel) {
   const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
-    key==='E' && pov.hero==='Myth' && !n?k.kills+'/2':'';
+    key==='E' && (pov.hero==='Myth'||pov.hero==='Speare') && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
     ${satchel?.show?satchelHint(satchel.ready):selected && n?mouseHint(equipped):''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
