@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 378" width="800" height="378" color="#fff" fill="#fff" font-family="Be Vietnam, DejaVu Sans, sans-serif" text-anchor="middle">
+<rect width="800" height="378" rx="16" fill="#102331"/><path d="M20 225H780" stroke="#354c58"/>
+<svg x="115" y="89" width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M4 39V15Q10 5 16 12V35Z M19 34V10Q24 15 30 10V34Z M33 35V10L44 6V39Z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M5 44Q23 37 43 44"/></svg>
+<rect x="92" y="159" width="97" height="6" rx="1" fill="#59ff91"/>
+<text x="142" y="195" fill="#fff" font-size="16" font-weight="700">Q</text>
+<svg x="287" y="89" width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M4 31C-1 20 46 19 44 31S9 42 11 32Q13 26 33 30T20 35"/><path fill="#fff" fill-rule="evenodd" d="M20 4H28V15H35L24 25 13 15H20Z"/></svg>
+<rect x="264" y="159" width="47" height="6" rx="1" fill="#59ff91"/>
+<rect x="314" y="159" width="47" height="6" rx="1" fill="#89939b"/>
+<text x="314" y="195" fill="#fff" font-size="16" font-weight="700">C</text>
+<svg x="459" y="89" width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="3"/><path fill="#fff" fill-rule="evenodd" d="M3 28Q15 8 29 19T44 16Q38 32 24 24T3 28 M9 33Q19 24 29 30T41 27Q32 40 24 34T9 33"/></svg>
+<svg x="407.25" y="19" width="157.5" height="54" class="skillHint" viewBox="0 0 126 43" role="img" aria-label="Chuột trái ném, chuột phải huỷ" fill="none">
+    <path d="M9 1H117q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path data-action="toss" transform="translate(7 5)"
+    stroke="#86f8e1" stroke-width="2.45" d="M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/><g transform="translate(37 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(0 0)"/>
+</g>
+      <path d="M63 7v20" stroke="#667083"/>
+        <path data-action="cancel" transform="translate(71 5)"
+    stroke="#ff9c9c" stroke-width="2.45" d="M5 5l14 14M19 5 5 19"/><g transform="translate(100 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(15 0) scale(-1 1)"/>
+</g>
+    </g>
+  </svg>
+<path fill="none" stroke="white" stroke-width="2" d="M440 110l6 6-6 6M532 110l-6 6 6 6"/>
+<rect x="436" y="159" width="47" height="6" rx="1" fill="#59ff91"/>
+<rect x="486" y="159" width="47" height="6" rx="1" fill="#59ff91"/>
+<text x="486" y="195" fill="#fff" font-size="16" font-weight="700">E</text>
+<svg x="631" y="89" width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M3 18C9 4 42 4 45 17Q44 25 21 24T6 16Q13 10 35 15 M7 26Q15 32 37 26L29 33 15 34 25 42"/><path fill="#fff" fill-rule="evenodd" d="M35 34L44 30 38 38 29 42Z"/></svg>
+<circle cx="613" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="625.8571428571429" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="638.7142857142857" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="651.5714285714286" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="664.4285714285714" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="677.2857142857143" cy="162" r="4.6" fill="#59ff91"/>
+<circle cx="690.1428571428571" cy="162" r="4.6" fill="#89939b"/>
+<circle cx="703" cy="162" r="4.6" fill="#89939b"/>
+<text x="658" y="195" fill="#fff" font-size="16" font-weight="700">X</text>
+<svg x="27.25" y="256" width="157.5" height="54" class="skillHint" viewBox="0 0 126 43" role="img" aria-label="Chuột trái đặt, chuột phải huỷ" fill="none">
+    <path d="M9 1H117q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path data-action="place" transform="translate(7 5)"
+    stroke="#86f8e1" stroke-width="2.45" d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5"/><g transform="translate(37 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(0 0)"/>
+</g>
+      <path d="M63 7v20" stroke="#667083"/>
+        <path data-action="cancel" transform="translate(71 5)"
+    stroke="#ff9c9c" stroke-width="2.45" d="M5 5l14 14M19 5 5 19"/><g transform="translate(100 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(15 0) scale(-1 1)"/>
+</g>
+    </g>
+  </svg>
+<text x="106" y="342" fill="#b2cbd7" font-size="15" font-weight="700">Dune  ·  Q</text>
+<svg x="223.25" y="256" width="157.5" height="54" class="skillHint" viewBox="0 0 126 43" role="img" aria-label="Chuột trái nối đồng đội, chuột phải nối bản thân" fill="none">
+    <path d="M9 1H117q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path data-action="ally" transform="translate(7 5)"
+    stroke="#86f8e1" stroke-width="2.45" d="M2 12h19m-7-7 7 7-7 7"/><g transform="translate(37 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(0 0)"/>
+</g>
+      <path d="M63 7v20" stroke="#667083"/>
+        <path data-action="self" transform="translate(71 5)"
+    stroke="#d5baff" stroke-width="2.45" d="M3 9h12a6 6 0 0 1 0 12H9M9 3 3 9l6 6"/><g transform="translate(100 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(15 0) scale(-1 1)"/>
+</g>
+    </g>
+  </svg>
+<text x="302" y="342" fill="#b2cbd7" font-size="15" font-weight="700">Suture  ·  E</text>
+<svg x="419.25" y="256" width="157.5" height="54" class="skillHint" viewBox="0 0 126 43" role="img" aria-label="Chuột trái chọn hoặc bỏ điểm, chuột phải xác nhận" fill="none">
+    <path d="M9 1H117q8 0 8 8v17q0 8-8 8H70l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path data-action="pin" transform="translate(7 5)"
+    stroke="#86f8e1" stroke-width="2.45" d="M12 22S4 14 4 10a8 8 0 0 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/><g transform="translate(37 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(0 0)"/>
+</g>
+      <path d="M63 7v20" stroke="#667083"/>
+        <path data-action="confirm" transform="translate(71 5)"
+    stroke="#d5baff" stroke-width="2.45" d="M3 12l6 6L21 5"/><g transform="translate(100 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(15 0) scale(-1 1)"/>
+</g>
+    </g>
+  </svg>
+<text x="498" y="342" fill="#b2cbd7" font-size="15" font-weight="700">Bastion  ·  E</text>
+<svg x="654" y="256" width="80" height="54" class="skillHint single" viewBox="0 0 64 43" role="img" aria-label="Chuột trái bắn" fill="none">
+    <path d="M9 1H55q8 0 8 8v17q0 8-8 8H39l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+      fill="#101929" fill-opacity=".96" stroke="#c1afff" stroke-width="1.4"/>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path data-action="fire" transform="translate(7 5)"
+    stroke="#86f8e1" stroke-width="2.45" d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M1 12h6m10 0h6M12 1v6m0 10v6"/><g transform="translate(37 6)">
+  <rect x="0" y="0" width="15" height="22" rx="7" stroke-width="1.6"/>
+  <path d="M0 10h15M7.5 0v10" stroke-width="1.5"/>
+  <path d="M1 9V7a6 6 0 0 1 6-6v8Z" fill="currentColor" stroke="none"
+    transform="translate(0 0)"/>
+</g>
+
+    </g>
+  </svg>
+<text x="694" y="342" fill="#b2cbd7" font-size="15" font-weight="700">Scout  ·  X</text>
+</svg>

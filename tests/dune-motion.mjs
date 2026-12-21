@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {Object3D} from '../vendor/three.module.min.js';
+import {casting} from '../casting.js';
+import {sandAction,sandTransitions} from '../dune-motion.js';
+
+// Keep the actual model hierarchy and bind poses without a WebGL context.
+function rig(name) {
+  const file=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  const {nodes}=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
+  const scene=new Object3D();
+  const parts=nodes.map(n=>{
+    const bone=new Object3D();
+    bone.name=n.name?.replaceAll('.','');
+    if(n.translation) bone.position.fromArray(n.translation);
+    if(n.rotation) bone.quaternion.fromArray(n.rotation);
+    return bone;
+  });
+  nodes.forEach((n,i)=>n.children?.forEach(j=>parts[i].add(parts[j])));
+  for(const part of parts) if(!part.parent) scene.add(part);
+  return scene;
+}
+function demo(){
+  const hands=rig('Hands'),scene=rig('Scout'),calls=[];
+  const motion={slot:1,onEquip(){},reset(){this.slot=2;},equip(slot){this.slot=slot;}};
+  const player={hero:'Dune',team:0,kit:{Q:1,C:2,E:2,X:8},model:{scene},motion};
+  const skills={owned(){},stopWall(){},cast(p,key,yaw,pitch){calls.push({key,yaw,pitch});return true;}};
+  const controller=casting(player,skills,null,null,hands,assert.fail);
+  const step=n=>{for(let i=0;i<n;i++) controller.update(.01,.7,-.3);};
+  return {player,step,controller,calls,rigs:[hands,scene]};
+}
+
+test('A buffered click raises both rigs before casting once using the aim at release',()=>{
+  const {controller,player,calls,step,rigs}=demo();
+  for(const [i,key] of [...'QCEX'].entries()){
+    controller.press(key,0,0);
+    controller.click({button:0},0,0);
+    controller.click({button:0},0,0);
+    step(24);
+    const pose=controller.active.sand.sample();
+    assert(pose.raise>0 && pose.raise<1 && pose.charge>0 && pose.charge<1);
+    assert.equal(calls.length,i);
+    for(const rig of rigs){
+      assert.equal(rig.getObjectByName('USP').visible,false);
+      const dust=rig.getObjectByProperty('isPoints',true);
+      assert(dust.visible);
+      assert.equal(dust.material.uniforms.charge.value,pose.charge);
+    }
+    step(110);
+    assert.equal(calls.length,i+1);
+    assert.deepEqual(calls.at(-1),{key,yaw:.7,pitch:-.3});
+    assert.equal(controller.active,null);
+    assert.equal(player.motion.slot,1);
+    for(const rig of rigs) assert(rig.getObjectByName('USP').visible);
+  }
+});
+
+test('Dune can lower a held skill without spending it and suppression interrupts wind-up',()=>{
+  const {controller,player,calls,step}=demo();
+  controller.press('E',0,0);
+  step(120);
+  controller.click({button:2},0,0);
+  step(8);
+  const pose=controller.active.sand.sample();
+  assert(pose.drop>0 && pose.drop<1 && pose.size<1);
+  step(12);
+  assert.equal(controller.active,null);
+  controller.press('X',0,0);
+  step(60);
+  controller.click({button:0},0,0);
+  step(12);
+  player.kit.suppressed=1;
+  step(40);
+  assert.equal(controller.active,null);
+  assert.equal(player.motion.slot,1);
+  assert.deepEqual(calls,[]);
+});
+
+test('The four wind-ups have distinct release times independent of simulation step',()=>{
+  const times=new Set();
+  for(const kind of ['quicksand','sandwall','sandorb','sandstorm']){
+    let reference;
+    for(const dt of [.01,.033]){
+      const motion=sandAction(kind);
+      motion.commit();
+      let elapsed=0,count=0;
+      const cast=()=>{count++;return true;};
+      while(!count && elapsed<1){motion.advance(dt,cast);elapsed+=dt;}
+      assert.equal(count,1);
+      if(reference===undefined) reference=elapsed;
+      else assert(Math.abs(elapsed-reference)<dt+1e-8);
+    }
+    times.add(Math.round(reference*100));
+  }
+  assert.equal(times.size,4);
+});
+
+test('The full body blends from the current grip into the selected weapon draw pose',()=>{
+  const body=rig('Scout');
+  const elbow=body.getObjectByName('forearmR').quaternion;
+  const tracks=[{name:'forearmR.quaternion',values:[0,1,0,0]}];
+  const bind=sandTransitions(body,[{name:'AKDraw',tracks}]);
+  const initial=elbow.clone(),blend=bind(1);
+  elbow.set(1,0,0,0);
+  blend(0,0);
+  assert(elbow.equals(initial));
+  elbow.set(1,0,0,0);
+  blend(1,.5);
+  assert(elbow.x>0 && elbow.y>0);
+  blend(1,1);
+  assert.deepEqual(elbow.toArray(),tracks[0].values);
+});

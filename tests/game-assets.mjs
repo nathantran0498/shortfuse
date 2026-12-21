@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
+import {heroes} from '../agents.js';
+import {agentCard,agentIcon} from '../avatars.js';
 import {readFileSync} from 'node:fs';
 import {loadModel,modelURL} from '../game-assets.js';
 
@@ -32,3 +35,17 @@ const missing={async loadAsync() {
 await assert.rejects(loadModel(missing,renderer,'Scout'),/Scout\.glb.*404/);
 assert.equal(attempts,2);
 console.log('Hand visibility, stale animation and missing model checks passed');
+
+test('Every agent has a full portrait, a transparent head icon and a rigged body',()=>{
+  const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
+  const body=asset('models/Outfits.glb');
+  const outfits=JSON.parse(body.toString('utf8',20,20+body.readUInt32LE(12)));
+  for(const hero of heroes) {
+    if(hero!=='Scout') assert(outfits.nodes.some(n=>n.name===hero && n.skin===0),hero);
+    const card=asset(agentCard(hero)),icon=asset(agentIcon(hero));
+    assert.equal(card.toString('ascii',8,12),'WEBP');
+    assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
+    assert(icon[20]&0x10,hero+' icon needs an alpha channel');
+    assert.equal(icon.readUIntLE(27,3)+1,224,hero);
+  }
+});

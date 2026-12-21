@@ -5,6 +5,7 @@ import {bladePath,indexSurfaces,projectMark} from '../surface-marks.js';
 import {cues,synthesize} from '../weapon-audio.js';
 import {audibility,noiseKind} from '../acoustics.js';
 import test from 'node:test';
+import {heroes} from '../agents.js';
 
 test('Smoke audio has two distinct samples and the same 23 m falloff at both cues',()=>{
   const listener={x:0,z:0};
@@ -97,7 +98,7 @@ test('Selection, lock and countdown use distinct cues and all results have audio
   const cues=['pick','pickLock','countdown','countdownLast'].map(name=>synthesize(name));
   for(const data of cues) assert(data.some(sample=>Math.abs(sample)>.1));
   assert.notDeepEqual(cues[2],cues[3]);
-  const clips=['scout','bastion','myth','miro','suture'].map(hero=>'lock/'+hero);
+  const clips=heroes.map(hero=>'lock/'+hero.toLowerCase());
   for(const screen of ['victory','defeat','draw','mvp','standings']) clips.push('results-'+screen);
   for(const name of clips) {
     const bytes=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));

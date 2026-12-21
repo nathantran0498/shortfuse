@@ -92,7 +92,7 @@ export function bindArm(rig,side) {
     const target=grip.applyQuaternion(model.quaternion).add(model.position);
     aim(target,model.quaternion.clone().multiply(q));
   }
-  function carry(model,full,bag) {
+  function carry(model,full,bag,release=0) {
     if(sign<0) {
       // Relax the free arm alongside the torso, below the first-person lens.
       aim(full?v(-.275,-.49,-.155):v(-.39,-.54,-.18),rot(-2.55,.18,-.16));
@@ -101,16 +101,16 @@ export function bindArm(rig,side) {
       }
       return;
     }
-    const q=rot(-1.46,-.09,.015);
+    const q=rot(-1.46-.36*release,-.09,.015);
     const centre=v(-.032,.114,-.008).applyQuaternion(q);
     const target=v(0,bag?.034:.041,0).sub(centre).applyQuaternion(model.quaternion).add(model.position);
     aim(target,model.quaternion.clone().multiply(q));
-    bend('thumb01',.71,-.12);bend('thumb02',.13,.42);bend('thumb03',-.36,.26);
+    bend('thumb01',.71-.38*release,-.12);bend('thumb02',.13,.42-.32*release);bend('thumb03',-.36,.26-.2*release);
     for(const [i,f] of ['index','middle','ring','little'].entries()) {
       const curl=bag?.10:0;
       bend(f+'01',[-.11,.02,.22,.42][i],.25+.053*i);
-      bend(f+'02',-.04,1.04+curl+.045*i);
-      bend(f+'03',0,.89+curl+.054*i);
+      bend(f+'02',-.04,(1.04+curl+.045*i)*(1-.91*release));
+      bend(f+'03',0,(.89+curl+.054*i)*(1-.9*release));
     }
   }
   function restore() {
@@ -138,14 +138,18 @@ export function bindCase(rig,model) {
     if(!active) for(const arm of arms) arm.restore();
     else update(0,0);
   }
-  function update(dt,t,project=false,oneHand=null,placing=false) {
+  function update(dt,t,project=false,oneHand=null,placing=false,release=0) {
     if(!model.visible) return;
     age+=dt;
     const draw=1-ease(age,0,.39);
     if(oneHand) {
       model.position.set(full?.15:.166,(full?-.255:-.155)-.31*draw+.002*Math.sin(age*3),full?-.42:-.386);
       model.rotation.set(.13-.47*draw,.36,.08+.14*draw);
-      for(const arm of arms) arm.carry(model,full,oneHand==='satchel');
+      const extend=Math.sin(release*Math.PI);
+      model.position.y+=.07*extend;
+      model.position.z-=.14*extend;
+      model.position.x-=.045*extend;
+      for(const arm of arms) arm.carry(model,full,oneHand==='satchel',ease(release,0,.48));
       return;
     }
     const lower=ease(t,3.41,3.98);

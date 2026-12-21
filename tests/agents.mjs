@@ -32,7 +32,7 @@ function match(hero='Scout',walls=[],sound=()=>{}) {
 }
 
 test('A lock excludes only allies. Each hero can be mirrored and has four abilities',()=>{
-  assert.equal(heroes.length,5);
+  assert(heroes.includes('Dune') && heroes.length>=6);
   for(const h of heroes) {
     assert(!available([[h],[]],0).includes(h));
     assert(available([[h],[]],1).includes(h));
@@ -571,4 +571,81 @@ test('Miro and Scout can set up and recall at both Quay sites before barriers dr
     assert(s.preview(p,'trap',0,0,true).at.z>gates[0]);
     assert(s.cast(p,'Q',0,-.85,true));
   }
+});
+
+test('Dune Q travels 4.5 m/s along aim and stops once without extending its ten seconds',()=>{
+  const {a,k,s,step}=match('Dune');
+  assert.equal(agents.Dune.role,'Controller');
+  assert(purchaseSkill(a,'Q'));assert.equal(a.cash,500);
+  assert(!purchaseSkill(a,'Q'));
+  assert(s.cast(a,'Q',Math.PI/2,.8));
+  const wall=s.owned(a,'sandwall'),from=wall.x;
+  assert.equal(k.Q,0);assert.equal(wall.h,3*metre);assert.equal(wall.w,8*metre);
+  step(1);
+  assert(Math.abs(from-wall.x-4.5*metre)<1e-6);
+  const beyond=(z,y)=>s.blocked({x:0,y,z},{x:-10,y,z});
+  assert(beyond(3.99*metre,1));
+  assert(!beyond(4.01*metre,1));
+  assert(!beyond(0,3.01*metre));
+  assert(s.stopWall(a));assert(!s.stopWall(a));
+  const here=wall.x;
+  step(8.99);assert.equal(wall.x,here);assert(beyond(0,1));
+  step(.01);assert(!s.objects.size);assert(!beyond(0,1));
+});
+
+test('Dune C slows movement and Myth flight on the same floor, with no fire-rate penalty',()=>{
+  const {a,b,c,s,step,cast}=match('Dune');
+  assert(purchaseSkill(a,'C'));assert(purchaseSkill(a,'C'));
+  assert.equal(a.cash,400);assert(!purchaseSkill(a,'C'));
+  const pool=cast('C',-.55);
+  assert.equal(pool.radius,4.75*metre);
+  while(pool.flying) s.tick(.01,false);
+  b.hero='Myth';
+  Object.assign(b,{x:pool.x+pool.radius-.01,z:pool.z});
+  Object.assign(c,{x:pool.x,z:pool.z,ground:3});
+  assert(s.cast(b,'E',0,0));step(.33);
+  assert.equal(rate(b),1);assert.equal(pace(b),.35);assert.equal(pace(c),1);
+  assert(Math.abs(b.rise**2/38-3*metre*.35)<1e-6);
+  b.x+=.02;step(.01);assert.equal(pace(b),1);
+  c.ground=0;step(.01);assert.equal(pace(c),.35);
+  step(5.65);assert(!s.objects.has(pool));assert.equal(pace(c),1);
+});
+
+test('Dune E sticks to the first wall, waits 450 ms and warns two seconds before its fade',()=>{
+  const cues=[];
+  const {a,k,s,step,cast}=match('Dune',[[0,-3,8,.25,4]],n=>cues.push(n));
+  assert.equal(k.E,1);assert(purchaseSkill(a,'E'));assert.equal(a.cash,550);
+  assert.equal(k.E,2);assert(!purchaseSkill(a,'E'));
+  const orb=cast('E',.2);
+  assert.equal(k.E,1);assert.equal(k.cooldown,0);
+  while(orb.flying) s.tick(.01,false);
+  assert(orb.z>-3 && orb.z<-2.7 && orb.y>1.6);
+  const line=()=>s.blocked({x:-6,y:orb.y,z:orb.z},{x:6,y:orb.y,z:orb.z});
+  step(.44);assert(!line());assert(!cues.includes('smokeDrop'));
+  step(.01);assert(line());assert.equal(orb.radius,4.65*metre);
+  assert.equal(cues.filter(n=>n==='smokeDrop').length,1);
+  step(12.49);assert(!cues.includes('smokeWarning'));
+  step(.01);assert.equal(cues.at(-1),'smokeWarning');
+  step(1.65);assert(Math.abs(smokeOpacity(orb.age,orb.duration)-1)<1e-6);
+  step(.175);assert(Math.abs(smokeOpacity(orb.age,orb.duration)-.5)<1e-6);
+  step(.175);assert(!s.objects.size);assert(!line());
+  assert.equal(cues.filter(n=>n==='smokeWarning').length,1);
+  cast('E');assert.equal(k.cooldown,45);step(45);assert.equal(k.E,1);
+});
+
+test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for 2.5 s',()=>{
+  const {a,b,c,k,s,cast,step}=match('Dune');
+  k.X=8;b.x=16*metre;c.x=-17*metre;
+  const storm=cast('X');
+  assert.equal(storm.radius,15*metre);assert.equal(k.X,0);
+  assert(s.blocked(a,b));assert(s.blocked(b,c));
+  step(.01);assert(!k.nearsight && !b.kit.nearsight);
+  b.x=14*metre;step(.01);assert.equal(b.kit.nearsight,2.5);
+  assert(!s.blocked(a,b));assert(s.blocked(b,a));
+  a.x=7.01*metre;assert(!s.blocked(b,a));a.x=6.99*metre;assert(s.blocked(b,a));
+  step(2.5);assert(!s.blocked(b,a));
+  b.x=17*metre;c.x=0;step(.01);
+  assert.equal(b.kit.nearsight,2.5);assert.equal(c.kit.nearsight,2.5);
+  assert.equal(storm.x,0);assert.equal(storm.z,0);
+  step(17.47);assert(!s.objects.size);assert(!s.blocked(a,b));
 });

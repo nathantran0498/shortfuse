@@ -30,7 +30,7 @@ function walk(arena,from,to) {
   assert(distance(p,to)<.01,'blocked '+JSON.stringify([from,p,to]));
   return path;
 }
-const roster=[0,1].flatMap(team=>heroes.map((hero,slot)=>({hero,slot,team,brain:{},hp:100,kills:0})));
+const roster=[0,1].flatMap(team=>heroes.slice(0,teamSize(true)).map((hero,slot)=>({hero,slot,team,brain:{},hp:100,kills:0})));
 
 test('team sizes, names and ACE count match the selected mode',()=>{
   assert.equal(teamSize(false),3);
@@ -274,5 +274,16 @@ test('Bank entrances stop a high jump under each lintel, including the basement'
     arena.move(p,0,.5);
     assert.equal(p.z,5.05);
     assert(p.headroom>1.95 && p.headroom<2.1);
+  }
+});
+
+test('Dune can replace each agent in a five-player defense without sharing a post',()=>{
+  const layout=bankLayout(),arena=createArena(layout);
+  for(const absent of heroes) {
+    const players=heroes.filter(h=>h!==absent).map(hero=>({team:0,hero}));
+    const order=planRound(layout,players,arena);
+    const posts=players.map(p=>order.assignments.get(p).hold);
+    assert.equal(new Set(posts.map(p=>JSON.stringify(p))).size,5);
+    assert(posts.every(p=>arena.clear(p.x,p.z)));
   }
 });

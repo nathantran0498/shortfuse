@@ -1,6 +1,6 @@
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=temple1';
-import {inCastRange} from './skills.js?v=temple1';
+import {inCastRange} from './skills.js?v=dune1';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
@@ -30,7 +30,7 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   const middle=side=>bank?[point(3,-25),point(-4,-14),point(6,-6),point(1,2),point(side*6,7)]:temple?[point(4.6*side,-21),point(4.6*side,-7),point(4.6*side,6.6)]:
     [point(0,-22),point(-3,-11),point(4,-1),point(-4,6)];
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Miro','Suture','Scout','Myth'];
+  const order=['Bastion','Dune','Miro','Suture','Scout','Myth'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero):-1;
@@ -51,8 +51,11 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   }
   // The primary sentries watch opposite mains. The other three guard both
   // interior entrances and the route back to spawn.
-  for(const p of roster.filter(p=>!p.team)) {
-    const post=['Miro','Scout','Myth','Suture','Bastion'].indexOf(p.hero);
+  const defenders=roster.filter(p=>!p.team);
+  const posts=['Miro','Scout','Myth','Suture','Bastion'];
+  const vacant=posts.findIndex(hero=>!defenders.some(p=>p.hero===hero));
+  for(const p of defenders) {
+    const post=p.hero==='Dune'?vacant:posts.indexOf(p.hero);
     const site=layout.sites[post%2],s=sign(site),inner=post>=2;
     if(bank) {
       const hold=post===4?point(6,14):point(s*(inner?23.5:25),inner?16:14);
@@ -124,7 +127,7 @@ export function prepareDefense(p,task,skills,dt) {
 }
 
 export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
-  if(p.hero!=='Bastion'||!p.kit.E||p.kit.suppressed||p.kit.stun||p.remote) return false;
+  if(!['Bastion','Dune'].includes(p.hero)||!p.kit.E||p.kit.suppressed||p.kit.stun||p.remote) return false;
   const task=order.assignments.get(p);
   if(elapsed<(task.nextSmoke||0)) return false;
   const threat=clue && objective.layout.sites.find(t=>Math.sign(clue.x)===sign(t));
@@ -142,7 +145,18 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
   }
   if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z) ||
       [...skills.objects].some(o=>o.kind==='smoke' && distance(o,target)<o.radius)) return false;
-  if(!skills.cast(p,'E',0,0,false,target)) return false;
+  if(p.hero==='Dune') {
+    const d=distance(p,target);
+    if(d<5 || d>14 || !arena.open(p,target,.15)) return false;
+    const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-1.47;
+    // Solve for the low arc of the thrown orb, including its initial lift.
+    let pitch=0;
+    for(let i=0;i<5;i++) {
+      const t=d/(13*Math.cos(pitch));
+      pitch=Math.atan2(drop+8.5*t*t-1.3*t,d);
+    }
+    if(!skills.cast(p,'E',angleTo(p,target),pitch)) return false;
+  } else if(!skills.cast(p,'E',0,0,false,target)) return false;
   task.nextSmoke=elapsed+10;
   return true;
 }

@@ -1,7 +1,10 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
-export const duration={suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
+import {sand} from './sand.js';
+export const duration={quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
 const effects=[
+  ['quicksand','Cát lún',false,'M2 16q5-3 10 0t10 0M5 20q3-2 7 0t7 0M12 2v11M7 8l5 5 5-5'],
+  ['nearsight','Cận thị',false,'M2 12Q12-3 22 12 12 27 2 12Z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 3l18 18'],
   ['suppressed','Áp chế',false,'M3 3l18 18 M5 9a8 8 0 0 0 10 10 M9 5a8 8 0 0 1 10 10 M13 4l-2 5 M13 15l-2 5'],
   ['tether','Dây neo',true,'M12 3l3 3-3 3-3-3z M12 9v12 M3 13q9 15 18 0 M4 17l-1-4 4 1 M17 14l4-1-1 4'],
   ['shield','Bảo hộ',true,'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6'],

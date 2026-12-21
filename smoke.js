@@ -7,18 +7,18 @@ export const opaqueDepth=.46;
 export const smokeDuration=16;
 export const smokeWarningAt=smokeDuration-2;
 const fadeDuration=.35;
-export function smokeOpacity(age=0) {
-  if(age<=smokeDuration-fadeDuration) return 1;
-  return Math.max(0,(smokeDuration-age)/fadeDuration);
+export function smokeOpacity(age=0,duration=smokeDuration) {
+  if(age<=duration-fadeDuration) return 1;
+  return Math.max(0,(duration-age)/fadeDuration);
 }
 
 export function obscured(a,b,o) {
   // Bots and squad spotting recover sight when the cloud is half transparent.
-  if(smokeOpacity(o.age)<=.5+1e-8) return false;
+  if(smokeOpacity(o.age,o.duration)<=.5+1e-8) return false;
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
   const length=Math.hypot(dx,dy,dz);
   if(!length) return false;
-  const x=o.x-a.x,y=o.y+centreHeight-a.y,z=o.z-a.z;
+  const x=o.x-a.x,y=o.y+(o.sand?0:centreHeight)-a.y,z=o.z-a.z;
   const mid=(x*dx+y*dy+z*dz)/length;
   const chord=mid*mid+o.radius*o.radius-x*x-y*y-z*z;
   if(chord<=0) return false;
@@ -56,6 +56,9 @@ export const smokeShading=`
     }
     return rgb;
   }
+  vec3 sandColor(vec3 rgb){
+    return mix(vec3(.15,.046,.017),vec3(1.,.69,.28),clamp(rgb.g*2.3,0.,1.));
+  }
 `;
 
 export function createSmokePass(renderer) {
@@ -65,12 +68,12 @@ export function createSmokePass(renderer) {
     depthTexture:new T.DepthTexture(1,1),minFilter:T.NearestFilter,magFilter:T.NearestFilter
   });
   if(renderer.capabilities.isWebGL2) target.texture.colorSpace=T.SRGBColorSpace;
-  // Two Bastions can have at most four concurrent clouds in a 3v3 round.
-  const spheres=Array.from({length:4},()=>new T.Vector4());
+  // Two controllers per side, two smoke charges apiece.
+  const spheres=Array.from({length:8},()=>new T.Vector4());
   const uniforms={
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     invProj:{value:null},viewWorld:{value:null},count:{value:0},
-    cloud:{value:spheres},timing:{value:new Float32Array(8)}
+    cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(24)}
   };
   const mat=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -83,8 +86,9 @@ export function createSmokePass(renderer) {
       uniform sampler2D frameMap,depthMap;
       uniform mat4 invProj,viewWorld;
       uniform int count;
-      uniform vec4 cloud[4];
-      uniform vec2 timing[4];
+      uniform vec4 cloud[8];
+      uniform vec3 timing[8];
+      uniform float limit;
       ${smokeShading}
       void main(){
         vec3 rgb=texture2D(frameMap,st).rgb;
@@ -95,7 +99,7 @@ export function createSmokePass(renderer) {
         vec3 dir=delta/end;
         float opacity=0.,nearest=end;
         vec3 haze=vec3(0.);
-        for(int i=0;i<4;i++){
+        for(int i=0;i<8;i++){
           if(i>=count) break;
           vec3 centre=cloud[i].xyz-viewWorld[3].xyz;
           float mid=dot(centre,dir),r=cloud[i].w;
@@ -110,6 +114,7 @@ export function createSmokePass(renderer) {
           vec3 local=((entry+min(.54,travel*.5))*dir-centre)/r;
           float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
           vec3 tint=smokeColor(local,timing[i].x,rim);
+          if(timing[i].z>0.) tint=sandColor(tint);
           // An expiring cloud cannot clear another smoke in the same sightline.
           if(entry<nearest){
             haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);
@@ -119,21 +124,28 @@ export function createSmokePass(renderer) {
           }
           opacity=max(opacity,density);
         }
-        gl_FragColor=vec4(mix(rgb,haze,opacity),1.);
+        rgb=mix(rgb,haze,opacity);
+        if(limit>0.) {
+          float veil=smoothstep(.58*limit,limit,end);
+          rgb=mix(rgb,vec3(.26,.102,.036)+.04*dir.y,veil);
+        }
+        gl_FragColor=vec4(rgb,1.);
         #include <colorspace_fragment>
       }`
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
   quad.frustumCulled=false;scene.add(quad);
-  return (world,camera,objects)=>{
+  return (world,camera,objects,limit=0)=>{
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
-      spheres[n].set(o.x,o.y+centreHeight,o.z,o.radius);
-      uniforms.timing.value[2*n]=o.age;
-      uniforms.timing.value[2*n+1]=smokeOpacity(o.age);
+      spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
+      uniforms.timing.value[3*n]=o.age+(smokeDuration-(o.duration??smokeDuration));
+      uniforms.timing.value[3*n+2]=Number(!!o.sand);
+      uniforms.timing.value[3*n+1]=smokeOpacity(o.age,o.duration);
       n++;
     }
-    if(!n) {renderer.render(world,camera);return;}
+    uniforms.limit.value=limit;
+    if(!n && !limit) {renderer.render(world,camera);return;}
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x,size.y);
     renderer.setRenderTarget(target);

@@ -1,34 +1,36 @@
-import {thermalPass,concussionPass} from './vision.js?v=concuss1';
-import {duration as effectDuration} from './status-effects.js?v=concuss1';
-import {createSmokePass} from './smoke.js?v=smokesfx1';
-import {createSkills,metre} from './skills.js?v=bank1';
-import {skillView,holdDevice} from './skill-view.js?v=concuss1';
-import {casting,remoteView,botCast} from './casting.js?v=concuss1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=concuss2';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=bank1';
-import {chooseRoster,teamSize} from './draft.js?v=results1';
-import {dress,sleeves} from './uniforms.js?v=suture1';
+import {sandAction,sandTransitions} from './dune-motion.js';
+import {sand} from './sand.js';
+import {thermalPass,concussionPass} from './vision.js?v=dune1';
+import {duration as effectDuration} from './status-effects.js?v=dune1';
+import {createSmokePass} from './smoke.js?v=dune1';
+import {createSkills,metre,kindOf} from './skills.js?v=dune1';
+import {skillView,holdDevice} from './skill-view.js?v=rise1';
+import {casting,remoteView,botCast} from './casting.js?v=rise1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=dune1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=dune1';
+import {chooseRoster,teamSize} from './draft.js?v=dune1';
+import {dress,sleeves} from './uniforms.js?v=dune1';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=temple1';
 import {cameraSees,createSpotting} from './spotting.js?v=temple1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=temple1';
 import {createAnnouncer} from './announcer.js?v=temple1';
-import {plantSounds} from './case-motion.js?v=suture1';
+import {plantSounds} from './case-motion.js?v=dune1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=results1';
 import {createCombatReport} from './combat-report.js?v=report2';
-import {showResults} from './results.js?v=bank1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=report2';
+import {showResults} from './results.js?v=dune1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=dune1';
 import {Recoil} from './recoil.js';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=temple1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=temple1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=dune1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=suture1';
+import {createShop} from './shop.js?v=dune1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=results1';
 import {createAbilityVoices} from './ability-voices.js?v=voice1';
@@ -36,7 +38,7 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=names1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=shop2';
 import {createDrops} from './drops.js?v=bank1';
-import {loadModel} from './game-assets.js?v=suture1';
+import {loadModel} from './game-assets.js?v=dune1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -90,9 +92,9 @@ function canSee(observer,target) {
   if(observer.kit.stun || observer.kit.flash) return false;
   if(observer.remote) {
     remoteView(observer.remote,remoteLens);
-    return cameraSees(remoteLens,false,wallBoxes,target,skills.blocked);
+    return cameraSees(remoteLens,false,wallBoxes,target,(a,b)=>skills.blocked(a,b,observer));
   }
-  return observer===player ? cameraSees(camera,scope.active,wallBoxes,target,skills.blocked) : botSees(observer,target,arena);
+  return observer===player ? cameraSees(camera,scope.active,wallBoxes,target,(a,b)=>skills.blocked(a,b,observer)) : botSees(observer,target,arena);
 }
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
@@ -160,7 +162,7 @@ function addBot(asset,team,slot) {
   const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,mark,shadow,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
-  bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,skills.blocked);
+  bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,(a,b)=>skills.blocked(a,b,bot));
   bindArsenal(bot,library,model.scene);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -365,9 +367,9 @@ function deathCamera(dt=0,step=0) {
       sleeves(observer.hands,p.hero,p.team);
     }
     observer.guns=p.guns;
-    if(p.action) {
+    if(p.action && !p.action.sand?.lowering) {
       observer.motion.reset();
-      observer.pose(p.action.kind,p.team,dt,Math.max(0,(p.action.time-.34)/.31));
+      showCast(observer.pose,p,dt);
     } else {
       observer.pose(null);
       observer.motion.mirror(p.motion);
@@ -376,6 +378,7 @@ function deathCamera(dt=0,step=0) {
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.x=objective.worker===p && !p.team?-.44*p.duck:0;
     observer.hands.position.set(Math.sin(p.step)*p.bob*.012,Math.abs(Math.cos(p.step))*p.bob*.009,0);
+    if(p.action?.sand?.lowering) observer.hands.position.y-=.37*p.action.sand.dip;
     return;
   }
   const t=2.5-player.dead;
@@ -618,13 +621,14 @@ function control(dt) {
   recoil.advance(dt,player.height?6.6:travel/dt);
   player.model.update(dt,player.height?0:travel/dt,player.duck);
   const strike=caster.active?null:advanceWeapon(player,dt);
-  caster.update(dt);
+  caster.update(dt,yaw,pitch);
   if(!working && player.motion.slot===1 && held) shoot(false,true);
   if(strike && !disabled && !working) melee(player,strike);
   const impulse=Math.max(0,(hurt-.38)/.62);
   const lower=working && !player.team?player.duck:0;
   hands.rotation.set(flinch*impulse-lower*.44,0,tilt*impulse);
   hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
+  if(caster.active?.sand?.lowering) hands.position.y-=.37*caster.active.sand.dip;
   syncCamera();
 }
 
@@ -752,11 +756,11 @@ function attackDevice(p,slot,dt) {
   return false;
 }
 
-// A bot uses its own Suture rig while the ability resolves. Its gun is
+// A bot uses its own hand rig while the ability resolves. Its gun is
 // holstered until the wrist and finger release has finished.
-function bindBotSuture(p) {
+function bindBotCast(p) {
   p.pose=holdDevice(p.model.scene);
-  p.onSkill=kind=>{
+  if(p.hero==='Suture') p.onSkill=kind=>{
     p.action={kind,slot:p.motion.slot,time:0};
     p.motion.reset();
     p.motion.onEquip(2);
@@ -769,16 +773,42 @@ function bindBotSuture(p) {
     p.action=null;
   };
 }
+// Bot decisions enqueue the same wind-up as a quick click. The real cast,
+// charge and voice happen at hand release, provided the bot is still able.
+function duneBotSkills(skills) {
+  return {...skills,cast(p,key,yaw,pitch) {
+    if(p.action || !p.kit[key] || p.kit.stun || p.kit.suppressed) return false;
+    const kind=kindOf(p,key),sand=sandAction(kind,p);
+    sand.commit();
+    p.action={kind,key,sand,yaw,pitch,slot:p.motion.slot,time:0};
+    return true;
+  }};
+}
+function showCast(pose,p,dt) {
+  const {kind,time,sand}=p.action;
+  pose(kind,p.team,dt,sand?0:Math.max(0,(time-.34)/.31),sand?.sample());
+}
 function advanceCast(p,dt) {
   const action=p.action;
   if(!action) return false;
   action.time+=dt;
-  if(action.time>=.65 || p.kit.suppressed || p.kit.stun) {
+  const {sand,key,yaw,pitch}=action;
+  const lowering=sand?.lowering;
+  const playing=!p.kit.suppressed && !p.kit.stun && (sand
+    ? sand.advance(dt,()=>skills.cast(p,key,yaw,pitch))
+    : action.time<.65);
+  if(!playing) {
     p.endCast();
     return false;
   }
+  if(sand) {
+    p.group.rotation.y+=turnError(yaw,p.group.rotation.y)*(1-Math.exp(-dt*14));
+    p.pitch=T.MathUtils.damp(p.pitch,pitch,14,dt);
+    if(sand.lowering) {syncBotEyes(p);return true;}
+    if(lowering) {p.motion.reset();p.motion.onEquip(2);}
+  }
   p.model.update(dt,0,p.duck);
-  p.pose(action.kind,p.team,dt,Math.max(0,(action.time-.34)/.31));
+  showCast(p.pose,p,dt);
   syncBotEyes(p);
   return true;
 }
@@ -838,8 +868,9 @@ function bot(p,dt) {
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
   const clue=bestClue(p,elapsed,arena)||spotting.nearest(p);
-  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,skills,arena,target||clue,elapsed)))
-    botCast(p,skills,target,clue,dt,!!match);
+  const casts=p.sandSkills||skills;
+  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,casts,arena,target||clue,elapsed)))
+    botCast(p,casts,target,clue,dt,!!match);
   if(p.action || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
@@ -936,7 +967,7 @@ function tick(dt) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
+        Object.assign(p.kit,{quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         spawn(p);
       }
       continue;
@@ -986,6 +1017,7 @@ function tick(dt) {
     } else score[objective.winner]=1;
     if(match?.phase==='break') {
       caster.cancel();
+      for(const p of roster) if(p.action?.sand) p.endCast();
       player.remote=null;
       for(const p of roster) if(p.hp && p.motion.slot===4) restoreWeapon(p);
       return;
@@ -1106,9 +1138,18 @@ function frame(now) {
   // pixels at their depth, including weapons and extended arms.
   const hidden=following && !following.remote && following.group.visible;
   if(hidden) following.group.visible=false;
-  if(smokePass) smokePass(world,camera,skills.objects);
-  else renderer.render(world,camera);
-  thermal((following||player).team,match?.buying);
+  const eye=following||player;
+  const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
+  if(smokePass) smokePass(world,camera,skills.objects,limit);
+  else if(limit) {
+    const fog=world.fog,background=world.background;
+    const tint=new T.Color(0x89542c);
+    world.fog=new T.Fog(tint,limit*.58,limit);
+    world.background=tint;
+    renderer.render(world,camera);
+    world.fog=fog;world.background=background;
+  } else renderer.render(world,camera);
+  thermal(eye.team,match?.buying,limit);
   if(hidden) following.group.visible=true;
   for(const p of roster) p.model.reaction.restore();
   if(!(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
@@ -1383,8 +1424,9 @@ try {
     p.hero=selection.picks[enemy][p.slot];
     p.name=selection.names[enemy*size+p.slot];
     dress(p.model.scene,outfits.scene,p.hero,p.team);
+    if(p.hero==='Dune') p.sandTransitions=sandTransitions(p.model.scene,scout.animations);
     if(p===player) sleeves(hands,p.hero,p.team);
-    else if(p.hero==='Suture') bindBotSuture(p);
+    else if(p.hero==='Suture' || p.hero==='Dune') bindBotCast(p);
     if(defuse) {
       if(p===player) caseView.attach(p,hands,p.model.scene);
       else caseView.attach(p,p.model.scene);
@@ -1422,6 +1464,7 @@ try {
     },
     onCast:voices.speak,onInvalidPlacement:voices.invalid,
     fx:visual.effect,sound:(name,source,id)=>audio.play(name,0,source,id)});
+  for(const bot of roster) if(bot!==player && bot.hero==='Dune') bot.sandSkills=duneBotSkills(skills);
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();
   window.addEventListener('resize',resize);

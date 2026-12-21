@@ -46,6 +46,8 @@ K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đ
 
 ## Chọn nhân vật và kỹ năng
 
+Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, icon, thanh kỹ năng và bong bóng thao tác.
+
 Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi mọi người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
 
 | Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
@@ -55,6 +57,16 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 | Myth · Vanguard | Hành Cước · 300$ | Bom Choáng · 250$ | Phi Bộ | Găng Tay Tăng Lực · 7 điểm |
 | Miro · Defender | Robot Báo Động · 250$ | Lựu Đạn Nổ · 200$ mỗi quả, tối đa 2 | Máy Quay Trộm | Thiết Bị Khoá Chân · 8 điểm |
 | Suture · Defender | Bẻ Cong Không Gian · 250$ | Bức Tường Vô Định · 300$ | Sợi Dây Thực Tại | Thực Tế Ảo · 8 điểm |
+| Dune · Controller | Tường Cát · 300$ | Cát Lún · 200$ mỗi bọc, tối đa 2 | Bão Cát · 250$ cho lượt thứ hai | Cát Càn Quét · 8 điểm |
+
+[Dune trong phòng xem nhân vật](scout.html?hero=Dune) mang khăn quấn mặt, áo choàng thêu vàng và mặt dây ngọc lam. Có thể chọn Dune ở cả Đặt Bom và TDM.
+
+Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. Bấm chuột trái sớm sẽ ghi nhận lệnh và tung chiêu khi động tác chuẩn bị hoàn tất. Hướng tung chiêu theo tâm ngắm lúc rời tay. Chuột phải hoặc nhấn lại phím kỹ năng khi đang trang bị để hạ tay. Nếu bị áp chế trước khi tung chiêu, Dune giữ nguyên lượt dùng.
+
+- **Q · Tường Cát** di chuyển theo hướng ngắm với tốc độ 4,5 m/s. Nhấn Q lần nữa để dừng tường. Màn cát rộng 8 m, cao 3 m, che tầm nhìn trong 10 giây tính từ lúc dùng. Người và đạn đi xuyên được.
+- **C · Cát Lún** tạo vùng bán kính 4,75 m tại điểm bọc cát rơi xuống trong 6 giây. Người trong vùng chỉ còn 35% tốc độ di chuyển, tốc độ kéo về neo và độ cao bật nhảy. Tốc độ bắn giữ nguyên.
+- **E · Bão Cát** bám vào bề mặt đầu tiên và bung khói sau 0,45 giây. Khói có bán kính 4,65 m, tồn tại 14,5 giây, báo trước 2 giây rồi mờ trong 0,35 giây cuối. Lượt miễn phí hồi sau 45 giây.
+- **X · Cát Càn Quét** dựng màn cát hình trụ bán kính 15 m quanh điểm kích hoạt trong 20 giây. Mọi người đi vào hoặc đi ra qua màn cát đều bị Cận Thị trong 2,5 giây, tầm nhìn tối đa 7 m.
 
 - Mua kỹ năng bằng **B**. Mỗi ván có sẵn một lượt **E**. Dùng phím kỹ năng để kích hoạt hoặc chuẩn bị thiết bị, nhấp trái để dùng. Trong 30 giây chuẩn bị của Đặt Bom, ngắm thiết bị của mình trong vòng 8 m rồi bấm **F** để lấy lại lượt dùng.
 - **Q của Suture** bắn thẳng theo tâm ngắm, xuyên tường tối đa 8 m. Người trúng tia bị áp chế 4 giây, kể cả đồng đội. Địch trúng tia còn bị lộ trong 1 giây.
@@ -71,7 +83,8 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 - **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. Nếu bị hạ trên không, Myth rơi xuống mặt sàn hoặc bệ bên dưới. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Trong Đặt Bom và TDM, mỗi đặc vụ luân phiên hai câu thoại riêng cho từng phím **Q**, **C**, **E** khi kích hoạt thành công. Đồng đội cũng nghe được. Trang bị, huỷ, thu hồi, chuyển sang góc nhìn camera và thử khi chưa hồi chiêu đều không phát thoại. Bastion xác nhận hai điểm khói cùng lúc chỉ nói một câu.
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Mỗi đặc vụ có hai câu báo lỗi luân phiên độc lập với các câu kích hoạt. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
-- Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay hoặc khi Miro hay Suture đặt thiết bị thành công.
+- Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại V2 phát một lần trên toàn sân khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay, Miro hay Suture đặt thiết bị thành công hoặc Dune dựng màn bão cát.
+- Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](audio/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](audio/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
 ## Đặt Bom 5v5
@@ -160,7 +173,7 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 ## Dùng lại bản đồ và mẫu Scout
 
-Mở [trang xem nhân vật](./scout.html) để chọn một trong năm nhân vật, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
+Mở [trang xem nhân vật](./scout.html) để chọn đặc vụ, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
 
 - `models/Outfits.glb` chứa ba bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
 - `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.

@@ -30,10 +30,10 @@ export function thermalPass(renderer,world,camera,roster) {
     materials.set(key,mat);
     return mat;
   }
-  return (team,buying)=>{
+  return (team,buying,limit)=>{
     if(buying) return;
     const active=[];
-    for(const p of roster) if(p.hp && p.team!==team && p.kit.reveal>0) {
+    for(const p of roster) if(p.hp && p.team!==team && p.kit.reveal>0 && (!limit || camera.position.distanceTo(p.group.position)<=limit)) {
       p.model.scene.traverseVisible(mesh=>{
         if(!mesh.isMesh) return;
         active.push([mesh,mesh.material,mesh.layers.mask]);

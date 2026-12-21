@@ -1,13 +1,15 @@
+import {sandSurface,sandGather} from './sand-view.js?v=rise1';
+import {duneRig,isSandTool} from './dune-motion.js';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=suture1';
-import {cameraOverlay} from './vision.js?v=concuss1';
-import {centreHeight,smokeOpacity,smokeShading} from './smoke.js?v=fade1';
-import {effectBar} from './status-effects.js?v=concuss1';
+import {cameraOverlay} from './vision.js?v=dune1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=dune1';
+import {effectBar} from './status-effects.js?v=dune1';
 import {placementView} from './placement-view.js?v=suture1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=suture1';
-import {abilityBar} from './skill-icons.js?v=hints1';
+import {bindCase} from './case-motion.js?v=dune1';
+import {abilityBar} from './skill-icons.js?v=dune1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=hints1';
 
@@ -59,7 +61,49 @@ function gadget(kind,c) {
     mesh(g,ball,col,x,y,z-.029,r*.59,r*.59,r*.26,true);
     mesh(g,ball,ivory,x-r*.21,y+r*.21,z-.041,r*.13,r*.13,r*.09,true);
   };
-  if(kind==='warp') {
+  if(isSandTool(kind)) {
+    if(kind==='quicksand') {
+      mesh(g,ball,0xad6741,0,0,0,.051,.059,.048);
+      disc(0,.053,0,.021,.028,0xffdf98);
+      band(.045,.027,gold,.009);
+      for(const s of [-1,1]) part(gold,0,0,s*.048,.026,.026,.005).rotation.z=Math.PI/4;
+    } else {
+      const storm=kind==='sandstorm',wall=kind==='sandwall';
+      const core=mesh(g,wall?cube:ball,storm?0x29173e:0xed9a3d,0,0,0,wall?.038:.047,wall?.053:.047,wall?.025:.047);
+      if(wall) core.rotation.z=Math.PI/4;
+      const facets=[];
+      if(wall) for(const sign of [-1,1]) {
+        const shard=part(gold,sign*.041,0,0,.012,.066,.009,true);
+        shard.rotation.z=-sign*.14;
+        facets.push(shard);
+      }
+      const loops=[];
+      for(let i=0;i<3;i++) {
+        const r=.051+i*.005;
+        loops.push(mesh(g,torus,i===1?0xffdd80:gold,0,0,0,r,r,r*.63,true));
+      }
+      for(const s of [-1,1]) part(ice,0,0,s*.048,.017,.024,.007,true).rotation.z=Math.PI/4;
+      glow(g,storm?ice:gold,0,0,0,.15);
+      let a=0;
+      g.userData.animate=dt=>{
+        a+=dt;
+        if(wall) {
+          facets.forEach((m,i)=>m.position.y=.009*Math.sin(6*a+i*Math.PI));
+          loops.forEach((m,i)=>{
+            m.rotation.set(.1,.42*Math.sin(a*2+i),Math.PI/4);
+            m.scale.set(.027+i*.005,.033+i*.006,.026);
+          });
+        } else if(storm) {
+          loops.forEach((m,i)=>{
+            m.rotation.set(1.39,.27*Math.sin(a*4+i),a);
+            m.position.y=(i-1)*.033+.014*Math.sin(a*5+i);
+            const r=.048+i*.017;
+            m.scale.set(r,r,.033);
+          });
+        } else loops.forEach((m,i)=>m.rotation.set(1.1+.34*Math.cos(a+i),.61*Math.sin(a*2+i),a));
+      };
+    }
+  } else if(kind==='warp') {
     const core=mesh(g,ball,0x8254ff,0,.047,0,.05,.05,.05,true);
     core.material=orbMaterial??=new T.ShaderMaterial({
       vertexShader:`varying vec3 local;
@@ -222,8 +266,26 @@ function gadget(kind,c) {
 }
 export function holdDevice(rig) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
-  let last,suture;
-  return (kind,team,dt,release=0)=>{
+  let last,suture,dune,dust;
+  return (kind,team,dt,release=0,sandPose)=>{
+    if(isSandTool(last) && last!==kind) {
+      dune.hide();
+      holder.clear();
+      last=null;
+    }
+    if(isSandTool(kind)) {
+      if(kind!==last) {
+        dune??=duneRig(rig,holder);
+        dust??=sandGather();
+        holder.clear();
+        holder.scale.setScalar(1);
+        holder.add(gadget(kind,palette[team]),dust);
+        last=kind;
+      }
+      holder.children[0].userData.animate?.(dt);
+      dune.update(kind,sandPose);
+      return;
+    }
     if(isSutureAction(kind) || isSutureAction(last)) {
       suture??=sutureRig(rig,holder);
       if(kind!==last) {
@@ -256,12 +318,12 @@ export function holdDevice(rig) {
       last=kind;
     }
     holder.children[0]?.userData.animate?.(dt);
-    if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage',small?kind:null,['wall','alarm','camera','trap'].includes(kind));
+    if(kind) binding.update(dt,0,kind==='smoke'||kind==='barrage',small?kind:null,['wall','alarm','camera','trap'].includes(kind),release);
   };
 }
 
 // Fallback for older WebGL 1 devices without depth textures.
-function smokeCloud(radius) {
+function smokeCloud(radius,sand) {
   const mat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{age:{value:0},opacity:{value:1}},
@@ -281,12 +343,12 @@ function smokeCloud(radius) {
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        gl_FragColor=vec4(smokeColor(vLocal,age,rim),opacity);
+        gl_FragColor=vec4(${sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'},opacity);
         #include <colorspace_fragment>
       }`
   });
   const cloud=new T.Mesh(ball,mat);
-  cloud.position.y=centreHeight;
+  cloud.position.y=sand?0:centreHeight;
   cloud.scale.setScalar(radius);
   return cloud;
 }
@@ -310,6 +372,7 @@ function glow(g,color,x,y,z,size) {
 
 function createDevice(o,createEcho) {
   const g=new T.Group(),c=palette[o.owner.team];
+  if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
   switch(o.kind) {
     case 'warp': {
       line(g,o,.042,violet);
@@ -394,7 +457,7 @@ function createDevice(o,createEcho) {
       }
       break;
     }
-    case 'smoke':g.add(smokeCloud(o.radius));break;
+    case 'smoke':g.add(smokeCloud(o.radius,o.sand));break;
     case 'laser':line(g,o,.018,0xff572a);return g;
     case 'barrage':break;
     default:
@@ -468,14 +531,14 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     showFeed(null);
   }
   function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
-    for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying) {
+    for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying||o.kind!==g.userData.kind) {
       world.remove(g);g.userData.dispose?.();devices.delete(o);
     }
     for(const o of skills.objects) {
       if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
         const g=createDevice(o,createEcho);
-        g.userData.flying=o.flying;
+        g.userData.flying=o.flying;g.userData.kind=o.kind;
         if(isZone(o)) attachZone(g,o,el('zones'));
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();
         world.add(g);devices.set(o,g);
@@ -487,6 +550,16 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       g.visible=o!==remote && (!buying || o.owner.team===pov.team) && skills.detectable(o,pov.team,camera.position);
       if(o.flying) g.rotation.x=o.age*9;
+      if(o.kind==='sandorb' || (o.kind==='quicksand' && o.flying)) {
+        const item=g.children[0];
+        item.userData.animate?.(dt);
+        if(!o.flying) {
+          // The attached seed swells and spins up during its 450 ms fuse.
+          const bloom=T.MathUtils.smoothstep(o.age,0,.45);
+          item.scale.setScalar(1+2.6*bloom);
+          item.rotation.y=8*bloom;
+        }
+      }
       if(o.kind==='wall') {
         g.userData.rise=(g.userData.rise||0)+dt;
         g.scale.y=.1+.9*T.MathUtils.smoothstep(g.userData.rise,0,.24);
@@ -499,11 +572,11 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       if(o.trigger) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
       if(o.kind==='smoke') {
         const mat=g.children[0].material;
-        mat.uniforms.age.value=o.age;
-        mat.uniforms.opacity.value=smokeOpacity(o.age);
+        mat.uniforms.age.value=o.age+(smokeDuration-(o.duration??smokeDuration));
+        mat.uniforms.opacity.value=smokeOpacity(o.age,o.duration);
         // Draw only one face so alpha is not applied twice on the fallback sphere.
         const eye=camera.position;
-        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-centreHeight,eye.z-o.z)<o.radius;
+        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-(o.sand?0:centreHeight),eye.z-o.z)<o.radius;
         // Inside, the exit surface may lie behind a wall. Fog the wall too.
         mat.depthTest=!inside;
         const side=inside?T.BackSide:T.FrontSide;

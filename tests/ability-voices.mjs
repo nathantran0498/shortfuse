@@ -21,7 +21,7 @@ function demo(hero) {
   return {player,kit:player.kit,voices,skills,heard,loaded};
 }
 
-test('40 distinct recordings and separate A/B turns for each agent, key and placement error',t=>{
+test('Distinct recordings and separate A/B turns for each agent, key and placement error',t=>{
   let now=0;
   t.mock.method(performance,'now',()=>now);
   const recordings=new Set();
@@ -46,7 +46,7 @@ test('40 distinct recordings and separate A/B turns for each agent, key and plac
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,40);
+  assert.equal(recordings.size,heroes.length*8);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -60,6 +60,24 @@ test('team calls survive a side switch, errors stay private and ultimates retain
   for(const p of [player,ally,enemy]) p.team=1-p.team;
   voices.speak(ally,'C');
   assert.deepEqual(heard,['abilities/suture-c-a','ultimate-v2/suture-ally','ultimate-v2/suture-enemy','abilities/suture-c-b']);
+});
+
+test('Dune speaks on cast, stays silent when stopping Q, and calls X by team',()=>{
+  const {player,skills,kit,heard}=demo('Dune');
+  const enemy=demo('Scout');
+  enemy.player.team=1;
+  Object.assign(kit,{Q:1,C:2,E:2,extra:true,X:8});
+  assert(skills.cast(player,'Q',0,0));
+  assert(skills.stopWall(player));
+  assert(!skills.cast(player,'Q',0,0));
+  for(const key of ['C','E','C','E','X']) assert(skills.cast(player,key,0,0));
+  assert(!skills.cast(player,'X',0,0));
+  assert.deepEqual(heard,[
+    'abilities/dune-q-a','abilities/dune-c-a','abilities/dune-e-a',
+    'abilities/dune-c-b','abilities/dune-e-b','ultimate-v2/dune-ally'
+  ]);
+  for(const key of ['Q','C','E','X']) enemy.voices.speak(player,key);
+  assert.deepEqual(enemy.heard,['ultimate-v2/dune-enemy']);
 });
 
 test('invalid placement leaves the charge and the next success line intact',()=>{

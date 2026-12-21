@@ -1,3 +1,4 @@
+import {sand} from './sand.js';
 export const keys=['Q','C','E','X'];
 const ability=(name,price,text,max=1)=>({name,price,text,max});
 export const agents={
@@ -25,14 +26,19 @@ export const agents={
     Q:ability('Bẻ Cong Không Gian',250,'Bắn tia xuyên tường 8 m theo tâm ngắm. Làm lộ địch trong 1 giây và áp chế mọi người trúng tia trong 4 giây.'),
     C:ability('Bức Tường Vô Định',300,'Gắn vết rách lên tường. Địch đi qua sẽ báo động cả đội và dựng tường trong suốt không thể phá trong 6 giây.'),
     E:ability('Sợi Dây Thực Tại',0,'Neo tại chỗ. Chuột trái nối đồng đội trong 5 m, chuột phải nối bản thân. Trong 10 giây, bấm F để kéo người được nối về neo. Hồi 45 giây.'),
-    X:ability('Thực Tế Ảo',0,'Đặt bản sao nhìn theo tâm ngắm. Sau 1,5 giây, nó canh gác trong 24 m. Khi thấy địch, bản sao bắn giả, làm lộ mục tiêu 2 giây rồi biến mất.',8)}
+    X:ability('Thực Tế Ảo',0,'Đặt bản sao nhìn theo tâm ngắm. Sau 1,5 giây, nó canh gác trong 24 m. Khi thấy địch, bản sao bắn giả, làm lộ mục tiêu 2 giây rồi biến mất.',8)},
+  Dune:{role:'Controller',color:'#f3c477',
+    Q:ability('Tường Cát',300,'Dựng màn cát rộng 8 m, cao 3 m, tiến về trước 4,5 m/s. Nhấn Q lần nữa để dừng. Tường tan sau 10 giây.'),
+    C:ability('Cát Lún',200,'Ném bọc cát tạo vùng bán kính 4,75 m trong 6 giây. Giảm 65% tốc độ di chuyển và hạn chế lướt, bật nhảy.',2),
+    E:ability('Bão Cát',250,'Cầu cát bám vào bề mặt đầu tiên rồi bung khói sau 0,45 giây. Bán kính 4,65 m, kéo dài 14,5 giây. Một lượt miễn phí, hồi 45 giây.',2),
+    X:ability('Cát Càn Quét',0,'Dựng màn bão cát bán kính 15 m quanh vị trí hiện tại trong 20 giây. Băng qua sẽ bị Cận Thị 2,5 giây, tầm nhìn còn 7 m.',8)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    placed:{},suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    placed:{},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -53,7 +59,7 @@ export function useSkill(p,key) {
   else {
     k[key]--;
     if(key==='E' && p.hero==='Suture') k.cooldown=45;
-    if(key==='E' && p.hero==='Bastion') {
+    if(key==='E' && agents[p.hero].E.max===2) {
       if(k.extra) k.extra=false;
       else k.cooldown=45;
     }
@@ -61,15 +67,15 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  for(const key of ['suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);
-    if(!k[key] && key==='flight' && p.hp) p.rise=Math.sqrt(2*19*3*1.82/1.7);
+    if(!k[key] && key==='flight' && p.hp) p.rise=Math.sqrt(2*19*3*1.82/1.7*(k.quicksand?sand.slowFactor:1));
   }
   if(p.hp && k.boost && !k.regen) p.hp=Math.min(100,p.hp+5*dt);
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
-export const pace=p=>(p.kit?.haste?1.35:1)*speedFactor(p.kit);
+export const pace=p=>(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.quicksand?sand.slowFactor:1);
 export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

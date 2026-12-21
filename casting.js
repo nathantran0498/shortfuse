@@ -1,8 +1,9 @@
+import {isSandTool,sandAction} from './dune-motion.js';
 import {isSutureAction} from './suture-motion.js?v=suture1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=concuss1';
-import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=concuss1';
-import {holdDevice} from './skill-view.js?v=concuss1';
+import {agents,full} from './agents.js?v=dune1';
+import {canUseDuringBuy,kindOf,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=dune1';
+import {holdDevice} from './skill-view.js?v=rise1';
 import {distance} from './arena.js?v=temple1';
 
 export function remoteView(o,camera) {
@@ -22,9 +23,32 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     for(const rig of rigs) rig(null);
     player.motion.equip(slot,true);
   }
-  function update(dt) {
+  function putAway() {
+    player.showCase?.(false);
+    player.motion.reset();
+    player.motion.onEquip(2);
+  }
+  function retract() {
+    if(active.sand && !active.sand.lowering) {
+      active.sand.retract();
+      active.release=true;
+    } else cancel();
+  }
+  function update(dt,yaw,pitch) {
     if(!active) return;
     if(player.kit.suppressed) {cancel();return;}
+    if(active.sand) {
+      const {sand,key,kind}=active;
+      const lowering=sand.lowering;
+      if(player.kit.stun || !sand.advance(dt,()=>skills.cast(player,key,yaw,pitch,match?.buying))) {
+        cancel();return;
+      }
+      if(sand.lowering) return;
+      if(lowering) putAway();
+      const pose=sand.sample();
+      for(const rig of rigs) rig(kind,player.team,dt,0,pose);
+      return;
+    }
     if(active.release && (active.release+=dt/active.length)>=1) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && (active.time-=dt)<=0) {
@@ -44,8 +68,9 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       }
       return;
     }
+    if(kind==='sandwall' && skills.stopWall(player)) return;
     if(active?.time || active?.release) return;
-    if(active?.key===key) {cancel();return;}
+    if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
     if(kind==='camera' && live) {player.remote=live;return;}
@@ -65,10 +90,9 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       skills.cast(player,key,yaw,pitch,match?.buying);return;
     }
     active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?10:0};
+    if(isSandTool(kind)) {active.sand=sandAction(kind,player);return;}
     if(active.map) visual.beginMap(active);
-    player.showCase?.(false);
-    player.motion.reset();
-    player.motion.onEquip(2);
+    putAway();
     update(0);
   }
   function release() {
@@ -82,6 +106,14 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   }
   function click(e,yaw,pitch) {
     if(!active || active.release || player.kit.suppressed || player.kit.stun) return;
+    if(active.sand) {
+      if(e.button===2) retract();
+      else {
+        active.sand.commit();
+        active.release=true;
+      }
+      return;
+    }
     const {key,map,targets}=active;
     if(map) {
       pruneTargets(player,targets);
@@ -146,7 +178,13 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const d=goal?distance(p,goal):Infinity;
   const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
   if(target && k.X===full(p) && use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(-.45,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Suture') {
+  if(p.hero==='Dune') {
+    const wall=skills.owned(p,'sandwall');
+    if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
+    if(goal && k.C && d>5 && d<13 && !skills.owned(p,'quicksand')) use('C',Math.atan2(.05*d*d-1.6,d)-.1);
+    else if(goal && k.Q && d>8) use('Q');
+    else if(!tactical && goal && k.E && d>6 && d<15 && !skills.owned(p,'smoke')) use('E',0);
+  } else if(p.hero==='Suture') {
     if(goal && k.Q && d<=8*metre) use('Q',Math.atan2(-.45,d));
     else if(k.E && goal && d>6) skills.cast(p,'E',yaw,0,false,p);
     else if(!target && k.C) use('C',0);

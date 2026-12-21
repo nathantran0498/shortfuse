@@ -1,4 +1,4 @@
-import {agents,keys} from './agents.js?v=suture1';
+import {agents,keys} from './agents.js?v=dune1';
 
 // Original monochrome silhouettes. All cutouts are transparent, including
 // those inside the lenses, so the same asset works directly over the scene.
@@ -6,6 +6,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Dune:{
+    Q:solid('M4 39V15Q10 5 16 12V35Z M19 34V10Q24 15 30 10V34Z M33 35V10L44 6V39Z')+line('M5 44Q23 37 43 44',2),
+    C:line('M4 31C-1 20 46 19 44 31S9 42 11 32Q13 26 33 30T20 35')+solid('M20 4H28V15H35L24 25 13 15H20Z'),
+    E:eye(24,24,18)+solid('M3 28Q15 8 29 19T44 16Q38 32 24 24T3 28 M9 33Q19 24 29 30T41 27Q32 40 24 34T9 33'),
+    X:line('M3 18C9 4 42 4 45 17Q44 25 21 24T6 16Q13 10 35 15 M7 26Q15 32 37 26L29 33 15 34 25 42',4)+solid('M35 34L44 30 38 38 29 42Z')
+  },
   Suture:{
     Q:eye(19,27,11)+solid('M11 34 18 24 46 3 25 31z M4 17 9 7 15 6 10 15z M30 39l10-9-1 7-9 6z'),
     C:solid('M4 10 21 4 15 21 21 25 14 42 4 38z M44 10 28 4 24 19 31 23 21 44 44 38z')+line('M24 8l-5 12 7 4-6 11',2),
@@ -74,6 +80,7 @@ const actions={
   cancel:['huỷ','M5 5l14 14M19 5 5 19']
 };
 const clicks={
+  sandwall:'place',quicksand:'toss',sandorb:'toss',sandstorm:'place',
   satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
   wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
   alarm:'place',grenade:'toss',camera:'mount',lock:'place',
@@ -117,7 +124,8 @@ export function abilityBar(kit) {
     kit.hidden=!pov.hp;
     if(kit.hidden) return;
     const k=pov.kit,selected=active?.release?null:active?.key||remote?.key;
-    const rearm=pov.hero==='Scout' && skills.owned(pov,'satchel')?'Q':
+    const rearm=pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
+      pov.hero==='Scout' && skills.owned(pov,'satchel')?'Q':
       pov.hero==='Miro' && skills.owned(pov,'camera')?'E':'';
     const equipped=remote || active?.release?null:active?.kind;
     const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm].join('|');

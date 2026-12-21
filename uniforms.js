@@ -77,6 +77,32 @@ export function sleeves(rig,hero,team) {
         part(back,box,0x334754,0,0,0,.012,.05,.059);
         for(const z of [-.016,0,.016]) part(back,box,0x121f2c,sign*.006,.008,z,.007,.02,.011);
         for(const z of [-.007,.007]) part(back,box,0x70eddf,sign*.007,-.011,z,.005,.005,.018);
+      } else if(hero==='Dune') {
+        const gold=0xf2af48,blue=0x231d40,linen=0xf4dcb9;
+        part(group,cloth,blue,0,-.173,0,.069,.228,.069);
+        band(-.12,.068,.047,'Team');
+        for(const y of [-.148,-.088]) band(y,.069,.009,gold);
+        if(side==='L') {
+          for(let i=0;i<5;i++) {
+            const strip=band(-.079+.017*i,.053-i*.0018,.025,i%2?0xd8b991:linen);
+            strip.rotation.x=.11*(i%2?1:-1);
+          }
+          // Elliptical wraps follow the wrist, leaving the articulated fingers clear.
+          for(let i=0;i<5;i++) {
+            const strip=part(wrist,circle,i%2?0xe1be94:linen,0,.006+i*.017,0,.034-i*.001,.024,.039+i*.002);
+            strip.rotation.x=i%2?.11:-.13;
+            cuffs.push(strip);
+          }
+        } else {
+          band(-.046,.052,.05,blue);
+          band(-.028,.053,.008,gold);
+          for(const name of ['ring01R','index01R']) {
+            const finger=rig.getObjectByName(name);
+            const ring=part(finger,circle,gold,0,.014,0,.0125,.008,.0125);
+            cuffs.push(ring);
+            if(name==='ring01R') cuffs.push(part(finger,box,0x31ebd7,.012,.014,0,.005,.009,.008));
+          }
+        }
       } else if(hero==='Bastion') {
         band(-.16,.064,.235,0x455668);
         for(let i=0;i<4;i++) band(-.14-.042*i,.068+i*.002,.032,i===2?'Team':steel);
@@ -125,6 +151,7 @@ export function sleeves(rig,hero,team) {
     }
     for(const [m,color] of rig.userData.skin) {
       m.color.copy(color);
+      if(hero==='Dune') m.color.setHex(m.name==='Skin'?0xad603e:0xd79173);
       if(hero==='Bastion') m.color.setHex(m.name==='Skin'?0x9c5637:0xb87657);
     }
   }

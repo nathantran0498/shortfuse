@@ -35,7 +35,7 @@ test('Flash timer uses the applied duration, and hidden effects stay off the HUD
   for(const key of ['shield','stun','flash','boost']) assert.equal(effectFraction(p,key),0);
 });
 
-test('Twenty distinct white SVGs, charge segments and seven or eight ultimate pips',()=>{
+test('Distinct white SVGs, charge segments and seven or eight ultimate pips',()=>{
   const icons=new Set();
   for(const hero of heroes) for(const key of keys) {
     const icon=skillIcon(hero,key),ability=agents[hero][key];
@@ -51,11 +51,12 @@ test('Twenty distinct white SVGs, charge segments and seven or eight ultimate pi
       assert(html.includes(key==='X'?'ultPoints':'charges'));
     }
   }
-  assert.equal(icons.size,20);
+  assert.equal(icons.size,heroes.length*keys.length);
 });
 
 test('Equipped actions show only valid mouse gestures, without visible instructions',()=>{
   const expected={
+    Dune:['place cancel','toss cancel','toss cancel','place cancel'],
     Scout:['toss cancel','drive cancel','toss cancel','fire'],
     Bastion:['','place cancel','pin confirm','pin confirm'],
     Myth:['','toss cancel','',''],
@@ -68,6 +69,10 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
     const actions=[...html.matchAll(/data-action="(\w+)"/g)].map(m=>m[1]);
     assert.equal(actions.join(' '),expected[hero][i],hero+key);
     assert.equal((html.match(/<rect /g)||[]).length,actions.length);
+    if(actions.length) {
+      assert.match(html,/class="skillHint[^"]*"[^>]+aria-label="Chuột trái /);
+      assert.equal(html.includes('chuột phải'),actions.length===2);
+    } else assert(!html.includes('skillHint'));
     assert(!html.replace(/<[^>]*>/g,'').includes('Chuột'));
     assert(!skillSlot(p,key,false,false,kind).includes('skillHint'));
     p.kit[key]=0;

@@ -1,4 +1,4 @@
-import {agents,purchaseSkill} from './agents.js?v=suture1';
+import {agents,purchaseSkill} from './agents.js?v=dune1';
 import {guns,store,money,offer} from './loadout.js?v=shop2';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
