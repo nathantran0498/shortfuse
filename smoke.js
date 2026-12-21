@@ -155,5 +155,6 @@ export function createSmokePass(renderer) {
     uniforms.invProj.value=camera.projectionMatrixInverse;
     uniforms.viewWorld.value=camera.matrixWorld;
     renderer.render(scene,screen);
+    return target.depthTexture;
   };
 }

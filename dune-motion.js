@@ -30,7 +30,7 @@ export function duneRig(rig,holder) {
     arm.bend('thumb03',-.31,side*(.23-.14*open));
   }
   function update(kind,state) {
-    const {age,raise,charge,pull,push,open,drop,burst}=state;
+    const {age,raise,charge,pull,push,open,drop,burst,follow=0}=state;
     const size=kind==='quicksand'?(state.spent?0:1-state.fold):state.size;
     const down=1-raise,breath=Math.sin(age*3.7);
     const y=.004*breath-(full?.103:0)-(full?.20:.27)*Math.max(down,drop);
@@ -44,9 +44,9 @@ export function duneRig(rig,holder) {
     if(kind==='quicksand') {
       // A weighted underarm toss. Keep the pouch seated in the grip until
       // the knuckles uncurl, then let the wrist follow the arc.
-      holder.position.set(.166+.05*pull-.095*push+.031*down,
-        y-.137-.054*pull+.097*push,z-.386+.087*pull-.143*push);
-      holder.rotation.set(.13-.46*pull+.39*push,.36-.28*push,.08+.23*pull-.32*push);
+      holder.position.set(.166+.05*pull-.095*push+.031*down-.032*follow,
+        y-.137-.054*pull+.097*push-.058*follow,z-.386+.087*pull-.143*push);
+      holder.rotation.set(.13-.46*pull+.39*push-.38*follow,.36-.28*push,.08+.23*pull-.32*push-.15*follow);
       model.position.y=.033;
       right.carry(holder,full,true,open);
       left.carry(holder,full,true);
@@ -61,12 +61,12 @@ export function duneRig(rig,holder) {
       holder.position.set(0,y-.073+.008*breath-.03*pull+.058*push,z-.478+.058*pull-.12*push);
     } else {
       const wall=kind==='sandwall';
-      const x=(wall?.254:.223)+.039*down+.029*pull-.096*push-.031*sweep;
-      const h=y-(wall?.145:.165)+.032*sweep-.025*pull+.064*push;
+      const x=(wall?.254:.223)+.039*down+.029*pull-.096*push-.031*sweep-.035*follow;
+      const h=y-(wall?.145:.165)+.032*sweep-.025*pull+.064*push-.034*follow;
       const depth=z-.35+.065*pull-.134*push;
       // Q sweeps the palm upright. E rolls palm-up to loft the sphere.
       palm(1,vec(x,h,depth),.68-.37*push+.21*pull,
-        (wall?.35:1.18)*charge+.18*down-.24*push,
+        (wall?.35:1.18)*charge+.18*down-.24*push-.22*follow,
         (wall?.33:.055)+.12*raise+(wall?.53:.27)*push,
         wall?curl*.61:curl,.105+.05*open,open);
       holder.position.set(x-(wall?.176:.097),h+(wall?.083:.088)+.005*breath,depth-.098-.015*push);

@@ -63,6 +63,7 @@ export function castMotion(kind,actor) {
     holster=null;
   }
   const {ready,wind,recover}=moves[kind];
+  const tossing=['satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
   const lower=.105;
   let age=0,start=Infinity,abort=Infinity,miss=-Infinity,spent=false;
   return {
@@ -98,11 +99,15 @@ export function castMotion(kind,actor) {
       const fold=smooth(age-abort,0,.17);
       const reset=1-smooth(t-miss,0,.15);
       const forward=dt=>smooth(dt,-wind*.64,.055)*(1-smooth(dt,.055,recover));
+      // Lead the wrist with the forearm. The fingers open at release and
+      // the wrist rolls through the throw before the elbow settles back.
+      const follow=tossing?smooth(after,-.02,.082)*(1-smooth(after,.082,recover)):0;
+      const swing=tossing?smooth(after,-wind*.74,.034)*(1-smooth(after,.06,recover)):forward(after);
       return {
-        age:t,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
+        follow,age:t,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
         pull:smooth(t-start,0,wind*.46)*(1-smooth(t-start,wind*.46,wind)),
-        push:Math.max(forward(after),reset*forward(0)),
-        open:Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),
+        push:Math.max(swing,reset*forward(0)),
+        open:tossing?smooth(after,-.034,.049)*(1-.36*smooth(after,.12,recover)):Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),
         drop:Math.max(fold,smooth(after,.055,recover)),
         burst:smooth(after,-.035,.015)*(1-smooth(after,.015,recover*.78)),
         size:(1-fold)*(1-smooth(after,-.025,.025))

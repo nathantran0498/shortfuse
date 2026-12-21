@@ -53,18 +53,30 @@ test('Points cap, transfer between rounds and reset with bought charges at the s
     startKit(a,true,false);assert(!a.kit.X);
   }
 });
-test('Buy phase keeps charges inert, F returns deployables only in range',()=>{
+test('Both throw strengths of Scout Q, Myth C and Miro C wait for the barrier without using charges',()=>{
+  for(const [hero,key,kind] of [['Scout','Q','satchel'],['Myth','C','flash'],['Miro','C','grenade']]) {
+    for(const short of [false,true]) {
+      const {a,s,k}=match(hero);
+      assert(purchaseSkill(a,key));
+      assert(!canUseDuringBuy(kind));
+      assert(!s.cast(a,key,0,-.67,true,null,short));
+      assert.equal(k[key],1);
+      assert.equal(s.objects.size,0);
+      assert(s.cast(a,key,0,-.67,false,null,short));
+      assert(s.owned(a,kind)?.flying);
+      assert.equal(k[key],0);
+    }
+  }
+});
+test('Scout can still set up and recall the trap in range during the buy phase',()=>{
   const {a,s,step,k,cast}=match();
   a.z=-34;
-  purchaseSkill(a,'Q');
-  const bag=cast('Q',-.67,true);
-  step(12,true);assert(!bag.flying && !k.stun);
+  const trap=cast('E',-.67,true);
+  step(12,true);assert(!trap.flying && !trap.trigger);
   const cam=new PerspectiveCamera();cam.position.set(0,1,-34);
-  assert.equal(s.recallable(a,cam),bag);
+  assert.equal(s.recallable(a,cam),trap);
   a.x=10;assert(!s.recallable(a,cam));
-  s.remove(bag,true);assert.equal(k.Q,1);
-  const trap=cast('E',-.6,true);
-  step(2,true);s.remove(trap,true);assert.equal(k.E,1);assert(!k.cooldown);
+  s.remove(trap,true);assert.equal(k.E,1);assert(!k.cooldown);
 });
 test('Satchel sticks on first wall, waits five seconds, knocks back all actors in range',()=>{
   const {a,b,c,k,s,step,cast}=match('Scout',[[0,-3,6,.3,3]]);
@@ -223,10 +235,10 @@ test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
 
 test('No extra purchases while a refundable charge is on the ground',()=>{
   const {a,cast,step,s,k}=match('Miro');
-  a.z=-30;purchaseSkill(a,'C');purchaseSkill(a,'C');
-  const grenade=cast('C',-.7,true);step(1,true);
-  assert(!purchaseSkill(a,'C'));assert.equal(k.C,1);
-  s.remove(grenade,true);assert.equal(k.C,2);
+  a.z=-30;purchaseSkill(a,'Q');
+  const robot=cast('Q',-.7,true);step(1,true);
+  assert(!purchaseSkill(a,'Q'));assert.equal(k.Q,0);
+  s.remove(robot,true);assert.equal(k.Q,1);
 });
 
 test('Lockdown can be destroyed before activation. Stealth detection differs by device.',()=>{
@@ -239,12 +251,16 @@ test('Lockdown can be destroyed before activation. Stealth detection differs by 
   assert(s.detectable(robot,1,{x:30,z:robot.z}));
 });
 
-test('A dynamic wall preserves the buy gates and can be removed without stale collision',()=>{
+test('Bastion keeps the wall charge and can build only after barriers drop',()=>{
   const {a,s,arena,cast}=match('Bastion');
-  arena.setGates([24,-23]);a.z=-35;purchaseSkill(a,'C');const wall=cast('C',-.4,true);
-  assert(!arena.clear(0,-23));assert(!arena.clear(wall.x,wall.z));
-  s.clear();assert(!arena.clear(0,-23));assert(arena.clear(wall.x,wall.z));
+  arena.setGates([24,-23]);a.z=-35;purchaseSkill(a,'C');
+  assert(!s.cast(a,'C',0,-.4,true));
+  assert.equal(a.kit.C,1);assert.equal(s.objects.size,0);
+  assert(!arena.clear(0,-23));
   arena.setGates(null);assert(arena.clear(0,-23));
+  const wall=cast('C',-.4);
+  assert(!arena.clear(wall.x,wall.z));
+  s.clear();assert(arena.clear(wall.x,wall.z));
 });
 
 test('Both tactical views follow Bastion and project 16 m to the exact edge',()=>{
@@ -739,17 +755,15 @@ test('Bots respect the new beam ranges before spending a charge',()=>{
   }
 });
 
-test('recalling a deployed charge never restores its sale value, the spare can still be sold',()=>{
+test('a blocked throw leaves both charges refundable, recalling a robot cannot restore sale value',()=>{
   const {a,cast,step,s,k}=match('Miro');
   a.z=-30;
   assert(purchaseSkill(a,'C') && purchaseSkill(a,'C'));
-  const grenade=cast('C',-.7,true);
-  step(1,true);
-  s.remove(grenade,true);
+  assert(!s.cast(a,'C',0,-.7,true));
   assert.equal(k.C,2);
   assert(refundSkill(a,'C'));
-  assert(!refundSkill(a,'C'));
-  assert.deepEqual([a.cash,a.spent,k.C],[600,200,1]);
+  assert(refundSkill(a,'C'));
+  assert.deepEqual([a.cash,a.spent,k.C],[800,0,0]);
   assert(purchaseSkill(a,'Q'));
   const robot=cast('Q',-.7,true);
   s.remove(robot,true);
@@ -791,7 +805,7 @@ test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
   }
 });
 
-test('level throws start their drop at the requested range, short throws use half velocity and range',()=>{
+test('level throws rise, crest and land at the requested range with half velocity on short throws',()=>{
   const ranges=[['Scout','Q',12],['Myth','C',13.5],['Miro','C',13.5],
     ['Dune','C',12.5],['Dune','E',14],['Scout','E',6.5]];
   for(const [hero,key,metres] of ranges) for(const dt of [1/30,1/60,1/144]) {
@@ -807,17 +821,16 @@ test('level throws start their drop at the requested range, short throws use hal
       else fullPower=o.velocity.clone();
       const range=metres*metre*(short ? .5 : 1);
       const distance=()=>Math.hypot(o.x-a.x,o.z-a.z);
-      while(o.glide>0) {
-        if(o.kind!=='trap') assert.equal(o.y,y);
-        assert(o.flying && o.age<2);
+      let apex=y,descending=false,previous=0;
+      for(let i=0;i<320 && o.flying;i++) {
         s.tick(dt);
-        assert(distance()<=range+1e-7);
+        apex=Math.max(apex,o.y);
+        if(o.velocity.y<0) descending=true;
+        assert(distance()>=previous-1e-8 && distance()<=range+1e-7);
+        previous=distance();
       }
-      assert(Math.abs(distance()-range)<1e-7);
-      s.tick(.04);
-      assert(o.y<y && o.flying);
-      while(o.flying && o.age<2) s.tick(dt);
-      assert(!o.flying && Math.abs(distance()-range)<1e-7);
+      assert(apex>y+.03 && descending && o.y<y);
+      assert(!o.flying && Math.abs(distance()-range)<.002);
       assert.equal(k[key],0);
     }
   }
@@ -865,9 +878,9 @@ test('Miro grenade uses separate enemy and ally clocks, capped at 100 and 20 dam
     const {a,b,c,s,events}=match('Miro');
     a.z=-31;
     purchaseSkill(a,'C');
-    assert(s.cast(a,'C',0,-.55,true,null,short));
+    assert(s.cast(a,'C',0,-.55,false,null,short));
     const o=s.owned(a,'grenade');
-    for(let i=0;i<100;i++) s.tick(.02,true);
+    for(let i=0;i<100 && o.flying;i++) s.tick(.02,false);
     assert(!o.flying && o.age===0);
     for(const q of [a,b,c]) Object.assign(q,{x:o.x,z:o.z});
     const totals=()=>[b,c,a].map(q=>events.reduce((n,[p,value])=>p===q?n+value:n,0));

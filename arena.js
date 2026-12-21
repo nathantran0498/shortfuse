@@ -8,12 +8,23 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     if(overhead) return overhead(x,z);
     return roof && Math.abs(x-roof[0])<roof[2]/2 && Math.abs(z-roof[1])<roof[3]/2?roof[5]:Infinity;
   }
-  const boxes = walls.map(([x,z,w,d,h,kind,base=0]) => ({
+  const boxes = walls.map(([x,z,w,d,h,kind,base=0,yaw]) => ({
+    frame:kind==='fortification' && yaw ? {x,z,c:Math.cos(yaw),s:Math.sin(yaw)} : null,
     base,perch:kind==='perch',left:x-w/2, right:x+w/2, near:z-d/2, far:z+d/2, height:h
   }));
 
   const perches=boxes.filter(b=>b.perch);
-  const touches=(b,x,z)=>x>=b.left-radius && x<=b.right+radius && z>=b.near-radius && z<=b.far+radius;
+  // Test movement and sight in a panel's unrotated frame. Its navigation
+  // corners are mapped back to the world before connecting the graph.
+  function touches(b,x,z) {
+    const f=b.frame;
+    if(f) {
+      const dx=x-f.x,dz=z-f.z;
+      x=f.x+dx*f.c-dz*f.s;
+      z=f.z+dx*f.s+dz*f.c;
+    }
+    return x>=b.left-radius && x<=b.right+radius && z>=b.near-radius && z<=b.far+radius;
+  }
   const perchAt=(x,z)=>perches.find(b=>touches(b,x,z));
 
   // Dropped objectives and weapons must remain reachable without a movement skill.
@@ -45,21 +56,28 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
 
   // Clip a segment to each obstacle. Expand the boxes for walking, but not aiming.
   function open(a,b,pad=0) {
-    const dx=b.x-a.x, dz=b.z-a.z;
+    const vx=b.x-a.x,vz=b.z-a.z;
     for(const wall of boxes) {
-      let start=0, end=1;
+      let start=0,end=1,x=a.x,z=a.z,dx=vx,dz=vz;
+      const f=wall.frame;
+      if(f) {
+        x=f.x+(a.x-f.x)*f.c-(a.z-f.z)*f.s;
+        z=f.z+(a.x-f.x)*f.s+(a.z-f.z)*f.c;
+        dx=vx*f.c-vz*f.s;
+        dz=vx*f.s+vz*f.c;
+      }
       if(dx===0) {
-        if(a.x<wall.left-pad || a.x>wall.right+pad) continue;
+        if(x<wall.left-pad || x>wall.right+pad) continue;
       } else {
-        const t1=(wall.left-pad-a.x)/dx, t2=(wall.right+pad-a.x)/dx;
+        const t1=(wall.left-pad-x)/dx, t2=(wall.right+pad-x)/dx;
         start=Math.max(start, Math.min(t1,t2));
         end=Math.min(end, Math.max(t1,t2));
         if(start>end) continue;
       }
       if(dz===0) {
-        if(a.z<wall.near-pad || a.z>wall.far+pad) continue;
+        if(z<wall.near-pad || z>wall.far+pad) continue;
       } else {
-        const t1=(wall.near-pad-a.z)/dz, t2=(wall.far+pad-a.z)/dz;
+        const t1=(wall.near-pad-z)/dz, t2=(wall.far+pad-z)/dz;
         start=Math.max(start, Math.min(t1,t2));
         end=Math.min(end, Math.max(t1,t2));
       }
@@ -72,7 +90,11 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
   const nodes=[];
   for(const b of boxes) {
     for(const x of [b.left-.47,b.right+.47])
-      for(const z of [b.near-.47,b.far+.47]) if(clear(x,z)) nodes.push({x,z});
+      for(const z of [b.near-.47,b.far+.47]) {
+        const f=b.frame;
+        const node=f?{x:f.x+(x-f.x)*f.c+(z-f.z)*f.s,z:f.z-(x-f.x)*f.s+(z-f.z)*f.c}:{x,z};
+        if(clear(node.x,node.z)) nodes.push(node);
+      }
   }
   const costs=nodes.map(a=>nodes.map(b=>open(a,b,radius)?distance(a,b):Infinity));
   const hops=nodes.map(()=>nodes.map((_,i)=>i));

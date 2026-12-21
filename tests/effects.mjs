@@ -58,7 +58,7 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
   const expected={
     Dune:['place cancel','toss shortToss','toss shortToss','place cancel'],
     Scout:['toss shortToss','drive cancel','toss shortToss','fire'],
-    Bastion:['','place cancel','pin confirm','pin confirm'],
+    Bastion:['','place rotate','pin confirm','pin confirm'],
     Myth:['','toss shortToss','',''],
     Miro:['place cancel','toss shortToss','mount cancel','place cancel'],
     Suture:['fire cancel','mount cancel','ally self','place cancel']
@@ -92,4 +92,22 @@ test('Release animations and active cameras never display equip prompts',()=>{
   p.hero='Suture';
   draw(p,skills,{key:'E',kind:'tether',release:.1},null);
   assert(!kit.innerHTML.includes('skillHint'));
+});
+
+test('A spent Scout Q shows a waiting bubble, then a detonation key and countdown until removal',()=>{
+  const kit={},draw=abilityBar(kit),p={hp:100,hero:'Scout'};
+  startKit(p,true,true);
+  let bag={flying:true,age:1};
+  const skills={owned:()=>bag};
+  const render=()=>{draw(p,skills,null,null);return kit.innerHTML;};
+  assert.match(render(),/Chờ Túi Mù/);
+  Object.assign(bag,{flying:false,age:.49});
+  assert.match(render(),/Chờ Túi Mù/);
+  bag.age=.5;
+  assert.match(render(),/Bấm Q để kích nổ Túi Mù/);
+  assert.match(render(),/<small>5s<\/small>/);
+  bag.age=4.95;
+  assert.match(render(),/<small>1s<\/small>/);
+  bag=null;
+  assert(!render().includes('detonate'));
 });

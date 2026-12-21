@@ -1,10 +1,10 @@
-import {beams} from './beams.js';
-import {castMotion,usesDevice} from './cast-motion.js';
+import {beams} from './beams.js?v=fort1';
+import {castMotion,usesDevice} from './cast-motion.js?v=fort1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=miroC2';
-import {canUseDuringBuy,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=miroC2';
-import {holdDevice} from './skill-view.js?v=miroC2';
-import {distance} from './arena.js?v=temple1';
+import {agents,full} from './agents.js?v=fort1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=fort1';
+import {holdDevice} from './skill-view.js?v=fort1';
+import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
   camera.position.set(o.x,o.y+(o.kind==='camera'?.15:.36),o.z);
@@ -60,6 +60,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     if(active.shortThrow) {
       pose.pull*=.5;
       pose.push*=.6;
+      pose.follow*=.5;
     }
     for(const rig of rigs) rig(kind,player.team,dt,pose);
   }
@@ -80,7 +81,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     const live=skills.owned(player,kind);
     if(kind==='camera' && live) {player.remote=live;return;}
     if(kind==='satchel' && live) {
-      if(!live.flying && live.age>=.5 && !match?.buying) skills.burst(live);
+      if(satchelReady(live) && !match?.buying) skills.burst(live);
       else notify(match?.buying?'Chờ rào mở':'Đợi túi bám đủ 0,5 giây');
       return;
     }
@@ -128,6 +129,9 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
       release();
+    } else if(active.kind==='wall') {
+      active.wallYaw??=yaw;
+      if(e.button===0) release({wallYaw:active.wallYaw});
     } else if(throwable(active.kind)) {
       active.shortThrow=e.button===2;
       release();
@@ -138,6 +142,10 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     } else release();
   }
   function turn(dx,dy,e) {
+    if(active?.kind==='wall' && !active.release && (e?.buttons & 2)) {
+      active.wallYaw=(active.wallYaw??player.lookYaw??0)-dx*.006;
+      return true;
+    }
     const o=player.remote;
     if(active?.map) {visual.cursor(active,dx,dy,e);return true;}
     if(!o) return false;
@@ -195,7 +203,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(k.E && target && d<11) use('E');
   } else if(p.hero==='Scout') {
     const satchel=skills.owned(p,'satchel');
-    if(satchel && target && !satchel.flying && satchel.age>=.5 && distance(target,satchel)<4.5*metre) skills.burst(satchel);
+    if(satchel && target && satchelReady(satchel) && distance(target,satchel)<4.5*metre) skills.burst(satchel);
     else if(target && d>6 && d<16 && k.Q) use('Q',floorPitch);
     else if(!target && clue && k.C) use('C');
     else if(!target && k.E) use('E',-.65);

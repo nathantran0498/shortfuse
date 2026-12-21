@@ -21,13 +21,13 @@ function rig(name) {
   for(const part of parts) if(!part.parent) scene.add(part);
   return scene;
 }
-function demo(hero='Dune',notify=assert.fail){
+function demo(hero='Dune',notify=assert.fail,match){
   const hands=rig('Hands'),scene=rig('Scout'),calls=[];
   const motion={slot:1,onEquip(){},reset(){this.slot=2;},equip(slot){this.slot=slot;}};
   const player={hero,team:0,x:0,z:0,kit:{Q:1,C:2,E:2,X:8},model:{scene},motion};
   const skills={owned(){},stopWall(){},cast(p,key,yaw,pitch){calls.push({key,yaw,pitch});return true;}};
   const visual={beginMap(){},cursor(){return {x:2,z:2};}};
-  const controller=casting(player,skills,visual,{clear:()=>true},hands,notify);
+  const controller=casting(player,skills,visual,{clear:()=>true},hands,notify,match);
   const step=n=>{for(let i=0;i<n;i++) controller.update(.01,.7,-.3);};
   return {player,skills,step,controller,calls,rigs:[hands,scene]};
 }
@@ -190,4 +190,47 @@ test('right click commits a single short throw through the wind-up for each thro
   controller.click({button:2},0,0);
   step(20);
   assert(!controller.active && !calls.length);
+});
+
+test('Barriers block combat utility, then Scout Q can detonate after half a second attached',()=>{
+  for(const [hero,key] of [['Scout','Q'],['Myth','C'],['Miro','C'],['Bastion','C']]){
+    const match={buying:true},messages=[];
+    const {controller,skills}=demo(hero,m=>messages.push(m),match);
+    controller.press(key,0,0);
+    assert(!controller.active);
+    assert.match(messages.pop(),/Chờ rào/);
+    match.buying=false;
+    controller.press(key,0,0);
+    assert.equal(controller.active.key,key);
+    controller.cancel();
+    if(hero!=='Scout') continue;
+    const bag={age:.8,flying:true},bursts=[];
+    skills.owned=()=>bag;
+    skills.burst=o=>bursts.push(o);
+    controller.press(key,0,0);
+    Object.assign(bag,{age:.499,flying:false});
+    controller.press(key,0,0);
+    assert.equal(bursts.length,0);
+    bag.age=.5;
+    controller.press(key,0,0);
+    assert.deepEqual(bursts,[bag]);
+  }
+});
+
+test('Bastion rotates with right drag without moving the camera and locks the preview angle on placement',()=>{
+  const {controller,step,calls,skills}=demo('Bastion');
+  skills.cast=(p,key,yaw,pitch,buy,target)=>{calls.push(target);return true;};
+  controller.press('C',.3,0);
+  controller.click({button:2},.3,0);
+  assert(controller.turn(100,20,{buttons:2}));
+  assert.equal(controller.active.wallYaw,-.3);
+  assert(!controller.turn(50,0,{buttons:0}));
+  controller.click({button:2},.5,0);
+  controller.turn(-50,0,{buttons:2});
+  assert.equal(controller.active.wallYaw,0);
+  assert.equal(calls.length,0);
+  controller.click({button:0},.5,0);
+  step(100);
+  assert.deepEqual(calls,[{wallYaw:0}]);
+  assert(!controller.active);
 });

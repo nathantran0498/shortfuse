@@ -1,6 +1,6 @@
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=miroC2';
+import {agents,heroes,available,keys} from './agents.js?v=fort1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];

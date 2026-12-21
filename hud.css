@@ -226,8 +226,8 @@
 #combatReport .reportGrid{display:grid;align-items:center;text-align:center}
 #combatReport .reportLabels{grid-template-columns:26% 22% 26%;justify-content:center;font-size:.8em;letter-spacing:.055em;text-transform:uppercase;
   padding:.54em 0;background:#9cd5ed0e;color:#bdcbd7}
-#combatReport .reportLabels>span:first-child,#combatReport :is(.dealt,.fromViewer){color:var(--out)}
-#combatReport .reportLabels>span:last-child,#combatReport :is(.taken,.fromOther){color:var(--in)}
+#combatReport :is(.dealt,.fromViewer){color:var(--out)}
+#combatReport :is(.taken,.fromOther){color:var(--in)}
 #combatReport .reportRow{min-height:var(--row);border-top:1px solid #bbdae41c;
   grid-template-columns:13% 16% 10% 22% 10% 16% 13%;padding-block:.23em}
 #combatReport .hitMap{display:grid;grid-template-columns:1.36em 1.6em;grid-template-rows:repeat(3,1em);
@@ -237,7 +237,7 @@
 #combatReport .hitMap.received svg{grid-column:2}
 #combatReport .hitMap .miss{color:#8a9eaa}
 #combatReport .reportRow.fatal{background:linear-gradient(270deg,#f2595c22,transparent);box-shadow:inset -3px 0 var(--in)}
-#combatReport :is(.taken,.dealt){font-size:1.25em;font-weight:800;letter-spacing:-.035em}
+#combatReport .reportRow :is(.taken,.dealt){font-size:1.25em;font-weight:800;letter-spacing:-.035em}
 #combatReport .agentIcon{width:2.8em;height:2.95em;margin:0 auto;object-fit:contain}
 #combatReport .reportOther .agentIcon{transform:scaleX(-1)}
 #combatReport .reportAlly{display:block;color:#aee7ff;font-size:.77em;white-space:nowrap}

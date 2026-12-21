@@ -126,9 +126,10 @@ export function bindArm(rig,side) {
     bend('thumb01',.71-.38*release,-.12);bend('thumb02',.13,.42-.32*release);bend('thumb03',-.36,.26-.2*release);
     for(const [i,f] of ['index','middle','ring','little'].entries()) {
       const curl=bag?.10:0;
-      bend(f+'01',[-.11,.02,.22,.42][i],.25+.053*i);
-      bend(f+'02',-.04,(1.04+curl+.045*i)*(1-.91*release));
-      bend(f+'03',0,(.89+curl+.054*i)*(1-.9*release));
+      const unfurl=ease(release,.04*i,1);
+      bend(f+'01',[-.11,.02,.22,.42][i]*(1-.36*unfurl),(.25+.053*i)*(1-.67*unfurl));
+      bend(f+'02',-.04,(1.04+curl+.045*i)*(1-.91*unfurl));
+      bend(f+'03',0,(.89+curl+.054*i)*(1-.9*unfurl));
     }
   }
   function restore() {
@@ -157,7 +158,7 @@ export function bindCase(rig,model) {
     else update(0,0);
   }
   function device(kind,state) {
-    const {age,raise,pull,push,open,drop,burst}=state;
+    const {age,raise,pull,push,open,drop,burst,follow=0}=state;
     const down=Math.max(1-raise,drop),arc=Math.sin(raise*Math.PI);
     const bob=.003*Math.sin(age*3.2),item=model.children[0];
     const laser=kind==='laser';
@@ -169,11 +170,11 @@ export function bindCase(rig,model) {
     if(kind==='satchel'||kind==='grenade'||kind==='flash') {
       // Weighted lob, quick wrist flick and a flatter directed throw.
       const lob=kind==='grenade',flick=kind==='flash';
-      model.position.set((full?.15:.166)+.047*down+.06*pull-(flick?.119:.082)*push,
-        (full?-.255:-.155)-.32*down+bob+.025*arc+(lob?-.061:.038)*pull+(lob?.105:.067)*push,
+      model.position.set((full?.15:.166)+.047*down+.06*pull-(flick?.119:.082)*push-.043*follow,
+        (full?-.255:-.155)-.32*down+bob+.025*arc+(lob?-.061:.038)*pull+(lob?.105:.067)*push-.057*follow,
         (full?-.42:-.386)+.083*down+.092*pull-.145*push);
-      model.rotation.set(.13-.47*down-.38*pull+.45*push,.36+.19*pull-.29*push,
-        .08+.14*down+.26*pull-(flick?.54:.29)*push);
+      model.rotation.set(.13-.47*down-.38*pull+.45*push-.38*follow,.36+.19*pull-.29*push-.17*follow,
+        .08+.14*down+.26*pull-(flick?.54:.29)*push-.18*follow);
       for(const arm of arms) arm.carry(model,full,kind==='satchel',open);
       return;
     }
@@ -190,10 +191,10 @@ export function bindCase(rig,model) {
     const lift=laser?.039:throwing?.09:wall?.048:kind==='lock'?-.14:-.082;
     const extend=laser?.035:throwing?.147:wall?.108:.076;
     model.position.set((full?.105:.062)+.024*down-.033*push,
-      (full?-.288:laser?-.16:-.212)-.29*down+bob+.017*arc-.025*pull+lift*push,
+      (full?-.288:laser?-.16:-.212)-.29*down+bob+.017*arc-.025*pull+lift*push-.04*follow,
       (full?-.46:-.496)+.096*down+.055*pull-extend*push+(laser?.058*burst:0));
     model.rotation.set((laser?.76:.58)-.29*down-.22*pull+(laser?.16*burst:(wall?.31:-.26)*push),
-      -.09+.08*push,-.063+.104*pull-.053*arc);
+      -.09+.08*push-.11*follow,-.063+.104*pull-.053*arc-.13*follow);
     const inset=kind==='drone'?-.012:kind==='wall'||laser?0:.013;
     for(const arm of arms) arm.pose(model,0,0,0,laser?0:open,null,inset);
   }

@@ -1,16 +1,18 @@
+import {tumble} from './throw-motion.js';
+import {wallWear,wallBreak} from './fortification.js';
 import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=rise1';
-import {duneRig,isSandTool} from './dune-motion.js?v=motion2';
+import {duneRig,isSandTool} from './dune-motion.js?v=fort1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=motion2';
 import {cameraOverlay} from './vision.js?v=motion2';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=shell1';
 import {effectBar} from './status-effects.js?v=dune1';
-import {placementView} from './placement-view.js?v=throws1';
+import {placementView} from './placement-view.js?v=fort1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=motion2';
-import {abilityBar} from './skill-icons.js?v=throws1';
+import {bindCase} from './case-motion.js?v=fort1';
+import {abilityBar} from './skill-icons.js?v=fort1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=hints1';
 
@@ -364,7 +366,7 @@ function glow(g,color,x,y,z,size) {
   light.position.set(x,y,z);light.scale.setScalar(size);g.add(light);return light;
 }
 
-function createDevice(o,createEcho,ground) {
+export function createDevice(o,createEcho,ground) {
   if(o.kind==='grenade' && !o.flying) return grenadeField(o,ground);
   const g=new T.Group(),c=palette[o.owner.team];
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
@@ -434,12 +436,12 @@ function createDevice(o,createEcho,ground) {
       break;
     }
     case 'wall': {
-      const width=Math.max(o.w,o.d),w=width/7;
-      if(o.d>o.w) g.rotation.y=Math.PI/2;
+      const w=o.w/7,rails=[];
+      g.rotation.y=o.yaw;
       for(let i=-3;i<=3;i++) {
         mesh(g,cube,steel,i*w,o.h/2,0,w-.018,o.h,.315);
         mesh(g,cube,dark,i*w,o.h*.58,0,w*.85,o.h*.69,.33);
-        mesh(g,cube,c,i*w,o.h*.8,0,w*.85,.085,.346,true);
+        rails.push(mesh(g,cube,c,i*w,o.h*.8,0,w*.85,.085,.346,true));
         for(let j=0;j<3;j++) mesh(g,cube,steel,i*w,.79+j*.126,0,w*.5,.045,.34);
         mesh(g,cube,gold,i*w,.14,0,w,.085,.34);
         for(const side of [-1,1]) {
@@ -447,6 +449,7 @@ function createDevice(o,createEcho,ground) {
           mesh(g,cube,steel,i*w+side*.13,1.36,0,.27,.05,.342).rotation.z=.64*side;
         }
       }
+      wallWear(g,o,rails,c);
       break;
     }
     case 'smoke':g.add(smokeCloud(o.radius,o.sand));break;
@@ -478,6 +481,11 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
   const ice='#8bf6ec';
   function effect(kind,o,r) {
+    if(kind==='break' && o.kind==='wall') {
+      const g=wallBreak(o,arena.ground);
+      world.add(g);effects.push({g,age:0,sparks:[]});
+      return;
+    }
     const g=new T.Group(),sparks=[];
     let shock,flare,beam;
     if(kind==='laser') {
@@ -515,7 +523,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     projectNear();
     for(const g of devices.values()) {world.remove(g);g.userData.dispose?.();}
     devices.clear();
-    for(const e of effects) world.remove(e.g);
+    for(const e of effects) {world.remove(e.g);e.g.userData.dispose?.();}
     effects.length=0;
     showFeed(null);
   }
@@ -538,7 +546,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         g.position.copy(pos(o));g.rotation.y=o.yaw;
       }
       g.visible=o!==remote && (!buying || o.owner.team===pov.team) && skills.detectable(o,pov.team,camera.position);
-      if(o.flying) g.rotation.x=o.age*9;
+      if(o.flying) tumble(g,o);
       if(o.kind==='sandorb' || (o.kind==='quicksand' && o.flying)) {
         const item=g.children[0];
         item.userData.animate?.(dt);
@@ -572,7 +580,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     }
     for(let i=effects.length-1;i>=0;i--) {
       const e=effects[i];e.age+=dt;
-      const t=Math.min(1,e.age/.46);
+      const t=Math.min(1,e.age/(e.g.userData.duration||.46));
+      e.g.userData.sample?.(e.age);
       if(e.shock) {
         e.shock.scale.setScalar((1-(1-t)**3)*e.shock.userData.radius);
         e.shock.visible=t<.82;
@@ -584,7 +593,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         m.position.addScaledVector(v,dt);
         m.scale.y*=Math.exp(-dt*5);
       }
-      if(t>=1) {world.remove(e.g);effects.splice(i,1);}
+      if(t>=1) {world.remove(e.g);e.g.userData.dispose?.();effects.splice(i,1);}
     }
     for(const p of roster) {
       p.kit.lockWarning=zonesActive?lockWarning(skills.objects,p):0;
@@ -615,7 +624,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     updateBar(pov,skills,active,remote);
     if(active?.release) active=null;
     const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera'].includes(active?.kind);
-    const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying):null;
+    const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying,false,active.wallYaw):null;
     project(active?.kind,preview,dt);
     const near=placing && active.kind==='trap' && skills.preview(player,'trap',player.lookYaw,player.lookPitch,buying,true);
     // A nearby wall can leave the two holograms on top of one another.

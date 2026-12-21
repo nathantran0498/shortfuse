@@ -52,5 +52,11 @@ export function hitsAgent(o,p,from=0,to=o.length) {
 }
 
 export function hitsDevice(o,box) {
+  if(box.panel) {
+    const {inverse,yaw,local}=box.panel;
+    const beam={kind:o.kind,yaw:o.yaw-yaw};
+    initBeam(beam,o.start.clone().applyMatrix4(inverse),o.dir.clone().transformDirection(inverse));
+    return hitsDevice(beam,local);
+  }
   return intersects(o,box.getCenter(new Vector3()),box.getSize(new Vector3()).multiplyScalar(.5),0,o.length);
 }

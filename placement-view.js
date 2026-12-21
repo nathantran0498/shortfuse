@@ -92,7 +92,7 @@ export function placementView(world,makeGadget,color=0x13ffca) {
     for(const child of models.values()) child.visible=child===model;
     model.position.set(at.x,at.y,at.z);
     if(kind==='rift') model.scale.set(at.w,at.h,at.d);
-    model.rotation.y=kind==='wall' && at.d>at.w?Math.PI/2:at.yaw||0;
+    model.rotation.y=at.yaw||0;
     uniforms.time.value+=dt;
     const tint=uniforms.tint.value.setHex(valid?color:0xff354c);
     ink.color.copy(tint);wire.color.copy(tint);dots.color.copy(tint);

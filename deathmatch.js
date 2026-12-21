@@ -1,24 +1,25 @@
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js';
+import {intersectCover} from './wall-box.js';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=fort1';
 import {sand} from './sand.js';
-import {thermalPass,concussionPass} from './vision.js?v=motion2';
+import {thermalPass,concussionPass} from './vision.js?v=scan1';
 import {duration as effectDuration} from './status-effects.js?v=dune1';
-import {createSmokePass} from './smoke.js?v=shell1';
-import {createSkills,metre,kindOf} from './skills.js?v=miroC2';
-import {skillView,holdDevice} from './skill-view.js?v=miroC2';
-import {casting,remoteView,botCast} from './casting.js?v=miroC2';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=miroC2';
+import {createSmokePass} from './smoke.js?v=scan1';
+import {createSkills,metre,kindOf} from './skills.js?v=fort1';
+import {skillView,holdDevice} from './skill-view.js?v=fort1';
+import {casting,remoteView,botCast} from './casting.js?v=fort1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=fort1';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=miroC2';
-import {chooseRoster,teamSize} from './draft.js?v=miroC2';
+import {chooseRoster,teamSize} from './draft.js?v=fort1';
 import {dress,sleeves} from './uniforms.js?v=scout3';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=temple1';
-import {cameraSees,createSpotting} from './spotting.js?v=temple1';
+import {cameraSees,createSpotting} from './spotting.js?v=fort1';
 import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=temple1';
 import {createAnnouncer} from './announcer.js?v=temple1';
-import {plantSounds} from './case-motion.js?v=motion2';
+import {plantSounds} from './case-motion.js?v=fort1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=menu2';
-import {createCombatReport} from './combat-report.js?v=menu2';
+import {createCombatReport} from './combat-report.js?v=shots2';
 import {showResults} from './results.js?v=menu2';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=dune1';
 import {Recoil} from './recoil.js';
@@ -30,7 +31,7 @@ import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=jump2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
 import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=miroC2';
+import {createShop} from './shop.js?v=fort1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=results1';
 import {createAbilityVoices} from './ability-voices.js?v=voice1';
@@ -44,7 +45,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=motion2';
 import {createScout,cloneRig,colors,recolor} from './scout.js?v=scout3';
-import {createArena,distance,feet} from './arena.js?v=bank1';
+import {createArena,distance,feet} from './arena.js?v=fort1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -479,7 +480,7 @@ let firstShotBox=0;
 function coverDistance(cast,surface) {
   let closest=surface?.distance??Infinity;
   for(let i=firstShotBox;i<wallBoxes.length;i++) {
-    if(cast.ray.intersectBox(wallBoxes[i],point)) closest=Math.min(closest,point.distanceTo(cast.ray.origin));
+    if(intersectCover(cast.ray,wallBoxes[i],point)) closest=Math.min(closest,point.distanceTo(cast.ray.origin));
   }
   return closest;
 }
@@ -1148,7 +1149,8 @@ function frame(now) {
   if(hidden) following.group.visible=false;
   const eye=following||player;
   const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
-  if(smokePass) smokePass(world,camera,skills.objects,limit);
+  let sceneDepth;
+  if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit);
   else if(limit) {
     const fog=world.fog,background=world.background;
     const tint=new T.Color(0x89542c);
@@ -1157,7 +1159,7 @@ function frame(now) {
     renderer.render(world,camera);
     world.fog=fog;world.background=background;
   } else renderer.render(world,camera);
-  thermal(eye.team,match?.buying,limit);
+  thermal(eye.team,match?.buying,limit,sceneDepth);
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   if(!(following||player).remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
@@ -1366,8 +1368,8 @@ try {
   selection=await chooseRoster(player.name,defuse,solo,audio);
   player.team=selection.team;
   if(defuse && !solo) match=new DefuseMatch();
-  const context=canvas.getContext('webgl2',{antialias:true}) || canvas.getContext('webgl2') ||
-    canvas.getContext('webgl');
+  const context=canvas.getContext('webgl2',{antialias:true,stencil:true}) ||
+    canvas.getContext('webgl2',{antialias:false,stencil:true}) || canvas.getContext('webgl',{stencil:true});
   if(!context) throw new Error('WebGL unavailable');
   renderer=new T.WebGLRenderer({canvas,context});
   if(!renderer.capabilities.floatVertexTextures) throw new Error('Missing float vertex textures');

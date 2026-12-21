@@ -1,19 +1,63 @@
 import * as T from './vendor/three.module.min.js';
 import {adaptSkinning} from './game-assets.js?v=motion2';
 
-// Reuse the exact bones, morphs and weapon pose from this frame. Draw only
-// revealed opponents into a clean depth buffer after world fog and smoke.
+// Mark visible samples in stencil before drawing heat. A depth test on heat
+// alone would let a hidden arm paint over the agent's own visible torso.
 export function thermalPass(renderer,world,camera,roster) {
   const layer=30,materials=new Map(),clock={value:0};
-  function heat(mesh) {
+  let composite;
+  // Smoke and nearsight render at one sample per pixel. Compare the nearest
+  // agent surface at that same resolution, before canvas MSAA can mix samples.
+  function offscreenPass() {
+    const heat=new T.WebGLRenderTarget(1,1,{
+      depthTexture:new T.DepthTexture(1,1),minFilter:T.NearestFilter,magFilter:T.NearestFilter
+    });
+    const screen=new T.Camera(),scene=new T.Scene();
+    const uniforms={heatMap:{value:heat.texture},agentDepth:{value:heat.depthTexture},sceneDepth:{value:null}};
+    const overlay=new T.ShaderMaterial({
+      uniforms,depthTest:false,depthWrite:false,
+      vertexShader:`varying vec2 st;
+        void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader:`varying vec2 st;
+        uniform highp sampler2D agentDepth,sceneDepth;
+        uniform sampler2D heatMap;
+        void main(){
+          float agent=texture2D(agentDepth,st).r;
+          if(agent>=1. || agent<=texture2D(sceneDepth,st).r) discard;
+          gl_FragColor=texture2D(heatMap,st);
+        }`
+    });
+    const quad=new T.Mesh(new T.PlaneGeometry(2,2),overlay);
+    quad.frustumCulled=false;
+    scene.add(quad);
+    return depth=>{
+      uniforms.sceneDepth.value=depth;
+      heat.setSize(depth.image.width,depth.image.height);
+      renderer.setRenderTarget(heat);
+      try {
+        renderer.clear();
+        renderer.render(world,camera);
+      } finally {
+        renderer.setRenderTarget(null);
+      }
+      renderer.render(scene,screen);
+    };
+  }
+  function material(mesh,pass,side) {
     const legacy=mesh.isSkinnedMesh && !renderer.capabilities.isWebGL2;
-    const key=legacy?mesh.skeleton.boneTexture.image.width:0;
+    const key=pass+'-'+side+'-'+(legacy?mesh.skeleton.boneTexture.image.width:0);
     if(materials.has(key)) return materials.get(key);
-    const proxy={material:new T.MeshNormalMaterial(),isSkinnedMesh:mesh.isSkinnedMesh,skeleton:mesh.skeleton};
+    const base=pass==='heat' ? new T.MeshNormalMaterial({
+      stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc
+    }) : new T.MeshBasicMaterial({
+      colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilZPass:T.ReplaceStencilOp
+    });
+    base.side=side;
+    const proxy={material:base,isSkinnedMesh:mesh.isSkinnedMesh,skeleton:mesh.skeleton};
     if(legacy) adaptSkinning(proxy);
     const mat=proxy.material,skin=mat.onBeforeCompile;
     mat.customProgramCacheKey=()=>'thermal-'+key;
-    mat.onBeforeCompile=shader=>{
+    if(pass==='heat') mat.onBeforeCompile=shader=>{
       skin(shader);
       shader.uniforms.scanTime=clock;
       shader.fragmentShader='uniform float scanTime;\n'+shader.fragmentShader.replace(
@@ -30,15 +74,13 @@ export function thermalPass(renderer,world,camera,roster) {
     materials.set(key,mat);
     return mat;
   }
-  return (team,buying,limit)=>{
+  return (team,buying,limit,sceneDepth)=>{
     if(buying) return;
     const active=[];
     for(const p of roster) if(p.hp && p.team!==team && p.kit.reveal>0 && (!limit || camera.position.distanceTo(p.group.position)<=limit)) {
       p.model.scene.traverseVisible(mesh=>{
         if(!mesh.isMesh) return;
         active.push([mesh,mesh.material,mesh.layers.mask]);
-        mesh.material=heat(mesh);
-        mesh.layers.enable(layer);
       });
     }
     if(!active.length) return;
@@ -47,6 +89,16 @@ export function thermalPass(renderer,world,camera,roster) {
       clock.value=performance.now()/1000;
       camera.layers.set(layer);
       world.background=null;
+      for(const [mesh] of active) mesh.layers.enable(layer);
+      if(!sceneDepth) {
+        for(const [mesh,original] of active) mesh.material=material(mesh,'visible',original.side);
+        renderer.render(world,camera);
+      }
+      for(const [mesh,original] of active) mesh.material=material(mesh,'heat',original.side);
+      if(sceneDepth) {
+        composite??=offscreenPass();
+        return composite(sceneDepth);
+      }
       renderer.clearDepth();
       renderer.render(world,camera);
     } finally {

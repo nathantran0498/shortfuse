@@ -83,7 +83,7 @@ export function createCombatReport(viewer,hud) {
   panel.setAttribute('role','region');
   panel.setAttribute('aria-label','Sát thương của bạn');
   panel.innerHTML=`<div class="reportTitle">Sát thương <span></span></div>
-    <div class="reportGrid reportLabels"><span>Gây ra</span><span>Vũ khí</span><span>Nhận vào</span></div>
+    <div class="reportGrid reportLabels"><span class="taken">Nhận vào</span><span>Vũ khí</span><span class="dealt">Gây ra</span></div>
     <div class="reportRows"></div>`;
   hud.append(panel);
   const rows=panel.querySelector('.reportRows');
@@ -95,7 +95,7 @@ export function createCombatReport(viewer,hud) {
       const line=document.createElement('div');
       line.className='reportGrid reportRow';
       line.append(hitMap(row.received,true));
-      label(line,'dealt',formatDamage(row.dealt/100));
+      label(line,'taken',formatDamage(row.taken/100));
       line.append(portrait(viewer.hero,'Bạn'));
       const attacks=label(line,'reportAttacks','');
       for(const [source,count] of row.kills) {
@@ -111,7 +111,7 @@ export function createCombatReport(viewer,hud) {
       const other=label(line,'reportOther','');
       other.append(portrait(row.hero,row.self?'Bạn':row.name));
       if(row.ally) label(other,'reportAlly',row.self?'Bạn':'Đồng đội');
-      label(line,'taken',formatDamage(row.taken/100));
+      label(line,'dealt',formatDamage(row.dealt/100));
       line.append(hitMap(row.landed,false));
       rows.append(line);
     }

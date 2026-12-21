@@ -9,7 +9,7 @@ export const agents={
     X:ability('Laser Bộc Phá',0,'Có 10 giây để bắn. Tia rộng 2,4 m, dài tối đa 18 m. Sau 1,5 giây, địch trúng tia mất 100 máu và lộ diện 2 giây. Đồng đội mất 65 máu.',8)},
   Bastion:{role:'Controller',color:'#ffb86b',
     Q:ability('Giáp Hợp Kim',300,'Kích hoạt ngay lớp hợp kim giảm 50% sát thương nhận vào trong 6 giây.'),
-    C:ability('Kiên Cố',300,'Dựng tường dài 7 m, cao 2 m với 600 máu trong 45 giây. Súng gây sát thương thân lên tường.'),
+    C:ability('Kiên Cố',300,'Giữ chuột phải và rê ngang để xoay, nhấp trái để dựng tường dài 7 m, cao 2 m với 600 máu trong 45 giây. Súng gây sát thương thân lên tường.'),
     E:ability('Hạ Khói',250,'Chọn tối đa hai điểm trong 16 m rồi nhấn chuột phải. Khói bán kính 3,75 m tồn tại 16 giây. Một lượt miễn phí, hồi 45 giây.',2),
     X:ability('Vùng Chiến Tranh',0,'Chọn vùng bán kính 5,25 m trong tầm 16 m rồi nhấn chuột phải. Sau 2 giây, pháo kích 3 lần/giây trong 4 giây. Mỗi đòn gây 30 sát thương, đồng đội nhận 15.',8)},
   Myth:{role:'Vanguard',color:'#ffe56b',
