@@ -1,6 +1,6 @@
 import {rankMatch,formatDamage} from './scoreboard.js?v=menu2';
 import {agentCard,avatar} from './avatars.js';
-import {agents} from './agents.js?v=amore1';
+import {agents} from './agents.js?v=codaRig1';
 
 const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
 const fmt=n=>number.format(n);

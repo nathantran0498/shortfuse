@@ -1,16 +1,16 @@
 import {createCasings} from './casings.js';
 import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=charge1';
-import {createLocomotion} from './locomotion.js';
-import {agents,heroes} from './agents.js?v=amore1';
-import {dress,sleeves} from './uniforms.js?v=stride1';
+import {createLocomotion} from './locomotion.js?v=codaRig1';
+import {agents,heroes} from './agents.js?v=codaRig1';
+import {dress,sleeves} from './uniforms.js?v=codaRig1';
 import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=armory1';
 import {loadModel,modelURL} from './game-assets.js?v=finish4';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor,colors} from './scout.js?v=charge1';
+import {recolor,colors} from './scout.js?v=codaRig1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -36,13 +36,17 @@ try {
   }
   light(1,2,-1,0xfff1dd,2.1);
   light(-1,1,1,0xc7edff,2);
-  const bones=new T.SkeletonHelper(model.getObjectByName('Root'));
-  bones.visible=false;
-  bones.material.depthTest=false;
-  bones.renderOrder=1;
-  bones.material.vertexColors=false;
-  bones.material.color.set(0xffdb7d);
-  scene.add(bones);
+  let bones;
+  function showSkeleton() {
+    if(bones) {bones.removeFromParent();bones.dispose();}
+    bones=new T.SkeletonHelper(model.userData.deform.root);
+    bones.visible=$('#bones').checked;
+    bones.material.depthTest=false;
+    bones.renderOrder=1;
+    bones.material.vertexColors=false;
+    bones.material.color.set(0xffdb7d);
+    scene.add(bones);
+  }
   const base=new T.Mesh(new T.CylinderGeometry(.91,.94,.1,72),
     new T.MeshStandardMaterial({color:0x203444,roughness:.65}));
   base.position.y=-.067;
@@ -58,11 +62,15 @@ try {
   const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
   for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
   const initial=new URLSearchParams(location.search).get('hero');
+  const coda=await loadModel(loader,renderer,'Coda');
   if(heroes.includes(initial)) hero.value=initial;
   function showHero() {
-    hero.style.setProperty('--accent',agents[hero.value].color);
-    dress(model,outfits.scene,hero.value,team);
+    $('#codaLab').hidden=hero.value!=='Coda';
+    hero.style.setProperty('--accent',agents[hero.value]?.color??'#6cf1d2');
+    dress(model,hero.value==='Coda'?coda.scene:outfits.scene,hero.value,team);
+    showSkeleton();
     sleeves(hands.scene,hero.value,team);
+    $('#file').href=modelURL(hands.scene.visible?'Hands':hero.value==='Coda'?'Coda':'Scout');
   }
   hero.onchange=showHero;
   showHero();
@@ -169,7 +177,7 @@ try {
     hands.scene.visible=first;
     bones.visible=!first && $('#bones').checked;
     $('#bones').parentElement.hidden=$('#tools').hidden=first;
-    $('#file').href=modelURL(first?'Hands':'Scout');
+    $('#file').href=modelURL(!first && hero.value==='Coda'?'Coda':first?'Hands':'Scout');
     $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
     $('#first').setAttribute('aria-pressed',first);
     $('#third').setAttribute('aria-pressed',!first&&!impact);

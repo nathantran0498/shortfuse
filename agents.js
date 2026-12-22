@@ -41,7 +41,12 @@ export const agents={
     Q:ability('Nước Hoa An Thần',250,'Xịt nước hoa lên bản thân để giảm độ tản đạn.'),
     C:ability('Máy Xịt Tinh Dầu',300,'Máy gắn tường tự nhắm bắn địch. Tinh dầu làm mù người trúng tia và làm lộ kẻ địch.'),
     E:ability('Khói Hương Quyến Rũ',0,'Đặt máy rồi kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),
-    X:ability('Nốt Hương Hoang Dại',0,'Khói gây Cận Thị và Hoang Tưởng. Địch nhìn đồng đội thành đối thủ và có thể gây sát thương cho họ.',9)}
+    X:ability('Nốt Hương Hoang Dại',0,'Khói gây Cận Thị và Hoang Tưởng. Địch nhìn đồng đội thành đối thủ và có thể gây sát thương cho họ.',9)},
+  Coda:{role:'Initiator',color:'#56ffde',
+    Q:ability('Bước Chân Giả',200,'Thả đĩa phát tiếng chạy để đánh lạc hướng địch. Kích hoạt lại để dừng đĩa.',2),
+    C:ability('Ngắt Mạch',300,'Ném bộ phát xung tạm vô hiệu hóa bẫy và thiết bị trinh sát của địch. Tường chắn được xung.'),
+    E:ability('Dò Âm',0,'Bắn cảm biến bám bề mặt. Khi địch gây tiếng động, cả đội thấy vị trí phát âm trên bản đồ.'),
+    X:ability('Dư Chấn',0,'Quét xuyên tường theo hình quạt. Vòng âm tại vị trí địch làm choáng những kẻ chưa kịp thoát ra.',8)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));

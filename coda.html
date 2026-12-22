@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Shortfuse · Thử thiết bị Coda</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06121c;color:white;min-height:100vh;display:grid;place-content:center;gap:15px}
+main,nav{width:min(100vw,(100vh - 98px)*16/9)}canvas{display:block;width:100%;aspect-ratio:16/9}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+button{background:#182b39;color:white;border:1px solid #395161;padding:10px 16px;font-weight:700;cursor:pointer;border-radius:5px}
+button:hover,button:focus-visible{border-color:#65ffdc}button[aria-pressed=true]{background:#65ffdc;color:#081b29}
+p{text-align:center;margin:0;color:#a7bacc;font-size:14px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<main><canvas width="1280" height="720"></canvas></main>
+<nav>
+<button data-case="0">E · Dò Âm</button>
+<button data-case="1">C · Ném xa</button>
+<button data-case="2">C · Ném gần</button>
+<button data-case="3">C · Bật tường</button>
+<button id="speed" aria-pressed="true">Quay chậm khi nảy</button>
+<button id="play">Tạm dừng</button>
+</nav>
+<p id="message">Đang tải Khu Cảng Bỏ Hoang…</p>
+<script type="module" src="coda-preview.js"></script>
+</html>

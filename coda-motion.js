@@ -1,0 +1,130 @@
+import {Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
+import {launchThrow,advanceThrow,flightStep} from './throw-motion.js';
+import {metre} from './sand.js';
+
+export const sensor={speed:26*metre,arm:1.25,lifetime:8};
+export const interrupter={range:14*metre,fuse:.5,radius:12*metre,disable:4};
+const up=new Vector3(0,1,0);
+const skin=.0001;
+
+// Swept centre vs. expanded cover. Work in panel coordinates for rotated walls.
+function contact(from,delta,walls,radius,arena) {
+  let best=null;
+  if(arena?.ground) {
+    // The vault floor can be below zero. Sweep ramps and low ceilings too.
+    const point=new Vector3(),steps=Math.max(1,Math.ceil(delta.length()/.08));
+    const side=t=>{
+      const {x,y,z}=point.copy(from).addScaledVector(delta,t);
+      if(y-radius<=arena.ground(x,z)) return 1;
+      if(y+radius>=arena.ceiling?.(x,z)) return -1;
+      return 0;
+    };
+    for(let i=1;i<=steps;i++) {
+      let lo=(i-1)/steps,hi=i/steps;
+      const sign=side(hi);
+      if(!sign) continue;
+      for(let j=0;j<14;j++) {
+        const mid=(lo+hi)/2;
+        if(side(mid)) hi=mid;else lo=mid;
+      }
+      const normal=up.clone().multiplyScalar(sign);
+      if(sign>0) {
+        const {x,z}=point,g=arena.ground;
+        normal.set(g(x-.02,z)-g(x+.02,z),.04,g(x,z-.02)-g(x,z+.02)).normalize();
+      }
+      best={fraction:lo,normal};
+      break;
+    }
+  } else if(delta.y<0 && from.y+delta.y<=radius) {
+    best={fraction:Math.max(0,(radius-from.y)/delta.y),normal:up.clone()};
+  }
+  for(const box of walls) {
+    if(Math.max(from.x,from.x+delta.x)+radius<box.min.x || Math.min(from.x,from.x+delta.x)-radius>box.max.x ||
+       Math.max(from.z,from.z+delta.z)+radius<box.min.z || Math.min(from.z,from.z+delta.z)-radius>box.max.z) continue;
+    const {local=box,inverse,matrix}=box.panel||{};
+    const start=from.clone(),end=from.clone().add(delta);
+    if(inverse) {start.applyMatrix4(inverse);end.applyMatrix4(inverse);}
+    const dir=end.sub(start),length=dir.length();
+    const shape=local.clone().expandByScalar(radius);
+    const hit=new Ray(start,dir.normalize()).intersectBox(shape,new Vector3());
+    if(!hit || !length) continue;
+    const fraction=hit.distanceTo(start)/length;
+    if(fraction>1 || (best && best.fraction<=fraction)) continue;
+    const normal=new Vector3();
+    for(const axis of ['x','y','z']) {
+      if(Math.abs(hit[axis]-shape.min[axis])<1e-6) {normal[axis]=-1;break;}
+      if(Math.abs(hit[axis]-shape.max[axis])<1e-6) {normal[axis]=1;break;}
+    }
+    if(normal.dot(dir)>=0) continue;
+    if(matrix) normal.transformDirection(matrix);
+    best={fraction,normal};
+  }
+  return best;
+}
+
+export function fireSensor(origin,direction,walls,arena) {
+  const velocity=direction.clone().normalize().multiplyScalar(sensor.speed);
+  // Trace the full shot once, then resolve the time of impact within a frame.
+  const delta=velocity.clone().multiplyScalar(5);
+  const hit=contact(origin,delta,walls,0,arena);
+  if(!hit) return null;
+  const impact=5*hit.fraction, mount=origin.clone().addScaledVector(velocity,impact);
+  const ready=impact+sensor.arm;
+  return {impact,ready,mount,normal:hit.normal,
+    sample(time) {
+      const age=time-impact,active=time>=ready && time<ready+sensor.lifetime;
+      return {position:origin.clone().addScaledVector(velocity,Math.min(time,impact)),
+        speed:age<0?sensor.speed:0,age,active,expired:time>=ready+sensor.lifetime,
+        arm:MathUtils.clamp(age/sensor.arm,0,1)};
+    }};
+}
+
+// Flight is sampled at 120 Hz independent of the playback frame rate.
+// Capture the impact vertices too so an interpolated replay never cuts corners.
+export function throwInterrupter(origin,yaw,pitch,short,walls,arena) {
+  const radius=.10;
+  let body=launchThrow('interrupter',origin,yaw,pitch,interrupter.range,short);
+  const pos=new Vector3(body.x,body.y,body.z);
+  let fuseAt=Infinity,rest=false;
+  const path=[],hits=[];
+  function save(time) {
+    path.push({time,position:pos.clone(),speed:body.velocity.length(),angle:body.angle});
+  }
+  save(0);
+  for(let i=0;i<720 && i*flightStep<fuseAt;i++) {
+    const start=i*flightStep,dt=Math.min(flightStep,fuseAt-start);
+    if(rest) {save(start+dt);continue;}
+    let left=dt;
+    for(let j=0;j<4 && left>1e-8 && !rest;j++) {
+      const proposed={...body,velocity:body.velocity.clone()};
+      const delta=advanceThrow(proposed,left);
+      const hit=contact(pos,delta,walls,radius,arena);
+      if(!hit) {pos.add(delta);body=proposed;break;}
+      const {fraction,normal}=hit,vel=body.velocity;
+      advanceThrow(body,left*fraction);
+      left*=1-fraction;
+      const time=start+dt-left;
+      pos.addScaledVector(delta,fraction).addScaledVector(normal,skin);
+      const floor=normal.y>.7,impact=-vel.dot(normal);
+      // Tangential friction, normal restitution and spin loss are independent.
+      vel.addScaledVector(normal,impact).multiplyScalar(floor?.53:.79)
+         .addScaledVector(normal,impact*(floor?.44:.61));
+      body.remaining=Infinity;
+      body.braking=false;
+      body.spin*=floor?.62:-.78;
+      if(floor && !Number.isFinite(fuseAt)) fuseAt=time+interrupter.fuse;
+      if(floor && vel.y<.6) {rest=true;vel.set(0,0,0);}
+      hits.push({time,position:pos.clone(),normal,floor,impact});
+      save(time);
+    }
+    save(start+dt);
+  }
+  function sample(t) {
+    const i=path.findIndex(p=>p.time>=t);
+    if(i<1) return i===0?path[0]:path.at(-1);
+    const a=path[i-1],b=path[i],u=(t-a.time)/(b.time-a.time);
+    return {time:t,position:a.position.clone().lerp(b.position,u),speed:MathUtils.lerp(a.speed,b.speed,u),
+      angle:MathUtils.lerp(a.angle,b.angle,u)};
+  }
+  return {path,hits,fuseAt,sample};
+}

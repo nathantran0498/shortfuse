@@ -1,9 +1,9 @@
 import {beams} from './beams.js?v=fort1';
-import {castMotion,usesDevice} from './cast-motion.js?v=amore1';
+import {castMotion,usesDevice} from './cast-motion.js?v=codaRig1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=amore1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=amore1';
-import {holdDevice} from './skill-view.js?v=amore1';
+import {agents,full} from './agents.js?v=codaRig1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=codaRig1';
+import {holdDevice} from './skill-view.js?v=codaRig1';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
@@ -80,7 +80,12 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     cancel();
     const live=skills.owned(player,kind);
     if(kind==='perfume' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
-    if(kind==='camera' && live) {player.remote=live;return;}
+    if(kind==='footdisc' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
+    if(kind==='camera' && live) {
+      if(live.disabled) notify('Thiết bị bị ngắt mạch');
+      else player.remote=live;
+      return;
+    }
     if(kind==='satchel' && live) {
       if(satchelReady(live) && !match?.buying) skills.burst(live);
       else notify(match?.buying?'Chờ rào mở':'Đợi túi bám đủ 0,5 giây');
@@ -139,7 +144,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     } else if(active.kind==='wall') {
       active.wallYaw??=yaw;
       if(e.button===0) release({wallYaw:active.wallYaw});
-    } else if(throwable(active.kind)) {
+    } else if(throwable(active.kind)||active.kind==='interrupter') {
       active.shortThrow=e.button===2;
       release();
     } else if(active.kind==='tether') {
@@ -192,9 +197,13 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
   const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
-  if(target && k.X===full(p) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
+  if(target && k.X===full(p) && (p.hero!=='Coda' || (d<=18*metre && Math.abs(dy)<=2*metre)) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Amore') {
+  if(p.hero==='Coda') {
+    if(k.E && goal) use('E',floorPitch);
+    else if(k.C && goal && d<16) use('C',d<9?-.52:-.08);
+    else if(k.Q && !target && !skills.owned(p,'footdisc')) use('Q');
+  } else if(p.hero==='Amore') {
     const device=skills.owned(p,'perfume');
     if(target && k.Q) use('Q');
     else if(device && goal && distance(device,goal)<6) use('E');
@@ -238,7 +247,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!target && k.E) use('E',.08);
     else if(!target && !clue) {
       const camera=skills.owned(p,'camera');
-      if(camera && camera.age>(camera.nextScan||4)) {
+      if(camera && !camera.disabled && camera.age>(camera.nextScan||4)) {
         camera.scan=1.4;camera.nextScan=camera.age+9;
         p.remote=camera;
       }

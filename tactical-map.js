@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre,bastionRange,radii,inCastRange} from './skills.js?v=amore1';
+import {metre,bastionRange,radii,inCastRange} from './skills.js?v=codaRig1';
 
 // Keep targets in world coordinates. Only the projection moves with Bastion.
 export const mapRadius=360;

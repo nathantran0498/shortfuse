@@ -4,22 +4,38 @@ const tau=Math.PI*2,ahead={x:0,z:-1};
 const V=(...args)=>new Vector3(...args);
 
 // Mesh landmarks in millimetres, measured across the upper thigh, knee
-// and boot. Each row gives the hip half width, height and depth, followed
+// and boot. Each row gives the hip half width and depth, followed
 // by knee/ankle half widths, left then right knee/ankle depths, then
 // neck and skull base depths. Both arms retain their weapon grip frame.
 const joints={
-  Scout:   [113,892,  0,151,200,-126,-112,-34,141,-75,-106],
-  Miro:    [104,892,  0,190,190,-105,-114,-22,140,-69, -87],
-  Bastion: [112,894,  0,143,192,-116,-188,-32, 62,-81,-105],
-  Suture:  [108,892,  4,162,188,-127,-109,-40,145,-76, -88],
-  Dune:    [109,890, -5,150,191,-114,-104,-32,153,-76, -93],
-  Myth:    [110,892, -3,163,190,-117,-114,-42,139,-86,-118],
-  Speare:  [ 99,899,  1,143,174, -17, 146,-17,146,-80,-103],
-  Amore:   [ 86,911, -7,106,135, -34, 115,-34,115,-72, -87]
+  Coda:    [100, -3,127,156,-57,138,-57,138,-61,-82],
+  Scout:   [113,  0,151,200,-126,-112,-34,141,-75,-106],
+  Miro:    [104,  0,190,190,-105,-114,-22,140,-69, -87],
+  Bastion: [112,  0,143,192,-116,-188,-32, 62,-81,-105],
+  Suture:  [108,  4,162,188,-127,-109,-40,145,-76, -88],
+  Dune:    [109, -5,150,191,-114,-104,-32,153,-76, -93],
+  Myth:    [110, -3,163,190,-117,-114,-42,139,-86,-118],
+  Speare:  [ 99,  1,143,174, -17, 146,-17,146,-80,-103],
+  Amore:   [ 86, -7,106,135, -34, 115,-34,115,-72, -87]
 };
+// Heights in the neutral mesh, from the boot sole. Separate the lumbar
+// bend, pelvic centre, femoral heads and knees. The belt is above the
+// femur socket, especially on the high-waisted outfits.
+const heights={
+  Scout:  [1082, 987,950,507],
+  Miro:   [1112,1016,973,519],
+  Bastion:[1085, 992,952,510],
+  Suture: [1100,1004,962,513],
+  Dune:   [1098, 995,953,511],
+  Myth:   [1090,1001,958,512],
+  Speare: [1105,1010,971,518],
+  Amore:  [1110,1025,983,525],
+  Coda:   [1100,1012,975,522]
+};
+
 export function fitSkeleton(scene,skeleton,hero) {
   scene.userData.agent=hero;
-  const [hx,hy,hz,kx,ax,kl,al,kr,ar,neck,head]=joints[hero].map(mm=>mm*.001);
+  const [hx,hz,kx,ax,kl,al,kr,ar,neck,head]=joints[hero].map(mm=>mm*.001);
   // cloneRig shares the bind data with the asset. Copy each adjusted
   // matrix before modifying it, also when switching outfits in the viewer.
   skeleton.boneInverses=skeleton.boneInverses.slice();
@@ -32,11 +48,17 @@ export function fitSkeleton(scene,skeleton,hero) {
     bone.position.set(x,y,z).sub(parent);
     return V(x,y,z);
   }
+  const [waist,pelvis,hy,ky]=heights[hero].map(mm=>mm*.001);
+  const root=pivot('Hips',0,pelvis,0,V());
+  const lumbar=pivot('Spine',0,waist,-.012,root);
+  pivot('Spine2',0,1.212,-.033,lumbar);
+  // Preserve head height, weapon alignment and world-space foot targets.
+  scene.userData.pelvisOffset=pelvis-.907;
   const n=pivot('Neck',0,1.52,neck,V(0,1.36,-.048));
   pivot('Head',0,1.592,head,n);
   for(const [side,sign,kz,az] of [['L',-1,kl,al],['R',1,kr,ar]]) {
-    const thigh=pivot('Thigh'+side,sign*hx,hy,hz,V(0,.907,0));
-    const knee=pivot('Shin'+side,sign*kx,.487,kz,thigh);
+    const thigh=pivot('Thigh'+side,sign*hx,hy,hz,root);
+    const knee=pivot('Shin'+side,sign*kx,ky,kz,thigh);
     const ankle=pivot('Foot'+side,sign*ax,.108,az,knee);
     const toe=hero==='Amore'?.122:.139;
     pivot('Toe'+side,sign*(ax+.01),.054,az-toe,ankle);
@@ -60,8 +82,15 @@ const stepLift=[[0,0,0],[.46,0,0],[.69,1,0],[.88,.58,-3],[1,0,0]];
 
 // Distance from ankle to the end of each boot and its effective contact
 // depth as the heel rises. Heels, trainers and long boots roll differently.
-const kneeDrop={Amore:.053,Miro:.062,Scout:.053,Bastion:.057,Myth:.062,Dune:.03,Speare:.084,Suture:.063};
+const kneeDrop={Coda:.096,Amore:.077,Miro:.080,Scout:.058,Bastion:.083,Myth:.072,Dune:.048,Speare:.111,Suture:.071};
+// Lead foot, trailing toe and lateral spacing for each kneeling silhouette.
+const support={
+  Scout:[-.311,.480,.046],Bastion:[-.328,.492,.063],Myth:[-.312,.475,.044],
+  Miro:[-.298,.466,.034],Suture:[-.309,.482,.039],Dune:[-.322,.484,.064],
+  Speare:[-.321,.499,.043],Amore:[-.302,.469,.029],Coda:[-.319,.485,.047]
+};
 const soles={
+  Coda:[.181,.102],
   Amore:[.12,.106],Miro:[.174,.089],Scout:[.208,.094],Bastion:[.24,.095],
   Myth:[.229,.076],Dune:[.21,.067],Speare:[.212,.105],Suture:[.238,.068]
 };
@@ -76,8 +105,9 @@ function legSolver(scene,side) {
     const t=(phase+(sign<0?0:.5))%1;
     // Keep the feet in separate lanes on a strafe, even during a reversal.
     const lateral=Math.abs(x)*move;
+    const [front,back,width]=support[scene.userData.agent]||support.Scout;
     const narrow=scene.userData.agent==='Amore';
-    const stance=sign*((narrow?.106:.12)+.046*duck+.105*lateral);
+    const stance=sign*((narrow?.106:.12)+width*duck+.105*lateral);
 
     const forward=lerp(-sign*.086,lerp(curve(t,walkTravel)*walkLength+.081*duck,curve(t,runTravel),run),move);
     const lift=lerp(curve(t,stepLift)*(.104-.034*duck),curve(t,runLift),run);
@@ -91,7 +121,7 @@ function legSolver(scene,side) {
     const offset=-sign*(.025*duck+.08*lateral)+z*forward;
     // In a stationary crouch the lead foot takes the weight. Fold the
     // other shin under the thigh and roll the boot onto its toe.
-    const plant=rear?.477:-.3;
+    const plant=rear?back:front;
     goal.set(sign*Math.max(.082,sign*(stance+sideTravel)),.108+Math.max(clearance,move*lift),
       lerp(offset,plant,kneel));
     axis.copy(goal).sub(pelvis).sub(hip.position);
@@ -163,7 +193,7 @@ export function createLocomotion(scene) {
     const drop=kneeDrop[scene.userData.agent]??.055;
     const height=lerp(.889,.499,low)-drop*kneel+.0025*breath;
     const bob=lerp(-.021-.014*Math.cos(2*cycle),-.081-.027*contact,run);
-    hips.position.set(-move*(.021*weight+.009*sway),height+move*bob,.012+.115*low+.014*move*run);
+    hips.position.set(-move*(.021*weight+.009*sway),height+(scene.userData.pelvisOffset||0)+move*bob,.012+.115*low+.014*move*run);
     const balance=scene.userData.agent==='Amore'?.104:scene.userData.agent==='Speare'?.07:.032;
     const lean=balance-.226*low+move*z*(.031+.079*run);
     const turn=move*.063*sway;

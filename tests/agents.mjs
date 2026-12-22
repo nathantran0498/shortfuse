@@ -46,8 +46,9 @@ test('Points cap, transfer between rounds and reset with bought charges at the s
     assert.equal(a.kit.X,3);
     for(const action of ['kill','death','plant','defuse']) pointFor(a,action);
     assert.equal(a.kit.X,7);
-    assert(purchaseSkill(a,'Q'));assert(!purchaseSkill(a,'Q'));
-    startKit(a,false,true);assert.equal(a.kit.Q,1);assert.equal(a.kit.X,7);
+    for(let i=0;i<agents[h].Q.max;i++) assert(purchaseSkill(a,'Q'));
+    assert(!purchaseSkill(a,'Q'));
+    startKit(a,false,true);assert.equal(a.kit.Q,agents[h].Q.max);assert.equal(a.kit.X,7);
     pointFor(a,'kill');pointFor(a,'death');assert.equal(a.kit.X,full(a));
     startKit(a,true,true);assert.equal(a.kit.X,3);assert(!a.kit.Q);
     startKit(a,true,false);assert(!a.kit.X);

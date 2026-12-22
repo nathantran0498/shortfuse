@@ -1,6 +1,7 @@
 // Keep both UV charts intact on a side swap. Only the dyed fabric changes
 // hue. Reuse the existing Team uniform, including in the WebGL 1 fallback.
 export function teamFabric(material) {
+  const coda=material.name==='Coda Jacket';
   const speare=material.name==='Amore Atelier'||material.name==='Speare Atelier';
   const suture=material.name.startsWith('Suture ');
   const uniform=material.name.startsWith('Scout ')||material.name.startsWith('Bastion ')||material.name.startsWith('Myth ');
@@ -9,7 +10,7 @@ export function teamFabric(material) {
   const paint=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.name='Team';
-  material.customProgramCacheKey=()=>key+'-fabric-'+speare+'-'+dune+'-'+suture+'-'+uniform+'-'+miro;
+  material.customProgramCacheKey=()=>key+'-fabric-'+coda+'-'+speare+'-'+dune+'-'+suture+'-'+uniform+'-'+miro;
   material.onBeforeCompile=function(shader,renderer) {
     paint.call(this,shader,renderer);
     if(miro) {
@@ -26,7 +27,11 @@ export function teamFabric(material) {
       diffuseColor.rgb = vec3(1.);
       #include <map_fragment>
       vec3 dye = diffuseColor.rgb;
-      ${speare?`
+      ${coda?`
+      float green=smoothstep(.009,.063,dye.g-dye.r)*smoothstep(.01,.055,dye.g);
+      vec3 teamColor=diffuse.b>diffuse.r?vec3(.08,.81,1.78):vec3(1.6,.22,.19);
+      diffuseColor.rgb=mix(dye,teamColor*dye.g,green*.74);
+      `:speare?`
       float wine=smoothstep(.16,.49,(dye.b-dye.g)/max(.01,dye.b))*smoothstep(.006,.05,dye.r-dye.b);
       if(diffuse.b > diffuse.r)
         diffuseColor.rgb=mix(dye,vec3(.08,.53,1.75)*dye.r,wine);

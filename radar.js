@@ -75,7 +75,7 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
-  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[]) {
+  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[]) {
     const s=player.team?-1:1,unit=extent/33;
     const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
@@ -135,6 +135,20 @@ export function createRadar(layout) {
     }
     for(const t of layout.targets||[]) if(t.visible)
       disk(t.position.x,t.position.z,.68,'#ffbc70','#241610',.22);
+    for(const ping of pings) if(ping.team===player.team) {
+      ctx.save();
+      ctx.translate(ping.x,ping.z);ctx.scale(unit*s,unit*s);
+      ctx.globalAlpha=Math.min(1,ping.life*5);
+      disk(0,0,1.1,'#56ffde','#071923',.5);
+      disk(0,0,2+2*(1-ping.life),'transparent','#56ffde',.55);
+      const dy=ping.y-(player.ground||0)-(player.height||0);
+      if(Math.abs(dy)>1.6) {
+        ctx.scale(1,Math.sign(dy));ctx.beginPath();
+        ctx.moveTo(-1.6,-4.6);ctx.lineTo(0,-6.2);ctx.lineTo(1.6,-4.6);
+        ctx.lineWidth=.8;ctx.stroke();
+      }
+      ctx.restore();
+    }
     // A dead teammate stays at the point of death until spawn resets hp and position.
     for(const p of roster) if(p.team===player.team && !p.hp && p!==player) {
       ctx.save();

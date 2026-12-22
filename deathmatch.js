@@ -1,40 +1,40 @@
 import {createCasings} from './casings.js';
-import {localTravel,swayStrength,swayWeapon} from './locomotion.js';
+import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=codaRig1';
 import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=amore1';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=codaRig1';
 import {sand} from './sand.js';
 import {thermalPass,concussionPass} from './vision.js?v=speare1';
 import {duration as effectDuration} from './status-effects.js?v=amore1';
 import {createSmokePass} from './smoke.js?v=amore1';
-import {createSkills,metre,kindOf} from './skills.js?v=amore1';
-import {skillView,holdDevice} from './skill-view.js?v=amore1';
-import {casting,remoteView,botCast} from './casting.js?v=amore1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=brief1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=amore1';
-import {chooseRoster,teamSize} from './draft.js?v=brief1';
-import {dress,sleeves} from './uniforms.js?v=stride1';
+import {createSkills,metre,kindOf} from './skills.js?v=codaRig1';
+import {skillView,holdDevice} from './skill-view.js?v=codaRig1';
+import {casting,remoteView,botCast} from './casting.js?v=codaRig1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=codaRig1';
+import {chooseRoster,teamSize} from './draft.js?v=codaRig1';
+import {dress,sleeves} from './uniforms.js?v=codaRig1';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=dock2';
+import {createRadar} from './radar.js?v=codaRig1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
-import {trackKey,angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=amore1';
+import {trackKey,angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=codaRig1';
 import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=amore1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=damage1';
+import {showResults} from './results.js?v=codaRig1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=codaRig1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=stride1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=codaRig1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
-import {createShop} from './shop.js?v=brief1';
+import {createShop} from './shop.js?v=codaRig1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=charge1';
 import {createAbilityVoices} from './ability-voices.js?v=speare1';
@@ -47,7 +47,7 @@ import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
-import {createScout,cloneRig,colors,recolor} from './scout.js?v=charge1';
+import {createScout,cloneRig,colors,recolor} from './scout.js?v=codaRig1';
 import {createArena,distance,feet} from './arena.js?v=fort1';
 
 const $=selector=>document.querySelector(selector);
@@ -117,6 +117,7 @@ function worldSound(kind,source) {
   const emitter=source||player;
   if((emitter===player && player.hp || emitter===following) && state==='play') radar.emit(kind);
   if(state==='play' && (!match || match.phase==='live') && emitter.team!==undefined) {
+    skills?.listen(kind,emitter);
     for(const bot of roster) if(bot!==player) hear(bot,emitter,kind,elapsed,arena);
   }
   if(!source || source===player) return 1;
@@ -858,7 +859,7 @@ function deployDefender(p,dt) {
   advanceWeapon(p,dt,travel/dt,localTravel(p.x-x,p.z-z,p.group.rotation.y));
 }
 function bot(p,dt) {
-  advanceJump(p,dt);
+  advanceJump(p,dt,audio,p);
   p.group.position.y=feet(p);
   if(advanceCast(p,dt)) return;
   if(p.kit.stun || p.kit.pulling) objective?.interrupt(p);
@@ -1091,7 +1092,7 @@ function hud() {
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
-  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[]);
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings);
   const points=t=>match?match.score[t]:defuse?alive(t).length:score[t];
   $('#blue').textContent=points(player.team);
   $('#orange').textContent=points(1-player.team);
@@ -1426,15 +1427,18 @@ try {
     return loadModel(loader,renderer,name);
   }
   const models=['Outfits',map,'Scout','Hands','Arsenal'];
+  if(selection.picks.flat().includes('Coda')) models.push('Coda');
   if(defuse) models.push('Case');
   let complete=0;
   selection.progress(8,'Đang tải bản đồ và trang bị');
-  const [outfits,port,scout,grip,arsenal,device]=await Promise.all(models.map(async name=>{
+  const assets=await Promise.all(models.map(async name=>{
     const model=await asset(name);
     complete++;
     selection.progress(8+Math.round(70*complete/models.length));
     return model;
   }));
+  const [outfits,port,scout,grip,arsenal]=assets;
+  const device=assets[models.indexOf('Case')],coda=assets[models.indexOf('Coda')];
   stage='scene';
   selection.progress(80,'Đang dựng bản đồ');
   architecture=port.scene;
@@ -1488,7 +1492,7 @@ try {
     p.startTeam=p.team;
     p.hero=selection.picks[enemy][p.slot];
     p.name=selection.names[enemy*size+p.slot];
-    dress(p.model.scene,outfits.scene,p.hero,p.team);
+    dress(p.model.scene,p.hero==='Coda'?coda.scene:outfits.scene,p.hero,p.team);
     p.gripTransition=gripTransition(p.model.scene,scout.animations);
     if(p===player) sleeves(hands,p.hero,p.team);
     else bindBotCast(p);
@@ -1526,6 +1530,10 @@ try {
     alert:(team,text,o)=>{
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');
       for(const p of alive(team)) if(p.brain) p.brain.tracks.set('alarm',{x:o.x,z:o.z,vx:0,vz:0,time:elapsed,quality:1,kind:'alarm'});
+    },
+    onDisabled(p) {if(p===player) notify('Thiết bị bị ngắt mạch');},
+    onPing(ping) {
+      for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
     },
     onCast(p,key) {
       voices.speak(p,key);

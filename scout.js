@@ -1,5 +1,5 @@
-import {createLocomotion} from './locomotion.js';
-import {teamFabric} from './miro.js?v=stride1';
+import {createLocomotion} from './locomotion.js?v=codaRig1';
+import {teamFabric} from './miro.js?v=codaRig1';
 import {createReaction} from './reactions.js';
 import * as T from 'three';
 import {createHandMotion} from './hand-motion.js?v=charge1';

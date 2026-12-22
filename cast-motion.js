@@ -4,6 +4,10 @@ const smooth=MathUtils.smoothstep;
 // Seconds from equip to ready, commitment to release, and follow-through.
 // Players, full-body bots and spectating hands sample the same clock.
 const moves={
+  footdisc: {ready:.32,wind:.14,recover:.24},
+  interrupter:{ready:.34,wind:.16,recover:.29},
+  sensor:   {ready:.35,wind:.15,recover:.27},
+  aftershock:{ready:.44,wind:.20,recover:.37},
   atomizer: {ready:.33,wind:.16,recover:.24},
   perfume:  {ready:.36,wind:.17,recover:.27},
   wild:     {ready:.45,wind:.18,recover:.38},
@@ -69,7 +73,7 @@ export function castMotion(kind,actor) {
     holster=null;
   }
   const {ready,wind,recover}=moves[kind];
-  const tossing=['shockorb','scrambler','satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
+  const tossing=['footdisc','interrupter','shockorb','scrambler','satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
   const lower=.105;
   let age=0,start=Infinity,abort=Infinity,miss=-Infinity,spent=false;
   return {

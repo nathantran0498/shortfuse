@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Bone,Group,Vector3,Skeleton} from '../vendor/three.module.min.js';
+import {buildAgentRig} from '../agent-rig.js';
 import {heroes} from '../agents.js';
 import {fitSkeleton,createLocomotion,localTravel,strideCycle,swayWeapon,swayStrength} from '../locomotion.js';
 import {posture} from '../movement.js';
+
 
 const bytes=readFileSync(new URL('../models/Scout.glb',import.meta.url));
 const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
@@ -40,7 +42,7 @@ function actor(hero) {
     const toe=hero==='Amore'?.122:.207;
     return Math.min(...[-toe,.073].map(z=>foot.localToWorld(new Vector3(0,-.108,z)).y));
   }
-  return {step,at,sole};
+  return {step,at,sole,scene,skeleton};
 }
 
 test('All equipped rigs balance over their feet, with a support foot during low movement',()=>{
@@ -165,4 +167,36 @@ test('Lowering the body preserves arm lengths, neck support and the grip on both
       chain.forEach((pair,k)=>assert(Math.abs(measure(pair)-lengths[k])<1e-6,hero+' '+pair));
     }
   }
+});
+
+test('Individual armatures preserve neutral skin and both grip frames throughout a stride',()=>{
+  const sockets=new Set(),pelves=new Set();
+  for(const hero of heroes) {
+    const {scene,skeleton,step}=actor(hero);
+    const body=buildAgentRig(scene,skeleton,hero);
+    const skin=body.skeleton;
+    scene.updateMatrixWorld(true);
+    skin.bones.forEach((bone,i)=>{
+      assert.notEqual(bone,skeleton.bones[i]);
+      const bind=bone.matrixWorld.clone().multiply(skin.boneInverses[i]);
+      assert(bind.elements.every((v,j)=>Math.abs(v-Number(j%5===0))<1e-6),bone.name);
+    });
+    sockets.add(skin.boneInverses[12].elements.join());
+    pelves.add(skin.boneInverses[1].elements.join());
+    for(let frame=0;frame<48;frame++) {
+      step(.02,frame<24?6.4:0,Math.min(1,frame/24));
+      for(const side of ['R','L']) {
+        scene.getObjectByName('UpperArm'+side).rotation.x=Math.sin(frame/9);
+        scene.getObjectByName('forearm'+side).rotation.z=.4*Math.cos(frame/8);
+      }
+      scene.updateMatrixWorld(true);
+      for(const i of [14,41]) {
+        const grip=skeleton.bones[i].matrixWorld.elements;
+        assert(skin.bones[i].matrixWorld.elements.every((x,j)=>Math.abs(x-grip[j])<1e-6),hero);
+      }
+    }
+    body.dispose();
+  }
+  assert.equal(sockets.size,heroes.length);
+  assert.equal(pelves.size,heroes.length);
 });

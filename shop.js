@@ -1,4 +1,4 @@
-import {agents,purchaseSkill,refundSkill} from './agents.js?v=brief1';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=codaRig1';
 import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=damage1';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};

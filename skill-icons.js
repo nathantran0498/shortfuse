@@ -1,5 +1,5 @@
-import {agents,keys} from './agents.js?v=amore1';
-import {satchelFuse,satchelReady} from './skills.js?v=amore1';
+import {agents,keys} from './agents.js?v=codaRig1';
+import {satchelFuse,satchelReady} from './skills.js?v=codaRig1';
 
 // Original monochrome silhouettes. All cutouts are transparent, including
 // those inside the lenses, so the same asset works directly over the scene.
@@ -7,6 +7,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Coda:{
+    Q:`<path fill="#fff" d="M7 24c-1-4-4-9-1-14 2-5 10-5 12 0 3 5-1 9-1 13zm1 3 9-1 1 4c0 6-9 7-10 1zm19 5c0-8-3-12 3-17 4-3 10 0 10 5 1 4-3 9-4 14zm-1 3 9 2-1 3c-2 6-10 4-9-1z"/><path d="M24 6v6m6-9v7m6-5v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    C:`<path stroke="#fff" stroke-linecap="round" stroke-width="3.5" fill="none" d="M8 24A16 16 0 0 1 32 10M40 24A16 16 0 0 1 16 38M8 40 40 8M17 25v-5m7-4v2m7 5v5m-7 2v2"/>`,
+    E:`<g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M41 16A19 19 0 1 1 27 5M35 22A11 11 0 1 1 22 13"/></g><path fill="#fff" d="M21 21 42 4 27 27z"/><circle cx="24" cy="24" r="4.6" fill="#fff"/>`,
+    X:`<path fill="#fff" d="m24 2 4 22-4 22-4-22zM14 11l4 13-4 13-3-13zm20 0 3 13-3 13-4-13zM2 13l6 11-6 11zm44 0v22l-6-11z"/>`
+  },
   Amore:{
     Q:line('M9 28Q9 21 16 21H24Q31 21 31 28V39L26 44H14L9 39Z M16 21V12H24V21 M15 7H25 M31 8L40 4 M32 13H44 M31 18L40 22')+solid('M20 24L26 32 20 40 14 32Z'),
     C:eye(16,26,10)+eye(16,26,4)+line('M5 11V6H23L29 12 M5 39V43H23L29 37 M28 20L41 10 M31 26H45 M28 32L41 41'),
@@ -95,6 +101,7 @@ const actions={
   cancel:['huỷ','M5 5l14 14M19 5 5 19']
 };
 const clicks={
+  footdisc:'place',interrupter:'toss',sensor:'fire',aftershock:'fire',
   shockorb:'toss',scrambler:'toss',surge:'fire',
   atomizer:'mount',perfume:'place',wild:'fire',
   sandwall:'place',quicksand:'toss',sandorb:'toss',sandstorm:'place',
@@ -161,8 +168,8 @@ export function abilityBar(kit) {
       ready:satchelReady(bag) && !k.suppressed && !k.stun && !active?.release
     };
     const diffuser=pov.hero==='Amore' && skills.owned(pov,'perfume');
-    const rearm=diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
-      pov.hero==='Miro' && skills.owned(pov,'camera')?'E':'';
+    const rearm=pov.hero==='Coda' && skills.owned(pov,'footdisc')?'Q':diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
+      pov.hero==='Miro' && skills.owned(pov,'camera') && !skills.owned(pov,'camera').disabled?'E':'';
     const equipped=remote || active?.release?null:active?.kind;
     const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,
       satchel?.seconds,satchel?.show,satchel?.ready].join('|');

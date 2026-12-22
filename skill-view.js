@@ -1,8 +1,9 @@
+import {gripFor,heldCoda,codaView} from './coda-devices.js';
 import {wildMist} from './amore-view.js';
 import {faceEffects} from './face-effects.js';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,energyTool,energyModel} from './speare-view.js';
-import {tumble} from './throw-motion.js?v=speare1';
+import {tumble} from './throw-motion.js?v=codaRig1';
 import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=rise1';
@@ -11,14 +12,14 @@ import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
 import {cameraOverlay} from './vision.js?v=speare1';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=amore1';
 import {effectBar} from './status-effects.js?v=amore1';
-import {placementView} from './placement-view.js?v=amore1';
+import {placementView} from './placement-view.js?v=codaRig1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=amore1';
-import {abilityBar} from './skill-icons.js?v=amore1';
+import {abilityBar} from './skill-icons.js?v=codaRig1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=amore1';
+import {tacticalMap} from './tactical-map.js?v=codaRig1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -66,6 +67,7 @@ const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
 let orbMaterial;
 const isGrenade=kind=>kind==='grenade'||kind==='flash';
 function gadget(kind,c) {
+  if(gripFor[kind]) return heldCoda(kind);
   if(energyTool(kind)) return energyModel(kind,mesh,ball,torus);
   const g=new T.Group();
   const part=(...args)=>mesh(g,cube,...args);
@@ -319,6 +321,7 @@ export function holdDevice(rig) {
       if(isSandTool(last)) dune.hide();
       else if(isSutureAction(last)) suture.show(false);
       else binding.show(false);
+      if(gripFor[last]) holder.children[0]?.userData.dispose();
       holder.clear();
       last=null;
     }
@@ -340,7 +343,7 @@ export function holdDevice(rig) {
         suture??=sutureRig(rig,holder);
         suture.show(true);
       } else {
-        if(!energyTool(kind) && !isGrenade(kind) && kind!=='satchel') holder.scale.set(.62,.44,.59);
+        if(!gripFor[kind] && !energyTool(kind) && !isGrenade(kind) && kind!=='satchel') holder.scale.set(.62,.44,.59);
         binding.show(true);
       }
       last=kind;
@@ -348,7 +351,7 @@ export function holdDevice(rig) {
     holder.children[0]?.userData.animate?.(dt);
     if(isSandTool(kind)) dune.update(kind,pose);
     else if(isSutureAction(kind)) suture.update(kind,pose);
-    else binding.device(kind,pose);
+    else binding.device(gripFor[kind]||kind,pose);
     if(full) pose.blend?.(pose.raise,pose.drop);
   };
 }
@@ -402,6 +405,7 @@ function glow(g,color,x,y,z,size) {
 }
 
 export function createDevice(o,createEcho,ground) {
+  if(gripFor[o.kind]) return codaView(o);
   if(o.kind==='wild') return wildMist(o);
   if(o.kind==='staticField') return staticField(o);
   if(o.kind==='surge') return surgeView(o,mesh,cube,palette[o.owner.team]);
@@ -610,7 +614,9 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         world.add(g);devices.set(o,g);
       }
       const g=devices.get(o);
-      g.userData.animate?.(dt);
+      g.userData.animate?.(dt,pov);
+      if(o.disabled && o.kind!=='sensor' && !g.userData.offline) g.userData.offline=mesh(g,ball,0xff794c,0,.27,0,.068,.068,.068,true);
+      if(g.userData.offline) g.userData.offline.visible=!!o.disabled && Math.sin(o.disabled*29)>0;
       if(o.flying || o.kind==='drone'||o.kind==='camera') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
       }

@@ -85,7 +85,7 @@ export function bestClue(p,now,arena) {
   let best,top=-Infinity;
   for(const [key,track] of p.brain.tracks) {
     const age=now-track.time;
-    if(age>4.2 || (track.kind==='illusion' && !p.kit?.paranoia)) {p.brain.tracks.delete(key);continue;}
+    if(age>4.2 || (track.kind==='sonar' && age>=1) || (track.kind==='illusion' && !p.kit?.paranoia)) {p.brain.tracks.delete(key);continue;}
     const priority=track.quality*1.5-age-distance(p,track)*.06+(track.kind==='shot'?.4:0);
     if(priority>top) {best=track;top=priority;}
   }
