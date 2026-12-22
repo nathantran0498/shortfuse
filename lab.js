@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {batch,texture} from './map-geometry.js';
-import {labLayout,labHeight as H,tank} from './lab-layout.js';
+import {labLayout,labHeight as H,tank} from './lab-layout.js?v=lanes2';
 
 const pi=Math.PI,turn=pi*2,ink=0x122333,deep=0x233747,steel=0x546d7c,alloy=0x93aab2,
   ivory=0xdce6df,cyan=0x66faff,lime=0xaaff5d,amber=0xffab37,pink=0xff8bc4;
@@ -40,8 +40,15 @@ function deck(layout) {
       c.beginPath();for(const point of points)c.lineTo(...point);
       c.strokeStyle=color;c.lineWidth=.15;c.stroke();
     }
-    trace('#a6ed72',[[1,-44],[1,-40],[14,-40],[19,-35],[19,-26],[25,-20],[25,-16],[19,-10],[19,-5],[23,-1],[23,13],[25.6,15.6],[25.6,17]]);
-    trace('#f989ba',[[-1,-44],[-1,-39],[-12,-39],[-18,-33],[-18,-16],[-20,-14],[-20,-9],[-15,-4],[-15,0],[-18,3],[-18,14]]);
+    const {routes}=layout;
+    for(const [site,side,color] of [['A',1,'#a6ed72'],['B',-1,'#f989ba']]) {
+      trace(color,[[side,-44],[side,-39.5],...routes[site]]);
+      c.setLineDash([.85,.42]);
+      trace(color,routes.short[site]);
+      c.setLineDash([]);
+    }
+    trace('#6edbec',[[0,-38],...routes.mid]);
+    for(const branch of Object.values(routes.links)) trace('#6edbec',[routes.mid.at(-1),...branch]);
     for(const [x,z,r] of [[19,21,3.72],[-21.8,23,3.35]]) {
       c.strokeStyle='#17252d';c.lineWidth=.45;c.beginPath();c.arc(x,z,r,0,turn);c.stroke();
       c.strokeStyle=gold;c.lineWidth=.34;c.setLineDash([.38,.32]);c.stroke();c.setLineDash([]);
@@ -228,11 +235,23 @@ export async function createLab() {
   }
   sign(0,2.16,-31.11,pi,6.6,1.84,'←  A     MID     B  →',gold,'SECTOR  07     /     RESTRICTED ACCESS');
   sign(-1,2.7,37.56,0,8.4,2,'←  B      A  →',gold,'CHECKPOINT    /    07');
-  sign(11.5,3.1,-33.16,pi,5.85,2.42,'A   /   LONG',green,'BIOLOGICAL CONTAINMENT');
-  sign(-9.5,3.2,-30.16,pi,4.35,2.4,'B   /   SHORT',violet,'ANOMALY RESEARCH');
-  sign(-3,3,-20.16,pi,6.15,2.7,'MID   →','#79eff9','RELAY STATION');
+  // Suspended signs span the two forks, read from the cargo concourse.
+  for(const [x,z,title,sub,color] of [[19,-29,'← LONG A    /    SHORT A →','BIOLOGICAL CONTAINMENT',green],
+      [-17.5,-28,'← SHORT B    /    LONG B →','ANOMALY RESEARCH',violet]]) {
+    sign(x,3.92,z-.16,pi,10,1.55,title,color,sub);
+    box(ink,x,3.92,z-.08,10.12,1.68,.12);
+    for(const k of [-4,4]) box(steel,x+k,6.15,z-.08,.07,2.9,.07);
+  }
+  sign(22.9,2.95,-20.16,pi,5.25,1.45,'LONG A   ←',green,'CRYO STORAGE');
+  sign(12.1,3,-17.16,pi,3.9,1.36,'SHORT A   ←',green,'CLEAN ROOM');
+  sign(-25.25,3,-19.16,pi,5,1.42,'LONG B   →',violet,'FREIGHT DOCK');
+  sign(-11,3,-18.16,pi,3.72,1.4,'←   SHORT B',violet,'DECONTAMINATION');
+  sign(-3,3,-20.16,pi,6.15,2.7,'←   MID','#79eff9','RELAY STATION');
   sign(0,3.2,6.85,pi,2.76,1.62,'← A    B →','#83f2fa');
-  sign(17.5,3,10.17,0,4.2,2.44,'A',green,'CONTAINMENT');
+  sign(19.35,3,10.17,0,7.9,1.72,'← SHORT    /    LONG →',green,'SECTOR A');
+  sign(-18.35,3,10.17,0,8.4,1.72,'← LONG    /    SHORT →',violet,'SECTOR B');
+  sign(6.75,2.1,16.64,pi,2.2,1.25,'A  →','#86ebff','RELAY');
+  sign(-2.7,2.1,14.63,pi,2.16,1.25,'B  →','#86ebff','RELAY');
   sign(25.5,4.16,29.82,pi,7.4,2.55,'A    /    07',green,'QUARANTINE   •   DO NOT OPEN');
   sign(W-.17,3.45,21,-pi/2,6,2.85,'A',green,'BIOHAZARD');
   sign(-W+.17,3.2,19,pi/2,7,3.2,'B',violet,'ANOMALY RESEARCH');

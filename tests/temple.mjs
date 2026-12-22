@@ -437,3 +437,58 @@ test('Lab fits the bunker envelope, has two independent Mid entrances and no cro
     walk(arena,at,site);
   }
 });
+
+test('Lab has a continuous Long and Short to each site plus a separate pair of Mid exits',()=>{
+  const layout=labLayout(),arena=createArena(layout),r=layout.routes;
+  const verify=(line,from=layout.bomb)=>{
+    let [x,z]=from,length=0;
+    for(const [u,v] of line) {
+      assert(arena.clear(u,v) && arena.open({x,z},{x:u,z:v},.34),
+        'Blocked painted route '+JSON.stringify([[x,z],[u,v]]));
+      length+=Math.hypot(u-x,v-z);
+      x=u;z=v;
+    }
+    return length;
+  };
+  verify(r.mid);
+  for(const site of layout.sites) {
+    const n=site.name,main=r[n],short=r.short[n],link=r.links[n];
+    const length=verify(main),direct=verify(short);
+    assert(length>direct+6);
+    assert(main.every(([x,z])=>z<-27 || Math.abs(x)>18));
+    assert(short.every(([x,z])=>z>10 || Math.abs(x)<18 && Math.abs(x)>9));
+    assert(r.mid.every(([x])=>Math.abs(x)<7));
+    verify(link,r.mid.at(-1));
+    verify(r.rear[n],r.mid.at(-1));
+    for(const path of [main,short,link]){
+      const [x,z]=path.at(-1);
+      assert(Math.max(Math.abs(site.x-x),Math.abs(site.z-z))<=3);
+    }
+  }
+  for(const side of [0,1]) {
+    const order=planRound(layout,roster,arena,'default',side);
+    const lanes=roster.filter(p=>p.team).map(p=>order.assignments.get(p))
+      .map(t=>t.lane==='mid'?'mid':t.lane+(t.short?' short':' long'));
+    assert.deepEqual(lanes.sort(),['A long','A short','B long','B short','mid']);
+  }
+});
+
+test('Lab structural walls shield every opening lane and both rooms, even above crates',()=>{
+  const layout=labLayout(),arena=createArena(layout);
+  const full=createArena({...layout,walls:layout.walls.filter(w=>w[4]>=layout.overhead())});
+  // Rays must be blocked by floor-to-ceiling geometry even with all props removed.
+  const row=z=>{
+    const points=[];
+    for(let x=-30;x<=30;x+=.25) if(arena.clear(x,z)) points.push({x,z});
+    return points;
+  };
+  for(const offset of [0,4,8]){
+    const attackers=row(gates[1]-.4+offset),defenders=row(gates[0]+.4-offset);
+    for(const a of attackers) for(const b of defenders) assert(!full.open(a,b));
+  }
+  const rooms=[[],[]];
+  for(let z=10.5;z<30;z+=1) for(let x=10.5;x<30;x+=1){
+    for(const [side,u] of [[0,x],[1,-x]]) if(full.clear(u,z)) rooms[side].push({x:u,z});
+  }
+  for(const a of rooms[0]) for(const b of rooms[1]) assert(!full.open(a,b));
+});

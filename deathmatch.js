@@ -15,7 +15,7 @@ import {createSkills,metre,kindOf} from './skills.js?v=lab1';
 import {skillView,holdDevice} from './skill-view.js?v=lab1';
 import {casting,remoteView,botCast} from './casting.js?v=lab1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=lab1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=lanes2';
 import {chooseRoster,teamSize} from './draft.js?v=lab1';
 import {dress,sleeves} from './uniforms.js?v=scout78';
 import {audibility} from './acoustics.js?v=suture1';
@@ -1479,7 +1479,7 @@ try {
   const loader=new GLTFLoader();
   const map=lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
-    if(name==='Lab') return import('./lab.js').then(m=>m.createLab());
+    if(name==='Lab') return import('./lab.js?v=lanes2').then(m=>m.createLab());
     if(name==='Bank') return import('./bank.js?v=jump2').then(m=>m.createBank());
     if(name==='Temple') return import('./temple.js?v=cloister1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);

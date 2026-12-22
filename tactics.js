@@ -23,8 +23,8 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   const main=layout.sites[siteIndex],other=layout.sites[1-siteIndex];
   const point=(x,z)=>openPoint(arena,x,z);
   const markers=list=>list.map(([x,z])=>point(x,z));
-  const outer=site=>{
-    if(layout.routes) return markers(layout.routes[site.name]);
+  const outer=(site,short)=>{
+    if(layout.routes) return markers((short?layout.routes.short:layout.routes)[site.name]);
     const s=sign(site);
     if(quay) return (s>0?
       [[10,-30],[18,-28],[23,-23],[22,-12.5],[17.6,-12.5],[17.6,-4],[22.2,-4],[22,4],[23.8,5],[23.8,11.8]]:
@@ -56,12 +56,15 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   if(attackers.length===5 && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
   const guard=style==='slow'||style==='default' && random()<.55;
   const splitMid=style==='slow' && random()<.7;
+  // On Lab a pair can enter the same site through separate doors.
+  const leadShort=layout.routes?.short && random()<.5;
   for(const [i,p] of attackers.entries()) {
     const flank=style==='flank' && i===4;
     const split=style==='default' && i>=3;
     const mid=flank || (style==='default' && i===2) || (splitMid && i===3);
     const site=split?other:main,s=sign(site);
-    const route=mid?middle(flank?-s:s):outer(site);
+    const short=!!layout.routes?.short && !mid && (i%2===0?leadShort:!leadShort);
+    const route=mid?middle(flank?-s:s):outer(site,short);
     if(layout.routes && mid) {
       const branch=flank?layout.routes.rear:layout.routes.links;
       route.push(...markers(branch[site.name]));
@@ -84,7 +87,7 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     else if(flank) route.push(point(-s*4,12),point(0,25),point(s*9,32),point(site.x,29));
     else if(mid) route.push(point(s*14,9));
     const hold=point(site.x+[-2,2,0,3,-3][i],site.z+[3,-2,4,1,-2][i]);
-    assignments.set(p,{rear:guard && i===4,lane:mid?'mid':site.name,flank,site,route,hold,watch:point(site.x,23),index:0});
+    assignments.set(p,{short,rear:guard && i===4,lane:mid?'mid':site.name,flank,site,route,hold,watch:point(site.x,23),index:0});
   }
   // The primary sentries watch opposite mains. The other three guard both
   // interior entrances and the route back to spawn.
@@ -95,11 +98,13 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     [posts[i],posts[j]]=[posts[j],posts[i]];
   }
   const vacant=posts.map((_,i)=>i).filter(i=>!defenders.some(p=>p.hero===posts[i]));
+  const relayPost=layout.routes?.innerPosts?2+Math.floor(random()*2):null;
   for(const p of defenders) {
     const post=posts.includes(p.hero)?posts.indexOf(p.hero):vacant.shift();
     const site=layout.sites[post%2],s=sign(site),inner=post>=2;
     if(quay || temple || layout.routes) {
-      const [x,z,u,v]=layout.routes?.posts[post]??(temple?
+      const station=post===relayPost?layout.routes.innerPosts[post-2]:layout.routes?.posts[post];
+      const [x,z,u,v]=station??(temple?
         [[22.1,15.4,21.5,8],[-19.2,16.5,-17.7,9.6],[11.2,17,11.5,10.2],
           [-11.6,19.6,-11.6,10.5],[4.3,13,4.4,5]]:
         [[23.8,12,23,6],[-18.3,14,-17.7,7],[15.8,15.5,15.5,6],

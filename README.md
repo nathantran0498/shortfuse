@@ -111,7 +111,7 @@ Mỗi người có một mạng mỗi ván. Đội công có thể đánh nhanh,
 
 Bot dựa vào tầm nhìn, tiếng động trong tầm nghe, thông tin từ kỹ năng và dấu trên bản đồ của đội. Khi khuất tầm mắt, bot dự đoán hướng đi dựa vào lần quan sát cuối. Bot cần nhìn thấy thiết bị đủ lâu trước khi phản ứng. Đi chậm giúp phát hiện bẫy sớm hơn để phá, lùi lại hoặc đi vòng. Khi chạy nhanh, bot dễ lọt vào bẫy.
 
-[Phòng Thí Nghiệm](./defuse.html?map=lab) là bunker rộng tối đa 56,5 m và dài 89 m. Từ hành lang xuất phát, đội công đi Long A đến bồn kính chứa dung dịch xanh hoặc qua Short B vào phòng nghiên cứu. Mid tách thành hai lối vào site và có đường vòng ra cửa bunker nơi đội thủ xuất phát. Hai site khuất tầm nhìn của nhau. Myth có thể dùng Phi Bộ để lên tám vị trí cao.
+[Phòng Thí Nghiệm](./defuse.html?map=lab) là bunker rộng tối đa 56,5 m và dài 89 m. Từ hành lang xuất phát, đội công chọn Long A qua kho lạnh hoặc Short A qua phòng sạch để vào khu cách ly. Long B men theo bến hàng, còn Short B đi qua buồng khử nhiễm vào phòng nghiên cứu. Vạch liền chỉ đường Long, vạch đứt chỉ đường Short. Vạch xanh lam chạy dọc Mid rồi tách thành hai lối riêng vào A và B. Từ đây có thể đi vòng ra cửa bunker nơi đội thủ xuất phát. Hai site khuất tầm nhìn của nhau. Myth có thể dùng Phi Bộ để lên tám vị trí cao.
 
 [Phi Vụ Thế Kỷ](./defuse.html?map=bank) rộng 64 × 78 m. Phe công xuất phát trong sảnh ngân hàng, nhặt bom trước quầy rồi lên văn phòng giám đốc ở tầng hai bên trái (A) hoặc xuống kho vàng dưới hầm bên phải (B). Mỗi điểm có một đường Main, một cửa vào từ Mid và một lối dành cho nhân viên dẫn về phía đội thủ. Tại Mid, các tủ hồ sơ và bàn lật có thanh giằng chắn đạn. Myth có thể dùng Phi Bộ đáp lên bảy vị trí cao 2,55–2,68 m trên vách ngăn, trụ gãy và tủ hồ sơ.
 
