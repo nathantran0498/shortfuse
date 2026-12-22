@@ -1,6 +1,6 @@
 import {gripFor,heldCoda,codaView} from './coda-devices.js';
 import {wildMist} from './amore-view.js';
-import {faceEffects} from './face-effects.js';
+import {faceEffects} from './face-effects.js?v=coda78';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,energyTool,energyModel} from './speare-view.js';
 import {tumble} from './throw-motion.js?v=codaRig1';

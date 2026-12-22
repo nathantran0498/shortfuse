@@ -1,9 +1,9 @@
+import {bindNative} from './native-rig.js?v=scout78';
 import {buildAgentRig} from './agent-rig.js';
 import {fitSkeleton} from './locomotion.js?v=codaRig1';
 import * as T from './vendor/three.module.min.js';
-import {teamFabric} from './miro.js?v=codaRig1';
+import {finishHem} from './miro.js?v=original1';
 import {finish} from './finishes.js';
-import {recolor} from './scout.js?v=codaRig1';
 
 // Rebalance existing pairs only. A rigid buckle, a coat panel or the other
 // leg must never acquire a new influence. Each shared mesh is fitted once.
@@ -38,24 +38,30 @@ function fitLegWeights(mesh) {
 
 // The control rig owns the original weapon tracks. Rebuild the deform rig
 // on each character change, including when returning to Scout.
-export function dress(rig,outfits,hero,team) {
-  const torso=rig.getObjectByName('Scout');
+export function dress(rig,outfits,hero) {
+  const torso=rig.getObjectByName('ScoutControl')??rig.getObjectByName('Scout');
   if(torso) {
     rig.userData.train?.dispose();
     delete rig.userData.train;
     delete rig.userData.hem;
     rig.userData.outfit?.removeFromParent();
-    torso.visible=hero==='Scout';
-    // The model inspector uses the original rig. In matches cloneRig
-    // has already created an independent material per agent.
-    if(torso.visible) torso.traverse(mesh=>{
-      if(mesh.material?.map && mesh.material.name.startsWith('Scout ')) teamFabric(mesh.material);
-    });
+    const nativeScout=hero==='Scout' && !!outfits?.animations?.length;
+    torso.name=nativeScout?'ScoutControl':'Scout';
+    torso.visible=hero==='Scout' && !nativeScout;
     let base;
     torso.traverse(m=>{if(m.isSkinnedMesh) base=m;});
     const driver=rig.userData.controls??=base.skeleton;
     rig.userData.deform?.dispose();
     fitSkeleton(rig,driver,hero);
+    if(nativeScout || hero==='Coda' || ((hero==='Amore'||hero==='Speare'||hero==='Myth'||hero==='Suture'||hero==='Bastion'||hero==='Dune'||hero==='Miro') && outfits?.animations)) {
+      rig.userData.cuffs?.forEach(m=>m.removeFromParent());
+      rig.userData.cuffs=[];
+      rig.userData.sleeve=null;
+      rig.userData.power=[];
+      rig.userData.deform=bindNative(rig,outfits,hero);
+      if(hero==='Myth') sleeves(rig,hero);
+      return;
+    }
     const deform=rig.userData.deform=buildAgentRig(rig,driver,hero);
     if(torso.visible) torso.traverse(m=>{if(m.isSkinnedMesh) {fitLegWeights(m);m.bind(deform.skeleton,base.bindMatrix);}});
     else {
@@ -66,12 +72,12 @@ export function dress(rig,outfits,hero,team) {
         if(hero==='Amore' && !rig.userData.train) rig.userData.train=coatTrain(deform.skeleton,m.skeleton,rig.userData.pelvisOffset);
         m.bind(rig.userData.train?.skeleton||deform.skeleton,base.bindMatrix);
         m.frustumCulled=false;
-        if(m.material.name==='Coda Jacket' || m.material.name==='Amore Atelier' || m.material.name==='Speare Atelier' || m.material.name==='Team' || m.material.map && (hero==='Miro'||hero==='Dune'||hero==='Suture'||hero==='Bastion'||hero==='Myth')) {
+        if(hero==='Miro' && m.material.map) {
           const original=m.material;
           m.material=original.clone();
           m.material.onBeforeCompile=original.onBeforeCompile;
           m.material.customProgramCacheKey=original.customProgramCacheKey;
-          if(original.map) teamFabric(m.material);
+          finishHem(m.material);
         }
       });
       if(hero==='Dune'||hero==='Miro') rig.userData.hem=fitHem(body);
@@ -79,7 +85,7 @@ export function dress(rig,outfits,hero,team) {
       rig.add(body);
     }
   }
-  sleeves(rig,hero,team);
+  sleeves(rig,hero);
 }
 
 // The long coats on these scans use hip weights down to the hem. Give
@@ -238,7 +244,7 @@ const scoutSleeve=new T.LatheGeometry([[0,-.5],[1.16,-.5],[1.09,-.22],[.98,-.18]
 const scoutPlate=new T.LatheGeometry([[0,-.5],[.63,-.46],[1,-.31],[1,.16],[.72,.41],[0,.5]]
   .map(([r,y])=>new T.Vector2(r,y)),10);
 const fabric=new Map();
-export function sleeves(rig,hero,team) {
+export function sleeves(rig,hero) {
   if(rig.userData.sleeve!==hero) {
     if(rig.userData.gloved) setGloves(rig,null);
     rig.userData.sleeve=hero;
@@ -246,21 +252,21 @@ export function sleeves(rig,hero,team) {
     const cuffs=rig.userData.cuffs=[];
     rig.userData.power=[];
     for(const side of ['L','R']) {
-      const fore=rig.getObjectByName('forearm'+side);
-      const wrist=rig.getObjectByName('wrist'+side);
-      fitForearm(rig,side,fore,wrist,hero);
+      const native=hero==='Myth' && rig.userData.outfit?.getObjectByName(side+'_Hand');
+      const fore=native?native.parent:rig.getObjectByName('forearm'+side);
+      const wrist=native||rig.getObjectByName('wrist'+side);
+      if(!native) fitForearm(rig,side,fore,wrist,hero);
       const group=new T.Group();
       group.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),wrist.position.clone().normalize());
       group.position.copy(wrist.position);
       fore.add(group);cuffs.push(group);
       function part(parent,geo,color,x,y,z,w,h,d) {
-        if(!fabric.has(color)) fabric.set(color,new T.MeshStandardMaterial({color:color==='Team'?0xffffff:color,
+        if(!fabric.has(color)) fabric.set(color,new T.MeshStandardMaterial({color,
           metalness:color===steel?.6:.17,roughness:.42}));
         const material=fabric.get(color);
-        material.name=color===steel?'Silver':color==='Team'?'Team':'Rubber';
+        material.name=color===steel?'Silver':'Rubber';
         finish(material);
         const m=new T.Mesh(geo,material);
-        if(color==='Team') {m.material=material.clone();m.material.onBeforeCompile=material.onBeforeCompile;m.material.customProgramCacheKey=material.customProgramCacheKey;}
         m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
       }
       const band=(y,r,h,c)=>part(group,circle,c,0,y,0,r,h,r);
@@ -269,8 +275,9 @@ export function sleeves(rig,hero,team) {
         const ink=0x152033,orange=0xff770e;
         if(first) {
           part(group,tailored,0x185955,0,-.30,0,.067,.419,.067);
+          band(-.23,.068,.004,orange);
           band(-.188,.067,.009,0xd7d6c2);
-          band(-.205,.069,.018,'Team');
+          band(-.205,.069,.018,0x2a766d);
         }
         part(group,knit,ink,0,-.066,0,.052,.087,.052);
         band(-.103,.054,.009,0x2a766d);
@@ -350,7 +357,7 @@ export function sleeves(rig,hero,team) {
         band(-.022,.045,.031,0x191e26);
         const shield=new T.Group();
         shield.rotation.y=sign*Math.PI*(first ? .32 : .5);group.add(shield);
-        const outer=part(shield,scoutPlate,'Team',0,-.148,.050,.043,.124,.013);
+        const outer=part(shield,scoutPlate,0x159cd1,0,-.148,.050,.043,.124,.013);
         outer.rotation.x=-.088;
         for(const y of [-.119,-.129,-.139]) {
           part(shield,box,0x152635,0,y,.063-(y+.148)*.088,.039,.004,.003);
@@ -367,7 +374,7 @@ export function sleeves(rig,hero,team) {
         // A tucked silk sleeve and an engraved cuff, clear of the wrist pivot.
         part(group,silk,linen,0,first?-.306:-.202,0,.083,first?.40:.196,.083);
         band(-.124,.064,.066,0x663713);
-        const enamel=band(-.124,.0645,.049,'Team');
+        const enamel=band(-.124,.0645,.049,0x32205e);
         enamel.material.name='Dune enamel';
         for(const y of [-.152,-.096])band(y,.066,.010,gold);
         for(const y of [-.144,-.105])band(y,.0655,.0025,light);
@@ -399,7 +406,7 @@ export function sleeves(rig,hero,team) {
         const metal=m=>{m.material.metalness=.56;m.material.roughness=.36;return m;};
         if(first) {
           band(-.359,.068,.176,graphite);
-          const sleeve=part(group,tailored,'Team',0,-.414,0,.098,.185,.098);
+          const sleeve=part(group,tailored,0x8a370d,0,-.414,0,.098,.185,.098);
           sleeve.material.name='Bastion plate';
           metal(band(-.337,.086,.014,brass));
           metal(part(group,vambrace,0x4b4b5a,0,-.193,0,.079,.214,.079));
@@ -435,40 +442,49 @@ export function sleeves(rig,hero,team) {
       } else if(hero==='Myth') {
         const silver=0xc0c7d6,shadow=0x424357,ink=0x191c2c,amber=0xffbd36;
         const sign=side==='R'?1:-1;
-        // The bracelet sits over the join between the scan and the wrist rig.
         const alloy=m=>{m.material.metalness=.68;m.material.roughness=.28;return m;};
-        alloy(band(-.069,.038,.035,silver));
-        for(const y of [-.083,-.055]) alloy(band(y,.039,.003,shadow));
-        alloy(band(-.069,.039,.009,0xbad1df));
-        alloy(band(-.043,.034,.006,silver));
-        const finger=new T.Group();
-        rig.getObjectByName('index01'+side).add(finger);cuffs.push(finger);
-        alloy(part(finger,circle,silver,0,.016,0,.0135,.008,.0135));
-        alloy(part(finger,circle,shadow,0,.016,0,.0137,.002,.0137));
-        const head=rig.getObjectByName('Head');
-        if(head && side==='R') {
-          // A single padded ear cup. The mic boom follows the cheek.
-          const ear=new T.Group();head.add(ear);cuffs.push(ear);
-          ear.name='MythHeadset';
-          ear.position.set(.083,.017,-.003);
-          for(const [x,r,h,c] of [[.004,.043,.028,ink],[.018,.040,.015,shadow],
-            [.026,.034,.011,0xbad1df],[.032,.031,.012,'Team'],[.039,.022,.005,ink],
-            [.042,.011,.003,0x70edff]]) {
-            part(ear,circle,c,x,0,0,r,h,r).rotation.z=Math.PI/2;
+        // The native scan already includes its headset, ring and wristband.
+        if(native) {
+          group.scale.setScalar(1/1.82);
+        } else {
+          // The bracelet sits over the join between the scan and the wrist rig.
+          alloy(band(-.069,.038,.035,silver));
+          for(const y of [-.083,-.055]) alloy(band(y,.039,.003,shadow));
+          alloy(band(-.069,.039,.009,0xbad1df));
+          alloy(band(-.043,.034,.006,silver));
+          const finger=new T.Group();
+          rig.getObjectByName('index01'+side).add(finger);cuffs.push(finger);
+          alloy(part(finger,circle,silver,0,.016,0,.0135,.008,.0135));
+          alloy(part(finger,circle,shadow,0,.016,0,.0137,.002,.0137));
+          const head=rig.getObjectByName('Head');
+          if(head && side==='R') {
+            // A single padded ear cup. The mic boom follows the cheek.
+            const ear=new T.Group();head.add(ear);cuffs.push(ear);
+            ear.name='MythHeadset';
+            ear.position.set(.083,.017,-.003);
+            for(const [x,r,h,c] of [[.004,.043,.028,ink],[.018,.040,.015,shadow],
+              [.026,.034,.011,0xbad1df],[.032,.031,.012,0x159cd1],[.039,.022,.005,ink],
+              [.042,.011,.003,0x70edff]]) {
+              part(ear,circle,c,x,0,0,r,h,r).rotation.z=Math.PI/2;
+            }
+            const path=[[.008,-.019,-.016],[-.006,-.044,-.033],[-.026,-.061,-.055],[-.055,-.077,-.071]];
+            for(let i=1;i<path.length;i++) {
+              const a=new T.Vector3(...path[i-1]),b=new T.Vector3(...path[i]);
+              const boom=part(ear,circle,ink,...a.clone().lerp(b,.5).toArray(),.0035,a.distanceTo(b)+.002,.0035);
+              boom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
+            }
+            const mic=part(ear,circle,shadow,-.057,-.078,-.072,.008,.024,.008);
+            mic.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-1,-.36,-.32).normalize());
           }
-          const path=[[.008,-.019,-.016],[-.006,-.044,-.033],[-.026,-.061,-.055],[-.055,-.077,-.071]];
-          for(let i=1;i<path.length;i++) {
-            const a=new T.Vector3(...path[i-1]),b=new T.Vector3(...path[i]);
-            const boom=part(ear,circle,ink,...a.clone().lerp(b,.5).toArray(),.0035,a.distanceTo(b)+.002,.0035);
-            boom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
-          }
-          const mic=part(ear,circle,shadow,-.057,-.078,-.072,.008,.024,.008);
-          mic.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-1,-.36,-.32).normalize());
         }
         // Powered shell stays clear of the trigger finger and wrist crease.
         const gauntlet=new T.Group(),palm=new T.Group();
         group.add(gauntlet);wrist.add(palm);cuffs.push(palm);
         gauntlet.name='MythGauntlet'+side;
+        if(native) {
+          palm.scale.setScalar(1/1.82);
+          palm.rotation.y=-sign*1.04;
+        }
         part(gauntlet,circle,ink,0,-.097,0,.054,.152,.054);
         for(const y of [-.163,-.033]) {
           alloy(part(gauntlet,circle,shadow,0,y,0,.059,.023,.059));
@@ -491,12 +507,12 @@ export function sleeves(rig,hero,team) {
         rig.userData.power.push(gauntlet,palm);
       } else if(hero==='Suture') {
         const first=!rig.getObjectByName('UpperArm'+side);
-        const hem=part(group,silk,'Team',0,first?-.307:-.192,0,.078,first?.337:.108,.078);
+        const hem=part(group,silk,0x64118e,0,first?-.307:-.192,0,.078,first?.337:.108,.078);
         hem.material.name='Suture cloth';
         hem.material.roughness=.83;
-        part(group,knit,0x292338,0,-.131,0,.052,.066,.052);
+        part(group,knit,0x211c2e,0,-.131,0,.052,.066,.052);
         band(-.103,.051,.006,0x16172c);
-        band(-.112,.053,.004,0x9952ee);
+        band(-.112,.053,.004,0xea22b0);
         band(-.151,.054,.006,0x171629);
         // Enamel badge on the two outer faces of the cuff.
         for(const d of [-1,1]) {
@@ -508,12 +524,12 @@ export function sleeves(rig,hero,team) {
           core.rotation.z=Math.PI/4;
         }
         if(first) {
-          for(const y of [-.281,-.338]) band(y,.082,y===-.281?.015:.032,0x9445db);
+          for(const y of [-.281,-.338]) band(y,.082,y===-.281?.015:.032,0xe61bb5);
         }
       } else if(hero==='Miro') {
         const gold=0xe4a443;
         const coat=(geo,y,r,h)=>{
-          const m=part(group,geo,'Team',0,y,0,r,h,r);
+          const m=part(group,geo,0x20458c,0,y,0,r,h,r);
           m.material.name='Miro cloth';
           m.material.roughness=.81;
           m.material.metalness=0;
@@ -565,7 +581,6 @@ export function sleeves(rig,hero,team) {
   const style=['Coda','Scout','Miro','Dune','Bastion','Speare','Amore'].includes(hero)?hero:null;
   if(style && rig.userData.gloved!==style) setGloves(rig,style);
   rig.userData.gloved=style;
-  recolor(rig,team);
 }
 
 // Build the glove in the bind pose. The original skin weights stay intact,

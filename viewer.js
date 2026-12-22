@@ -3,14 +3,15 @@ import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=charge1';
 import {createLocomotion} from './locomotion.js?v=codaRig1';
 import {agents,heroes} from './agents.js?v=codaRig1';
-import {dress,sleeves} from './uniforms.js?v=codaRig1';
+import {dress,sleeves} from './uniforms.js?v=scout78';
 import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=finish4';
-import {createReaction,createSparks} from './reactions.js';
+import {loadModel,modelURL} from './game-assets.js?v=scout78';
+import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor,colors} from './scout.js?v=codaRig1';
+import {createSmokePass} from './smoke.js?v=rim1';
+import {enemyMask} from './enemy-outline.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -20,7 +21,7 @@ try {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
-  const [body,hands,outfits,arsenal]=await Promise.all(['Scout','Hands','Outfits','Arsenal'].map(name=>loadModel(loader,renderer,name)));
+  const [body,hands,outfits,arsenal]=await Promise.all(['ScoutControl','Hands','Outfits','Arsenal'].map(name=>loadModel(loader,renderer,name)));
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
@@ -58,19 +59,24 @@ try {
   const focus=new T.Vector3(0,.92,-.1);
   const orbit=new T.Spherical(3.45,1.42,2.42);
   let team=0,close=false;
-  colors[1]=0xe03942;
+  const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
+  const backdrop=new T.Color(0x263c49);
   const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
   for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
   const initial=new URLSearchParams(location.search).get('hero');
-  const coda=await loadModel(loader,renderer,'Coda');
+  const [Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout]=await Promise.all(['Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout'].map(name=>loadModel(loader,renderer,name)));
+  const nativeAssets={Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout};
   if(heroes.includes(initial)) hero.value=initial;
+  function updateRigLink() {
+    $('#file').href=modelURL(hands.scene.visible?'Hands':nativeAssets[hero.value]?hero.value:'Scout');
+  }
   function showHero() {
     $('#codaLab').hidden=hero.value!=='Coda';
     hero.style.setProperty('--accent',agents[hero.value]?.color??'#6cf1d2');
-    dress(model,hero.value==='Coda'?coda.scene:outfits.scene,hero.value,team);
+    dress(model,nativeAssets[hero.value]??outfits.scene,hero.value);
     showSkeleton();
-    sleeves(hands.scene,hero.value,team);
-    $('#file').href=modelURL(hands.scene.visible?'Hands':hero.value==='Coda'?'Coda':'Scout');
+    sleeves(hands.scene,hero.value);
+    updateRigLink();
   }
   hero.onchange=showHero;
   showHero();
@@ -114,9 +120,7 @@ try {
   $('#bones').onchange=e=>bones.visible=e.target.checked;
   $('#team').onclick=e=>{
     team=1-team;
-    recolor(model,team);
-    recolor(hands.scene,team);
-    e.target.textContent=team?'Đội đỏ':'Đội xanh';
+    e.target.textContent=team?'Đối thủ':'Đồng minh';
     e.target.style.color=team?'#ff9769':'#74d9ff';
   };
   const clips={
@@ -177,7 +181,7 @@ try {
     hands.scene.visible=first;
     bones.visible=!first && $('#bones').checked;
     $('#bones').parentElement.hidden=$('#tools').hidden=first;
-    $('#file').href=modelURL(!first && hero.value==='Coda'?'Coda':first?'Hands':'Scout');
+    updateRigLink();
     $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
     $('#first').setAttribute('aria-pressed',first);
     $('#third').setAttribute('aria-pressed',!first&&!impact);
@@ -272,8 +276,24 @@ try {
     if(impact && camera.aspect<1) camera.position.multiplyScalar(Math.min(2,1/camera.aspect));
     camera.position.add(focus);
     camera.lookAt(focus);
+    const native=model.userData.deform;
+    if(native?.pose && !first) {
+      const speed=current==='Walk'?2.5:current==='CrouchWalk'?1.95:0;
+      native.travel(seconds,speed,duck);
+      native.pose(seconds,{slot,active:impact||speed||current==='Crouch'?null:current,
+        weaponId:equipped[slot],time:active?.time??0},duck);
+    }
     reaction.apply();
-    renderer.render(scene,first?fpCamera:camera);
+    if(team && !first && !falling) outline.add(model);
+    try {
+      if(composite && outline.enabled) {
+        scene.background=backdrop;
+        composite(scene,camera,[],0,true);
+      } else renderer.render(scene,first?fpCamera:camera);
+    } finally {
+      scene.background=null;
+      outline.restore();
+    }
     reaction.restore();
   });
 } catch(error) {

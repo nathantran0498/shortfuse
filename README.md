@@ -60,7 +60,7 @@ Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vậ
 | Dune · Controller | Tường Cát · 300$ | Cát Lún · 200$ mỗi bọc, tối đa 2 | Bão Cát · 250$ cho lượt thứ hai | Cát Càn Quét · 8 điểm |
 | Speare · Vanguard | Cầu Choáng · 300$ | Nhiễu Loạn · 250$ | Tụ Hành | Năng Lượng Tích Tụ · 8 điểm |
 
-[Speare trong phòng xem nhân vật](scout.html?hero=Speare) có găng da, đồng hồ vàng và áo ghile đổi màu theo đội.
+[Speare trong phòng xem nhân vật](scout.html?hero=Speare) có găng da, đồng hồ vàng và áo ghile.
 
 - **Q · Cầu Choáng** nảy khi chạm vật cản. Sau lần va chạm đầu tiên 0,4 giây, cầu làm choáng mọi người trong 4,25 m suốt 2,25 giây.
 - **C · Nhiễu Loạn** nảy khỏi tường và bắt đầu đếm 0,45 giây khi chạm sàn. Vùng hình trụ bán kính 3,75 m, cao 2,75 m che tầm nhìn trong 4,5 giây. Chỉ đối phương bên trong nghe tiếng nhiễu.
@@ -192,11 +192,21 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 ## Dùng lại bản đồ và mẫu Scout
 
-Mở [trang xem nhân vật](./scout.html) để chọn đặc vụ, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, đổi màu đội và bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
+Mở [trang xem nhân vật](./scout.html) để chọn đặc vụ, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, chuyển giữa Đồng minh và Đối thủ rồi bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
 
-- `models/Outfits.glb` chứa sáu bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
+- Đặc vụ giữ trang phục gốc ở cả hai phe. Đối thủ đang sống có viền đỏ với ánh sáng nhẹ ở phần nhìn thấy được. Khi xem đồng đội, góc nhìn của đồng đội quyết định ai là đối thủ.
+- `models/Miro.glb` có 78 xương gốc và 6 xương điều khiển áo choàng trong 46 hoạt ảnh. Váy đi theo hông và đùi. Hai vạt áo có chuyển động riêng, tách khỏi xương bàn tay và các ngón.
+- `models/Dune.glb` giữ 78 xương gốc, thêm 6 xương cho hai bên áo choàng và chứa 46 hoạt ảnh. Xem [quy trình kiểm tra trang phục](docs/agent-design.md#kiểm-tra-trang-phục-khi-đổi-khung-xương).
+- `models/Bastion.glb` dùng 78 xương riêng và 46 hoạt ảnh. Giáp Hợp Kim giữ vũ khí trên tay. Kiên Cố dùng hộp dựng tường. Hạ Khói và Vùng Chiến Tranh có động tác chạm đồng hồ trái bằng ngón trỏ phải.
+- `models/Suture.glb` dùng 78 xương riêng và 46 hoạt ảnh. Khi dùng Sợi Dây Thực Tại, tay trái giữ cuộn dây còn tay phải kéo sợi. Bản sao của Thực Tế Ảo dùng cùng khung xương và tư thế cầm súng với Suture.
+- `models/Myth.glb` dùng 78 xương riêng và 47 hoạt ảnh. Phi Bộ có bản đầy đủ `E_SkyStep` để xem trong GLB và bản `E_InPlace` để game tính độ cao và thời điểm chạm đất. Găng tay tăng lực bám theo xương cẳng tay và bàn tay của Myth.
+- `models/Speare.glb` dùng 78 xương riêng và 46 hoạt ảnh. Cầu Choáng, Nhiễu Loạn và chiêu cuối có chuyển động cầm riêng. Tụ Hành dùng cùng thời gian lướt ở hai góc nhìn và cất vũ khí cho tới khi dừng.
+- `models/Amore.glb` giữ 79 xương gốc, thêm 6 xương điều khiển hai tà áo và 46 hoạt ảnh. Q kích hoạt tức thì. Động tác xịt nước hoa nhường ưu tiên cho súng và bom.
+- `models/Coda.glb` có 78 xương và 46 hoạt ảnh, gồm 39 chuyển động chính và 7 chuyển động bổ sung cho MP5, ACR, M700 và bom. `native-rig.js` đồng bộ rig này với vũ khí và thiết bị của trận đấu. Góc nhìn thứ nhất dùng tay chuyên dụng với chuyển động theo bước chân Coda.
+- `models/Outfits.glb` chứa bảy bộ trang phục dùng chung thứ tự khớp với Scout. `uniforms.js` gắn trang phục, găng và phụ kiện vào xương tay của hai góc nhìn. `finishes.js` tạo vân bề mặt và ánh sáng viền.
 - `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
-- `models/Scout.glb` có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Dùng vật liệu `Team` để đổi màu. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
+- `models/ScoutNative.glb` là model Scout trong trận và phòng xem nhân vật. 78 xương điều khiển 46 hoạt ảnh, gồm Túi Mù, Drone Do Thám, Bẫy Ảnh và súng Laser Bộc Phá.
+- `models/Scout.glb` là bộ điều khiển vũ khí dùng chung (`ScoutControl`), có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
 - Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.
 - `DeathFront`, `DeathBack`, `DeathLeft`, `DeathRight` đặt tên theo hướng đạn đến so với hướng nhìn của Scout. Ví dụ, `DeathFront` là trúng đạn từ phía trước và ngã ngửa. Mỗi đoạn dài 1,23 giây, giữ tư thế cuối cho đến khi hồi sinh.
 - `Hold` tạo chuyển động thở, `Walk` điều khiển hông và chân. Có thể phát hai lớp này cùng chuyển động tay. Tư thế mặc định cầm USP. Phát `KnifeHold` lặp lại khi cầm dao.

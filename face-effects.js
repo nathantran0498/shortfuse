@@ -88,7 +88,7 @@ function makeBadge(world,p) {
   map.generateMipmaps=false;map.minFilter=LinearFilter;
   const sprite=new Sprite(new SpriteMaterial({map,depthTest:true,depthWrite:false,toneMapped:false}));
   world.add(sprite);
-  return {sprite,ctx:canvas.getContext('2d'),head:p.model.scene.getObjectByName('Head'),point:new Vector3()};
+  return {sprite,ctx:canvas.getContext('2d'),head:(p.model.scene.userData.deform?.root.getObjectByName('Head')??p.model.scene.getObjectByName('Head')),point:new Vector3()};
 }
 
 export function faceEffects(world) {

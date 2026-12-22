@@ -1,3 +1,4 @@
+import {outlineShader} from './enemy-outline.js';
 import * as T from './vendor/three.module.min.js';
 
 // A hollow shell blocks the first crossing between the eye and each pixel.
@@ -72,6 +73,7 @@ export function createSmokePass(renderer) {
   // Two controllers per side, two smoke charges apiece.
   const spheres=Array.from({length:10},()=>new T.Vector4());
   const uniforms={
+    outlines:{value:false},pixel:{value:new T.Vector2()},
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     invProj:{value:null},viewWorld:{value:null},count:{value:0},
     cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(30)}
@@ -91,8 +93,9 @@ export function createSmokePass(renderer) {
       uniform vec3 timing[10];
       uniform float limit;
       ${smokeShading}
+      ${outlineShader}
       void main(){
-        vec3 rgb=texture2D(frameMap,st).rgb;
+        vec3 rgb=markEdge(texture2D(frameMap,st));
         float depth=texture2D(depthMap,st).r;
         vec4 eye=invProj*vec4(2.*st-1.,2.*depth-1.,1.);
         vec3 delta=mat3(viewWorld)*(eye.xyz/eye.w);
@@ -136,7 +139,7 @@ export function createSmokePass(renderer) {
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
   quad.frustumCulled=false;scene.add(quad);
-  return (world,camera,objects,limit=0)=>{
+  return (world,camera,objects,limit=0,outlines=false)=>{
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
@@ -146,9 +149,11 @@ export function createSmokePass(renderer) {
       n++;
     }
     uniforms.limit.value=limit;
-    if(!n && !limit) {renderer.render(world,camera);return;}
+    if(!n && !limit && !outlines) {renderer.render(world,camera);return;}
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x,size.y);
+    uniforms.outlines.value=outlines;
+    uniforms.pixel.value.set(1/size.x,1/size.y);
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(world,camera);

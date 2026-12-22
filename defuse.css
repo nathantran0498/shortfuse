@@ -11,7 +11,6 @@
 #result[data-won=true] #outcome{color:#94f2db}
 #result span{display:block;margin-top:8px;font-weight:650}
 #nextRound{font-size:14px;color:#b8d1dd}
-#shop #round{color:#ffbe7e}
 
 #hud[data-phase=break] #result{top:calc(var(--top) + 62px);padding:6px 18px 9px;width:max-content;max-width:60vw;border-top-width:2px}
 #hud[data-phase=break] #outcome{font-size:19px}

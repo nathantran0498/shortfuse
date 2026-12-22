@@ -26,12 +26,14 @@ export function createReaction(scene,animations) {
   let hit,fall,age=0;
   function reset() {
     mixer.stopAllAction();
+    scene.userData.deform?.reset?.();
     weapon.visible=true;
     hit=fall=null;
     age=0;
   }
   function play(name,source) {
     age=0;
+    scene.userData.deform?.hit?.(name,source);
     hit=hits.get(name);
     if(!source) return;
     weapon.visible=false;

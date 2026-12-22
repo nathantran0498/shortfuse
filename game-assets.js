@@ -1,14 +1,33 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Outfits'?'stride1':name==='Quay'?'dock2':name==='Arsenal'?'black1':['Scout','Hands'].includes(name)?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  // Scout.glb is the shared weapon driver. The visible Scout is a separate skin.
+  if(name==='ScoutControl') return './models/Scout.glb?v=finish3';
+  if(name==='Scout') return './models/ScoutNative.glb?v=scout78';
+  const version=name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Outfits'?'stride1':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
 const weaponClips=['LeftDraw','LeftReload','BoltDraw','BoltReload','BoltFire','AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
-  if(name==='Hands'||name==='Scout') {
-    const required=name==='Scout'?[...weaponClips,'Walk','Hold','Crouch','CrouchWalk','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;
+  if(name==='Amore'||name==='Coda'||name==='Speare'||name==='Myth'||name==='Suture'||name==='Bastion'||name==='Dune'||name==='Miro'||name==='Scout') {
+    const clips=new Set(asset.animations.map(c=>c.name));
+    const skills=name==='Scout'?['Q_Satchel','C_Drone','E_Trap','X_Laser']:
+      name==='Miro'?['Q_Alarm','C_Grenade','E_Camera','X_Lock']:
+      name==='Dune'?['Q_Sandwall','C_Quicksand','E_Sandorb','X_Sandstorm']:
+      name==='Bastion'?['Q_Alloy','C_Fortify','E_Smoke','X_Barrage']:
+      name==='Suture'?['Q_Warp','C_Rift','E_Tether','X_Echo']:
+      name==='Myth'?['Q_Haste','C_Flash','E_SkyStep','E_InPlace','X_Overdrive']:
+      name==='Speare'?['Q_ShockOrb','C_Scrambler','E_Dash','X_Surge']:
+      name==='Amore'?['Q_Calm','C_Atomizer','E_Perfume','X_Wild']:['Q_Footsteps','C_Interrupter','E_Sensor','X_Aftershock'];
+    const required=[...weaponClips,...skills,'Hold','Walk','Run','Jump','Crouch','CrouchDown','CrouchWalk','StandUp',
+      'Backpedal','StrafeLeft','StrafeRight','KnifeRun','CaseDraw','CasePlant','HitHead','HitBody','HitLegL','HitLegR',
+      'DeathFront','DeathBack','DeathLeft','DeathRight'];
+    if(asset.scene.getObjectByName(name)?.skeleton?.bones.length!==(name==='Amore'?85:['Dune','Miro'].includes(name)?84:78) ||
+       !required.every(k=>clips.has(k))) throw new Error('Thiếu khung xương hoặc hoạt ảnh '+name);
+  }
+  if(name==='Hands'||name==='ScoutControl') {
+    const required=name==='ScoutControl'?[...weaponClips,'Walk','Hold','Crouch','CrouchWalk','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;
     const missing=required.filter(key=>!asset.animations.some(clip=>clip.name===key));
     if(missing.length) throw new Error('Thiếu hoạt ảnh '+missing.join(', '));
   }
@@ -57,7 +76,7 @@ export async function loadModel(loader,renderer,name) {
         });
       }
       if(!renderer.capabilities.isWebGL2) asset.scene.traverse(adaptSkinning);
-      if(['Arsenal','Scout','Hands','Hands-Base','Outfits'].includes(name)) asset.scene.traverse(m=>finish(m.material));
+      if(['Arsenal','ScoutControl','Hands','Hands-Base','Outfits'].includes(name)) asset.scene.traverse(m=>finish(m.material));
       return asset;
     } catch(error) {
       if(attempt) {

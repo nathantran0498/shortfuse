@@ -5,14 +5,6 @@
 #board table+table{margin:0}
 #board th:first-child,#board td:first-child{width:43%;padding-left:2%}
 #board th:last-child,#board td:last-child{width:24%;padding-right:2%}
-.stock{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#shop .stock button{display:flex;align-items:center;gap:.7em;background:#24545d;border:1px solid #56959a;color:#9ffff3;font-size:clamp(11px,1vw,15px);text-align:left;padding:.6em}
-#shop .stock button b{color:white}
-#shop .stock button:hover:enabled{background:#336f79;border-color:#ffbd7d}
-#shop .stock button:disabled{cursor:default}
-#shop .stock .unaffordable{filter:grayscale(1);opacity:.57}
-#shop .catalog:has(.stock){gap:clamp(6px,1vh,12px)}
-#shop .catalog:has(.stock) .zone:not(.protection) .item{grid-template-rows:clamp(40px,8vh,100px) auto auto}
 #kit{display:flex;align-items:end;gap:1.32em;font-size:clamp(11px,.96vw,17px);color:white}
 .skillSlot{display:grid;position:relative;width:5.65em;gap:.39em;justify-items:center}
 .skillSlot svg{width:3.12em;height:3.12em;filter:drop-shadow(0 1px 1.5px #00111ae6) drop-shadow(0 0 3px #00111a99)}

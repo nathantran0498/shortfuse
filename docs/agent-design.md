@@ -30,7 +30,7 @@ Xuất thêm bản WebP cho hai ảnh dùng trong game theo bảng quy cách bê
 | `Tên-card.webp` | Thẻ dọc cao khoảng 720 px, rộng 430–480 px, có nền | Màn chọn đặc vụ và màn hình tải trận |
 | `Tên.webp` | Cao 224 px, giữ tỷ lệ tự nhiên, nền trong suốt có kênh alpha | Đội hình, bảng điểm, thông báo hạ gục, báo cáo sát thương |
 
-Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents.js](../agents.js). Dùng [avatars.js](../avatars.js) để lấy ảnh. Trên model 3D, giữ dấu hiệu nhận diện ở cả hai phe, dành một phần trang phục cho màu đội. Giữ lại rig tay, khớp ngón và vị trí cầm vũ khí. Kiểm tra cả tay người chơi lẫn model toàn thân.
+Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents.js](../agents.js). Dùng [avatars.js](../avatars.js) để lấy ảnh. Giữ nguyên màu trang phục, găng và tay áo của đặc vụ khi đổi phe. Ở góc nhìn người chơi và khi xem đồng đội, chỉ đối thủ có viền đỏ và ánh đỏ nhẹ trên phần cơ thể đang nhìn thấy. Vật cản và khói phải che viền. Khi bị Hoang Tưởng, áp dụng dấu hiệu đối thủ cho cả đồng đội trong thời gian hiệu ứng. Giữ lại rig tay, khớp ngón và vị trí cầm vũ khí. Kiểm tra cả tay người chơi lẫn model toàn thân.
 
 ### Chân dung khi tải trận
 
@@ -71,7 +71,7 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 ## 4. Kiểm tra trước khi tích hợp
 
 1. Đối chiếu đủ ba ảnh toàn thân, chân dung chọn đặc vụ và khuôn mặt HUD. Đặt thẻ mới cạnh các thẻ ở trên. So tỷ lệ mặt, ánh viền, khoảng trống và độ rõ khi thu nhỏ.
-2. Kiểm tra icon trên nền sáng, tối và các dòng killfeed sát nhau. Xem cả màu đỏ và xanh trong [phòng xem nhân vật](../scout.html?hero=Dune).
+2. Kiểm tra icon trên nền sáng, tối và các dòng killfeed sát nhau. Xem cả chế độ đồng minh và đối thủ trong [phòng xem nhân vật](../scout.html?hero=Dune).
 3. Kiểm tra từng phím khi sẵn sàng, đang cầm, dùng sai vị trí, đã dùng, hết lượt và đang hồi. Thử hủy bằng chuột phải rồi đổi vũ khí. Kiểm tra cả trường hợp một và hai nút chuột.
 4. Thêm ánh xạ thao tác mong đợi trong [tests/effects.mjs](../tests/effects.mjs) và chạy `node --test tests/*.mjs`. Số đặc vụ có thể tăng mà đội Đặt Bom vẫn gồm năm người mỗi bên.
 
@@ -87,3 +87,14 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 6. **Bản xuất.** Mở lại GLB bằng trình xem, chạy thử trong game và kiểm tra các chuyển động liên quan. So sánh trước và sau bằng cùng góc máy, tư thế và ánh sáng. Nếu thấy lỗi, sửa rồi lặp lại phép thử đã làm lộ lỗi. Ghi rõ các góc hoặc tình huống chưa kiểm tra khi bàn giao.
 
 [Kiểm thử lưới Dune, Suture, Bastion, Myth và Scout](../tests/dune-mesh.mjs) bảo vệ đường may thân và tay áo. Kiểm tra trực quan vẫn cần thiết để phát hiện vải xuyên nhau hoặc biến dạng khi chuyển động.
+
+
+### Kiểm tra trang phục khi đổi khung xương
+
+Áp dụng cho mỗi model nhập mới và mỗi lần sửa rig. Giữ một bản gốc để đối chiếu. Dùng tư thế nghỉ và tỷ lệ của chính đặc vụ đó để xác định hông, vai, khuỷu, cổ tay, đầu gối và vùng vải. Chọn mốc kiểm tra riêng cho từng model.
+
+1. Tách vùng kiểm tra theo liên kết tam giác. Ghép tạm các đỉnh cùng vị trí ở đường nối UV. Cắt vùng kiểm tra ngang eo, lần theo bề mặt từ vạt áo và chân lên để tránh chọn nhầm bàn tay buông cạnh hông. Nếu tay áo, áo choàng và quần bị dính liền do quét 3D, tách đúng đường tiếp xúc, khép hai mặt trong và kiểm tra lại UV, pháp tuyến và chiều mặt.
+2. Kiểm tra **tất cả trọng số khác 0** trên từng đỉnh, kể cả ảnh hưởng nhỏ và các bản sao UV. Tổng trọng số mỗi đỉnh bằng 1. Cấm xương vai, cánh tay, cổ tay và ngón tay điều khiển vùng dưới thắt lưng. Vạt ngắn có thể chuyển dần từ hông sang đùi cùng bên. Tà rời dài dùng xương vải riêng gắn ở hông. Với Dune, cả hai dãy xương vải phải được dùng, mỗi dãy ba khớp.
+3. Thêm cấu hình của đặc vụ trong [kiểm thử rig](../tests/native-rig.mjs) và dùng [checkArmIsolation](../tests/garment-check.js). Đo `waist` ở độ cao cắt qua eo, `below` ở độ cao có vạt áo nhưng nằm dưới đầu ngón tay, theo tọa độ lưới gốc. Bật `freePanel` cho tà áo rời kiểu Dune. Với áo tách nhiều mesh, kiểm tra từng phần theo tên và danh sách xương được phép như Amoré. Thêm model vào [kiểm thử đường may](../tests/dune-mesh.mjs).
+4. Giữ thân dưới đứng yên rồi lần lượt giơ tay, bóp cò, thay đạn và dùng kỹ năng. Bài kiểm thử tự động xoay riêng xương tay trong từng clip và so sánh vị trí đỉnh trước và sau. So sánh vạt áo ở cùng tư thế hông từ trước, ngang và sau. Tiếp tục thử chạy, nhảy, khuỵu một gối và ngã. Kiểm tra bàn chân xuyên vải, viền bị kéo nhọn, các lỗ ở nách, khăn chạm mặt và vải chui xuống sàn.
+5. Sau khi xuất GLB, chạy `node --test tests/native-rig.mjs tests/dune-mesh.mjs tests/game-assets.mjs`. Kiểm tra lại trong game ở cả hai góc nhìn, gồm cả lúc giữ kỹ năng trước khi tung. Lưu đoạn quay có góc nhìn phía sau để thấy vạt áo.

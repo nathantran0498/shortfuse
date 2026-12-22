@@ -14,7 +14,7 @@ export function dashDirection(yaw,keys) {
 
 export function startDash(p,yaw,keys) {
   const dir=dashDirection(yaw,keys);
-  p.kit.dash={...dir,remaining:7*metre*(p.kit.quicksand?sand.slowFactor:1),slot:p.motion?.slot};
+  p.kit.dash={...dir,elapsed:0,remaining:7*metre*(p.kit.quicksand?sand.slowFactor:1),slot:p.motion?.slot};
   p.motion?.reset();
   const mount=p.model?.scene?.getObjectByName('WeaponMount');
   if(mount) mount.visible=false;
@@ -24,6 +24,7 @@ export function startDash(p,yaw,keys) {
 export function advanceDash(p,arena,dt) {
   const d=p.kit.dash;
   // The same collision and ledge rules as walking, even during long frames.
+  d.elapsed+=dt;
   let travel=Math.min(d.remaining,dt*7*metre/.22);
   while(p.hp && travel>1e-7) {
     const step=Math.min(.09,travel),{x,z}=p;

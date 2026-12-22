@@ -114,7 +114,7 @@ export function castMotion(kind,actor) {
       const follow=tossing?smooth(after,-.02,.082)*(1-smooth(after,.082,recover)):0;
       const swing=tossing?smooth(after,-wind*.74,.034)*(1-smooth(after,.06,recover)):forward(after);
       return {
-        follow,age:t,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
+        follow,age:t,windTime:t-start,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
         pull:smooth(t-start,0,wind*.46)*(1-smooth(t-start,wind*.46,wind)),
         push:Math.max(swing,reset*forward(0)),
         open:tossing?smooth(after,-.034,.049)*(1-.36*smooth(after,.12,recover)):Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),

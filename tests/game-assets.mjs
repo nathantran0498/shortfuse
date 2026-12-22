@@ -27,6 +27,11 @@ assert.equal(requests[0],modelURL('Hands'));
 assert.match(requests[0],/Hands\.glb\?v=.+/);
 assert.notEqual(requests[0],requests[1]);
 
+test('Scout body and shared weapon driver resolve to different assets',()=>{
+  assert.match(modelURL('Scout'),/ScoutNative\.glb\?v=.+/);
+  assert.match(modelURL('ScoutControl'),/Scout\.glb\?v=.+/);
+});
+
 let attempts=0;
 const missing={async loadAsync() {
   attempts++;
@@ -51,10 +56,10 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
 });
 
 for(const hero of heroes) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
-  const bytes=readFileSync(new URL(['Scout','Coda'].includes(hero)?'../models/'+hero+'.glb':'../models/Outfits.glb',import.meta.url));
+  const bytes=readFileSync(new URL('../models/'+(hero==='Scout'?'ScoutNative':hero)+'.glb',import.meta.url));
   const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const body=gltf.nodes.find(n=>n.name===hero);
-  assert.equal(gltf.skins[body.skin].joints.length,hero==='Amore'?67:61);
+  assert.equal(gltf.skins[body.skin].joints.length,['Dune','Miro'].includes(hero)?84:hero==='Amore'?85:78);
   const charts=gltf.meshes[body.mesh].primitives;
   assert(charts.length>0);
   for(const {attributes,material} of charts) {
