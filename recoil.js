@@ -39,16 +39,16 @@ export class Recoil {
     this.yaw=(this.startYaw+(this.peakYaw-this.startYaw)*rise)*remaining;
     this.heat=this.peakHeat*remaining;
   }
-  spread(id,scoped) {
+  spread(id,scoped,kit) {
     const profile=handling[id];
     const hip=id==='m700' && !scoped?4.5:0;
     const moving=profile.run*Math.min(1,this.speed/6.6);
-    return hip+moving+(id===this.id?profile.bloom*this.heat:0);
+    return (hip+moving+(id===this.id?profile.bloom*this.heat:0))*(kit?.calm?.35:1);
   }
   // Only call after the trigger has actually consumed a round. The current
   // bullet uses the pre-kick aim, so tapping after recovery is accurate.
-  fire(id,scoped,direction,quaternion,random=Math.random) {
-    const cone=this.spread(id,scoped);
+  fire(id,scoped,direction,quaternion,random=Math.random,kit) {
+    const cone=this.spread(id,scoped,kit);
     if(cone>0) {
       const angle=random()*Math.PI*2;
       const radius=Math.sqrt(random())*Math.tan(cone*rad);
@@ -61,10 +61,11 @@ export class Recoil {
     this.age=0;
     this.startPitch=this.pitch;
     this.startYaw=this.yaw;
-    this.peakPitch=Math.min(profile.cap*rad,this.pitch+profile.lift*rad);
+    const kick=rad*(kit?.intoxicated?1.65:1);
+    this.peakPitch=Math.min(profile.cap*kick,this.pitch+profile.lift*kick);
     this.peakHeat=Math.min(1,this.heat+(id==='deagle'?1:.17));
     this.step++;
-    this.peakYaw=rad*profile.sway*this.peakHeat*Math.sin(.86*this.step);
+    this.peakYaw=kick*profile.sway*this.peakHeat*Math.sin(.86*this.step);
     this.heat=this.peakHeat;
   }
 }

@@ -1,7 +1,8 @@
-import {teamFabric} from './miro.js?v=speare1';
+import {createLocomotion} from './locomotion.js';
+import {teamFabric} from './miro.js?v=stride1';
 import {createReaction} from './reactions.js';
 import * as T from 'three';
-import {createHandMotion} from './hand-motion.js?v=motion2';
+import {createHandMotion} from './hand-motion.js?v=charge1';
 
 export const colors=[0x159cd1, 0xff5024];
 
@@ -53,22 +54,11 @@ export function cloneRig(root) {
 export function createScout(asset,team) {
   const scene=cloneRig(asset.scene);
   recolor(scene,team);
-  const locomotion=new T.AnimationMixer(scene);
-  const loop=name=>locomotion.clipAction(T.AnimationClip.findByName(asset.animations,name)).play();
-  const hold=loop('Hold'), walk=loop('Walk'), low=loop('Crouch'), sneak=loop('CrouchWalk');
-  let moving=0;
-  walk.weight=low.weight=sneak.weight=0;
-  // Hold and Walk animate the spine and legs. One-shots own only the arms and weapon.
+  const step=createLocomotion(scene);
   const motion=createHandMotion({scene,animations:asset.animations});
-  return {scene,motion,reaction:createReaction(scene,asset.animations),update(dt,speed,duck=0,casting=false) {
-    moving=T.MathUtils.damp(moving,speed>.01?1:0,15,dt);
-    hold.weight=(1-duck)*(1-moving);
-    walk.weight=(1-duck)*moving;
-    low.weight=duck*(1-moving);
-    sneak.weight=duck*moving;
-    sneak.timeScale=Math.max(1,speed/.9);
-    walk.timeScale=Math.max(1,speed/1.7);
-    locomotion.update(dt);
+  let phase=0;
+  return {scene,motion,get phase(){return phase;},reaction:createReaction(scene,asset.animations),update(dt,speed,duck=0,casting=false,travel) {
+    phase=step(dt,speed,duck,travel);
     if(!casting) return motion.advance(dt);
   }};
 }

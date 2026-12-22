@@ -1,0 +1,125 @@
+import {Box3,Ray,Vector3} from './vendor/three.module.min.js';
+import {metre} from './sand.js';
+import {feet} from './arena.js?v=fort1';
+import {intersectCover} from './wall-box.js?v=speare1';
+
+const range=12*metre,halfCone=Math.cos(50*Math.PI/180);
+const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
+const ray=new Ray(),hit=new Vector3(),box=new Box3();
+
+export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx}) {
+  function scan(o) {
+    const from=o.box.getCenter(new Vector3());
+    o.locks??=new Map();
+    for(const q of roster) {
+      if(!q.hp || q.team===o.owner.team) {o.locks.delete(q);continue;}
+      const to=chest(q),dx=to.x-o.x,dz=to.z-o.z;
+      const lock=o.locks.get(q);
+      if(lock && lock.next>o.age+1e-8) continue;
+      const visible=from.distanceTo(to)<=range &&
+        -dx*Math.sin(o.base)-dz*Math.cos(o.base)>=halfCone*Math.hypot(dx,dz) &&
+        !covered(from,to) && !blocked(from,to);
+      // A locked shot still fires at the last visible point after a dodge.
+      // Never track through a wall. New arrivals get independent lock timers.
+      if(!lock?.aim) {
+        if(visible) {
+          o.locks.set(q,{aim:to,fire:o.age+1.5});
+          sound('beep',o);
+        }
+        continue;
+      }
+      if(visible) lock.aim=to;
+      if(o.age+1e-8<lock.fire) continue;
+      const dir=lock.aim.sub(from).normalize();
+      objects.add({kind:'oilJet',owner:o.owner,key:'C',x:from.x,y:from.y,z:from.z,dir,age:0,left:range});
+      sound('deploy',o);
+      o.locks.set(q,{next:lock.fire+3.5});
+    }
+  }
+  function fly(o,dt) {
+    const from=new Vector3(o.x,o.y,o.z),step=Math.min(o.left,18*metre*dt);
+    const wall=wallHit(from,o.dir,step);
+    let distance=wall?from.distanceTo(wall.pos):step+1e-8,victim;
+    ray.set(from,o.dir);
+    for(const q of roster) if(q.hp) {
+      const y=feet(q);
+      box.min.set(q.x-.29,y,q.z-.29);
+      box.max.set(q.x+.29,y+1.86-.44*q.duck,q.z+.29);
+      const d=box.containsPoint(from)?0:ray.intersectBox(box,hit)?hit.distanceTo(from):Infinity;
+      if(d<distance) {distance=d;victim=q;}
+    }
+    const end=from.clone().addScaledVector(o.dir,Math.min(step,distance));
+    if(layout.occludes?.(from,end) || end.y<arena.ground?.(end.x,end.z) ||
+       end.y>arena.ceiling(end.x,end.z)) {remove(o);return;}
+    o.x=end.x;o.y=end.y;o.z=end.z;o.left-=step;
+    if(victim) {
+      if(!(victim.kit.flash>2)) victim.kit.flash=victim.kit.flashDuration=2;
+      if(victim.team!==o.owner.team) reveal(victim,2);
+      fx('flash',o,.34);
+    }
+    if(victim || wall || o.left<=1e-8) remove(o);
+  }
+  return {scan,fly};
+}
+
+// One radial profile drives both the smoke mesh and the gameplay checks.
+// Sample the full height of each obstacle, including rotated Bastion panels.
+export const segments=512;
+const tau=Math.PI*2;
+export function shapeWild(o,walls,arena) {
+  const span=new Float32Array(segments).fill(o.radius);
+  const origin=new Vector3(o.x,o.y,o.z);
+  for(const b of walls) {
+    if(b.max.y<=o.y+.03 || b.min.y>=o.y+o.h) continue;
+    origin.y=Math.max(o.y,b.min.y)+.001;
+    if(b.distanceToPoint(origin)>o.radius) continue;
+    ray.origin.copy(origin);
+    for(let i=0;i<segments;i++) {
+      const theta=tau*i/segments;
+      ray.direction.set(Math.cos(theta),0,Math.sin(theta));
+      if(intersectCover(ray,b,hit)) span[i]=Math.min(span[i],Math.max(0,origin.distanceTo(hit)-.012));
+    }
+  }
+  if(arena.ground) for(let i=0;i<segments;i++) {
+    const theta=tau*i/segments,dx=Math.cos(theta),dz=Math.sin(theta);
+    for(let d=.2;d<span[i];d+=.2) {
+      const x=o.x+d*dx,z=o.z+d*dz;
+      if(arena.ground(x,z)>o.y+o.h || arena.ceiling(x,z)<o.y+.05) {span[i]=d-.2;break;}
+    }
+  }
+  // Inset silhouette corners so interpolation cannot leak past the wall.
+  o.edges=span.map((r,i)=>Math.min(r,span[(i+1)%segments],span[(i+segments-1)%segments]));
+}
+export function inWild(o,x,y,z) {
+  if(y<o.y || y>o.y+o.h) return false;
+  const dx=x-o.x,dz=z-o.z,d2=dx*dx+dz*dz;
+  if(d2>o.reach*o.reach) return false;
+  const a=(Math.atan2(dz,dx)/tau+1)*segments,i=Math.floor(a);
+  const a0=o.edges[i%segments],a1=o.edges[(i+1)%segments];
+  return d2<=(a0+(a1-a0)*(a-i))**2;
+}
+export function crossesWild(a,b,o) {
+  if(o.opacity<.5 || !o.reach) return false;
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+  const start=inWild(o,a.x,a.y,a.z);
+  if(start!==inWild(o,b.x,b.y,b.z)) return true;
+  const n=Math.ceil(Math.hypot(dx,dy,dz)/.24);
+  for(let i=1;i<n;i++) {
+    const f=i/n;
+    if(start!==inWild(o,a.x+dx*f,a.y+dy*f,a.z+dz*f)) return true;
+  }
+  return false;
+}
+export function updateWild(o,dt,roster,remove) {
+  if(!o.owner.hp || o.fading) {
+    o.fading=true;
+    o.opacity=Math.max(0,o.opacity-dt/2);
+    if(o.opacity<=1e-8) {remove(o);return;}
+  } else o.reach=o.radius*Math.min(1,o.age/4);
+  for(const q of roster) {
+    if(!q.hp || q.team===o.owner.team || feet(q)+1.86-.44*q.duck<o.y ||
+      !inWild(o,q.x,Math.max(o.y,feet(q)),q.z)) continue;
+    if(q.kit.nearsight<=2) q.kit.nearsight=q.kit.nearsightDuration=2;
+    q.kit.paranoia=2;
+  }
+}

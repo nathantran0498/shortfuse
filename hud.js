@@ -1,5 +1,5 @@
-import {skillIcon} from './skill-icons.js?v=speare1';
-import {agents} from './agents.js?v=speare1';
+import {skillIcon} from './skill-icons.js?v=amore1';
+import {agents} from './agents.js?v=amore1';
 import {avatar} from './avatars.js';
 import {currentGun,guns} from './loadout.js?v=armory1';
 

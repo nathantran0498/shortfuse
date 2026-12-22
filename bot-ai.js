@@ -85,7 +85,7 @@ export function bestClue(p,now,arena) {
   let best,top=-Infinity;
   for(const [key,track] of p.brain.tracks) {
     const age=now-track.time;
-    if(age>4.2) {p.brain.tracks.delete(key);continue;}
+    if(age>4.2 || (track.kind==='illusion' && !p.kit?.paranoia)) {p.brain.tracks.delete(key);continue;}
     const priority=track.quality*1.5-age-distance(p,track)*.06+(track.kind==='shot'?.4:0);
     if(priority>top) {best=track;top=priority;}
   }
@@ -104,10 +104,14 @@ export function botSees(p,q,arena,range=distance(p,q)) {
   return range<35 && Math.abs(turnError(angleTo(p,q),p.group.rotation.y))<=1.22 && arena.open(p,q);
 }
 
+// The two teams reuse slot numbers. A hallucinated ally must not overwrite
+// the real opponent's last sighting or steer the bot after recovery.
+export const trackKey=(p,target)=>p.team===target.team?'illusion-'+target.slot:target.slot;
+
 export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
   let target,closest=maxRange;
   for(const q of roster) {
-    if(q.team===p.team || !q.hp || q.shield) continue;
+    if(q===p || (q.team===p.team && !p.kit?.paranoia) || !q.hp || q.shield) continue;
     const d=distance(p,q);
     if(d>=closest) continue;
     // The close-range reflex can turn a bot around, but cannot spot behind it.
@@ -117,13 +121,13 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
   }
   if(!target) return;
   if(target!==p.target) {
-    const prev=p.brain.tracks.get(target.slot);
+    const prev=p.brain.tracks.get(trackKey(p,target));
     const alerted=prev && now-prev.time<1.5;
     p.brain.noticedAt=now;
     p.brain.burst=0;
     p.cooldown=Math.max(p.cooldown,(alerted?.14:.26)+random()*.15);
   }
-  observe(p,target.slot,target,now,'sight',1);
+  observe(p,trackKey(p,target),target,now,target.team===p.team?'illusion':'sight',1);
   return target;
 }
 
@@ -137,7 +141,7 @@ export function navigationPace(p,clue,goal,urgent,defuse) {
 // The offset is measured across the target's plane, in scene units.
 export function botShot(p,target,gun,now,speed,random=Math.random) {
   const range=distance(p,target);
-  const track=p.brain.tracks.get(target.slot);
+  const track=p.brain.tracks.get(trackKey(p,target));
   const movement=Math.min(1,Math.hypot(track.vx,track.vz)/6.6);
   const settled=clamp((now-p.brain.noticedAt)/.82,0,1);
   const accuracy=({mp5:1.17,m1a:.83,m700:.71,acr:.94,usp:1.08})[gun.id]||1;

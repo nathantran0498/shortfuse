@@ -1,9 +1,9 @@
 import {beams} from './beams.js?v=fort1';
-import {castMotion,usesDevice} from './cast-motion.js?v=speare1';
+import {castMotion,usesDevice} from './cast-motion.js?v=amore1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=speare1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=speare1';
-import {holdDevice} from './skill-view.js?v=speare1';
+import {agents,full} from './agents.js?v=amore1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=amore1';
+import {holdDevice} from './skill-view.js?v=amore1';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
@@ -49,7 +49,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
       const target=active.map?active.targets:active.target;
       if(active.triggered || skills.cast(player,key,yaw,pitch,match?.buying,target,active.shortThrow)) return true;
       active.release=false;
-      notify(kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
+      notify(kind==='atomizer'?'Ngắm mặt tường cao tối đa 2,8 m':kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
         kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
       return false;
     },true);
@@ -79,6 +79,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
+    if(kind==='perfume' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='camera' && live) {player.remote=live;return;}
     if(kind==='satchel' && live) {
       if(satchelReady(live) && !match?.buying) skills.burst(live);
@@ -193,7 +194,17 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
   if(target && k.X===full(p) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Speare') {
+  if(p.hero==='Amore') {
+    const device=skills.owned(p,'perfume');
+    if(target && k.Q) use('Q');
+    else if(device && goal && distance(device,goal)<6) use('E');
+    else if(k.E && goal && d<10) use('E',floorPitch);
+    else if(k.C && !target) {
+      for(const offset of [2.8,-2.8,1.9,-1.9]) {
+        if(skills.preview(p,'atomizer',yaw+offset,.06).valid && skills.cast(p,'C',yaw+offset,.06)) break;
+      }
+    }
+  } else if(p.hero==='Speare') {
     if(target && k.Q && d>6*metre && d<14*metre) use('Q',floorPitch);
     else if(clue && !target && k.C && d>5 && d<15) use('C',floorPitch);
     else if(target && k.E && d>10 && d<18 && p.hp>45) use('E');

@@ -1,51 +1,53 @@
+import {createCasings} from './casings.js';
+import {localTravel,swayStrength,swayWeapon} from './locomotion.js';
 import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=speare1';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=amore1';
 import {sand} from './sand.js';
 import {thermalPass,concussionPass} from './vision.js?v=speare1';
-import {duration as effectDuration} from './status-effects.js?v=speare1';
-import {createSmokePass} from './smoke.js?v=scan1';
-import {createSkills,metre,kindOf} from './skills.js?v=speare1';
-import {skillView,holdDevice} from './skill-view.js?v=dock2';
-import {casting,remoteView,botCast} from './casting.js?v=speare1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=speare1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=cloister1';
-import {chooseRoster,teamSize} from './draft.js?v=speare1';
-import {dress,sleeves} from './uniforms.js?v=speare1';
+import {duration as effectDuration} from './status-effects.js?v=amore1';
+import {createSmokePass} from './smoke.js?v=amore1';
+import {createSkills,metre,kindOf} from './skills.js?v=amore1';
+import {skillView,holdDevice} from './skill-view.js?v=amore1';
+import {casting,remoteView,botCast} from './casting.js?v=amore1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=amore1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=amore1';
+import {chooseRoster,teamSize} from './draft.js?v=amore1';
+import {dress,sleeves} from './uniforms.js?v=stride1';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=dock2';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
-import {angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=speare1';
+import {trackKey,angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=amore1';
 import {createAnnouncer} from './announcer.js?v=temple1';
-import {plantSounds} from './case-motion.js?v=speare1';
+import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
-import {createCombatReport} from './combat-report.js?v=speare1';
-import {showResults} from './results.js?v=speare1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=speare1';
-import {Recoil} from './recoil.js';
+import {createCombatReport} from './combat-report.js?v=amore1';
+import {showResults} from './results.js?v=amore1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=amore1';
+import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=jump2';
-import {createScope,normalFov,scopeFov} from './scope.js?v=parity1';
-import {bindArsenal} from './armory-models.js?v=rounds1';
-import {createShop} from './shop.js?v=speare1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=stride1';
+import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
+import {bindArsenal} from './armory-models.js?v=charge1';
+import {createShop} from './shop.js?v=amore1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=speare1';
+import {createWeaponAudio} from './weapon-audio.js?v=charge1';
 import {createAbilityVoices} from './ability-voices.js?v=speare1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=speare1';
+import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
 import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=menu2';
-import {createDrops} from './drops.js?v=bank1';
-import {loadModel} from './game-assets.js?v=tailor2';
+import {createDrops} from './drops.js?v=charge1';
+import {loadModel} from './game-assets.js?v=charge1';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=motion2';
-import {createScout,cloneRig,colors,recolor} from './scout.js?v=speare1';
+import {createHandMotion} from './hand-motion.js?v=charge1';
+import {createScout,cloneRig,colors,recolor} from './scout.js?v=charge1';
 import {createArena,distance,feet} from './arena.js?v=fort1';
 
 const $=selector=>document.querySelector(selector);
@@ -56,6 +58,14 @@ let library,radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
+const brass=createCasings(world),closeBrass=createCasings(view,16);
+
+// Render the observed shooter's case in the same pass as their weapon.
+function eject(p,id) {
+  if(p===following) closeBrass.emit(observer.hands,id);
+  else if(p===player && !p.model.scene.visible) closeBrass.emit(hands,id);
+  else brass.emit(p.model.scene,id);
+}
 const sparks=createSparks(world), closeSparks=createSparks(view);
 let flinch=0,tilt=0,ending=0;
 const camera=new T.PerspectiveCamera(normalFov,1,.025,125);
@@ -101,7 +111,7 @@ function canSee(observer,target) {
 }
 let arena, renderer, hands, state='ready', previous=0, elapsed=0;
 let thirdPerson=false;
-let yaw=0,pitch=0,step=0,bob=0,drag=false,hit=0,hurt=0;
+let yaw=0,pitch=0,bob=0,drag=false,hit=0,hurt=0;
 
 function worldSound(kind,source) {
   const emitter=source||player;
@@ -172,6 +182,7 @@ function addBot(asset,team,slot) {
   bot.recoil=new Recoil();
   bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,(a,b)=>skills.blocked(a,b,bot));
   bindArsenal(bot,library,model.scene);
+  bot.onEject=id=>eject(bot,id);
   audio.bind(bot.motion,bot);
   roster.push(bot);
 }
@@ -180,7 +191,7 @@ function spawn(p) {
   const side=p.team?-1:1;
   const goal={x:side*[4.25,-14.85,14.85,9,-9][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
-    contributors:new Set(),hp:100,duck:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
+    contributors:new Set(),hp:100,duck:0,duckTime:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
   if(bank) p.headroom=arena.ceiling(p.x,p.z)-1.88;
   p.chest.rotation.x=0;
@@ -196,14 +207,14 @@ function spawn(p) {
     radar.clear();
     recoil.reset();
     yaw=p.team?Math.PI:0;
-    pitch=bob=step=hurt=hit=flinch=tilt=0;
+    pitch=bob=hurt=hit=flinch=tilt=0;
     closeSparks.clear();
     hands.rotation.set(0,0,0);
     syncCamera();
   } else {
     p.brain=createBrain();
     p.scoped=p.aimingDevice=false;
-    p.pitch=p.step=p.bob=p.aimYaw=p.aimPitch=0;
+    p.pitch=p.bob=p.aimYaw=p.aimPitch=0;
     p.recoil.reset();
     p.shadow.visible=true;
     p.group.position.set(p.x,feet(p),p.z);
@@ -216,12 +227,12 @@ function spawn(p) {
 function changeTeam(p,team) {
   p.team=team;
   if(p===player) recolor(hands,team);
-  recolor(p.model.scene,team);
+  recolor(p.model.scene,team);p.displayTeam=team;
 }
 
 function restockBot(p,team,match) {
   if(match && !p.team && p.hero==='Miro') purchaseSkill(p,'Q');
-  if(match && !p.team && p.hero==='Suture') purchaseSkill(p,'C');
+  if(match && !p.team && (p.hero==='Suture'||p.hero==='Amore')) purchaseSkill(p,'C');
   buyForBot(p,team,match);
   for(const key of p.slot===2?['C','Q','E']:['Q','C','E']) purchaseSkill(p,key);
 }
@@ -237,6 +248,7 @@ function reset() {
   elapsed=toastTime=0;
   drops.clear();
   marks.clear();
+  brass.clear();closeBrass.clear();
   sparks.clear();
   ending=0;
   round=match?match.round:round+1;
@@ -281,7 +293,7 @@ function syncBotEyes(p) {
 // Shorten the chase camera arm near cover. In a tight corner use the eye camera.
 const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
-  scope.update(state==='play' && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy);
+  scope.update(state==='play' && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
   eye.set(player.x,eyeHeight(player),player.z);
   camera.position.copy(eye);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');
@@ -355,7 +367,7 @@ function startDeathCamera() {
 function deathCamera(dt=0,step=0) {
   const ally=defuse && spectateTarget(roster,player,following,step);
   following=ally && player.dead<=0 ? ally : null;
-  scope.display(!!following?.scoped);
+  scope.display(!!following?.scoped && !following.bolt);
   if(!bombCamera && !ally && player.team===1 && objective?.site && objective.winner===null) {
     bombCamera=createBombCamera(arena,objective.position);
   }
@@ -383,10 +395,9 @@ function deathCamera(dt=0,step=0) {
       observer.pose(null);
       observer.motion.mirror(p.motion);
     }
-    observer.cycleBolt(p.bolt||0);
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.x=objective.worker===p && !p.team?-.44*p.duck:0;
-    observer.hands.position.set(Math.sin(p.step)*p.bob*.012,Math.abs(Math.cos(p.step))*p.bob*.009,0);
+    swayWeapon(observer.hands,p.model.phase,p.bob);
     if(p.action?.gesture.lowering) observer.hands.position.y-=.37*p.action.gesture.dip;
     return;
   }
@@ -448,7 +459,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(enemy) pointFor(by,'kill');
   else p.stats.deaths++;
   spotting.forget(p);
-  for(const bot of roster) if(bot.brain && bot.team!==p.team) bot.brain.tracks.delete(p.slot);
+  for(const bot of roster) if(bot.brain) bot.brain.tracks.delete(trackKey(bot,p));
   if(p===player) {
     held=false;
     startDeathCamera();
@@ -535,12 +546,12 @@ function shoot(heavy=false,repeat=false) {
 function traceShot(shooter,lens,kick,scoped) {
   ray.origin.copy(lens.position);
   lens.getWorldDirection(ray.direction);
-  kick.fire(currentGun(shooter).id,scoped,ray.direction,lens.quaternion);
+  kick.fire(currentGun(shooter).id,scoped,ray.direction,lens.quaternion,Math.random,shooter.kit);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
   const damageTable=currentGun(shooter).damage;
   for(const p of roster) {
-    if(p.team===shooter.team||!p.hp) continue;
+    if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
     for(const [bottom,top,width,part] of [[head,head+.33,.18,'head'],[waist,head,.29,'body'],[.03,waist,.24,'legs']]) {
       targetBox.min.set(p.x-width,bottom+feet(p),p.z-width);
@@ -559,7 +570,7 @@ function traceShot(shooter,lens,kick,scoped) {
     const obstruction=eyeRay.intersectObject(architecture,true)[0];
     if(coverDistance(eyeRay,obstruction)<eye.distanceTo(contact)-.001) return;
   }
-  if(victim) damage(victim,shooter,damageTable[zone],zone,contact);
+  if(victim) damage(victim,shooter,damageTable[zone]*(victim.team===shooter.team?.3:1),zone,contact);
   else if(surface) marks.place(surface,shooter.motion.slot,lens);
 }
 
@@ -624,12 +635,11 @@ function control(dt) {
     arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
   }
   aim(axis('ArrowRight','ArrowLeft')*700*dt,axis('ArrowDown','ArrowUp')*700*dt);
-  bob=T.MathUtils.damp(bob,length?1:0,10,dt);
-  step+=dt*speed*1.9;
   const travel=Math.hypot(player.x-x,player.z-z);
+  bob=swayStrength(bob,player.height?0:travel/dt,player.duck,dt);
   footsteps(player,travel,!player.height && speed>3,audio);
   recoil.advance(dt,player.height?6.6:travel/dt);
-  player.model.update(dt,player.height?0:travel/dt,player.duck,!!caster.active);
+  player.model.update(dt,player.height?0:travel/dt,player.duck,!!caster.active,localTravel(player.x-x,player.z-z,yaw));
   const strike=caster.active?null:advanceWeapon(player,dt);
   caster.update(dt,yaw,pitch);
   if(!working && player.motion.slot===1 && held) shoot(false,true);
@@ -637,7 +647,7 @@ function control(dt) {
   const impulse=Math.max(0,(hurt-.38)/.62);
   const lower=working && !player.team?player.duck:0;
   hands.rotation.set(flinch*impulse-lower*.44,0,tilt*impulse);
-  hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
+  swayWeapon(hands,player.model.phase,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
   syncCamera();
 }
@@ -665,11 +675,11 @@ function fight(p,target,ranged,dt) {
   p.goal=null;
   p.plan=0;
   const range=distance(p,target);
-  const aim=predict(p.brain.tracks.get(target.slot),elapsed,arena);
+  const aim=predict(p.brain.tracks.get(trackKey(p,target)),elapsed,arena);
   steer(p,aim,dt);
   const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
-  if(p.kit.stun || Math.abs(feet(target)-feet(p))>1.6) p.motion.equip(ranged);
+  if(p.team===target.team || p.kit.stun || Math.abs(feet(target)-feet(p))>1.6) p.motion.equip(ranged);
   else if(range<1.65 && !p.motion.busy) p.motion.equip(3);
   else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
@@ -782,6 +792,7 @@ function bindBotCast(p) {
 // charge and voice happen at hand release, provided the bot is still able.
 function botSkills(skills) {
   return {...skills,cast(p,key,yaw,pitch,buying=false,target) {
+    if(p.hero==='Amore' && key==='E' && skills.owned(p,'perfume')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.action || !p.kit[key] || p.kit.stun || p.kit.suppressed || (key==='X' && p.kit.X<full(p))) return false;
     const kind=kindOf(p,key);
     if(!usesDevice(kind)) return skills.cast(p,key,yaw,pitch,buying,target);
@@ -835,7 +846,8 @@ function deployDefender(p,dt) {
   const travel=Math.hypot(p.x-x,p.z-z);
   p.group.position.set(p.x,feet(p),p.z);
   syncBotEyes(p);
-  advanceWeapon(p,dt,travel/dt);
+  p.bob=swayStrength(p.bob,travel/dt,p.duck,dt);
+  advanceWeapon(p,dt,travel/dt,localTravel(p.x-x,p.z-z,p.group.rotation.y));
 }
 function bot(p,dt) {
   advanceJump(p,dt);
@@ -884,16 +896,15 @@ function bot(p,dt) {
   p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
   const speed=travel/dt;
-  p.bob=T.MathUtils.damp(p.bob,speed>.01?1:0,10,dt);
-  p.step+=travel*1.9;
+  p.bob=swayStrength(p.bob,p.height?0:speed,p.duck,dt);
   syncBotEyes(p);
   footsteps(p,travel,speed>walkSpeed+.001,audio,p);
-  const strike=advanceWeapon(p,dt,speed);
+  const strike=advanceWeapon(p,dt,speed,localTravel(p.x-oldX,p.z-oldZ,p.group.rotation.y));
   if(strike && !p.kit.stun) melee(p,strike);
 }
 
 // Instant skills accent the current grip without delaying firing or changing aim.
-const accents={dash:[.16,.12],armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
+const accents={calm:[-.11,.16],dash:[.16,.12],armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
 function accent(p,node,direction) {
   if(!p.pulse) return;
   const {age,kind}=p.pulse,[dip,roll]=accents[kind];
@@ -943,6 +954,7 @@ function tick(dt) {
     (p.group??p.model.scene).position.y=feet(p);
   }
   marks.update(dt);
+  brass.update(dt);closeBrass.update(dt);
   if(state==='finishing') {
     drops.update(dt,player);
     if(!player.hp) player.dead=Math.max(0,player.dead-dt);
@@ -982,13 +994,13 @@ function tick(dt) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{dash:null,jammed:false,deaf:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
+        Object.assign(p.kit,{dash:null,jammed:false,deaf:0,calm:0,paranoia:0,intoxicated:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         spawn(p);
       }
       continue;
     }
     p.cooldown=Math.max(0,p.cooldown)-dt*rate(p);
-    if(p.bolt) p.bolt=Math.max(1e-8,p.bolt-dt*(rate(p)-1));
+    p.motion.boltRate=p.model.motion.boltRate=rate(p);
     p.shield=Math.max(0,p.shield-dt);
     if(p===player) control(dt);
     else if(match?.buying && !p.team) deployDefender(p,dt);
@@ -1024,6 +1036,7 @@ function tick(dt) {
   if(planted && objective.winner===null && fusePulse(fuse,objective.fuse)) audio.play('beep',0,objective.position);
   if(objective.winner!==null) {
     if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
+    skills.endRound();
     if(match) {
       report.show(match.round);
       match.award(objective.winner,roster,player,objective);
@@ -1156,6 +1169,11 @@ function frame(now) {
   const hidden=following && !following.remote && following.group.visible;
   if(hidden) following.group.visible=false;
   const eye=following||player;
+  // Change only the observer's view. Kill credit and the roster stay authoritative.
+  for(const p of roster) {
+    const tint=eye.hp && eye.kit?.paranoia && p!==eye && p.team===eye.team?1-eye.team:p.team;
+    if(p.displayTeam!==tint) {recolor(p.model.scene,tint);p.displayTeam=tint;}
+  }
   const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
   const fogBefore=world.fog;
   if(visual?.insideStatic) world.fog=staticFog;
@@ -1441,6 +1459,7 @@ try {
   world.add(player.model.scene);
   player.motion=createHandMotion(grip,player.model.motion);
   bindArsenal(player,library,hands,player.model.scene);
+  player.onEject=id=>eject(player,id);
   audio.bind(player.motion);
   roster.push(player);
   for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)

@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Box3,Vector3,Quaternion,Group} from '../vendor/three.module.min.js';
+import {startKit,purchaseSkill,full} from '../agents.js';
+import {createSkills,metre} from '../skills.js';
+import {createArena} from '../arena.js';
+import {Recoil} from '../recoil.js';
+import {createDevice} from '../skill-view.js';
+import {faceMask,faceEffects} from '../face-effects.js';
+import {inWild} from '../amore.js';
+
+function demo() {
+  const layout={walls:[[0,12,10,.2,4]],bounds:[40,40],spawns:[]};
+  const arena=createArena(layout);
+  const walls=[new Box3(new Vector3(-5,0,11.9),new Vector3(5,4,12.1))];
+  const roster=['Amore','Scout','Dune','Miro'].map((hero,i)=>{
+    const p={hero,x:i?10:0,z:16,team:i===1||i===2?1:0,hp:100,height:0,duck:0,cash:800};
+    startKit(p,true,true);return p;
+  });
+  const [a,b,c,ally]=roster;
+  const s=createSkills({roster,walls,arena,layout,fx(){},sound(){}});
+  function step(t,buy=false) {
+    while(t>1e-8) {const dt=Math.min(.01,t);s.tick(dt,buy);t-=dt;}
+  }
+  const cast=(key,buy=false,pitch=0)=>s.cast(a,key,0,pitch,buy);
+  return {s,step,cast,a,b,c,ally,walls};
+}
+
+test('Calm changes the scatter cone for four seconds, not the recoil',()=>{
+  const {a,step,cast}=demo(),kick=new Recoil();
+  assert(purchaseSkill(a,'Q'));assert.equal(a.cash,550);
+  assert(!cast('Q',true));assert(cast('Q'));
+  kick.advance(.01,6.6);
+  assert.equal(kick.spread('ak',false,a.kit),kick.spread('ak',false)*.35);
+  step(4);assert.equal(a.kit.calm,0);
+  const shot=kit=>{const r=new Recoil();r.fire('ak',false,new Vector3(),new Quaternion(),Math.random,kit);return r;};
+  const high=shot({intoxicated:2}),normal=shot({});
+  assert(Math.abs(high.peakPitch/normal.peakPitch-1.65)<1e-6);
+  assert(Math.abs(high.peakYaw/normal.peakYaw-1.65)<1e-6);
+});
+
+test('Atomizer arms during setup, locks in its cone and fires separate jets every five seconds',()=>{
+  const {a,b,c,step,cast,s,ally}=demo();
+  assert(purchaseSkill(a,'C'));assert(!cast('C',true,.36));
+  assert(cast('C',true));a.x=-8;
+  Object.assign(b,{x:0,z:21});Object.assign(c,{x:3,z:20});
+  const o=s.owned(a,'atomizer');
+  assert.equal(o.hp,80);
+  step(.99);assert(!o.locks);
+  step(.01);assert.equal(o.locks.size,2);
+  step(1.49);assert(!s.owned(a,'oilJet'));
+  step(.01);assert.equal(s.objects.size,3);
+  const jet=s.owned(a,'oilJet'),before=new Vector3().copy(jet);
+  step(.1);assert(Math.abs(before.distanceTo(jet)-1.8*metre)<1e-6);
+  step(.4);
+  for(const p of [b,c]) assert(p.kit.flash>1.8 && p.kit.reveal>1.8);
+  step(4.49);assert(!s.owned(a,'oilJet'));step(.01);
+  assert(s.owned(a,'oilJet'));
+  Object.assign(ally,{x:0,z:17,lookYaw:Math.PI});
+  step(.5);assert(ally.kit.flash && !ally.kit.reveal);
+  assert(!b.kit.flash && c.kit.flash);
+  s.hitObject(o,79);assert.equal(o.hp,1);
+  s.hitObject(o,1);assert(!s.owned(a,'atomizer'));
+});
+
+test('Atomizer rejects out-of-cone and out-of-range targets, and cover stops an airborne shot',()=>{
+  const {a,b,c,s,step,cast,walls}=demo();
+  purchaseSkill(a,'C');assert(cast('C'));a.x=9;
+  b.x=6;c.x=0;c.z=26;
+  step(1);assert.equal(s.owned(a,'atomizer').locks.size,0);
+  b.x=0;b.z=19;step(1.52);assert(s.owned(a,'oilJet'));
+  walls.push(new Box3(new Vector3(-1,0,14),new Vector3(1,2,14.08)));
+  step(.5);assert(!s.owned(a,'oilJet'));assert.equal(b.kit.flash,0);
+});
+
+test('Perfume activates remotely once, debuffs entries only and starts cooldown at expiry',()=>{
+  const {a,b,c,s,step,cast,ally}=demo();
+  assert(cast('E',true,-.8));const o=s.owned(a,'perfume');
+  for(const q of [a,b,c,ally]) Object.assign(q,{x:o.x,z:o.z});
+  b.hero='Amore';
+  step(.5,true);assert.equal(o.kind,'perfume');
+  assert(cast('E',true));assert(!cast('E',true));
+  step(.44,true);assert(!b.kit.intoxicated);
+  step(.01,true);assert.equal(o.kind,'smoke');
+  assert.equal(o.radius,3.25*metre);
+  assert.equal(a.kit.intoxicated,0);
+  for(const q of [b,c,ally]) assert.equal(q.kit.intoxicated,2.25);
+  step(2.3);assert(!b.kit.intoxicated);
+  b.x=5;step(.1);b.x=0;step(.01);assert.equal(b.kit.intoxicated,2.25);step(.09);
+  step(9.49);assert.equal(a.kit.cooldown,0);
+  step(.01);assert.equal(a.kit.cooldown,45);assert.equal(s.objects.size,0);
+  s.tick(45,false);assert.equal(a.kit.E,1);
+});
+
+test('Wild Mist grows for four seconds with clipped geometry, enemy-only refresh, and a two second death fade',()=>{
+  const {a,b,c,ally,s,step,cast}=demo();
+  assert.equal(full(a),9);
+  a.kit.X=8;assert(!cast('X'));a.kit.X=9;assert(!cast('X',true));assert(cast('X'));
+  const o=s.owned(a,'wild');const view=createDevice(o);
+  Object.assign(c,{x:0,z:11});step(2);assert(Math.abs(o.reach/metre-7.5)<1e-6);
+  assert.equal(b.kit.paranoia,0);
+  step(2);view.userData.animate();
+  assert.equal(o.h,2.75*metre);assert(Math.abs(o.reach/metre-15)<1e-6);
+  assert(!inWild(o,10,3.1,16));
+  assert(!inWild(o,0,1,11));assert(!c.kit.nearsight);
+  assert.equal(b.kit.paranoia,2);assert.equal(b.kit.nearsight,2);
+  assert.equal(ally.kit.paranoia,0);
+  b.x=18;step(1.99);assert(b.kit.paranoia>0);step(.01);assert(!b.kit.paranoia);
+  a.hp=0;step(1);assert(Math.abs(o.opacity-.5)<1e-6);
+  step(1);assert(!s.owned(a,'wild'));view.userData.dispose();
+});
+
+test('Face effects stack independently, and healing only shows while health rises',()=>{
+  const p={hp:55,kit:{flash:1,stun:1,deaf:1,nearsight:1,boost:true,haste:1}};
+  assert.equal(faceMask(p),63);
+  p.kit.regen=.5;assert.equal(faceMask(p),47);
+  p.kit.regen=0;p.hp=100;assert.equal(faceMask(p),47);
+  p.hp=0;assert.equal(faceMask(p),0);
+});
+
+test('A round ending clears the mist and restores team recognition',()=>{
+  const {a,b,step,s,cast}=demo();
+  a.kit.X=9;assert(cast('X'));step(4);assert(b.kit.paranoia);
+  s.endRound();
+  assert(!b.kit.paranoia && !b.kit.nearsight);
+  assert(!s.owned(a,'wild'));
+});
+
+test('Badges follow crouching heads and disappear behind cover, inside opposing smoke, and on death',t=>{
+  const {s,b,a}=demo(),world=new Group(),head=new Group();
+  const ctx=new Proxy({},{get:()=>()=>{}});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  t.after(()=>{delete globalThis.document;});
+  b.group=new Group();head.name='Head';b.group.add(head);b.model={scene:b.group};
+  b.kit.stun=1;
+  const update=faceEffects(world),cam={position:new Vector3(0,1.68,18)};
+  const draw=(buy=false)=>{update([b],a,cam,.1,s,buy);return world.children[0];};
+  head.position.set(0,1.59,16);const badge=draw();
+  assert(badge.visible && badge.material.depthTest);
+  const standing=badge.position.y;
+  head.position.y-=.44;assert(draw().position.y<standing-.35);
+  assert(!draw(true).visible);
+  head.position.z=10;assert(!draw().visible);
+  head.position.z=16;
+  s.objects.add({kind:'smoke',x:0,y:1,z:16,radius:1,age:1});
+  assert(!draw().visible);s.objects.clear();assert(draw().visible);
+  b.hp=0;assert(!draw().visible);
+});

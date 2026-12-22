@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {distance} from './arena.js?v=quay1';
-import {takeGun,pickup,guns} from './loadout.js?v=armory1';
-import {restWeapon} from './armory-models.js?v=rounds1';
+import {takeGun,pickup,guns} from './loadout.js?v=charge1';
+import {restWeapon} from './armory-models.js?v=charge1';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
 export function createDrops(scene,rig,arena,playSound,library) {

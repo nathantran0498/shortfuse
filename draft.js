@@ -1,6 +1,6 @@
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=speare1';
+import {agents,heroes,available,keys} from './agents.js?v=amore1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -24,7 +24,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     <div class="lineups"></div>
     <div class="heroScene"><div class="portrait"><img alt=""></div>
     <div class="kitInfo"><small></small><h1></h1><div class="abilities"></div></div></div>
-    <div class="pickDock"><div class="cards">${heroes.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}"><img src="${agentCard(h)}" alt=""><span>${h}</span></button>`).join('')}</div>
+    <div class="pickDock"><div class="cards">${heroes.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}"><img src="${agentCard(h)}" alt=""><span>${agents[h].label||h}</span></button>`).join('')}</div>
     <button id="lock">Khoá nhân vật</button></div>
     <div id="loading" hidden><img src="shortfuse.png" alt=""><strong></strong><span>Đang tải sân…</span></div>`;
   const el=s=>view.querySelector(s);
@@ -49,7 +49,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     view.style.setProperty('--accent',info.color);
     el('.portrait img').src=agentCard(selected);
     el('.kitInfo small').textContent=info.role;
-    el('h1').textContent=selected;
+    el('h1').textContent=info.label||selected;
     el('.abilities').innerHTML=keys.map(key=>{
       const a=info[key];
       const tag=key==='X'?a.max+' điểm':key==='E'?'Đặc trưng':a.price+'$'+(a.max>1?' × '+a.max:'');
@@ -59,7 +59,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       const pick=picks[+(i>=size)][i%size],show=pick||(!i&&selected);
       row.classList.toggle('picked',!!pick);
       row.querySelector('.pickIcon').replaceChildren(show?avatar(show):'?');
-      row.querySelector('span').textContent=pick?'✓ '+pick:i>=size?'Chưa khoá':'Đang chọn…';
+      row.querySelector('span').textContent=pick?'✓ '+(agents[pick].label||pick):i>=size?'Chưa khoá':'Đang chọn…';
     });
     for(const button of view.querySelectorAll('[data-hero]')) {
       const h=button.dataset.hero;
@@ -67,7 +67,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       button.setAttribute('aria-pressed',h===selected);
     }
     el('#lock').disabled=locked;
-    el('#lock').textContent=locked?'Đã khoá · '+selected:'Khoá '+selected;
+    el('#lock').textContent=(locked?'Đã khoá · ':'Khoá ')+(info.label||selected);
   }
   for(const b of view.querySelectorAll('[data-hero]')) b.onclick=()=>{
     if(!b.disabled) {

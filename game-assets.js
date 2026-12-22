@@ -1,11 +1,11 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  const version=name==='Outfits'?'tailor2':name==='Quay'?'dock2':name==='Arsenal'?'finish2':name==='Scout'?'scout3':name==='Hands'?'motion2':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Outfits'?'stride1':name==='Quay'?'dock2':['Arsenal','Scout','Hands'].includes(name)?'charge1':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
-const weaponClips=['AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
+const weaponClips=['LeftDraw','LeftReload','BoltDraw','BoltReload','BoltFire','AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
   if(name==='Hands'||name==='Scout') {
     const required=name==='Scout'?[...weaponClips,'Walk','Hold','Crouch','CrouchWalk','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;

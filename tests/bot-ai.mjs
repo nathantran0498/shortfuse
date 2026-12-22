@@ -141,3 +141,16 @@ test('one speed table drives player and bot running, silent walking and crouchin
     assert.equal(navigationPace(p,null,null,false,true),1.95);
   }
 });
+
+test('A hallucinated ally cannot overwrite the real enemy in the same slot',()=>{
+  const p=actor(),foe=actor(1,0,-5),friend=actor(0,0,-3);
+  p.kit={paranoia:0};
+  assert.equal(findTarget(p,[p,friend,foe],field,0),foe);
+  p.kit.paranoia=2;
+  assert.equal(findTarget(p,[p,friend,foe],field,.1),friend);
+  assert.equal(p.brain.tracks.get(foe.slot).z,-5);
+  p.kit.paranoia=0;
+  assert.equal(findTarget(p,[p,friend],field,2.2),undefined);
+  bestClue(p,2.2,field);
+  assert.equal(p.brain.tracks.size,1);
+});

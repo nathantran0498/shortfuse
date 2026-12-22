@@ -23,9 +23,9 @@ function setup(){
   return {p,wall,s,arena,walls,effects};
 }
 
-test('Only four defensive devices are allowed behind barriers',()=>{
+test('Six defensive devices are allowed behind barriers',()=>{
   const setup=heroes.flatMap(hero=>keys.map(key=>kindOf({hero},key))).filter(canUseDuringBuy);
-  assert.deepEqual(setup.sort(),['alarm','camera','rift','trap']);
+  assert.deepEqual(setup.sort(),['alarm','atomizer','camera','perfume','rift','trap']);
 });
 
 test('Diagonal cover has no invisible corners for walking, gunfire, spotting or beams',()=>{

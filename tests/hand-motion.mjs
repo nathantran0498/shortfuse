@@ -3,6 +3,10 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
 import {createHandMotion,strikes} from '../hand-motion.js';
+import {cues} from '../weapon-audio.js';
+import {fireGun,advanceWeapon,reload} from '../inventory.js';
+import {freshGun,guns} from '../loadout.js';
+import {createCasings} from '../casings.js';
 
 // Load the skin hierarchy and weapon clips without the mesh buffers or WebGL.
 function rig(model) {
@@ -79,4 +83,152 @@ test('Paired equip, spectator and knife contact share a clock at uneven frame ti
     }
     assert.equal(contacts.length,n+1);
   }
+});
+
+test('Pistol reload seats the magazine, racks with the support hand, then returns to battery',()=>{
+  const rigs=[rig('Hands'),rig('Scout')];
+  const body=createHandMotion(rigs[1]),hands=createHandMotion(rigs[0],body);
+  const markers=[];
+  hands.onInterval=(clip,from,to)=>{
+    for(const [time,event] of cues[clip]||[]) if(from<time && time<=to) markers.push(event);
+  };
+  const sample=(asset)=>{
+    const slide=asset.scene.getObjectByName('SlideAssembly');
+    const wrist=asset.scene.getObjectByName('wristL');
+    return {travel:slide.position.length(),
+      grip:slide.worldToLocal(wrist.getWorldPosition(new T.Vector3()))};
+  };
+  hands.play('Reload');
+  let previous=0,contact;
+  for(const t of [1.38,1.58,1.64,1.70,1.78,1.95]) {
+    body.advance(t-previous);
+    hands.advance(t-previous);
+    previous=t;
+    const [first,third]=rigs.map(sample);
+    for(const {travel} of [first,third]){
+      if(t<=1.58||t>=1.78) assert(travel<.0001);
+      else if(t===1.64) assert(travel>.01 && travel<.03);
+      else assert(travel>.035 && travel<.045);
+    }
+    if(t===1.58) contact=first.grip;
+    if(t>=1.58 && t<=1.70) {
+      assert(first.grip.distanceTo(contact)<.001);
+      assert(third.grip.distanceTo(contact)<.001);
+    }
+  }
+  assert.deepEqual(markers.slice(-3),['seat','rack','lock']);
+  assert(!hands.busy);
+  hands.play('Reload',1.69);
+  hands.equip(3);
+  for(const asset of rigs) assert(sample(asset).travel<.0001);
+});
+
+function pairedWeapon(id) {
+  const rigs=[rig('Hands'),rig('Scout')],third=createHandMotion(rigs[1]);
+  const motion=createHandMotion(rigs[0],third);
+  const item=freshGun(id),cases=[];
+  const p={motion,cooldown:0,guns:{[item.slot]:item},onEject:key=>cases.push(key)};
+  motion.onEquip=slot=>{p.bolt=0;motion.weaponId=p.guns[slot]?.id;};
+  motion.equip(item.slot,true);
+  const step=dt=>{
+    third.advance(dt);
+    advanceWeapon(p,dt);
+    p.cooldown=Math.max(0,p.cooldown-dt*motion.boltRate);
+  };
+  return {p,step,third,item,cases,rigs};
+}
+
+test('Draw and reload move the correct handle in both rigs without spending a round',()=>{
+  for(const id of Object.keys(guns)) {
+    const {p,item,cases,step,rigs}=pairedWeapon(id);
+    const pistol=item.slot===2,bolt=id==='m700',left=id==='acr'||id==='mp5';
+    const name=pistol?'SlideAssembly':bolt?'BoltTravel':left?'LeftCharge':'AKCarrier';
+    const rest=bolt?-.039:0;
+    for(const reloadTime of [0,pistol?1.70:2.14]) {
+      if(reloadTime) {item.ammo--;reload(p);}
+      step(reloadTime||.56);
+      for(const {scene} of rigs) {
+        const part=scene.getObjectByName(name);
+        assert(part.position.z-rest>(pistol?.035:.055),id+' '+name);
+        if(bolt) assert(part.rotation.z>.5);
+      }
+      step(.6);
+      for(const {scene} of rigs) assert(Math.abs(scene.getObjectByName(name).position.z-rest)<.00001);
+      assert.equal(item.ammo,guns[id].capacity);
+      assert.equal(item.reserve,guns[id].reserve-Number(!!reloadTime));
+      assert.deepEqual(cases,[]);
+    }
+  }
+});
+
+test('Automatic fire and taps only eject brass for accepted shots',()=>{
+  for(const id of ['ak','mp5','acr','m1a','usp','p228','deagle']) {
+    const {p,item,step,cases}=pairedWeapon(id);
+    assert(!fireGun(p));
+    step(1);
+    assert(fireGun(p));
+    assert(!fireGun(p));
+    for(let i=0;i<42;i++) {
+      step(.017);
+      fireGun(p,true);
+    }
+    assert.equal(cases.length,guns[id].capacity-item.ammo);
+    assert(guns[id].mode==='auto'?cases.length>4:cases.length===1);
+    assert(cases.every(key=>key===id));
+  }
+});
+
+test('M700 ejects once when the bolt opens, matching the shot clock at different rates',()=>{
+  for(const speed of [.5,1,1.35]) {
+    const {p,item,cases,step,third,rigs}=pairedWeapon('m700');
+    step(1);
+    p.motion.boltRate=third.boltRate=speed;
+    for(let i=0;i<2;i++) {
+      assert(fireGun(p));
+      step(.32/speed);
+      assert.equal(cases.length,i);
+      assert(!fireGun(p));
+      step(.045/speed);
+      assert.equal(cases.length,i+1);
+      for(const {scene} of rigs) assert(scene.getObjectByName('BoltTravel').position.z>.03);
+      step(.4/speed);
+      assert.equal(p.bolt,0);
+      assert.equal(cases.length,i+1);
+    }
+    assert.equal(item.ammo,3);
+  }
+});
+
+test('M700 keeps a spent case through an interrupted cycle and clears it on the next draw',()=>{
+  const {p,cases,step}=pairedWeapon('m700');
+  step(1);
+  assert(fireGun(p));
+  step(.18);
+  for(let i=0;i<2;i++) {
+    p.motion.equip(3);
+    step(.7);
+    p.motion.equip(1);
+    step(.41);
+    assert.equal(cases.length,i);
+    step(.5);
+    assert.deepEqual(cases,['m700']);
+  }
+});
+
+test('Ejected brass moves independently, stays bounded and expires',()=>{
+  const scene=new T.Scene(),pool=createCasings(scene,2);
+  const gun=new T.Object3D();
+  gun.name='AK47';
+  scene.add(gun);
+  for(let i=0;i<4;i++) pool.emit(gun,'ak');
+  const batch=scene.getObjectByName('Ejected brass');
+  assert.equal(batch.count,2);
+  gun.position.x=30;
+  pool.update(.1);
+  const transform=new T.Matrix4();
+  batch.getMatrixAt(0,transform);
+  assert(transform.elements[12]>.1 && transform.elements[12]<1);
+  pool.update(1);
+  assert.equal(batch.count,0);
+  assert(!batch.visible);
 });

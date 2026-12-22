@@ -1,7 +1,6 @@
 import {guns} from './loadout.js?v=armory1';
 
-// Keep the grip, slide, magazine and firing tracks on the original rig.
-// Only change the geometry attached to each animated node.
+// Each weapon attaches to the animated parts on the common rig.
 function mount(parent,part,library) {
   let current=parent.children.find(n=>n.userData.variant);
   if(current) current.removeFromParent();
@@ -31,43 +30,26 @@ export function fitWeapon(root,id,library) {
   }
   const variant=id!=='ak';
   find('Rifle').visible=!variant;
-  find('AKCarrier').visible=id!=='m700';
+  find('AKCarrier').visible=id==='ak'||id==='m1a';
+  mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,library);
+  mount(find('BoltTravel'),id==='m700'?'m700Bolt':null,library);
   find('AKFlash').visible=id!=='acr';
   find('AKFlash').position.z=({ak:-.643,acr:-.72,mp5:-.41,m1a:-.746,m700:-.77})[id];
   for(const name of ['AKMagazine','AKFreshMagazine'])
     replace(find(name),variant?id+'Mag':null,library);
-  const body=mount(find('AK47'),variant?id+'Body':null,library);
-  if(id==='m700') {
-    const bolt=library.getObjectByName('m700Bolt').clone();
-    body.add(bolt);
-    bolt.position.set(0,.116,-.039);
-    return bolt;
-  }
+  mount(find('AK47'),variant?id+'Body':null,library);
 }
 
 export function bindArsenal(actor,library,...rigs) {
   const installed={};
-  let bolts=[],last=0;
   actor.motion.onEquip=slot=>{
     actor.showCase?.(slot===4);
-    actor.bolt=last=0;
-    for(const bolt of bolts) {bolt.rotation.z=0;bolt.position.z=-.039;}
+    actor.bolt=0;
     const id=actor.guns[slot]?.id;
     actor.motion.weaponId=id;
     if(!id || installed[slot]===id) return;
-    const mounted=rigs.map(rig=>fitWeapon(rig,id,library));
-    if(slot===1) bolts=mounted.filter(Boolean);
+    for(const rig of rigs) fitWeapon(rig,id,library);
     installed[slot]=id;
-  };
-  actor.cycleBolt=remaining=>{
-    const t=1-remaining/guns.m700.delay;
-    if(last<.29 && t>=.29) actor.motion.onInterval?.('Bolt',0,.29);
-    if(last<.79 && t>=.79) actor.motion.onInterval?.('Bolt',.29,.79);
-    last=t;
-    for(const bolt of bolts) {
-      bolt.rotation.z=Math.min(1,t*4,(1-t)*5)*.96;
-      bolt.position.z=-.039+.072*Math.max(0,1-Math.abs(t-.54)*3.6);
-    }
   };
 }
 

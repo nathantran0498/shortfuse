@@ -1,6 +1,6 @@
 import {rankMatch,formatDamage} from './scoreboard.js?v=menu2';
 import {agentCard,avatar} from './avatars.js';
-import {agents} from './agents.js?v=speare1';
+import {agents} from './agents.js?v=amore1';
 
 const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
 const fmt=n=>number.format(n);
@@ -33,11 +33,11 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
       <div class="duel"><span>Đội bạn</span><b>${ours}</b><i>/</i><b>${theirs}</b><span>Đối thủ</span></div>
     </div>
     <div class="spotlight" hidden>
-      <div class="artFrame"><img src="${agentCard(p.hero)}" alt="${p.hero}"></div>
+      <div class="artFrame"><img src="${agentCard(p.hero)}" alt="${agents[p.hero].label||p.hero}"></div>
       <div class="honors">
         <div class="award">${medal} MVP đội bạn</div>
         <h2></h2>
-        <div class="specialist">${p.hero} <i>/</i> ${agents[p.hero].role}</div>
+        <div class="specialist">${agents[p.hero].label||p.hero} <i>/</i> ${agents[p.hero].role}</div>
         <div class="summary">
           <div>ACS<b>${fmt(mvp.acs)}</b></div>
           <div>K / D / A<b>${p.stats.kills} / ${p.stats.deaths} / ${p.stats.assists}</b></div>
@@ -67,7 +67,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   el('.honors h2').style.setProperty('--letters',Math.max(7,Array.from(p.name).length));
   for(const row of team) {
     const img=avatar(row.p.hero);
-    img.title=row.p.name+' · '+row.p.hero;
+    img.title=row.p.name+' · '+(agents[row.p.hero].label||row.p.hero);
     el('.squad').append(img);
   }
   const bestEnemy=ranked.find(row=>row.p.team!==viewer.team);

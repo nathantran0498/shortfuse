@@ -51,12 +51,21 @@ function lowerGrip(scene,clip,cut=switchTime) {
   };
 }
 
+// The action clock and gameplay still use the shared rifle action names.
+export function weaponClip(name,id) {
+  if(name==='AKDraw'||name==='AKReload'||name==='AKFire') {
+    if(id==='m700') return 'Bolt'+name.slice(2);
+    if(name!=='AKFire' && (id==='mp5'||id==='acr')) return 'Left'+name.slice(2);
+  }
+  return name;
+}
+
 // The player controls one action timeline. The full-body mixer mirrors it.
 export function createHandMotion({scene, animations}, companion) {
   const mixer = new AnimationMixer(scene);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
-  let current, slot = 2, queued, lowering;
-  const name = () => lowering ? draw[slot] : current?.getClip().name;
+  let current, action, weaponId, slot = 2, queued, lowering;
+  const name = () => lowering ? draw[slot] : action;
   const reloading = () => name()==='Reload' || name()==='AKReload';
   const busy = () => name()===draw[slot] || reloading();
 
@@ -69,7 +78,7 @@ export function createHandMotion({scene, animations}, companion) {
     stopLowering();
     mixer.stopAllAction();
     companion?.reset();
-    current = queued = undefined;
+    current = queued = action = undefined;
     slot = 2;
   }
   function play(clip,offset=0) {
@@ -77,7 +86,8 @@ export function createHandMotion({scene, animations}, companion) {
     mixer.stopAllAction();
     if(!offset || companion?.active!==clip || companion?.lowering) companion?.play(clip,offset);
     slot=clip.startsWith('AK')?1:clip.startsWith('Knife')||strikes[clip]?3:2;
-    current = actions.get(clip);
+    action=clip;
+    current = actions.get(weaponClip(clip,weaponId));
     const loop=clip==='KnifeHold'||clip==='AKHold';
     current.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     current.play();
@@ -127,6 +137,7 @@ export function createHandMotion({scene, animations}, companion) {
       play(draw[slot],switchTime);
     }
     if (!current) return;
+    if(action==='AKFire' && weaponId==='m700') seconds*=motion.boltRate;
     const strike = strikes[name()];
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
     motion.onInterval?.(name(),current.time,current.time+seconds);
@@ -161,7 +172,12 @@ export function createHandMotion({scene, animations}, companion) {
     mixer.update(0);
   }
   const motion={
-    play, reset, advance, equip, attack, mirror, holster,
+    play, reset, advance, equip, attack, mirror, holster, boltRate:1,
+    set weaponId(id) {
+      weaponId=id;
+      if(companion) companion.weaponId=id;
+    },
+    get weaponId() {return weaponId;},
     get time() { return lowering?.time??current?.time??0; },
     get lowering() { return !!lowering; },
     get slot() { return slot; },

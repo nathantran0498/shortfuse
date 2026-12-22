@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {adaptSkinning} from './game-assets.js?v=speare1';
+import {adaptSkinning} from './game-assets.js?v=charge1';
 
 // Mark visible samples in stencil before drawing heat. A depth test on heat
 // alone would let a hidden arm paint over the agent's own visible torso.

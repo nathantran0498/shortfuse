@@ -11,9 +11,9 @@ export function createScope(camera,canvas) {
   canvas.addEventListener('mousedown',e=>{if(e.button===2) held=true;});
   window.addEventListener('mouseup',e=>{if(e.button===2) held=false;});
   window.addEventListener('blur',()=>{held=false;});
-  function update(active) {
+  function update(active,cycling=false) {
     if(!active) held=false;
-    display(held);
+    display(held && !cycling);
   }
   function display(scoped) {
     if(scoped===!reticle.hidden) return;

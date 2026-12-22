@@ -187,7 +187,7 @@ export function bindCase(rig,model) {
       arms[1].pose(model,ease(raise,.18,1)*(1-drop),push,kind==='smoke'?1:5,0,rig.getObjectByName('WristProjector'));
       return;
     }
-    const wall=kind==='wall'||kind==='camera',throwing=kind==='trap';
+    const wall=kind==='wall'||kind==='camera'||kind==='atomizer',throwing=kind==='trap';
     const lift=laser?.039:throwing?.09:wall?.048:kind==='lock'?-.14:-.082;
     const extend=laser?.035:throwing?.147:wall?.108:.076;
     model.position.set((full?.105:.062)+.024*down-.033*push,

@@ -246,3 +246,21 @@ test('Speare locks X on the click, not at the end of the wind-up',()=>{
   assert.equal(calls.length,1);
   assert(!controller.active);
 });
+
+test('Amoré Q is instant, C E X animate on both rigs and reactivating E skips equip',()=>{
+  const {controller,player,skills,calls,step,rigs}=demo('Amore');
+  player.kit.X=9;
+  controller.press('Q',0,0);
+  assert.equal(calls[0].key,'Q');assert(!controller.active);
+  for(const key of ['C','E','X']) {
+    controller.press(key,0,0);step(55);
+    assert.equal(controller.active.key,key);
+    for(const rig of rigs) assert(!rig.getObjectByName('USP').visible);
+    controller.click({button:0},0,0);step(100);
+    assert.equal(calls.at(-1).key,key);
+    for(const rig of rigs) assert(rig.getObjectByName('USP').visible);
+  }
+  skills.owned=(_,kind)=>kind==='perfume'?{}:null;
+  player.kit.E=0;controller.press('E',0,0);
+  assert(!controller.active);assert.equal(calls.at(-1).key,'E');
+});

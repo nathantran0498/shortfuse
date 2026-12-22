@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre} from './skills.js?v=speare1';
+import {metre} from './skills.js?v=amore1';
 
 // Local only. Preview geometry never participates in raycasts, spotting, audio
 // or the ability inventory. Reuse the same four meshes while aiming.
@@ -71,9 +71,9 @@ export function placementView(world,makeGadget,color=0x13ffca) {
       model.add(body);
       const pad=new T.Group();
       model.add(pad);
-      if(kind==='camera') pad.position.set(0,.13,.11);
+      if((kind==='camera'||kind==='atomizer')) pad.position.set(0,.13,.11);
       else {pad.rotation.x=-Math.PI/2;pad.position.y=.008;}
-      const r=kind==='camera'?.44:.48;
+      const r=(kind==='camera'||kind==='atomizer')?.44:.48;
       part(pad,new T.RingGeometry(r-.067,r+.038,64),underlay,0,0,0);
       part(pad,new T.RingGeometry(r-.034,r+.006,64),ink,0,0,.002);
       for(let i=0;i<4;i++){

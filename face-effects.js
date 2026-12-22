@@ -1,0 +1,125 @@
+import {CanvasTexture,Sprite,SpriteMaterial,Vector3,SRGBColorSpace,LinearFilter} from './vendor/three.module.min.js';
+
+// Each state occupies a distinct part of the head so e.g. Speare's two
+// simultaneous penalties remain readable. The texture is local to the actor.
+export function faceMask({hp,kit:k}) {
+  if(!hp) return 0;
+  return (k.flash?1:0)|(k.stun?2:0)|(k.deaf?4:0)|(k.nearsight?8:0)|
+    (k.boost && !k.regen && hp<100?16:0)|(k.haste || k.dash?32:0);
+}
+
+export function paintFace(ctx,mask,t) {
+  const tau=2*Math.PI;
+  ctx.clearRect(0,0,256,256);
+  ctx.save();
+  ctx.translate(128,128);
+  ctx.lineCap=ctx.lineJoin='round';
+  function ink(color,width=5) {
+    ctx.strokeStyle=ctx.shadowColor=color;
+    ctx.shadowBlur=9;
+    ctx.lineWidth=width;
+    ctx.fillStyle='#fff';
+  }
+  function path(...p) {
+    ctx.beginPath();
+    for(let i=0;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]);
+    ctx.stroke();
+  }
+  function star(x,y,r,n) {
+    ctx.beginPath();
+    for(let i=0;i<2*n;i++){
+      const a=i*Math.PI/n,d=i%2?r*.32:r;
+      ctx.lineTo(x+d*Math.sin(a),y-d*Math.cos(a));
+    }
+    ctx.closePath();ctx.stroke();ctx.fill();
+  }
+  if(mask&8) {
+    ink('#c16aff',7);
+    ctx.beginPath();ctx.ellipse(0,0,49,18,0,0,tau);
+    ctx.fillStyle='rgba(43,5,80,.82)';ctx.fill();ctx.stroke();
+    ink('#eee1ff',4);
+    ctx.beginPath();ctx.arc(0,0,11+3*Math.sin(t*6),0,tau);ctx.stroke();
+    path(-18,18,18,-18);
+  }
+  if(mask&1) {
+    ink('#ffce70',4);
+    path(-60,0,60,0);
+    for(const s of [-1,1]) star(s*20,0,15+4*Math.sin(t*14),4);
+  }
+  if(mask&2) {
+    ink('#ffad17',4);
+    ctx.beginPath();ctx.ellipse(0,-76,66,13,-.14,0,tau);ctx.stroke();
+    for(let i=0;i<3;i++){
+      const a=t*4+i*tau/3;
+      star(66*Math.cos(a),-76+13*Math.sin(a)-8*Math.cos(a),12,5);
+    }
+  }
+  for(const s of [-1,1]) {
+    ctx.save();ctx.scale(s,1);
+    if(mask&4) {
+      ink('#ff4056',6);
+      for(const r of [24,37]) {
+        ctx.beginPath();ctx.arc(40,2,r+2*Math.sin(t*8),-.79,.79);ctx.stroke();
+      }
+      path(54,22,86,-19);
+    }
+    if(mask&16) {
+      ink('#30ff83',8);
+      const u=(t*1.4+(s+1)*.25)%1,y=74-u*58;
+      ctx.globalAlpha=Math.min(1,5*(1-u));
+      path(43,y,65,y);path(54,y-11,54,y+11);
+      ctx.globalAlpha=1;
+    }
+    if(mask&32) {
+      ink('#40ffe2',6);
+      const x=56+(t*45)%16;
+      for(const i of [0,16]) path(x+i+12,30,x+i,42,x+i+12,54);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function makeBadge(world,p) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const map=new CanvasTexture(canvas);
+  map.colorSpace=SRGBColorSpace;
+  map.generateMipmaps=false;map.minFilter=LinearFilter;
+  const sprite=new Sprite(new SpriteMaterial({map,depthTest:true,depthWrite:false,toneMapped:false}));
+  world.add(sprite);
+  return {sprite,ctx:canvas.getContext('2d'),head:p.model.scene.getObjectByName('Head'),point:new Vector3()};
+}
+
+export function faceEffects(world) {
+  const badges=new WeakMap(),offset=new Vector3();
+  let time=0;
+  return (roster,pov,camera,dt,skills,buying)=>{
+    time+=dt;
+    for(const p of roster) {
+      let badge=badges.get(p);
+      if(badge) badge.sprite.visible=false;
+      if(buying || p.team===pov.team || !p.group.visible || !p.model.scene.visible) continue;
+      const mask=faceMask(p);
+      if(!mask) continue;
+      if(!badge) badges.set(p,badge=makeBadge(world,p));
+      const {sprite,head,point}=badge;
+      if(head) {
+        head.getWorldPosition(point);
+        point.y+=.083;
+      } else point.set(p.x,(p.ground||0)+p.height+1.68-.44*p.duck,p.z);
+      if(skills.blocked(camera.position,point,pov) || skills.covered(camera.position,point)) continue;
+      offset.subVectors(camera.position,point);
+      const d=offset.length();
+      if(d<.36) continue;
+      sprite.visible=true;
+      sprite.position.copy(point).addScaledVector(offset,.21/d);
+      sprite.scale.setScalar(Math.min(.86,.422+d*.011));
+      const frame=Math.floor(time*24);
+      if(badge.frame===frame && badge.mask===mask) continue;
+      badge.frame=frame;badge.mask=mask;
+      paintFace(badge.ctx,mask,time);
+      sprite.material.map.needsUpdate=true;
+    }
+  };
+}

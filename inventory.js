@@ -1,5 +1,9 @@
 import {currentGun,guns} from './loadout.js?v=armory1';
 
+// The spent case stays with the M700 until the bolt opens, even when
+// switching weapons interrupts the shot before the extraction frame.
+export const boltEjection=.345;
+
 export function reload(p) {
   if(p.kit?.dash) return;
   const {motion}=p, item=p.guns[motion.slot];
@@ -17,19 +21,27 @@ export function fireGun(p,held=false) {
   motion.play(gun.slot===1?'AKFire':'Fire');
   p.guns[gun.slot].ammo--;
   p.cooldown=gun.delay+(held?Math.min(0,p.cooldown):0);
-  if(gun.mode==='bolt') p.bolt=gun.delay;
+  if(gun.mode==='bolt') {
+    p.bolt=gun.delay;
+    p.guns[gun.slot].spentCase=true;
+  } else p.onEject?.(gun.id);
   return true;
 }
 
-export function advanceWeapon(p,dt,speed=0) {
+export function advanceWeapon(p,dt,speed=0,travel) {
   const {motion}=p, item=p.guns[motion.slot],gun=currentGun(p);
-  const loading=motion.reloading;
-  const strike=p.model?.motion===motion ? p.model.update(dt,speed,p.duck) : motion.advance(dt);
+  const loading=motion.reloading, drawing=motion.active==='AKDraw';
+  const strike=p.model?.motion===motion ? p.model.update(dt,p.height?0:speed,p.duck,false,travel) : motion.advance(dt);
   if(p.bolt) {
-    p.bolt=Math.max(0,p.bolt-dt);
-    p.cycleBolt?.(p.bolt);
+    p.bolt=Math.max(0,p.bolt-dt*(motion.boltRate??1));
   }
   if(!item || motion.slot!==item.slot) return strike;
+  if(item.spentCase && (drawing
+    ? motion.active!=='AKDraw' || motion.time>=.54
+    : gun.delay-p.bolt>=boltEjection)) {
+    delete item.spentCase;
+    p.onEject?.(gun.id);
+  }
   if(loading && !motion.reloading) {
     const count=Math.min(gun.capacity-item.ammo,item.reserve);
     item.ammo+=count;
@@ -43,6 +55,7 @@ export function refillInventory(p) {
   for(const item of Object.values(p.guns)) {
     if(!item) continue;
     const gun=guns[item.id];
+    delete item.spentCase;
     item.ammo=gun.capacity;
     item.reserve=gun.reserve;
   }

@@ -1,12 +1,16 @@
-import {agents,heroes} from './agents.js?v=speare1';
-import {dress,sleeves} from './uniforms.js?v=speare1';
-import {fitWeapon} from './armory-models.js?v=rounds1';
+import {createCasings} from './casings.js';
+import {weaponClip} from './hand-motion.js?v=charge1';
+import {boltEjection} from './inventory.js?v=charge1';
+import {createLocomotion} from './locomotion.js';
+import {agents,heroes} from './agents.js?v=amore1';
+import {dress,sleeves} from './uniforms.js?v=stride1';
+import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=tailor2';
+import {loadModel,modelURL} from './game-assets.js?v=charge1';
 import {createReaction,createSparks} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {recolor,colors} from './scout.js?v=speare1';
+import {recolor,colors} from './scout.js?v=charge1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');
@@ -14,9 +18,11 @@ try {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
+  const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
   const [body,hands,outfits,arsenal]=await Promise.all(['Scout','Hands','Outfits','Arsenal'].map(name=>loadModel(loader,renderer,name)));
-  const model=body.scene;
+  const model=body.scene,step=createLocomotion(model);
+  let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
   let framedImpact=false, impact=location.hash==='#impact', previewTime=0, falling=false;
   const fpCamera=new T.PerspectiveCamera(60,1,.02,3);
@@ -50,7 +56,7 @@ try {
   let team=0,close=false;
   colors[1]=0xe03942;
   const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
-  for(const h of heroes) hero.add(new Option(h,h));
+  for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
   const initial=new URLSearchParams(location.search).get('hero');
   if(heroes.includes(initial)) hero.value=initial;
   function showHero() {
@@ -109,12 +115,13 @@ try {
     HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
-    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Bước đi', Crouch:'Ngồi', CrouchWalk:'Đi khom',
+    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Chạy', Crouch:'Ngồi', CrouchWalk:'Đi khom',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
   let active, mixer, first=false, slot=1, current='AKHold', rest=0;
   function select(name) {
+    brass.clear();
     reaction.reset();
     sparks.clear();
     previewTime=0;
@@ -133,7 +140,7 @@ try {
     mixers.forEach(m=>m.stopAllAction());
     mixer=mixers[Number(first)];
     const pose=impact?'AKHold':name;
-    const clip=(first?hands:body).animations.find(c=>c.name===pose);
+    const clip=(first?hands:body).animations.find(c=>c.name===weaponClip(pose,equipped[slot]));
     active=clip && mixer.clipAction(clip);
     if(active) {
       if(!['Hold','Walk','Crouch','CrouchWalk','KnifeHold','AKHold'].includes(pose)) {
@@ -237,7 +244,20 @@ try {
     const dt=Math.min(.1,clock.getDelta());
     const seconds=dt*($('#slow').checked ? .25 : 1);
     if(impact) preview(seconds);
-    else mixer.update(seconds);
+    else {
+      const before=active?.time;
+      mixer.update(seconds);
+      brass.update(seconds);
+      if(active && (current==='Fire'||current==='AKFire')) {
+        const id=equipped[slot],at=id==='m700'?boltEjection:.01;
+        if(before<at && active.time>=at) brass.emit(first?hands.scene:model,id);
+      }
+      if(!first && !falling) {
+        const low=current==='Crouch'||current==='CrouchWalk';
+        duck=T.MathUtils.damp(duck,Number(low),14,seconds);
+        step(seconds,current==='Walk'?6.45:current==='CrouchWalk'?1.95:0,duck);
+      }
+    }
     if(!active||active.isRunning()) rest=0;
     else if((rest+=dt)>.6) {active.reset().play();rest=0;}
     camera.position.setFromSpherical(orbit);

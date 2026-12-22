@@ -1,3 +1,5 @@
+import {wildMist} from './amore-view.js';
+import {faceEffects} from './face-effects.js';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,energyTool,energyModel} from './speare-view.js';
 import {tumble} from './throw-motion.js?v=speare1';
@@ -7,16 +9,16 @@ import {sandSurface,sandGather} from './sand-view.js?v=rise1';
 import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
 import {cameraOverlay} from './vision.js?v=speare1';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=shell1';
-import {effectBar} from './status-effects.js?v=speare1';
-import {placementView} from './placement-view.js?v=speare1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=amore1';
+import {effectBar} from './status-effects.js?v=amore1';
+import {placementView} from './placement-view.js?v=amore1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=speare1';
-import {abilityBar} from './skill-icons.js?v=speare1';
+import {bindCase} from './case-motion.js?v=amore1';
+import {abilityBar} from './skill-icons.js?v=amore1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=dock2';
+import {tacticalMap} from './tactical-map.js?v=amore1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -75,6 +77,36 @@ function gadget(kind,c) {
     mesh(g,ball,col,x,y,z-.029,r*.59,r*.59,r*.26,true);
     mesh(g,ball,ivory,x-r*.21,y+r*.21,z-.041,r*.13,r*.13,r*.09,true);
   };
+  if(['atomizer','perfume','wild'].includes(kind)) {
+    const ruby=0xb51141,rose=0xff5381;
+    const pump=kind==='atomizer',ult=kind==='wild';
+    const size=ult?1.25:pump?.86:1;
+    g.scale.setScalar(size);
+    if(pump) {
+      part(dark,0,.155,.101,.29,.29,.076);
+      part(gold,0,.155,.056,.27,.27,.023);
+    }
+    disc(0,.038,0,.145,.066,dark);
+    band(.074,.139,gold);
+    mesh(g,ball,ruby,0,.156,0,.133,.114,.117);
+    for(let i=0;i<6;i++) {
+      const a=i*Math.PI/3;
+      const petal=mesh(g,ball,i%2?ivory:gold,.102*Math.sin(a),.119,.095*Math.cos(a),.037,.082,.015);
+      petal.rotation.set(-.46,a,.33,'YXZ');
+    }
+    band(.214,.114,gold);
+    disc(0,.247,0,.069,.061,dark);
+    band(.275,.078,c);
+    if(pump) lens(0,.18,-.107,.065,rose);
+    else {
+      for(let j=0;j<(ult?3:1);j++) {
+        const nozzle=disc((j-(ult?1:0))*.057,.314,0,.024,.072,gold);
+        nozzle.rotation.z=ult?(1-j)*.36:0;
+      }
+      mesh(g,ball,rose,0,.32,0,.029,.035,.029,true);
+    }
+    return g;
+  }
   if(isSandTool(kind)) {
     if(kind==='quicksand') {
       mesh(g,ball,0xad6741,0,0,0,.051,.059,.048);
@@ -322,7 +354,7 @@ export function holdDevice(rig) {
 }
 
 // Fallback for older WebGL 1 devices without depth textures.
-function smokeCloud(radius,sand) {
+function smokeCloud(radius,sand,perfume) {
   const mat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{age:{value:0},opacity:{value:1}},
@@ -342,7 +374,7 @@ function smokeCloud(radius,sand) {
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        gl_FragColor=vec4(${sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'},opacity);
+        gl_FragColor=vec4(${perfume?'roseColor(smokeColor(vLocal,age,rim))':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'},opacity);
         #include <colorspace_fragment>
       }`
   });
@@ -370,12 +402,31 @@ function glow(g,color,x,y,z,size) {
 }
 
 export function createDevice(o,createEcho,ground) {
+  if(o.kind==='wild') return wildMist(o);
   if(o.kind==='staticField') return staticField(o);
   if(o.kind==='surge') return surgeView(o,mesh,cube,palette[o.owner.team]);
   if(o.kind==='grenade' && !o.flying) return grenadeField(o,ground);
   const g=new T.Group(),c=palette[o.owner.team];
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
   switch(o.kind) {
+    case 'atomizer': {
+      g.add(gadget(o.kind,c));g.rotation.y=o.base;
+      const eye=glow(g,0xff3366,0,.157,-.15,.22);
+      g.userData.animate=()=>{
+        const locking=o.locks && [...o.locks.values()].some(l=>l.aim);
+        eye.visible=o.age>=1;
+        eye.scale.setScalar(locking?.54+.21*Math.sin(o.age*25):.18);
+      };
+      break;
+    }
+    case 'oilJet': {
+      const jet=mesh(g,ball,0xff82a4,0,0,0,.03,.24,.03,true);
+      jet.quaternion.setFromUnitVectors(up,o.dir);
+      jet.position.copy(o.dir).multiplyScalar(-.24);
+      glow(g,0xff2b60,0,0,0,.31);
+      g.userData.animate=()=>g.position.copy(o);
+      break;
+    }
     case 'warp': {
       beamView(g,o,violet,.042);
       for(let i=1;i<=8;i++) {
@@ -457,7 +508,7 @@ export function createDevice(o,createEcho,ground) {
       wallWear(g,o,rails,c);
       break;
     }
-    case 'smoke':g.add(smokeCloud(o.radius,o.sand));break;
+    case 'smoke':g.add(smokeCloud(o.radius,o.sand,o.perfume));break;
     case 'laser':beamView(g,o,0xff572a,.018);return g;
     case 'barrage':break;
     default:
@@ -479,6 +530,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const el=id=>document.getElementById(id),tab=el('tablet');
   el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
   const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
+  const faces=faceEffects(world);
   const updateBar=abilityBar(el('kit'));
   const warning=warningIcon();
   const updateEffects=effectBar(el('effects'));
@@ -501,7 +553,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       g.position.copy(pos(o));
       const air=kind==='burst'||kind==='break'||kind==='flash';
       g.position.y=air?(o.y??0):arena.ground(o.x,o.z)+.075;
-      const color=kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
+      const color=kind==='calm'?0xff719c:kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
       shock=circle(g,r,color);
       const impact=kind==='strike';
       const theta=(o.ticks||0)*2.4;
@@ -512,6 +564,15 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       const size=impact?6:air?Math.min(r*1.3,5):1.6;
       flare=glow(g,color,x,impact?.62:.15,z,size);
+      if(kind==='calm') {
+        g.position.y+=1.36-.44*o.duck;
+        shock.userData.radius=.29;
+        for(let i=0;i<22;i++) {
+          const a=i*2.4;
+          const m=glow(g,color,0,0,0,.085);
+          sparks.push({m,v:new T.Vector3(Math.cos(a),4+i%3,Math.sin(a))});
+        }
+      }
       if(air||impact||kind==='jump'||kind==='boost') {
         for(let j=0;j<24;j++) {
           const a=j*2.4,speed=(3+j%7)*(kind==='break'?.4:1);
@@ -578,7 +639,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         if(o.kind==='lock') g.children[0].rotation.y=o.age*.68;
         g.userData.updateZone(pov,camera);
       }
-      if(o.trigger) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
+      if(o.trigger && !o.perfume) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
       if(o.kind==='smoke') {
         const mat=g.children[0].material;
         mat.uniforms.age.value=o.age+(smokeDuration-(o.duration??smokeDuration));
@@ -629,13 +690,14 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       p.aura.rotation.y+=dt*2;
       p.aura.children[2].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
     }
+    faces(roster,pov,camera,dt,skills,buying);
     showFeed(remote);
     const k=pov.kit;
     hud.classList.toggle('armored',!!(k.armor&&pov.hp));
     hud.classList.toggle('fast',!!((k.haste||k.dash)&&pov.hp));
     updateBar(pov,skills,active,remote);
     if(active?.release) active=null;
-    const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera'].includes(active?.kind);
+    const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera','atomizer','perfume'].includes(active?.kind);
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying,false,active.wallYaw):null;
     project(active?.kind,preview,dt);
     const near=placing && active.kind==='trap' && skills.preview(player,'trap',player.lookYaw,player.lookPitch,buying,true);

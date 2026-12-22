@@ -33,7 +33,7 @@
 .pickDock{justify-content:center;gap:2.8vw;background:linear-gradient(#07151f44,#06111bfd);border-top:1px solid #93d5dc33}
 .cards{gap:.7vw}
 #draft button{margin:0;width:auto;cursor:pointer;border-radius:3px;font:800 1em var(--ui);color:white;position:relative}
-#draft [data-hero]{padding:0;background:linear-gradient(120deg,#162e36,color-mix(in srgb,var(--color) 51%,#101820));width:min(10.4vw,16vh);height:18vh;overflow:hidden;border:1px solid #ffffff52}
+#draft [data-hero]{padding:0;background:linear-gradient(120deg,#162e36,color-mix(in srgb,var(--color) 51%,#101820));width:min(9.1vw,16vh);height:18vh;overflow:hidden;border:1px solid #ffffff52}
 #draft [data-hero]:disabled{cursor:default;filter:grayscale(1);opacity:.5}
 #draft [data-hero]:hover:enabled,#draft [data-hero][aria-pressed=true]{outline:2px solid var(--color);outline-offset:2px;filter:none;opacity:1;transform:translateY(-.6vh)}
 #draft [data-hero] img{height:100%;object-fit:cover;object-position:50% 22%}

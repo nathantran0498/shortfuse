@@ -56,6 +56,7 @@ export const smokeShading=`
     }
     return rgb;
   }
+  vec3 roseColor(vec3 rgb){return vec3(.18,.012,.06)+vec3(1.1,.28,.43)*rgb.b;}
   vec3 sandColor(vec3 rgb){
     return mix(vec3(.15,.046,.017),vec3(1.,.69,.28),clamp(rgb.g*2.3,0.,1.));
   }
@@ -69,11 +70,11 @@ export function createSmokePass(renderer) {
   });
   if(renderer.capabilities.isWebGL2) target.texture.colorSpace=T.SRGBColorSpace;
   // Two controllers per side, two smoke charges apiece.
-  const spheres=Array.from({length:8},()=>new T.Vector4());
+  const spheres=Array.from({length:10},()=>new T.Vector4());
   const uniforms={
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     invProj:{value:null},viewWorld:{value:null},count:{value:0},
-    cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(24)}
+    cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(30)}
   };
   const mat=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -86,8 +87,8 @@ export function createSmokePass(renderer) {
       uniform sampler2D frameMap,depthMap;
       uniform mat4 invProj,viewWorld;
       uniform int count;
-      uniform vec4 cloud[8];
-      uniform vec3 timing[8];
+      uniform vec4 cloud[10];
+      uniform vec3 timing[10];
       uniform float limit;
       ${smokeShading}
       void main(){
@@ -99,7 +100,7 @@ export function createSmokePass(renderer) {
         vec3 dir=delta/end;
         float opacity=0.,nearest=end;
         vec3 haze=vec3(0.);
-        for(int i=0;i<8;i++){
+        for(int i=0;i<10;i++){
           if(i>=count) break;
           vec3 centre=cloud[i].xyz-viewWorld[3].xyz;
           float mid=dot(centre,dir),r=cloud[i].w;
@@ -114,6 +115,7 @@ export function createSmokePass(renderer) {
           float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
           vec3 tint=smokeColor(local,timing[i].x,rim);
           if(timing[i].z>0.) tint=sandColor(tint);
+          if(timing[i].z<0.) tint=roseColor(tint);
           // An expiring cloud cannot clear another smoke in the same sightline.
           if(surface<nearest){
             haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);
@@ -139,7 +141,7 @@ export function createSmokePass(renderer) {
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
       uniforms.timing.value[3*n]=o.age+(smokeDuration-(o.duration??smokeDuration));
-      uniforms.timing.value[3*n+2]=Number(!!o.sand);
+      uniforms.timing.value[3*n+2]=o.perfume?-1:Number(!!o.sand);
       uniforms.timing.value[3*n+1]=smokeOpacity(o.age,o.duration);
       n++;
     }

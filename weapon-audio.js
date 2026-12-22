@@ -2,13 +2,17 @@ import {noiseKind} from './acoustics.js?v=suture1';
 // Cue times in seconds on the actual hand clips. Crossing a marker triggers
 // just that sound, so interrupted reloads cannot keep playing future cues.
 export const cues={
-  AKDraw:[[0,'lift'],[.23,'catch'],[.54,'seat']],
-  Draw:[[0,'lift'],[.18,'slide'],[.47,'catch']],
+  AKDraw:[[0,'lift'],[.23,'catch'],[.45,'rack'],[.633,'lock']],
+  Draw:[[0,'lift'],[.18,'slide'],[.45,'rack'],[.633,'lock']],
   KnifeDraw:[[0,'lift'],[.15,'blade']],
+  BoltFire:[[0,'rifle'],[.225,'rack'],[.55,'lock']],
+  BoltDraw:[[0,'lift'],[.23,'catch'],[.41,'rack'],[.705,'lock']],
+  BoltReload:[[.05,'lift'],[.42,'catch'],[.53,'remove'],[1.04,'lift'],[1.49,'slide'],
+    [1.74,'seat'],[1.98,'rack'],[2.30,'lock']],
   AKFire:[[0,'rifle']], Fire:[[0,'pistol']],
   AKReload:[[.05,'lift'],[.42,'catch'],[.53,'remove'],[1.04,'lift'],[1.49,'slide'],
-    [1.68,'seat'],[1.89,'rack'],[2.09,'lock']],
-  Reload:[[.05,'lift'],[.27,'catch'],[.35,'remove'],[.67,'lift'],[1.03,'slide'],[1.34,'seat'],[1.67,'lift']],
+    [1.74,'seat'],[2.022,'rack'],[2.216,'lock']],
+  Reload:[[.05,'lift'],[.27,'catch'],[.35,'remove'],[.67,'lift'],[1.03,'slide'],[1.34,'seat'],[1.58,'rack'],[1.765,'lock']],
   Slash:[[.06,'swing']],Stab:[[.19,'swing']]
 };
 
@@ -294,7 +298,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
   function bind(motion,source=null) {
     motion.onInterval=(clip,from,to)=>{
       const id=motion.weaponId;
-      const markers=clip==='Bolt'?[[.29,'rack'],[.79,'lock']]:cues[clip]||[];
+      const markers=cues[id==='m700'?clip.replace(/^AK/,'Bolt'):clip]||[];
       for(const [time,name] of markers) {
         if(from<time&&to>=time) play(name==='pistol' && id!=='usp'?'rifle':name,motion.slot,source,id);
       }

@@ -36,14 +36,19 @@ export const agents={
     Q:ability('Tường Cát',300,'Dựng màn cát rộng 8 m, cao 3 m, tiến về trước 4,5 m/s. Nhấn Q lần nữa để dừng. Tường tan sau 10 giây.'),
     C:ability('Cát Lún',200,'Ném xa 12,5 m hoặc gần 6,25 m. Tạo vùng bán kính 4,75 m trong 6 giây. Giảm 65% tốc độ di chuyển và hạn chế lướt, bật nhảy.',2),
     E:ability('Bão Cát',250,'Ném xa 14 m hoặc gần 7 m. Cầu cát bám vào bề mặt đầu tiên rồi bung khói sau 0,45 giây. Bán kính 4,65 m, kéo dài 14,5 giây. Một lượt miễn phí, hồi 45 giây.',2),
-    X:ability('Cát Càn Quét',0,'Dựng màn bão cát bán kính 15 m quanh vị trí hiện tại trong 20 giây. Băng qua sẽ bị Cận Thị 2,5 giây, tầm nhìn còn 7 m.',8)}
+    X:ability('Cát Càn Quét',0,'Dựng màn bão cát bán kính 15 m quanh vị trí hiện tại trong 20 giây. Băng qua sẽ bị Cận Thị 2,5 giây, tầm nhìn còn 7 m.',8)},
+  Amore:{role:'Initiator',label:'Amoré',color:'#ff799f',
+    Q:ability('Nước Hoa An Thần',250,'Xịt nước hoa ngay lập tức, giảm 65% độ tản đạn trong 4 giây.'),
+    C:ability('Máy Xịt Tinh Dầu',300,'Gắn máy 80 máu lên tường cao tối đa 2,8 m. Sau 1 giây, máy khóa mọi địch trong góc 100° và tầm 12 m. Sau 1,5 giây, máy bắn tia 18 m/s, lặp lại mỗi 5 giây. Vật cản chặn tia. Người đầu tiên trúng bị mù 2 giây, nếu là địch còn bị lộ diện.'),
+    E:ability('Khói Hương Quyến Rũ',0,'Đặt máy dưới đất, bấm E lần nữa để bung khói sau 0,45 giây. Khói bán kính 3,25 m tồn tại 12 giây. Người bước vào trừ Amoré cùng đội bị tăng 65% độ giật trong 2,25 giây. Hồi 45 giây từ lúc khói tan.'),
+    X:ability('Nốt Hương Hoang Dại',0,'Khói lan trong 4 giây tới 15 m, cao 2,75 m và bị vật cản chặn lại. Địch trong khói và 2 giây sau khi ra bị Cận Thị, thấy đồng đội mang màu địch và có thể bắn họ với 30% sát thương. Khói tan khi hết ván hoặc 2 giây sau khi Amoré chết.',9)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    placed:{},refundable:{Q:0,C:0,E:0},quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -85,7 +90,7 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  for(const key of ['deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['calm','intoxicated','paranoia','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);

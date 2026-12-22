@@ -41,7 +41,7 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
   const body=asset('models/Outfits.glb');
   const outfits=JSON.parse(body.toString('utf8',20,20+body.readUInt32LE(12)));
   for(const hero of heroes) {
-    if(hero!=='Scout') assert(outfits.nodes.some(n=>n.name===hero && n.skin===0),hero);
+    if(hero!=='Scout') assert(outfits.nodes.some(n=>n.name===hero && outfits.skins[n.skin]?.joints.length===(hero==='Amore'?67:61)),hero);
     const card=asset(agentCard(hero)),icon=asset(agentIcon(hero));
     assert.equal(card.toString('ascii',8,12),'WEBP');
     assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
@@ -50,7 +50,7 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
   }
 });
 
-for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Speare','Scout']) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
+for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Speare','Scout','Amore']) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
   const bytes=readFileSync(new URL(hero==='Scout'?'../models/Scout.glb':'../models/Outfits.glb',import.meta.url));
   const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const body=gltf.nodes.find(n=>n.name===hero);

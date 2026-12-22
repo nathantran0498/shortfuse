@@ -1,16 +1,27 @@
 // Keep both UV charts intact on a side swap. Only the dyed fabric changes
 // hue. Reuse the existing Team uniform, including in the WebGL 1 fallback.
 export function teamFabric(material) {
-  const speare=material.name==='Speare Atelier';
+  const speare=material.name==='Amore Atelier'||material.name==='Speare Atelier';
   const suture=material.name.startsWith('Suture ');
   const uniform=material.name.startsWith('Scout ')||material.name.startsWith('Bastion ')||material.name.startsWith('Myth ');
   const dune=material.name.startsWith('Dune ');
+  const miro=material.name==='Miro front'||material.name==='Miro back';
   const paint=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.name='Team';
-  material.customProgramCacheKey=()=>key+'-fabric-'+speare+'-'+dune+'-'+suture+'-'+uniform;
+  material.customProgramCacheKey=()=>key+'-fabric-'+speare+'-'+dune+'-'+suture+'-'+uniform+'-'+miro;
   material.onBeforeCompile=function(shader,renderer) {
     paint.call(this,shader,renderer);
+    if(miro) {
+      // Carry a continuous hem across the two UV charts. Bind-space height
+      // keeps the piping attached while either leg folds under the coat.
+      const panel='varying vec2 vPanel;\n';
+      shader.vertexShader=panel+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vec4 leg=1.-step(vec4(.1),min(abs(skinIndex-7.),abs(skinIndex-34.)));
+        vPanel=vec2(position.y,dot(leg,skinWeight));`);
+      shader.fragmentShader=panel+shader.fragmentShader;
+    }
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       diffuseColor.rgb = vec3(1.);
       #include <map_fragment>
@@ -43,6 +54,17 @@ export function teamFabric(material) {
       if (diffuse.r > diffuse.b)
         diffuseColor.rgb = mix(dye, dye.bgr * vec3(1.38, .62, .92), blue);
       `}
+      ${miro?`
+      {
+        float y = vPanel.x;
+        float cover = smoothstep(.035,.30,vPanel.y) * smoothstep(.682,.708,y) * (1.-smoothstep(.808,.873,y));
+        float edgeDist = y-.714;
+        vec3 weave = vec3(.030,.024,.052) * (1.+.10*sin(y*189.)+.05*sin(y*318.));
+        weave *= .72 + .28*smoothstep(.0,.009,abs(edgeDist));
+        vec3 hem = mix(weave,vec3(.44,.232,.07),1.-smoothstep(.001,.0025,abs(edgeDist)));
+        diffuseColor.rgb = mix(diffuseColor.rgb,hem,cover);
+      }
+      `:''}
     `);
   };
 }

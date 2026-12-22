@@ -116,6 +116,7 @@ export function pickup(p,drop,explicit=false) {
   if(!explicit && p.guns[slot]) return {taken:false};
   const previous=takeGun(p,slot);
   p.guns[slot]={id,slot,ammo,reserve};
+  if(drop.spentCase) p.guns[slot].spentCase=true;
   return {taken:true,previous};
 }
 

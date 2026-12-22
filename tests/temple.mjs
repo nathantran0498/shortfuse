@@ -280,8 +280,9 @@ test('Bank entrances stop a high jump under each lintel, including the basement'
 
 test('Every five-player defense gets distinct posts, including Speare and Dune',()=>{
   const layout=bankLayout(),arena=createArena(layout);
-  for(const absent of heroes) for(const other of heroes.slice(heroes.indexOf(absent)+1)) {
-    const players=heroes.filter(h=>h!==absent && h!==other).map(hero=>({team:0,hero}));
+  for(let mask=0;mask<2**heroes.length;mask++) {
+    const players=heroes.filter((_,i)=>mask & (1<<i)).map(hero=>({team:0,hero}));
+    if(players.length!==5) continue;
     const order=planRound(layout,players,arena);
     const posts=players.map(p=>order.assignments.get(p).hold);
     assert.equal(new Set(posts.map(p=>JSON.stringify(p))).size,5);

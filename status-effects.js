@@ -1,8 +1,11 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
 import {sand} from './sand.js';
-export const duration={deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
+export const duration={calm:4,intoxicated:2.25,paranoia:2,deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
 const effects=[
+  ['calm','An thần',true,'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 12h.1'],
+  ['intoxicated','Ngây ngất',false,'M6 21C2 13 14 12 8 4M13 21C6 14 22 9 15 2M18 21q-3-4 3-9'],
+  ['paranoia','Hoang tưởng',false,'M2 8q10-6 20 0l-3 9-7 4-7-4zM6 10l4 3m8-3-4 3M12 5l-2 5 4 5-2 6'],
   ['quicksand','Cát lún',false,'M2 16q5-3 10 0t10 0M5 20q3-2 7 0t7 0M12 2v11M7 8l5 5 5-5'],
   ['nearsight','Cận thị',false,'M2 12Q12-3 22 12 12 27 2 12Z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 3l18 18'],
   ['suppressed','Áp chế',false,'M3 3l18 18 M5 9a8 8 0 0 0 10 10 M9 5a8 8 0 0 1 10 10 M13 4l-2 5 M13 15l-2 5'],
@@ -28,7 +31,7 @@ export function effectFraction(p,key) {
   if(key==='boost') return Number(k.boost);
   if(key==='regen' && !k.boost) return 0;
   const seconds=key==='shield'?p.shield:k[key];
-  const total=key==='stun' && k.stunDuration?k.stunDuration:key==='reveal' && k.revealDuration?k.revealDuration:key==='flash' && k.flashDuration?k.flashDuration:duration[key];
+  const total=key==='nearsight' && k.nearsightDuration?k.nearsightDuration:key==='stun' && k.stunDuration?k.stunDuration:key==='reveal' && k.revealDuration?k.revealDuration:key==='flash' && k.flashDuration?k.flashDuration:duration[key];
   return seconds>0?Math.min(1,seconds/total):0;
 }
 

@@ -6,7 +6,9 @@ export function runSpeed(p) {
 }
 
 export function posture(p,low,dt) {
-  p.duck=Math.max(0,Math.min(1,p.duck+(low?dt:-dt)/.2));
+  // Keep a linear transition clock so that reversing crouch never pops.
+  const t=p.duckTime=Math.max(0,Math.min(1,(p.duckTime??p.duck)+(low?dt:-dt)/.2));
+  p.duck=t*t*(3-2*t);
 }
 
 export function gait(p,keys,dt,forced=false) {

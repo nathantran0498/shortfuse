@@ -1,5 +1,5 @@
-import {agents,keys} from './agents.js?v=speare1';
-import {satchelFuse,satchelReady} from './skills.js?v=speare1';
+import {agents,keys} from './agents.js?v=amore1';
+import {satchelFuse,satchelReady} from './skills.js?v=amore1';
 
 // Original monochrome silhouettes. All cutouts are transparent, including
 // those inside the lenses, so the same asset works directly over the scene.
@@ -7,6 +7,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Amore:{
+    Q:line('M9 28Q9 21 16 21H24Q31 21 31 28V39L26 44H14L9 39Z M16 21V12H24V21 M15 7H25 M31 8L40 4 M32 13H44 M31 18L40 22')+solid('M20 24L26 32 20 40 14 32Z'),
+    C:eye(16,26,10)+eye(16,26,4)+line('M5 11V6H23L29 12 M5 39V43H23L29 37 M28 20L41 10 M31 26H45 M28 32L41 41'),
+    E:solid('M9 39L18 32H30L39 39V43H9Z M24 29Q2 28 4 14Q18 15 24 29 M24 29Q46 28 44 14Q30 15 24 29 M24 23Q14 12 24 3Q34 12 24 23')+line('M4 32L12 34M44 32L36 34'),
+    X:line('M4 24Q24 0 44 24Q24 48 4 24Z M9 12L15 5 24 10 33 5 39 12 M9 36L15 43 24 38 33 43 39 36')+solid('M24 13L32 24 24 35 16 24Z M24 18L21 24 24 30 27 24Z')
+  },
   Speare:{
     Q:eye(24,24,12)+solid('M25 3l3 8h-8zM25 45l-5-8h8zM3 24l8-4v8zM45 24l-8 4v-8zM26 14l-9 12h6l-2 8 10-13h-6z')+line('M8 8l5 5m22 22 5 5M8 40l5-5m22-22 5-5'),
     C:line('M6 15V9Q24 0 42 9V15M6 32v7q18 9 36 0v-7M3 24h7l4-7 5 14 6-21 5 27 5-18 3 5h7'),
@@ -90,6 +96,7 @@ const actions={
 };
 const clicks={
   shockorb:'toss',scrambler:'toss',surge:'fire',
+  atomizer:'mount',perfume:'place',wild:'fire',
   sandwall:'place',quicksand:'toss',sandorb:'toss',sandstorm:'place',
   satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
   wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
@@ -153,7 +160,8 @@ export function abilityBar(kit) {
       show:!remote && (!active || active.kind==='satchel'),
       ready:satchelReady(bag) && !k.suppressed && !k.stun && !active?.release
     };
-    const rearm=pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
+    const diffuser=pov.hero==='Amore' && skills.owned(pov,'perfume');
+    const rearm=diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
       pov.hero==='Miro' && skills.owned(pov,'camera')?'E':'';
     const equipped=remote || active?.release?null:active?.kind;
     const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,

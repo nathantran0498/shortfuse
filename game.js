@@ -1,20 +1,22 @@
+import {createCasings} from './casings.js';
+import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {createWeaponPanel,showClock} from './hud.js?v=speare1';
 import {createRadar} from './radar.js?v=radar1';
 import {Recoil} from './recoil.js';
-import {createScope} from './scope.js';
-import {bindArsenal} from './armory-models.js?v=rounds1';
+import {createScope} from './scope.js?v=charge1';
+import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=speare1';
 import {createMarks} from './surface-marks.js';
-import {gait,footsteps,jump,advanceJump} from './movement.js?v=jump2';
-import {createWeaponAudio} from './weapon-audio.js?v=speare1';
+import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
+import {createWeaponAudio} from './weapon-audio.js?v=charge1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload} from './inventory.js?v=speare1';
+import {fireGun,advanceWeapon,reload} from './inventory.js?v=charge1';
 import {freshGun,currentGun,guns} from './loadout.js?v=pistols1';
-import {loadModel} from './game-assets.js?v=speare1';
+import {loadModel} from './game-assets.js?v=charge1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=motion2';
+import {createHandMotion} from './hand-motion.js?v=charge1';
 
 const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
 const button = dialog.querySelector('button'), message = document.querySelector('#message');
@@ -41,17 +43,21 @@ function light(scene) {
   scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
   const sun = new T.DirectionalLight(0xfff1d4,2); sun.position.set(-6,12,7); scene.add(sun);
 }
+const brass=createCasings(view,16);
+practice.onEject=id=>brass.emit(hands,id);
+
 function reset(){
+  brass.clear();
   radar.clear();
   marks.clear();
   recoil.reset();
   camera.position.set(0,1.63,9); yaw=pitch=score=bob=step=0; time=60;
-  Object.assign(practice,{motion,duck:0,height:0,rise:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
+  Object.assign(practice,{motion,duck:0,duckTime:0,height:0,rise:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
   motion.reset();motion.equip(1);
   targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
 }
 function syncCamera(){
-  scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy);
+  scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy,practice.bolt && motion.time>0);
   camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();}
 function updateHUD(){
   radar.draw(camera.position,[],yaw);
@@ -111,9 +117,10 @@ function frame(now){
     pos.y=1.63-.44*practice.duck+practice.height;
     if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
     aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
-    bob=T.MathUtils.damp(bob,moving?1:0,10,dt);step+=dt*speed*1.9;
     const travel=Math.hypot(pos.x-ox,pos.z-oz);
     movementSpeed=dt?travel/dt:0;
+    bob=swayStrength(bob,practice.height?0:movementSpeed,practice.duck,dt);
+    if(!practice.height) step+=2*Math.PI*travel/strideCycle(movementSpeed,practice.duck);
     footsteps(practice,travel,!practice.height && speed>3,audio);
   }
   if (state === 'play' || state === 'end') {
@@ -124,6 +131,7 @@ function frame(now){
       const step=Math.min(.033,left);
       practice.cooldown=Math.max(0,practice.cooldown)-step;
       recoil.advance(step,practice.height?6.6:movementSpeed);
+      brass.update(step);
       const strike=advanceWeapon(practice,step);
       if(strike && state==='play') checkHit(strike.range,strike.kind);
       if(motion.slot===1 && held) shoot(false,true);
@@ -131,7 +139,7 @@ function frame(now){
     }
     updateHUD();
   }
-  hands.position.set(Math.sin(step)*bob*.012, Math.abs(Math.cos(step))*bob*.009, 0);
+  swayWeapon(hands,step,bob);
   syncCamera();dot.style.opacity=state==='play'&&!scope.active?'1':'0';
   renderer.clear();renderer.render(world,camera);
   if(!scope.active){renderer.clearDepth();renderer.render(view,viewCamera);}

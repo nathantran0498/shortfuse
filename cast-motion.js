@@ -4,6 +4,9 @@ const smooth=MathUtils.smoothstep;
 // Seconds from equip to ready, commitment to release, and follow-through.
 // Players, full-body bots and spectating hands sample the same clock.
 const moves={
+  atomizer: {ready:.33,wind:.16,recover:.24},
+  perfume:  {ready:.36,wind:.17,recover:.27},
+  wild:     {ready:.45,wind:.18,recover:.38},
   shockorb: {ready:.31,wind:.13,recover:.27},
   scrambler:{ready:.34,wind:.15,recover:.28},
   surge:    {ready:.45,wind:.15,recover:1.85},

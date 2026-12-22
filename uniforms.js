@@ -1,13 +1,17 @@
+import {fitSkeleton} from './locomotion.js';
 import * as T from './vendor/three.module.min.js';
-import {teamFabric} from './miro.js?v=speare1';
+import {teamFabric} from './miro.js?v=stride1';
 import {finish} from './finishes.js';
-import {recolor} from './scout.js?v=speare1';
+import {recolor} from './scout.js?v=stride1';
 
 // Outfits use the same joint order as Scout. One skeleton drives the entire
 // outfit, both hands, the original hit reactions and all the weapon clips.
 export function dress(rig,outfits,hero,team) {
   const torso=rig.getObjectByName('Scout');
   if(torso) {
+    rig.userData.train?.dispose();
+    delete rig.userData.train;
+    delete rig.userData.hem;
     rig.userData.outfit?.removeFromParent();
     torso.visible=hero==='Scout';
     // The model inspector uses the original rig. In matches cloneRig
@@ -15,15 +19,17 @@ export function dress(rig,outfits,hero,team) {
     if(torso.visible) torso.traverse(mesh=>{
       if(mesh.material?.map && mesh.material.name.startsWith('Scout ')) teamFabric(mesh.material);
     });
+    let base;
+    torso.traverse(m=>{if(m.isSkinnedMesh) base=m;});
+    fitSkeleton(rig,base.skeleton,hero);
     if(!torso.visible) {
-      let base;
-      torso.traverse(m=>{if(m.isSkinnedMesh) base=m;});
       const body=outfits.getObjectByName(hero).clone();
       body.traverse(m=>{
         if(!m.isSkinnedMesh) return;
-        m.bind(base.skeleton,base.bindMatrix);
+        if(hero==='Amore' && !rig.userData.train) rig.userData.train=coatTrain(base.skeleton,m.skeleton);
+        m.bind(rig.userData.train?.skeleton||base.skeleton,base.bindMatrix);
         m.frustumCulled=false;
-        if(m.material.name==='Speare Atelier' || m.material.name==='Team' || m.material.map && (hero==='Miro'||hero==='Dune'||hero==='Suture'||hero==='Bastion'||hero==='Myth')) {
+        if(m.material.name==='Amore Atelier' || m.material.name==='Speare Atelier' || m.material.name==='Team' || m.material.map && (hero==='Miro'||hero==='Dune'||hero==='Suture'||hero==='Bastion'||hero==='Myth')) {
           const original=m.material;
           m.material=original.clone();
           m.material.onBeforeCompile=original.onBeforeCompile;
@@ -31,11 +37,69 @@ export function dress(rig,outfits,hero,team) {
           if(original.map) teamFabric(m.material);
         }
       });
+      if(hero==='Dune'||hero==='Miro') rig.userData.hem=fitHem(body);
       rig.userData.outfit=body;
       rig.add(body);
     }
   }
   sleeves(rig,hero,team);
+}
+
+// The long coats on these scans use hip weights down to the hem. Give
+// just that panel clearance over the trailing leg and the floor.
+const hems=new WeakMap();
+function fitHem(body) {
+  const panels=[];
+  body.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh) return;
+    const geo=mesh.geometry;
+    if(!hems.has(geo)) {
+      const {position,skinIndex,skinWeight}=geo.attributes;
+      const delta=new T.BufferAttribute(new Float32Array(position.count*3),3);
+      for(let i=0;i<position.count;i++){
+        const y=position.getY(i);
+        if(y>.87) continue;
+        let amount=0;
+        for(let k=0;k<4;k++) if(component(skinIndex,i,k)===1) amount+=component(skinWeight,i,k);
+        const bend=amount*(1-T.MathUtils.smoothstep(y,.37,.87));
+        delta.setXYZ(i,position.getX(i)*.18*bend,.157*bend,.178*bend);
+      }
+      const fitted=geo.clone();
+      fitted.morphTargetsRelative=true;
+      fitted.morphAttributes.position=[delta];
+      hems.set(geo,fitted);
+    }
+    mesh.geometry=hems.get(geo);
+    mesh.updateMorphTargets();
+    panels.push(mesh);
+  });
+  return (low,move,cycle)=>{
+    for(const panel of panels) panel.morphTargetInfluences[0]=low*.98+move*(.21+.046*Math.sin(2*cycle))*(1-low);
+  };
+}
+
+// Both coat tails have their own three-joint chain. Share the body bones
+// with the weapon rig but keep the cloth and its inverse binds per actor.
+function coatTrain(body,source) {
+  const joints=source.bones.slice(body.bones.length).map(b=>b.clone(false));
+  const rest=joints.map(b=>b.position.clone());
+  joints.forEach((joint,i)=>(i%3?joints[i-1]:body.bones[1]).add(joint));
+  const skeleton=new T.Skeleton([...body.bones,...joints],[...body.boneInverses,...source.boneInverses.slice(body.bones.length)]);
+  const lift=[.014,.031,.026],back=[.016,.018,.006],bend=[-6,1,1],low=[-47,-7,17];
+  return {skeleton,update(duck,moving,phase,run) {
+    joints.forEach((joint,i)=>{
+      const j=i%3,side=i<3?-1:1;
+      const sway=Math.sin(phase-.46*j)*side;
+      joint.position.copy(rest[i]);
+      joint.position.y+=duck*lift[j];
+      joint.position.z+=duck*back[j];
+      const wind=j===0?moving*(8+13*run)*(1-duck):0;
+      joint.rotation.x=T.MathUtils.degToRad(bend[j]+(low[j]-bend[j])*duck-wind+sway*(.65+moving*(3.6-2*duck)));
+      joint.rotation.z=T.MathUtils.degToRad(side*(6*duck+sway*(.4+moving*2.7)));
+    });
+  },dispose() {
+    joints[0].removeFromParent();joints[3].removeFromParent();skeleton.dispose();
+  }};
 }
 
 const steel=0xbbd2e0,dark=0x172637;
@@ -87,7 +151,7 @@ function fitForearm(rig,side,fore,wrist,hero) {
   rig.getObjectByName('Hand'+side)?.traverse(m=>{
     if(!m.isSkinnedMesh || m.material.name!=='Skin') return;
     const base=m.userData.baseArmGeometry??=m.geometry;
-    const bare=hero==='Myth'||hero==='Scout'||hero==='Speare',cache=bare?slimArms:fitted;
+    const bare=hero==='Amore'||hero==='Myth'||hero==='Scout'||hero==='Speare',cache=bare?slimArms:fitted;
     if(!bare && hero!=='Suture' && hero!=='Bastion') {m.geometry=base;return;}
     if(!cache.has(base)) {
       const bind=bone=>new T.Vector3().setFromMatrixPosition(
@@ -162,6 +226,34 @@ export function sleeves(rig,hero,team) {
         m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
       }
       const band=(y,r,h,c)=>part(group,circle,c,0,y,0,r,h,r);
+      if(hero==='Amore') {
+        const first=!rig.getObjectByName('UpperArm'+side);
+        const gold=0xe9ad5b,ink=0x201320,wine=0x790726,red=0xd0103b;
+        const metal=m=>{m.material.metalness=.6;m.material.roughness=.28;return m};
+        if(first){
+          part(group,silk,0xead6cb,0,-.248,0,.074,.19,.074);
+          part(group,turnback,0xf6e6d8,0,-.175,0,.078,.077,.078);
+          band(-.144,.078,.018,wine);
+          for(const y of [-.153,-.135])metal(band(y,.079,.003,gold));
+          for(let i=0;i<12;i++){
+            let a=Math.PI*i/6;
+            const petal=part(group,gem,i%2?gold:wine,.077*Math.sin(a),-.17,.077*Math.cos(a),.008,i%2?.012:.021,.005);
+            petal.rotation.y=a;
+          }
+        }
+        band(-.043,.045,.069,ink);
+        band(-.047,.047,.036,wine);
+        for(const y of [-.066,-.029])metal(band(y,.0476,.0048,gold));
+        for(let i=0;i<8;i++){
+          let a=Math.PI*i/4+.21;
+          const ring=new T.Group();group.add(ring);ring.rotation.y=a;
+          const ray=(w,h,d,z,c)=>part(ring,gem,c,0,-.047,z,w,h,d);
+          metal(ray(.017,.025,.005,.047,gold));
+          metal(ray(.021,.008,.004,.047,gold));
+          ray(.011,.018,.005,.049,ink);
+          ray(.0087,.014,.007,.052,i%2?red:0xa70630);
+        }
+      }
       if(hero==='Speare') {
         const first=!rig.getObjectByName('UpperArm'+side);
         if(first) part(group,turnback,0xf8e2c9,0,-.283,0,.065,.093,.065);
@@ -398,12 +490,13 @@ export function sleeves(rig,hero,team) {
       m.color.copy(color);
       if(hero==='Suture') m.color.setHex(m.name==='Skin'?0xd28c69:0xe6ac99);
       if(hero==='Dune') m.color.setHex(m.name==='Skin'?0xad603e:0xd79173);
+      if(hero==='Amore') m.color.setHex(0xf3c6b3);
       if(hero==='Speare') m.color.setHex(m.name==='Skin'?0xc17c55:0xdf9767);
       if(hero==='Myth') m.color.setHex(m.name==='Skin'?0xd99069:0xedb09a);
       if(hero==='Bastion') m.color.setHex(m.name==='Skin'?0x9c5637:0xb87657);
     }
   }
-  const style=['Scout','Miro','Dune','Bastion','Speare'].includes(hero)?hero:null;
+  const style=['Scout','Miro','Dune','Bastion','Speare','Amore'].includes(hero)?hero:null;
   if(style && rig.userData.gloved!==style) setGloves(rig,style);
   rig.userData.gloved=style;
   recolor(rig,team);
@@ -455,7 +548,16 @@ function setGloves(rig,style) {
         }
         let color=base.copy(m.material.color);
         if(geometry.attributes.color) color.multiply(vColor.fromBufferAttribute(geometry.attributes.color,i));
-        if(style==='Speare') {
+        if(style==='Amore') {
+          if(d>-.062 || main!=='forearm'+side) {
+            const tip=/03/.test(main);
+            color=base.setHex(tip?0x3e2636:d>-.03?0x271d28:0x391d29).multiplyScalar(.67+.33*weight);
+            if(d<-.011&&d>-.016)color.setHex(0x77122e);
+            if(tip&&m.material.name!=='Skin')color.setHex(0x671124);
+            v.fromBufferAttribute(position,i).addScaledVector(n.fromBufferAttribute(normal,i),.001);
+            position.setXYZ(i,v.x,v.y,v.z);
+          }
+        } else if(style==='Speare') {
           if(d>-.065 || main!=='forearm'+side) {
             color=base.setHex(d>-.01?0x241c22:0x33262a).multiplyScalar(.76+.27*weight);
             v.fromBufferAttribute(position,i).addScaledVector(n.fromBufferAttribute(normal,i),.0013);
