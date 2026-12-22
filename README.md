@@ -173,7 +173,8 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 - **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
-- **V** đổi giữa góc nhìn thứ nhất và thứ ba trong cả hai chế độ. Camera tự thu gần khi lùi sát vật chắn.
+- TDM và Đặt Bom dùng góc nhìn thứ nhất. Khi bị hạ trong Đặt Bom, nhấn chuột trái hoặc phải để chuyển giữa các đồng đội còn sống.
+- Phần cơ thể đồng đội khuất sau tường hiện bóng xanh. Thiết bị địch đã phát hiện có viền và sắc đỏ trên phần nhìn thấy được.
 - Có thể dùng các phím mũi tên để ngắm nếu trình duyệt chặn khóa chuột.
 
 | Đòn dao | Sát thương | Thời điểm chạm | Thời gian giữa hai đòn | Tầm tối đa |

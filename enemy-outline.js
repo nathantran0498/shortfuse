@@ -1,24 +1,39 @@
 // Mark only pixels that win the normal world depth test. The compositor
 // reads their alpha before smoke and nearsight, without a second geometry pass.
 const variants=new WeakMap();
-function marked(source,screen) {
+const devices=new Set(['trap','satchel','drone','camera','alarm','lock','atomizer','perfume',
+  'echo','rift','tether','wall','sensor','footdisc','interrupter','shockorb','scrambler','sandorb','flash']);
+
+function marked(source,screen,utility) {
   let pair=variants.get(source);
   if(!pair) {pair={};variants.set(source,pair);}
-  if(pair[screen]) return pair[screen];
+  const variant=(utility?'device':'actor')+screen;
+  if(pair[variant]) return pair[variant];
   const m=source.clone(),key=source.customProgramCacheKey();
-  m.customProgramCacheKey=()=>key+'-enemy-'+screen;
+  m.customProgramCacheKey=()=>key+'-enemy-'+variant;
   m.onBeforeCompile=(shader,renderer)=>{
     source.onBeforeCompile(shader,renderer);
-    // Older WebGL 1 contexts without depth textures use a local rim only.
+    // Apply the tint after lighting so even dark housings remain readable.
+    const tint=utility?'outgoingLight=outgoingLight*vec3(1.,.65,.64)+vec3(.18,.003,.006);':'';
+    // Basic materials (lenses and light strips) lack the standard view normal.
+    if(!screen && source.isMeshBasicMaterial) {
+      shader.vertexShader='varying float deviceRim;\n'+shader.vertexShader.replace('#include <project_vertex>',
+        `#include <project_vertex>
+         deviceRim=1.-abs(dot(normalize(normalMatrix*normal),normalize(mvPosition.xyz)));`);
+      shader.fragmentShader='varying float deviceRim;\n'+shader.fragmentShader;
+    }
+    const edge=source.isMeshBasicMaterial?'deviceRim':'1.-abs(dot(normal,normalize(vViewPosition)))';
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',screen?
-      `#include <opaque_fragment>
+      `${tint}
+       #include <opaque_fragment>
        gl_FragColor.a=0.;`:
-      `float edge=1.-abs(dot(normal,normalize(vViewPosition)));
+      `${tint}
+       float edge=${edge};
        outgoingLight+=vec3(1.,.016,.022)*(.28*pow(edge,2.)+.92*smoothstep(.62,.94,edge));
        #include <opaque_fragment>`);
   };
   source.addEventListener('dispose',()=>m.dispose());
-  return pair[screen]=m;
+  return pair[variant]=m;
 }
 
 export function enemyFor(eye,actor) {
@@ -28,13 +43,20 @@ export function enemyFor(eye,actor) {
 
 export function enemyMask(screen) {
   const active=[];
-  function add(scene) {
+  function add(scene,utility=false) {
     scene.traverseVisible(mesh=>{
       const m=mesh.material;
-      if(!mesh.isMesh || !m?.isMeshStandardMaterial || m.transparent || !m.depthWrite) return;
+      if(!mesh.isMesh || !(m?.isMeshStandardMaterial || (utility && m?.isMeshBasicMaterial)) || m.transparent || !m.depthWrite || !m.depthTest) return;
       active.push(mesh,m);
-      mesh.material=marked(m,screen);
+      mesh.material=marked(m,screen,utility);
+      if(utility) mesh.material.color.copy(m.color);
     });
+  }
+  function addUtility(o,scene,eye) {
+    // The skill view already applies stealth, setup and remote-camera visibility.
+    if(!scene.visible || o.owner.team===eye.team) return;
+    if(o.echoScene) add(o.echoScene);
+    else if(o.flying || devices.has(o.kind)) add(scene,true);
   }
   function restore() {
     while(active.length) {
@@ -42,7 +64,7 @@ export function enemyMask(screen) {
       active.pop().material=original;
     }
   }
-  return {add,restore,get enabled(){return active.length>0;}};
+  return {add,addUtility,restore,get enabled(){return active.length>0;}};
 }
 
 // Keep the halo inside the visible silhouette. A one-pixel slit must never

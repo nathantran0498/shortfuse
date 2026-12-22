@@ -1,7 +1,7 @@
 import {sphericalBlast,circuitIndicator} from './blast-view.js';
 import {gripFor,heldCoda,codaView} from './coda-devices.js?v=blast1';
 import {wildMist} from './amore-view.js?v=blast1';
-import {faceEffects} from './face-effects.js?v=blast1';
+import {faceEffects} from './face-effects.js?v=spectate1';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=blast1';
 import {tumble} from './throw-motion.js?v=codaRig1';
@@ -10,7 +10,7 @@ import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=blast1';
 import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
-import {cameraOverlay} from './vision.js?v=speare1';
+import {cameraOverlay} from './vision.js?v=spectate1';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=blast1';
 import {effectBar} from './status-effects.js?v=amore1';
 import {placementView} from './placement-view.js?v=codaRig1';
@@ -722,5 +722,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
   }
-  return {update,effect,clear,get insideStatic(){return insideStatic;},cursor:map.cursor,beginMap:map.begin};
+  function markUtilities(outlines,eye) {
+    for(const [o,g] of devices) outlines.addUtility(o,g,eye);
+  }
+  return {update,effect,clear,markUtilities,get insideStatic(){return insideStatic;},cursor:map.cursor,beginMap:map.begin};
 }

@@ -116,7 +116,7 @@ export function faceEffects(world) {
     } else point.set(p.x,(p.ground||0)+p.height+1.68-.44*p.duck,p.z);
     // Anchor the flare in front of the face. The head should occlude it from behind.
     if(flash) {
-      front.set(0,0,-1).transformDirection(p.group.matrixWorld);
+      front.set(0,0,-1).transformDirection((p.group??p.model.scene).matrixWorld);
       point.addScaledVector(front,.144);
     }
     if(skills.blocked(camera.position,point,pov) || skills.covered(camera.position,point)) return;
@@ -138,8 +138,10 @@ export function faceEffects(world) {
       const badge=badges.get(p),flash=flashes.get(p);
       if(badge) badge.sprite.visible=false;
       if(flash) flash.sprite.visible=false;
-      if(buying || p===pov || !p.group.visible || !p.model.scene.visible) continue;
+      if(buying || p===pov) continue;
+      // While spectating, the local player is still in the roster without a bot group.
       const mask=faceMask(p);
+      if(!mask || p.group?.visible===false || !p.model.scene.visible) continue;
       if(mask&1) show(flashes,p,1,camera,skills,pov);
       if(p.team!==pov.team && (mask&~1)) show(badges,p,mask&~1,camera,skills,pov);
     }

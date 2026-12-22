@@ -23,7 +23,7 @@ function setup() {
 
 test('Reveals protect visible surfaces before drawing heat, including double-sided outfits',()=>{
   const {scan,mesh,original,camera,calls}=setup();
-  scan(0,false,0);
+  scan({team:0},false,0);
   const [mask,clear,heat]=calls;
   assert.equal(mask.side,T.DoubleSide);
   assert(mask.depthTest && !mask.depthWrite && !mask.colorWrite);
@@ -43,7 +43,7 @@ test('Offscreen reveals compare matching depth buffers at the current frame size
   renderer.setRenderTarget=t=>{target=t;};
   renderer.clear=()=>{};
   renderer.render=scene=>calls.push(target || scene.children[0].material.uniforms);
-  scan(0,false,0,depth);
+  scan({team:0},false,0,depth);
   const [buffer,uniforms]=calls;
   assert.equal(buffer.width,640);
   assert.equal(buffer.height,480);
@@ -52,12 +52,43 @@ test('Offscreen reveals compare matching depth buffers at the current frame size
   assert.equal(target,null);
 });
 
-test('No thermal draw for teammates, buy time, nearsight beyond range or expired reveals',()=>{
+test('No thermal draw for self, buy time, nearsight beyond range or expired reveals',()=>{
   const {scan,calls,p}=setup();
-  scan(1,false,0);
-  scan(0,true,0);
-  scan(0,false,7);
+  scan(p,false,0);
+  scan({team:0},true,0);
+  scan({team:0},false,7);
   p.kit.reveal=0;
-  scan(0,false,0);
+  scan({team:0},false,0);
+  assert.deepEqual(calls,[]);
+});
+
+test('Allies behind cover get a blue pass even during setup, with the same visibility mask as heat',()=>{
+  const {scan,calls,p,mesh,original}=setup();
+  p.kit.reveal=0;
+  const eye={team:1,hp:100,kit:{}};
+  scan(eye,true,0);
+  const [mask,clear,blue]=calls;
+  assert.equal(clear,'clear depth');
+  assert(mask.depthTest && !mask.colorWrite && !mask.depthWrite);
+  assert.equal(blue.stencilFunc,T.NotEqualStencilFunc);
+  assert.equal(mask.stencilRef,blue.stencilRef);
+  const shader={fragmentShader:T.ShaderLib.normal.fragmentShader};
+  blue.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader,/vec3 blue/);
+  assert.equal(mesh.material,original);
+  calls.length=0;
+  scan(eye,false,7);
+  eye.kit.paranoia=1;scan(eye,false,0);
+  eye.kit.paranoia=0;p.group.visible=false;scan(eye,false,0);
+  p.group.visible=true;p.hp=0;scan(eye,false,0);
+  assert.deepEqual(calls,[]);
+});
+
+test('Spectator excludes the watched ally and the dead player without a bot group',()=>{
+  const {scan,calls,p}=setup();
+  scan(p,false,0);
+  delete p.group;
+  p.hp=0;
+  scan({team:1},false,7);
   assert.deepEqual(calls,[]);
 });

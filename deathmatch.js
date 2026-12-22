@@ -7,13 +7,13 @@ import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=coda78';
 import {sand} from './sand.js';
-import {thermalPass,concussionPass} from './vision.js?v=speare1';
+import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=amore1';
 import {createSmokePass} from './smoke.js?v=blast1';
-import {enemyMask,enemyFor} from './enemy-outline.js';
+import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
 import {createSkills,metre,kindOf} from './skills.js?v=blast1';
-import {skillView,holdDevice} from './skill-view.js?v=blast1';
-import {casting,remoteView,botCast} from './casting.js?v=blast1';
+import {skillView,holdDevice} from './skill-view.js?v=spectate1';
+import {casting,remoteView,botCast} from './casting.js?v=spectate1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=throw21';
 import {chooseRoster,teamSize} from './draft.js?v=lab1';
@@ -114,7 +114,6 @@ function canSee(observer,target) {
   return observer===player ? cameraSees(camera,scope.active,wallBoxes,target,(a,b)=>skills.blocked(a,b,observer)) : botSees(observer,target,arena);
 }
 let arena, renderer, hands, dashView, state='ready', previous=0, elapsed=0;
-let thirdPerson=false;
 let yaw=0,pitch=0,bob=0,drag=false,hit=0,hurt=0;
 
 function worldSound(kind,source) {
@@ -303,8 +302,7 @@ function syncBotEyes(p) {
   lens.updateMatrixWorld();
 }
 
-// Shorten the chase camera arm near cover. In a tight corner use the eye camera.
-const eye=new T.Vector3(), boom=new T.Vector3(), focus=new T.Vector3();
+const eye=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
   scope.update(state==='play' && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
   eye.set(player.x,eyeHeight(player),player.z);
@@ -318,19 +316,6 @@ function syncCamera() {
   player.lookYaw=yaw;player.lookPitch=pitch;
   avatar.visible=!!player.remote;
   if(player.remote) {remoteView(player.remote,camera);return;}
-  if(thirdPerson && player.hp && !scope.active) {
-    boom.set(1.03,.48,2.65).applyQuaternion(camera.quaternion);
-    for(let i=1;i<=22;i++) {
-      point.copy(eye).addScaledVector(boom,i/22);
-      if(point.y<arena.ground(point.x,point.z)+.18 || point.y>arena.ceiling(point.x,point.z)-.08 || !arena.clear(point.x,point.z,point.y-.18)) break;
-      camera.position.copy(point);
-    }
-    if(camera.position.distanceTo(eye)>.82) {
-      avatar.visible=true;
-      focus.set(0,0,player.motion.slot===3 ? -2.4 : -10).applyQuaternion(camera.quaternion).add(eye);
-      camera.lookAt(focus);
-    } else camera.position.copy(eye);
-  }
   camera.updateMatrixWorld();
 }
 
@@ -1243,7 +1228,7 @@ function frame(now) {
   // Paranoia changes friend/foe recognition for the observer only.
   if(outlines && !match?.buying && !visual?.insideStatic) {
     for(const p of roster) if(enemyFor(eye,p) && p.group?.visible!==false) outlines.add(p.model.scene);
-    for(const o of skills.objects) if(o.echoScene && o.owner.team!==eye.team) outlines.add(o.echoScene);
+    visual.markUtilities(outlines,eye);
   }
   const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
   const fogBefore=world.fog;
@@ -1263,7 +1248,7 @@ function frame(now) {
     outlines?.restore();
     world.fog=fogBefore;
   }
-  thermal(eye.team,match?.buying,limit,sceneDepth);
+  thermal(eye,match?.buying,limit,sceneDepth);
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   audio.hearing(eye.hp && eye.kit?.deaf,eye.hp && eye.kit?.jammed && state==='play');
@@ -1390,7 +1375,6 @@ window.onkeydown=e=>{
     if(objective?.worker!==player && !caster.active?.map) jump(player,audio);
     return;
   }
-  if(e.code==='KeyV') {thirdPerson=!thirdPerson;syncCamera();}
   if(defuse && match?.phase!=='break' && (e.code==='Digit4'||e.code==='Numpad4')) {
     if(objective.carrier===player) player.motion.equip(4,true);
     if(!player.height && !player.rise && objective.action(player)) {

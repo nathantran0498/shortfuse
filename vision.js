@@ -47,7 +47,7 @@ export function thermalPass(renderer,world,camera,roster) {
     const legacy=mesh.isSkinnedMesh && !renderer.capabilities.isWebGL2;
     const key=pass+'-'+side+'-'+(legacy?mesh.skeleton.boneTexture.image.width:0);
     if(materials.has(key)) return materials.get(key);
-    const base=pass==='heat' ? new T.MeshNormalMaterial({
+    const base=pass!=='visible' ? new T.MeshNormalMaterial({
       stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc
     }) : new T.MeshBasicMaterial({
       colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilZPass:T.ReplaceStencilOp
@@ -71,16 +71,30 @@ export function thermalPass(renderer,world,camera,roster) {
         gl_FragColor=vec4(tint*(.85+.15*stripe),1.);
         return;`);
     };
+    if(pass==='ally') mat.onBeforeCompile=shader=>{
+      skin(shader);
+      shader.fragmentShader=shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        float rim=pow(1.-clamp(abs(normal.z),0.,1.),2.);
+        vec3 blue=mix(vec3(.07,.47,.96),vec3(.38,.93,1.),rim);
+        gl_FragColor=vec4(blue*(.9+.1*normal.y),1.);
+        return;`);
+    };
     materials.set(key,mat);
     return mat;
   }
-  return (team,buying,limit,sceneDepth)=>{
-    if(buying) return;
+  return (eye,buying,limit,sceneDepth)=>{
     const active=[];
-    for(const p of roster) if(p.hp && p.team!==team && p.kit.reveal>0 && (!limit || camera.position.distanceTo(p.group.position)<=limit)) {
+    for(const p of roster) {
+      if(p===eye || !p.hp || p.group?.visible===false) continue;
+      const ally=p.team===eye.team;
+      // Do not give away team identity under paranoia or reveal unmarked enemies.
+      if(ally ? eye.hp && eye.kit?.paranoia : buying || !(p.kit?.reveal>0)) continue;
+      const root=p.group??p.model.scene;
+      if(limit && camera.position.distanceToSquared(root.position)>limit*limit) continue;
       p.model.scene.traverseVisible(mesh=>{
-        if(!mesh.isMesh) return;
-        active.push([mesh,mesh.material,mesh.layers.mask]);
+        if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
+        active.push([mesh,mesh.material,mesh.layers.mask,ally?'ally':'heat']);
       });
     }
     if(!active.length) return;
@@ -94,7 +108,7 @@ export function thermalPass(renderer,world,camera,roster) {
         for(const [mesh,original] of active) mesh.material=material(mesh,'visible',original.side);
         renderer.render(world,camera);
       }
-      for(const [mesh,original] of active) mesh.material=material(mesh,'heat',original.side);
+      for(const [mesh,original,,pass] of active) mesh.material=material(mesh,pass,original.side);
       if(sceneDepth) {
         composite??=offscreenPass();
         return composite(sceneDepth);

@@ -176,3 +176,27 @@ test('Smoke compositor selects the red rim by observer and preserves the fade cl
     }
   }
 });
+
+test('Spectating an ally skips the fallen local player and keeps other face effects working',t=>{
+  const {s,a,ally,b}=demo(),world=new Group();
+  // The player model is attached directly to the scene. Only bots have a group.
+  a.model={scene:new Group()};a.hp=0;a.kit.flash=1;
+  for(const bot of [ally,b]) {
+    bot.group=new Group();bot.model={scene:new Group()};bot.group.add(bot.model.scene);
+  }
+  const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},
+    {get:(obj,key)=>obj[key]??(()=>{})});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  t.after(()=>{delete globalThis.document;});
+  const draw=faceEffects(world),camera={position:new Vector3(0,1.68,18)};
+  b.x=0;b.kit.flash=1;
+  draw([a,ally,b],ally,camera,.016,s,false);
+  assert.equal(world.children.length,1);
+  assert(world.children[0].visible);
+  ally.hp=0;
+  draw([a,ally,b],a,camera,.016,s,false);
+  assert(world.children[0].visible);
+  a.hp=100;
+  draw([a,ally,b],a,camera,.016,s,true);
+  assert(!world.children[0].visible);
+});
