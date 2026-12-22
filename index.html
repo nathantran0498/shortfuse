@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=collection1">
+  <link rel="stylesheet" href="lobby.css?v=lab1">
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="collection.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -55,7 +55,7 @@
           <svg class="symbol" viewBox="0 0 32 32"><path d="M14 8V5h6v4a11 11 0 1 1-6-1Zm3-3q1-5 6-2M8 18q.5-4 5-5m13-8 1-4m1 6 3-1m-6 2 2 3"/></svg>
           <span class="tag">5v5</span>
           <div class="copy"><h2>Đặt Bom</h2><p>Đặt bom hoặc gỡ bom. Thắng 5 ván trước là thắng trận.</p></div>
-          <div class="bottom">3 bản đồ <span>→</span></div>
+          <div class="bottom">4 bản đồ <span>→</span></div>
         </a>
       </div>
     </div>
@@ -79,6 +79,12 @@
         <img src="models/bank.webp" alt="Phi Vụ Thế Kỷ">
         <span class="tag">Đặt Bom 5v5</span>
         <div class="copy"><h2>Phi Vụ Thế Kỷ</h2><p>Từ sảnh ngân hàng, lên văn phòng tầng hai hoặc đột nhập kho vàng dưới hầm.</p></div>
+        <div class="bottom">Chọn bản đồ này <span>→</span></div>
+      </a>
+      <a id="lab" class="card" href="defuse.html?map=lab" hidden>
+        <img src="models/lab.webp" alt="Phòng Thí Nghiệm">
+        <span class="tag">Đặt Bom 5v5</span>
+        <div class="copy"><h2>Phòng Thí Nghiệm</h2><p>Men theo Long A đến bồn cách ly, đánh nhanh qua Short B hoặc vòng từ Mid ra sau cửa bunker.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       </div>
@@ -149,7 +155,7 @@
       const preview=mode.querySelector('img');
       const defuse=key==='defuse';
       document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':preview.alt);
-      el('bank').hidden=el('temple').hidden=!defuse;
+      el('lab').hidden=el('bank').hidden=el('temple').hidden=!defuse;
       el('mapChoices').classList.toggle('options',defuse);
       map.href=defuse?'defuse.html':'deathmatch.html';
       map.querySelector('img').src=preview.src;

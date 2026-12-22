@@ -89,7 +89,7 @@ function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
 export function chooseRoster(name,defuse,solo,audio) {
   const size=teamSize(defuse);
   const {map,bank,temple}=document.body.dataset;
-  const background=bank!==undefined?'bank':temple!==undefined?'temple':defuse?'quay':'port';
+  const background=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':defuse?'quay':'port';
   const mode=solo?'Tập một mình':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';

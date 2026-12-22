@@ -159,7 +159,21 @@ export function createArena(layout) {
     graph.setGates(gates);
     Object.assign(arena,graph,{setGates(lines){gates=lines;graph.setGates(lines);}});
   }
-  arena.setWalls=extra=>use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)}):base);
+  // Physics always has every wall. Route planning receives a subset identified
+  // by the team, sharing the original graph until a panel is actually observed.
+  let panels=[];
+  const paths=new Map();
+  arena.knownMap=known=>{
+    if(!known.length) return base;
+    if(known.length===panels.length) return arena;
+    const key=known.join(',');
+    if(!paths.has(key)) paths.set(key,buildArena({...layout,walls:layout.walls.concat(known.map(i=>panels[i]))}));
+    return paths.get(key);
+  };
+  arena.setWalls=extra=>{
+    panels=extra;paths.clear();
+    use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)}):base);
+  };
   use(base);
   return arena;
 }

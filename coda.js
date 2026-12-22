@@ -19,7 +19,7 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
     const at=feetAt(p),source=at.clone();
     if(kind==='shot'||kind==='suppressed') source.y+=1.45-.44*p.duck;
     for(const o of objects) {
-      if(o.kind!=='sensor'||!o.active||o.disabled||o.owner.team===p.team||source.distanceTo(o)>range) continue;
+      if(o.kind!=='sensor'||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>range) continue;
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
       pings.add(ping);onPing?.(ping);

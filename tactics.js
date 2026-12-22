@@ -1,10 +1,11 @@
+import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
-import {angleTo} from './bot-ai.js?v=codaRig1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=codaRig1';
+import {angleTo} from './bot-ai.js?v=lab1';
+import {inCastRange,metre,throwRanges} from './skills.js?v=lab1';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
-export const plans=['push','flank','default'];
+export const plans=['push','flank','default','slow'];
 
 // Only use reachable floor, including when a wall has been built on a marker.
 function openPoint(arena,x,z) {
@@ -17,11 +18,13 @@ function openPoint(arena,x,z) {
 
 // Each pair is a separate lane. The decision to rotate is made once per
 // round, not rerolled whenever an individual bot reaches a corner.
-export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random()*3)],siteIndex=Math.floor(Math.random()*2)) {
+export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random()*plans.length)],siteIndex=Math.floor(Math.random()*2),random=Math.random) {
   const temple=layout.name==='Temple',bank=layout.name==='Bank',quay=layout.name==='Quay';
   const main=layout.sites[siteIndex],other=layout.sites[1-siteIndex];
   const point=(x,z)=>openPoint(arena,x,z);
+  const markers=list=>list.map(([x,z])=>point(x,z));
   const outer=site=>{
+    if(layout.routes) return markers(layout.routes[site.name]);
     const s=sign(site);
     if(quay) return (s>0?
       [[10,-30],[18,-28],[23,-23],[22,-12.5],[17.6,-12.5],[17.6,-4],[22.2,-4],[22,4],[23.8,5],[23.8,11.8]]:
@@ -36,7 +39,7 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     if(bank) return [point(s*22,-28),point(s*29,-19),point(s*21,-15),point(s*27,-6),point(s*25,8)];
     return [point(s*19,-27),point(s*(s>0?24:18),-18),point(s*21,2),point(s*21,9)];
   };
-  const middle=side=>quay?[point(5,-31),point(5,-22),point(2.5,-14),point(-3,-13),point(-3,2)]:
+  const middle=side=>layout.routes?markers(layout.routes.mid):quay?[point(5,-31),point(5,-22),point(2.5,-14),point(-3,-13),point(-3,2)]:
     bank?[point(3,-25),point(-4,-14),point(6,-6),point(1,2),point(side*6,7)]:temple?(side>0?
       [[4.7,-22],[4.6,-10],[4.4,6.7]]:
       [[-6,-21],[-5.8,-15.5],[-3.1,-11.5],[-3,-7],[-5.7,-1.1],[-5.7,6.7]]
@@ -49,13 +52,21 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
   const priority=p=>p.brain?order.indexOf(p.hero):-1;
   const attackers=roster.filter(p=>p.team).sort((a,b)=>priority(a)-priority(b));
   const assignments=new Map();
+  // Vary the lurker without pulling the controller or the human out of the entry group.
+  if(attackers.length===5 && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
+  const guard=style==='slow'||style==='default' && random()<.55;
+  const splitMid=style==='slow' && random()<.7;
   for(const [i,p] of attackers.entries()) {
     const flank=style==='flank' && i===4;
     const split=style==='default' && i>=3;
-    const mid=flank || (style==='default' && i===2);
+    const mid=flank || (style==='default' && i===2) || (splitMid && i===3);
     const site=split?other:main,s=sign(site);
     const route=mid?middle(flank?-s:s):outer(site);
-    if(quay && mid) {
+    if(layout.routes && mid) {
+      const branch=flank?layout.routes.rear:layout.routes.links;
+      route.push(...markers(branch[site.name]));
+    }
+    else if(quay && mid) {
       const branch=(flank?-s:s)>0?
         [[5,3],[15.5,3],[15.5,11.4],[16,16]]:
         [[-11,1.5],[-11,17.9],[-18,18]];
@@ -73,18 +84,22 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     else if(flank) route.push(point(-s*4,12),point(0,25),point(s*9,32),point(site.x,29));
     else if(mid) route.push(point(s*14,9));
     const hold=point(site.x+[-2,2,0,3,-3][i],site.z+[3,-2,4,1,-2][i]);
-    assignments.set(p,{lane:mid?'mid':site.name,flank,site,route,hold,watch:point(site.x,23),index:0});
+    assignments.set(p,{rear:guard && i===4,lane:mid?'mid':site.name,flank,site,route,hold,watch:point(site.x,23),index:0});
   }
   // The primary sentries watch opposite mains. The other three guard both
   // interior entrances and the route back to spawn.
   const defenders=roster.filter(p=>!p.team);
   const posts=['Miro','Scout','Myth','Suture','Bastion'];
+  for(let i=posts.length-1;i>0;i--) {
+    const j=Math.floor(random()*(i+1));
+    [posts[i],posts[j]]=[posts[j],posts[i]];
+  }
   const vacant=posts.map((_,i)=>i).filter(i=>!defenders.some(p=>p.hero===posts[i]));
   for(const p of defenders) {
     const post=posts.includes(p.hero)?posts.indexOf(p.hero):vacant.shift();
     const site=layout.sites[post%2],s=sign(site),inner=post>=2;
-    if(quay || temple) {
-      const [x,z,u,v]=(temple?
+    if(quay || temple || layout.routes) {
+      const [x,z,u,v]=layout.routes?.posts[post]??(temple?
         [[22.1,15.4,21.5,8],[-19.2,16.5,-17.7,9.6],[11.2,17,11.5,10.2],
           [-11.6,19.6,-11.6,10.5],[4.3,13,4.4,5]]:
         [[23.8,12,23,6],[-18.3,14,-17.7,7],[15.8,15.5,15.5,6],
@@ -102,7 +117,17 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     const watch=post===4?point(-4,5):point(inner?s*15:hold.x,7);
     assignments.set(p,{site,hold,watch,lane:post===4?'mid':site.name,setup:0});
   }
-  return {style,main,assignments};
+  for(const p of defenders) {
+    const task=assignments.get(p),base=task.hold;
+    // Stay on the same side of cover and behind the actual buy barrier.
+    const angle=random()*2*Math.PI,r=.22+random()*1.15;
+    const alt=at(base.x+Math.sin(angle)*r,base.z+Math.cos(angle)*r);
+    if(alt.z>gates[0]+.4 && arena.clear(alt.x,alt.z) && arena.open(base,alt,.34) &&
+       defenders.every(q=>p===q || distance(alt,assignments.get(q).hold)>.9)) task.hold=alt;
+    task.offset=(random()-.5)*.52;
+    task.pitch=.42+random()*.26;
+  }
+  return {style,main,assignments,squads:[{review:0},{review:0,commitUntil:0}]};
 }
 
 export function botMission(p,order,objective,player,roster,arena,elapsed,remaining) {
@@ -117,11 +142,26 @@ export function botMission(p,order,objective,player,roster,arena,elapsed,remaini
     const z=site.z+(p.team?[2,-2,4,2,-3]:[4,3,-2,-4,0])[p.slot];
     return openPoint(arena,x,z)||site;
   }
-  if(!p.team) return task.hold;
+  if(!p.team) {
+    if(task.supportUntil>elapsed) {
+      const site=task.support;
+      return openPoint(arena,site.x+Math.sign(site.x)*(p.slot%2?2:-2),site.z+2)||site;
+    }
+    return task.hold;
+  }
   if(!carrier && (!player.team || !player.hp || elapsed>3)) {
     const mainBots=roster.filter(q=>q.team && q!==player && q.hp && order.assignments.get(q).lane===order.main.name);
     const runner=mainBots.sort((a,b)=>distance(a,position)-distance(b,position))[0];
     if((elapsed<10 && runner || nearest(1))===p) return position;
+  }
+  if(task.rotate) {
+    if(p===carrier) return order.main;
+    return openPoint(arena,order.main.x+(p.slot-2)*1.25,order.main.z-2)||order.main;
+  }
+  if(task.rear && carrier!==p && task.index>=Math.floor(task.route.length*.55)) {
+    task.guardUntil??=elapsed+5.5;
+    if(elapsed<task.guardUntil && remaining>25) return task.route[task.index-1];
+    task.rear=false;
   }
   const chosen=carrier===player && Math.abs(player.x)>12 && player.z>-20?
     layout.sites.find(s=>sign(s)===Math.sign(player.x)):order.main;
@@ -145,12 +185,20 @@ export function prepareDefense(p,task,skills,dt) {
   if(p.team || distance(p,task.hold)>.6 || task.setup>=2) return;
   task.wait=(task.wait||0)-dt;
   if(task.wait>0) return;
-  const yaw=angleTo(p,task.watch);
-  const step=task.setup++;
+  const yaw=angleTo(p,task.watch)+(task.offset||0);
+  const step=task.setup++,pitch=-(task.pitch??.55);
   task.wait=1;
-  if(p.hero==='Miro' && !step && p.kit.Q) skills.cast(p,'Q',yaw,-.42,true);
-  if(p.hero==='Scout' && !step && p.kit.E) skills.cast(p,'E',yaw,-.61,true);
-  if(p.hero==='Amore' && step && p.kit.E) skills.cast(p,'E',yaw,-.42,true);
+  // A close buy barrier or console can invalidate the original floor mark.
+  // Try a shorter reach or an adjacent angle before abandoning the setup.
+  const floorKey=p.hero==='Miro' && !step?'Q':p.hero==='Amore' && step?'E':null;
+  if(floorKey && p.kit[floorKey]) {
+    const kind=floorKey==='Q'?'alarm':'perfume';
+    for(const [turn,tilt] of [[0,pitch],[.55,pitch],[-.55,pitch],[0,-.99],[1.25,-1],[-1.25,-1],[0,-1.28]]) {
+      if(skills.preview(p,kind,yaw+turn,tilt,true).valid && skills.cast(p,floorKey,yaw+turn,tilt,true)) break;
+    }
+  }
+  if(p.hero==='Coda' && !step && p.kit.E) skills.cast(p,'E',yaw,-Math.atan2(1.63,Math.max(.4,Math.min(2,p.z-gates[0]-.3))),true);
+  if(p.hero==='Scout' && !step && p.kit.E) skills.cast(p,'E',yaw,pitch,true);
   if((p.hero==='Amore' && !step && p.kit.C) || (p.hero==='Miro' && step && p.kit.E) || (p.hero==='Suture' && !step && p.kit.C)) {
     const camera=p.hero==='Miro';
     for(const delta of [.48,-.48,.86,-.86,1.25,-1.25,1.56,-1.56,2.1,-2.1]) {
@@ -180,7 +228,7 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
     target=openPoint(arena,Math.abs(clue.x)<14?s*14:site.x+s*2,site.z-7);
   }
   if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z) ||
-      [...skills.objects].some(o=>o.kind==='smoke' && distance(o,target)<o.radius)) return false;
+      [...skills.objects].some(o=>o.kind==='smoke' && o.owner?.team===p.team && distance(o,target)<o.radius)) return false;
   if(p.hero==='Dune') {
     const d=distance(p,target);
     const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-(p.height||0)-1.45+.44*(p.duck||0);

@@ -1,5 +1,5 @@
 import {agents,keys} from './agents.js?v=codaRig1';
-import {satchelFuse,satchelReady} from './skills.js?v=codaRig1';
+import {satchelFuse,satchelReady} from './skills.js?v=lab1';
 
 import {skillIcon} from './agent-symbols.js';
 export {skillIcon};

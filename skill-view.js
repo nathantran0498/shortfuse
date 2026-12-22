@@ -19,7 +19,7 @@ import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=amore1';
 import {abilityBar} from './skill-icons.js?v=codaRig1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=codaRig1';
+import {tacticalMap} from './tactical-map.js?v=lab1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;

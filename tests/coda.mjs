@@ -31,9 +31,9 @@ function match(onDetect) {
   }
   return {p,b,c,ally,s,walls,sounds,cast,tick};
 }
-test('Coda cannot cast during setup. The decoy can stop early without consuming another charge',()=>{
+test('Coda Q, C and X are unavailable during setup. The decoy can stop early without consuming another charge',()=>{
   const {s,p,sounds,cast,tick,walls}=match();
-  for(const key of 'QCEX') assert(!s.cast(p,key,0,-.3,true));
+  for(const key of 'QCX') assert(!s.cast(p,key,0,-.3,true));
   assert.equal(p.cash,100);
   const disc=cast('Q');tick(.5);
   assert.equal(sounds.filter(([k,o])=>k==='step'&&o===disc).length,3);
@@ -107,4 +107,28 @@ test('Coda reports only the first live enemy ping per sensor, across targets and
   sensor.disabled=.4;tick(1.1);s.listen('shot',b);assert.equal(calls.length,1);
   tick(54);cast('E',-.5);tick(1.6);s.listen('land',b);
   assert.deepEqual(calls,[[p,'e-first-detect'],[p,'e-first-detect']]);
+});
+
+test('Coda can pre-arm or recall E on either side, never across the gate or at the expense of live time',()=>{
+  for(const team of [0,1]) {
+    const {p,b,s,tick}=match();
+    const yaw=team?Math.PI:0;
+    p.team=team;p.z=team?-28:16;
+    b.team=1-team;b.z=p.z;
+    assert(!s.cast(p,'E',yaw,-.15,true));
+    assert.equal(p.kit.E,1);
+    assert(s.cast(p,'E',yaw,-.5,true));
+    const first=s.owned(p,'sensor');
+    const view={position:new Vector3(0,1.63,p.z),getWorldDirection:()=>new Vector3(0,0,team?1:-1)};
+    assert(!s.recallable(p,view));
+    s.tick(.3,true);
+    assert.equal(s.recallable(p,view),first);
+    s.remove(first,true);assert.equal(p.kit.E,1);assert.equal(p.kit.placed.E,0);
+    assert(s.cast(p,'E',yaw,-.5,true));
+    const o=s.owned(p,'sensor');
+    s.tick(o.path.ready-.01,true);assert(!o.active);
+    s.tick(29,true);assert(o.active);s.listen('step',b);assert.equal(s.pings.size,0);
+    tick(.1);assert.equal(p.kit.placed.E,0);s.listen('step',b);assert.equal(s.pings.size,1);
+    tick(7.89);assert(o.active);tick(.01);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
+  }
 });

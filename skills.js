@@ -1,4 +1,4 @@
-import {acousticKit,codaKinds} from './coda.js?v=voices3';
+import {acousticKit,codaKinds} from './coda.js?v=lab1';
 import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=voices3';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep} from './throw-motion.js?v=codaRig1';
@@ -14,7 +14,7 @@ import {agents,full,useSkill,tickKit} from './agents.js?v=codaRig1';
 import {distance,feet} from './arena.js?v=fort1';
 import {gates} from './rounds.js?v=setup1';
 
-const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume']);
+const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume','sensor']);
 export const satchelFuse=5;
 export const satchelReady=o=>!o.flying && o.age+1e-8>=.5 && o.age<satchelFuse;
 export const canUseDuringBuy=kind=>setupSkills.has(kind);
@@ -41,7 +41,8 @@ export const bastionRange=16;
 const deviceRange=6.5;
 export const throwRanges={shockorb:13.5,scrambler:13.5,satchel:12,flash:13.5,grenade:13.5,quicksand:12.5,sandorb:14,trap:deviceRange};
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
-export const radii={perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:4.65,sandstorm:15,smoke:3.75,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
+const smokeRadius=3.15;
+export const radii={perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -165,7 +166,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function recallable(p,view,gun=false) {
     let best,score=-Infinity;
     const dir=view.getWorldDirection(new Vector3());
-    for(const o of objects) if(o.owner===p && !o.perfume && !o.trigger && o.kind!=='oilJet' && within(p,o.seam||o,8) && !o.flying) {
+    for(const o of objects) if(o.owner===p && !o.perfume && !o.trigger && o.kind!=='oilJet' && (o.kind!=='sensor'||o.box) && within(p,o.seam||o,8) && !o.flying) {
       const delta=vec(o.seam||o).add(v(0,(o.seamHeight||o.h)/2,0)).sub(view.position);
       const n=dir.dot(delta.clone().normalize())-.003*delta.length();
       if(n>score && (!gun || n>.96)) {best=o;score=n;}
@@ -285,6 +286,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     const start=eyes(p),dir=forward(yaw,pitch);
     if(codaKinds.has(kind)) {
       if(!coda.init(o,start,dir,pitch,shortThrow)) return rejectPlacement(p);
+      if(buying && kind==='sensor' && !insideGate(p.team,o.path.mount.z)) return rejectPlacement(p);
     } else if(kind==='wild') {
       o.h=2.75*metre;o.reach=0;o.opacity=1;
       shapeWild(o,walls,arena);
@@ -587,7 +589,9 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     for(const o of [...objects]) {
       if(!objects.has(o)) continue;
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
-      if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume'].includes(o.kind)) o.age+=dt;
+      // A pre-placed sensor can fly and arm now. Keep its full listening window for live play.
+      if(buying && o.kind==='sensor') o.age=Math.min(o.path.ready,o.age+dt);
+      else if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume'].includes(o.kind)) o.age+=dt;
       if(codaKinds.has(o.kind)) {coda.tick(o);continue;}
       if(o.disabled) continue;
       if(o.flying || o.fuse!==undefined) {

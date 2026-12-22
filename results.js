@@ -20,7 +20,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   const root=document.createElement('main');
   root.id='results';
   root.className=outcome;
-  root.style.setProperty('--map','url(models/'+(bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
+  root.style.setProperty('--map','url(models/'+(document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
   root.style.setProperty('--hero',agents[p.hero].color);
   root.innerHTML=`
     <div class="resultMap"></div>

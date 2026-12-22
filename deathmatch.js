@@ -1,3 +1,5 @@
+import {coordinate,reportLoss} from './squad.js';
+import {inspectDevice,detourGoal,navigationMap} from './bot-perception.js';
 import {createCasings} from './casings.js';
 import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=codaRig1';
 import {createDashView} from './speare-dash.js';
@@ -9,23 +11,23 @@ import {thermalPass,concussionPass} from './vision.js?v=speare1';
 import {duration as effectDuration} from './status-effects.js?v=amore1';
 import {createSmokePass} from './smoke.js?v=rim1';
 import {enemyMask,enemyFor} from './enemy-outline.js';
-import {createSkills,metre,kindOf} from './skills.js?v=voices3';
-import {skillView,holdDevice} from './skill-view.js?v=coda78';
-import {casting,remoteView,botCast} from './casting.js?v=coda78';
+import {createSkills,metre,kindOf} from './skills.js?v=lab1';
+import {skillView,holdDevice} from './skill-view.js?v=lab1';
+import {casting,remoteView,botCast} from './casting.js?v=lab1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=codaRig1';
-import {chooseRoster,teamSize} from './draft.js?v=codaRig1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=lab1';
+import {chooseRoster,teamSize} from './draft.js?v=lab1';
 import {dress,sleeves} from './uniforms.js?v=scout78';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=codaRig1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
-import {trackKey,angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=codaRig1';
+import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
 import {createAnnouncer} from './announcer.js?v=voices2';
 import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=codaRig1';
+import {showResults} from './results.js?v=lab1';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=codaRig1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=perches1';
@@ -39,7 +41,7 @@ import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=armory1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=voices3';
-import {createAbilityVoices} from './ability-voices.js?v=voices3';
+import {createAbilityVoices} from './ability-voices.js?v=lab1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=damage1';
@@ -50,7 +52,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
 import {createScout,cloneRig} from './scout.js?v=coda78';
-import {createArena,distance,feet} from './arena.js?v=fort1';
+import {createArena,distance,feet} from './arena.js?v=lab1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -80,10 +82,10 @@ const roster=[], score=[0,0], limit=15;
 const defuse=document.body.dataset.mode==='defuse';
 const size=teamSize(defuse);
 const mapKey=defuse && new URLSearchParams(location.search).get('map');
-const temple=mapKey==='temple',bank=mapKey==='bank';
-if(temple || bank) {
+const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
+if(temple || bank || lab) {
   document.body.dataset[mapKey]='';
-  document.body.dataset.map=bank?'Phi Vụ Thế Kỷ':'Ngôi Đền Cổ';
+  document.body.dataset.map=lab?'Phòng Thí Nghiệm':bank?'Phi Vụ Thế Kỷ':'Ngôi Đền Cổ';
   document.title='Shortfuse · '+document.body.dataset.map;
   $('#menu h1').textContent=document.body.dataset.map;
 }
@@ -127,6 +129,19 @@ function worldSound(kind,source) {
 }
 
 function setupLights(map) {
+  if(lab) {
+    map.userData.illuminate(world);
+    world.add(map);
+  } else {
+    setupMapSun(map);
+  }
+  view.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
+  const key=new T.DirectionalLight(0xfff1d4,2);
+  key.position.set(-6,12,7);
+  view.add(key);
+}
+
+function setupMapSun(map) {
   if(!temple && !bank) world.background=new T.Color(0xb4def2);
   if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,21,77);
   world.add(temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
@@ -164,10 +179,6 @@ function setupLights(map) {
     o.receiveShadow=true;
   });
   world.add(sun,map);
-  view.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
-  const key=new T.DirectionalLight(0xfff1d4,2);
-  key.position.set(-6,12,7);
-  view.add(key);
 }
 
 function addBot(asset,team,slot) {
@@ -196,7 +207,7 @@ function spawn(p) {
   Object.assign(p,arena.spawn(p.team,p.slot),{
     contributors:new Set(),hp:100,duck:0,duckTime:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
-  if(bank) p.headroom=arena.ceiling(p.x,p.z)-1.88;
+  if(bank || lab) p.headroom=arena.ceiling(p.x,p.z)-1.88;
   p.chest.rotation.x=0;
   p.pulse=null;
   p.model.reaction.reset();
@@ -217,7 +228,7 @@ function spawn(p) {
   } else {
     p.brain=createBrain();
     p.scoped=p.aimingDevice=false;
-    p.pitch=p.bob=p.aimYaw=p.aimPitch=0;
+    p.pitch=p.bob=0;
     p.recoil.reset();
     p.shadow.visible=true;
     p.group.position.set(p.x,feet(p),p.z);
@@ -288,7 +299,7 @@ function syncBotEyes(p) {
     lens.updateProjectionMatrix();
   }
   lens.position.set(p.x,eyeHeight(p),p.z);
-  lens.rotation.set(p.pitch+p.aimPitch+p.recoil.pitch,p.group.rotation.y+p.aimYaw+p.recoil.yaw,0,'YXZ');
+  lens.rotation.set(p.pitch+p.recoil.pitch,p.group.rotation.y+p.recoil.yaw,0,'YXZ');
   lens.updateMatrixWorld();
 }
 
@@ -461,6 +472,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   const enemy=by.team!==p.team;
   if(enemy) pointFor(by,'kill');
   else p.stats.deaths++;
+  reportLoss(alive(p.team),p,elapsed);
   spotting.forget(p);
   for(const bot of roster) if(bot.brain) bot.brain.tracks.delete(trackKey(bot,p));
   if(p===player) {
@@ -547,11 +559,15 @@ function shoot(heavy=false,repeat=false) {
 
 // Bots choose where to aim. The gun, camera ray, cover and hit boxes then
 // determine the actual hit in exactly the same way as for a human.
-function traceShot(shooter,lens,kick,scoped) {
+const scatter=new T.Quaternion(),errorRotation=new T.Euler();
+function traceShot(shooter,lens,kick,scoped,error,range) {
   ray.origin.copy(lens.position);
-  lens.getWorldDirection(ray.direction);
+  // Bullet dispersion should never jerk a spectator's camera sideways.
+  const orientation=error?scatter.setFromEuler(errorRotation.set(
+    lens.rotation.x+Math.atan2(error.vertical,range),lens.rotation.y-Math.atan2(error.lateral,range),0,'YXZ')):lens.quaternion;
+  ray.direction.set(0,0,-1).applyQuaternion(orientation);
   const gun=currentGun(shooter);
-  kick.fire(gun.id,scoped,ray.direction,lens.quaternion,Math.random,shooter.kit);
+  kick.fire(gun.id,scoped,ray.direction,orientation,Math.random,shooter.kit);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
   for(const p of roster) {
@@ -670,8 +686,8 @@ function control(dt) {
   syncCamera();
 }
 
-function destination(p) {
-  return botMission(p,order,objective,player,roster,arena,elapsed,remaining());
+function destination(p,map) {
+  return botMission(p,order,objective,player,roster,map,elapsed,remaining());
 }
 // TDM patrols continue through lanes and spawn approaches when no one is
 // visible or audible. A route never points at an unseen live actor.
@@ -683,18 +699,17 @@ function patrolPoint(p) {
   return {x,z};
 }
 
-function steer(p,point,dt) {
+function steer(p,point,dt,combat=false) {
   if(!point || distance(p,point)<.001) return;
-  const yaw=p.group.rotation.y;
-  p.group.rotation.y+=turnError(angleTo(p,point),yaw)*Math.min(1,dt*16);
+  turnToward(p,angleTo(p,point),dt,combat);
 }
 
-function fight(p,target,ranged,dt) {
+function fight(p,target,ranged,dt,map) {
   p.goal=null;
   p.plan=0;
   const range=distance(p,target);
-  const aim=predict(p.brain.tracks.get(trackKey(p,target)),elapsed,arena);
-  steer(p,aim,dt);
+  const aim=predict(p.brain.tracks.get(trackKey(p,target)),elapsed,map);
+  steer(p,aim,dt,true);
   const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
   if(p.team===target.team || p.kit.stun || Math.abs(feet(target)-feet(p))>1.6) p.motion.equip(ranged);
@@ -715,83 +730,91 @@ function fight(p,target,ranged,dt) {
   // Close the gap when out of range, then stop to group shots.
   const closing=range>reach-2;
   const advance=closing?runSpeed(p)*pace(p):0;
-  const strafe=closing || p.cooldown<.13?0:Math.sign(Math.sin(elapsed*3.55+p.slot*2+p.team))*walkSpeed*pace(p);
-  arena.move(p,(dx*advance-dz*strafe)*dt,(dz*advance+dx*strafe)*dt);
+  const b=p.brain;
+  if(!(b.stepUntil>elapsed)) {
+    b.stepUntil=elapsed+.36+Math.random()*.57;
+    b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
+  }
+  const moving=closing || p.cooldown<.115?0:b.strafe;
+  if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
+  const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
+  const speed=moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
   if(range>reach || facing>.18 || !fire(p,gun.mode==='auto')) return;
-  const speed=Math.hypot(advance,strafe);
   const error=botShot(p,target,gun,elapsed,speed);
-  p.aimYaw=-Math.atan2(error.lateral,range);
-  p.aimPitch=Math.atan2(error.vertical,range);
   syncBotEyes(p);
   p.recoil.speed=speed;
-  traceShot(p,p.eyes,p.recoil,p.scoped);
+  traceShot(p,p.eyes,p.recoil,p.scoped,error,range);
 }
 
-function navigate(p,mission,ranged,dt) {
-  const clue=bestClue(p,elapsed,arena) || spotting.nearest(p);
+function navigate(p,mission,ranged,dt,mode,clue,map) {
+  const b=p.brain,task=order?.assignments.get(p);
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
   const urgent=defuse && (objective.site?!p.team:!!p.team && remaining()<22);
+  const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
+  const investigate=clue && !assigned && !urgent && !rear && !task?.flank &&
+    distance(p,clue)<(match?11:17) && distance(p,clue)>.9;
+  const detour=!urgent && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const investigate=clue && !assigned && !urgent && (!match || p.team || distance(p,clue)<12) &&
-    (!defuse || distance(p,clue)<17 || !p.team);
-  const goal=investigate?clue:mission||p.goal||patrolPoint(p);
+  const goal=detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   if(distance(p,goal)>2 || clue) p.motion.equip(ranged);
-  const rushing=match && p.team && order.style==='push' && !objective.site && !clue;
-  const speed=(rushing?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
-  p.brain.quiet=speed<=walkSpeed;
+  const quiet=mode==='quiet'||!!detour;
+  const speed=(quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
+  b.quiet=speed<=walkSpeed;
   const gun=currentGun(p);
   if(gun && !clue && !urgent && p.guns[gun.slot].ammo<=gun.capacity*.32) reload(p);
 
   p.plan-=dt;
-  if(p.plan<=0 || (p.waypoint && distance(p,p.waypoint)<.04 && distance(p,goal)>.04)) {
-    p.waypoint=arena.next(p,goal);
-    p.plan=.32;
+  if(p.plan<=0 || (p.waypoint && distance(p,p.waypoint)<.12 && distance(p,goal)>.12)) {
+    p.waypoint=map.next(p,goal);
+    p.plan=.23;
   }
-  if(p.waypoint) {
-    const d=distance(p,p.waypoint);
-    const k=Math.min(1,dt*speed/Math.max(.001,d));
-    arena.move(p,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k);
+  const waypoint=p.waypoint||goal,d=distance(p,waypoint);
+  if(d>.04 && p.waypoint) {
+    const approach=Math.min(speed,Math.sqrt(60*d));
+    if(detour) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
+    else {
+      const {vx,vz}=laneVelocity(p,roster,map,waypoint,approach);
+      moveBot(p,arena,vx,vz,dt,d);
+    }
+  } else {b.vx=b.vz=0;}
+  const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
+  const watching=rear?task.route[Math.max(0,task.index-3)]:task?.watch;
+  let look=clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
+    fallen?b.loss:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
+  if(!look || distance(p,look)<.18) {
+    if(!(b.glanceUntil>elapsed)) {
+      b.glanceUntil=elapsed+.65+Math.random()*1.1;
+      b.glance=(p.team?Math.PI:0)+(Math.random()-.5)*1.8;
+    }
+    turnToward(p,b.glance,dt);
+  } else {
+    let yaw=angleTo(p,look);
+    if(look===waypoint && d<2 && distance(waypoint,goal)>1)
+      yaw+=T.MathUtils.clamp(turnError(angleTo(waypoint,goal),yaw),-.85,.85)*(1-d/2);
+    turnToward(p,yaw,dt);
   }
-  if(clue && distance(p,clue)>.35) steer(p,clue,dt);
-  else if(distance(p,goal)>.45) steer(p,p.waypoint||goal,dt);
-  else if(match && !objective.site) steer(p,order.assignments.get(p).watch,dt);
-  else {
-    // Hold an angle toward the opposing approach instead of staring at a wall.
-    const base=p.team && !objective?.site?Math.PI:0;
-    const angle=base+.9*Math.sin(elapsed*1.7+p.slot);
-    p.group.rotation.y+=turnError(angle,p.group.rotation.y)*Math.min(1,dt*5);
-  }
+  const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p),Math.max(3,distance(p,look))):0;
+  p.pitch=T.MathUtils.damp(p.pitch,slope-(quiet&&!clue?.155:.045),7,dt);
 }
 
-// Device shots use the same camera ray and ammo as other shots. Miro's
-// invisible alarm and Scout's trap cannot be targeted from outside detection.
 const deviceAim=new T.Vector3();
-function attackDevice(p,slot,dt) {
-  if(!p.guns[slot] || p.remote) return false;
-  for(const o of skills.objects) {
-    if(!o.box || o.owner.team===p.team || !skills.detectable(o,p.team,p)) continue;
-    if(distance(p,o)>18 || skills.blocked(p,o)) continue;
-    if(o.kind==='wall' && distance(p,o)>6) continue;
-    const aim=o.box.getCenter(deviceAim);
-    const projected=point.copy(aim).project(p.eyes);
-    if(Math.abs(projected.x)>1 || Math.abs(projected.y)>1 || Math.abs(projected.z)>1) continue;
-    if(o.kind!=='wall' && !arena.open(p,o)) continue;
-    if(o.kind==='wall') {
-      const near=aim.clone().lerp(p.eyes.position,Math.min(1,.5/distance(p,o)));
-      if(!arena.open(p,near)) continue;
-    }
-    p.motion.equip(slot);
-    steer(p,o,dt);
-    const goal=Math.atan2(aim.y-eyeHeight(p),distance(p,o));
-    p.pitch=T.MathUtils.damp(p.pitch,goal,14,dt);
-    if(Math.abs(p.pitch-goal)<.055 && Math.abs(turnError(angleTo(p,o),p.group.rotation.y))<.055 &&
-       fire(p,currentGun(p)?.mode==='auto')) {
-      syncBotEyes(p);traceShot(p,p.eyes,p.recoil,false);
-    }
-    return true;
+function attackDevice(p,slot,dt,mode,map) {
+  if(!p.guns[slot]) return false;
+  const o=inspectDevice(p,skills,map,elapsed,dt,mode);
+  if(!o) return false;
+  const aim=o.box.getCenter(deviceAim);
+  p.motion.equip(slot);
+  moveBot(p,arena,0,0,dt);
+  steer(p,aim,dt,true);
+  const goal=Math.atan2(aim.y-eyeHeight(p),distance(p,aim));
+  p.pitch=T.MathUtils.damp(p.pitch,goal,14,dt);
+  const tolerance=Math.min(.05,.1/Math.max(.1,distance(p,aim)));
+  if(Math.abs(p.pitch-goal)<tolerance && Math.abs(turnError(angleTo(p,aim),p.group.rotation.y))<tolerance &&
+     fire(p,currentGun(p)?.mode==='auto')) {
+    syncBotEyes(p);traceShot(p,p.eyes,p.recoil,false);
   }
-  return false;
+  return true;
 }
 
 // A bot uses its own hand rig while the ability resolves. Its gun is
@@ -816,6 +839,8 @@ function botSkills(skills) {
     if(!usesDevice(kind)) return skills.cast(p,key,yaw,pitch,buying,target);
     const gesture=castMotion(kind,p);
     gesture.commit();
+    // Lock the aim point at wind-up. Only a self-tether needs a live actor.
+    if(target && target!==p) target={x:target.x,z:target.z};
     p.action={kind,key,gesture,yaw,pitch,target,slot:p.motion.slot};
     return true;
   }};
@@ -834,7 +859,7 @@ function advanceCast(p,dt) {
     return false;
   }
   if(kind!=='smoke' && kind!=='barrage') {
-    p.group.rotation.y+=turnError(yaw,p.group.rotation.y)*(1-Math.exp(-dt*14));
+    turnToward(p,yaw,dt,true);
     p.pitch=T.MathUtils.damp(p.pitch,pitch,14,dt);
     p.chest.rotation.x=p.pitch*.7;
   }
@@ -855,9 +880,10 @@ function deployDefender(p,dt) {
   }
   if(distance(p,task.hold)>.15 && p.waypoint) {
     steer(p,p.waypoint,dt);
-    const k=Math.min(1,dt*runSpeed(p)/Math.max(.001,distance(p,p.waypoint)));
-    arena.move(p,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k);
+    const d=distance(p,p.waypoint),k=Math.min(runSpeed(p),Math.sqrt(60*d))/Math.max(.001,d);
+    moveBot(p,arena,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k,dt,d);
   } else {
+    p.brain.vx=p.brain.vz=0;
     steer(p,task.watch,dt);
     prepareDefense(p,task,p.castSkills,dt);
   }
@@ -876,13 +902,12 @@ function bot(p,dt) {
     p.group.position.set(p.x,feet(p),p.z);
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
-  const mission=defuse?destination(p):null;
+  const map=navigationMap(p,skills,arena);
+  const mission=defuse?destination(p,map):null;
   const working=defuse && !p.kit.stun && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
   posture(p,working,dt);
   p.scoped=false;
-  p.aimYaw=T.MathUtils.damp(p.aimYaw,0,11,dt);
-  p.aimPitch=T.MathUtils.damp(p.aimPitch,0,11,dt);
-  if((!p.target && !p.aimingDevice) || working) p.pitch=T.MathUtils.damp(p.pitch,working?-.58:0,12,dt);
+  if(working) p.pitch=T.MathUtils.damp(p.pitch,-.58,12,dt);
   p.recoil.advance(dt,0);
   p.chest.rotation.x=working?-.58*p.duck:p.pitch*.7;
   if(working) {
@@ -900,17 +925,23 @@ function bot(p,dt) {
   // Only prioritize rushing the objective over distant threats under time pressure.
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
-  const clue=bestClue(p,elapsed,arena)||spotting.nearest(p);
+  const clue=bestClue(p,elapsed,map)||spotting.nearest(p);
   const casts=p.castSkills;
-  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,casts,arena,target||clue,elapsed)))
+  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
     botCast(p,casts,target,clue,dt,!!match);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!p.kit.flash && !target && !rushing && attackDevice(p,ranged,dt);
-  if(target) fight(p,target,ranged,dt);
-  else if(!p.aimingDevice) navigate(p,mission,ranged,dt);
-  p.target=target;
+  const task=order?.assignments.get(p);
+  const rush=rushing || (match && !objective.site && p.team && order.style==='push' && !clue && !task.rotate);
+  const quiet=match && !objective.site && p.team && remaining()>24 &&
+    (order.style==='slow'||task.flank||task.rear) && p.z>-24;
+  const mode=rush?'rush':quiet?'quiet':'normal';
+  if(target || rushing) {p.brain.scan=null;p.brain.detour=null;}
+  p.aimingDevice=!target && !rushing && attackDevice(p,ranged,dt,mode,map);
+  if(target) fight(p,target,ranged,dt,map);
+  else if(!p.aimingDevice) navigate(p,mission,ranged,dt,mode,clue,map);
+  p.target=target?trackKey(p,target):null;
   p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
   const speed=travel/dt;
@@ -1041,6 +1072,10 @@ function tick(dt) {
   }
   spotting.update(roster,canSee,dt,match?.buying);
   if(!defuse) return;
+  if(match && !match.buying && !intermission && !objective.site) for(const team of [0,1]) {
+    coordinate(order,team,alive(team),spotting.contacts(team),objective.layout.sites,elapsed,remaining(),
+      team===1?objective.carrier:null);
+  }
   if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);
   if(taken===player) {
@@ -1175,6 +1210,7 @@ function frame(now) {
     }
     if(!player.hp) deathCamera(frameTime);
     // Keep a visible impact frame even when several simulation ticks are due.
+    if(lab) architecture.userData.animate(now/1000);
     sparks.update(Math.min(frameTime,.09));
     closeSparks.update(Math.min(frameTime,.09));
     hud();
@@ -1441,8 +1477,9 @@ try {
   renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const map=bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
+  const map=lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
+    if(name==='Lab') return import('./lab.js').then(m=>m.createLab());
     if(name==='Bank') return import('./bank.js?v=jump2').then(m=>m.createBank());
     if(name==='Temple') return import('./temple.js?v=cloister1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
@@ -1471,7 +1508,7 @@ try {
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
-    if(!temple && !bank) signs(world,layout);
+    if(!lab && !temple && !bank) signs(world,layout);
     objective=new Objective(layout,arena);
     barriers=createBarriers(world,layout.bounds[0],bank?layout.ground:undefined);
     caseView=createCase(world,device,objective,player,arena);
@@ -1481,7 +1518,7 @@ try {
   for(const [x,z,w,d,top,bottom] of layout.canopies??(layout.roof?[layout.roof]:[])) {
     wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
   }
-  firstShotBox=temple || bank?wallBoxes.length:0;
+  firstShotBox=lab || temple || bank?wallBoxes.length:0;
   library=arsenal.scene;
   drops=createDrops(world,grip.scene,arena,audio.play,library);
   if(models.includes('Speare')) {

@@ -1,3 +1,4 @@
+import {labLayout} from '../lab-layout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -43,7 +44,7 @@ test('team sizes, names and ACE count match the selected mode',()=>{
   assert.equal(roundHonors(team,0,1)[0].id,'ace');
 });
 
-for(const layout of [quay,templeLayout(),bankLayout()]) {
+for(const layout of [quay,templeLayout(),bankLayout(),labLayout()]) {
   const map=layout.name||'Quay';
   test(map+' allows setup on both sites from every defender spawn before gates fall',()=>{
     const arena=createArena(layout),seen=new Set();
@@ -315,10 +316,10 @@ test('all agents clear the staff door and land on the office desk or vault stack
   }
 });
 
-for(const map of [templeLayout(),quay]) test(map.name+' has ten boosts reachable with Phi Bộ only and a safe drop',()=>{
+for(const map of [templeLayout(),quay,labLayout()]) test(map.name+' has boosts reachable with Phi Bộ only and a safe drop',()=>{
   const arena=createArena(map);
   const perches=arena.boxes.filter(b=>b.perch);
-  assert.equal(perches.length,10);
+  assert.equal(perches.length,map.name==='Lab'?8:10);
   for(const b of perches) {
     assert(b.height>=2.5*metre && b.height<=2.7*metre);
     const x=(b.left+b.right)/2,z=(b.near+b.far)/2;
@@ -348,14 +349,14 @@ for(const map of [templeLayout(),quay]) test(map.name+' has ten boosts reachable
   }
 });
 
-for(const map of [templeLayout(),quay]) test(map.name+' boundary matches solid walls, even above the highest jump',()=>{
+for(const map of [templeLayout(),quay,labLayout()]) test(map.name+' boundary matches solid walls, even above the highest jump',()=>{
   const arena=createArena(map);
   const inside=(x,z)=>map.outline.reduce((count,[a,b],i)=>{
     const [c,d]=map.outline[(i+1)%map.outline.length];
     return count+Number((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b));
   },0)%2;
   let clipped=0;
-  for(let x=-31;x<=31;x+=.5) for(let z=-42.75;z<=42.75;z+=.5) {
+  for(let x=-31;x<=31;x+=.5) for(let z=-map.bounds[1]+.25;z<map.bounds[1];z+=.5) {
     if(inside(x,z)) continue;
     clipped++;
     assert(!arena.clear(x,z,6.2),'Outside boundary at '+x+','+z);
@@ -399,8 +400,8 @@ test('Temple shrine separates the full A and B courts even during a jump from a 
   }
 });
 
-test('Temple main routes stay on their own flank and defenders reach each site first',()=>{
-  const layout=templeLayout(),arena=createArena(layout);
+for(const layout of [templeLayout(),labLayout()]) test(layout.name+' main routes stay on their own flank and defenders reach each site first',()=>{
+  const arena=createArena(layout);
   for(const i of [0,1]) {
     const site=layout.sites[i],s=Math.sign(site.x);
     const order=planRound(layout,roster,arena,'push',i);
@@ -414,5 +415,25 @@ test('Temple main routes stay on their own flank and defenders reach each site f
     }
     const times=team=>roster.filter(p=>p.team===team).map(p=>walk(arena,arena.spawn(team,p.slot),site));
     assert(Math.max(...times(0))<Math.min(...times(1)));
+  }
+});
+
+test('Lab fits the bunker envelope, has two independent Mid entrances and no cross-site angle',()=>{
+  const layout=labLayout(),arena=createArena(layout);
+  assert.deepEqual(layout.bounds.map(n=>2*n/metre),[56.5,89]);
+  const [a,b]=layout.sites;
+  const core=createArena({...layout,walls:layout.walls.filter(w=>w[5]==='wall' && w[4]>=arena.ceiling(0,0))});
+  for(let i=-4;i<=4;i++) for(let j=-4;j<=4;j++) {
+    const p={x:a.x+i,z:a.z+j},q={x:b.x-i,z:b.z-j};
+    assert(!core.open(p,q) && !core.open(q,p));
+    if(Math.max(Math.abs(i),Math.abs(j))<=3) assert(arena.clear(p.x,p.z) && arena.clear(q.x,q.z));
+  }
+  for(const site of layout.sites) {
+    let at={x:2.4,z:5};
+    for(const [x,z] of layout.routes.links[site.name]) {
+      walk(arena,at,{x,z});
+      at={x,z};
+    }
+    walk(arena,at,site);
   }
 });

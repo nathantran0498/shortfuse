@@ -114,13 +114,12 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
     if(q===p || (q.team===p.team && !p.kit?.paranoia) || !q.hp || q.shield) continue;
     const d=distance(p,q);
     if(d>=closest) continue;
-    // The close-range reflex can turn a bot around, but cannot spot behind it.
-    if(!p.sees && d<=1.5 ? !arena.open(p,q) : !botSees(p,q,arena,d)) continue;
+    if(!botSees(p,q,arena,d)) continue;
     target=q;
     closest=d;
   }
   if(!target) return;
-  if(target!==p.target) {
+  if(trackKey(p,target)!==p.target) {
     const prev=p.brain.tracks.get(trackKey(p,target));
     const alerted=prev && now-prev.time<1.5;
     p.brain.noticedAt=now;
@@ -159,4 +158,80 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
     p.cooldown=Math.max(p.cooldown,(gun.id==='deagle'?.47:.28)+random()*.12);
   }
   return {lateral,vertical};
+}
+
+// Follow the shortest arc with a turn-rate and acceleration limit. Separate the
+// view from travel so that a player can backpedal while watching an entrance.
+export function turnToward(p,angle,dt,combat=false) {
+  const b=p.brain,yaw=p.group.rotation.y;
+  const error=turnError(angle,yaw),limit=combat?6.4:4.3;
+  const target=clamp(error*(combat?12:7),-limit,limit);
+  const change=(combat?42:23)*dt;
+  b.turn=(b.turn||0)+clamp(target-(b.turn||0),-change,change);
+  let delta=b.turn*dt;
+  if(delta*error>=0 && Math.abs(delta)>Math.abs(error)) {delta=error;b.turn=0;}
+  p.group.rotation.y+=delta;
+}
+
+// Shared acceleration for cornering, counter-strafing and stopping to shoot.
+// Cancel just the obstructed axis on contact so a bot can slide along cover.
+export function moveBot(p,arena,vx,vz,dt,stopAt=Infinity) {
+  const b=p.brain,oldX=p.x,oldZ=p.z;
+  const dx=vx-(b.vx||0),dz=vz-(b.vz||0);
+  const blend=Math.min(1,dt*(vx||vz?32:48)/Math.max(.001,Math.hypot(dx,dz)));
+  b.vx=(b.vx||0)+dx*blend;b.vz=(b.vz||0)+dz*blend;
+  const step=Math.min(dt,stopAt/Math.max(.001,Math.hypot(b.vx,b.vz)));
+  arena.move(p,b.vx*step,b.vz*step);
+  if(p.x===oldX) b.vx=0;
+  if(p.z===oldZ) b.vz=0;
+  return Math.hypot(p.x-oldX,p.z-oldZ)/dt;
+}
+
+// Only accumulate recognition time while a visible device is in the actual lens.
+// A sprint through a trap's detection radius may end before recognition.
+export function noticeDevice(brain,device,dt,pace,random=Math.random) {
+  if(!device) {brain.scan=null;return false;}
+  if(brain.scan?.device!==device) {
+    const reaction=pace==='rush'?.54:pace==='quiet'?.09:.25;
+    brain.scan={device,time:0,delay:reaction*(1+random()*.65),choice:random()};
+  }
+  const scan=brain.scan;
+  scan.time+=dt;
+  return scan.time>=scan.delay;
+}
+
+// Probe a pair of real, walkable side paths around a known trap. If the
+// corridor is too narrow, fall back a few steps and reconsider the route.
+export function bypass(p,hazard,arena,clearance) {
+  const d=distance(p,hazard);
+  if(d<.1) return;
+  const dx=(hazard.x-p.x)/d,dz=(hazard.z-p.z)/d;
+  for(const side of [1,-1]) {
+    const offset=(clearance+.8)*side;
+    const path=[-d,0,clearance+1].map(t=>({
+      x:hazard.x+dx*t-dz*offset,z:hazard.z+dz*t+dx*offset
+    }));
+    if(path.every((q,i)=>arena.clear(q.x,q.z)&&arena.open(path[i-1]||p,q,.34))) return path;
+  }
+  const retreat={x:p.x-2*dx,z:p.z-2*dz};
+  if(arena.clear(retreat.x,retreat.z)&&arena.open(p,retreat,.34)) return [retreat];
+}
+
+// Yield some forward speed in single file, and share the lane when it widens.
+// Only nearby teammates contribute. Do not steer sideways into a blind corner.
+export function laneVelocity(p,allies,map,waypoint,speed) {
+  const d=distance(p,waypoint),dx=(waypoint.x-p.x)/d,dz=(waypoint.z-p.z)/d;
+  let side=0,forward=1;
+  if(d>1) for(const q of allies) {
+    if(q===p || !q.hp || q.team!==p.team || Math.abs((p.ground||0)-(q.ground||0))>1.25) continue;
+    const x=q.x-p.x,z=q.z-p.z,along=dx*x+dz*z,gap=dx*z-dz*x;
+    if(along<-.25 || along>1.65 || Math.abs(gap)>1.1 || !map.open(p,q)) continue;
+    const crowd=(1-Math.abs(gap)/1.1)*(1-Math.abs(along)/1.65);
+    side+=(Math.abs(gap)<.05?Math.sign(p.slot-q.slot):-Math.sign(gap))*crowd;
+    if(along>.05) forward=Math.min(forward,1-.45*crowd);
+  }
+  side=clamp(side,-.62,.62);
+  if(side && !map.open(p,{x:p.x+dx*.7-dz*side,z:p.z+dz*.7+dx*side},.34)) side=0;
+  const k=speed/Math.max(1,Math.hypot(forward,side));
+  return {vx:k*(dx*forward-dz*side),vz:k*(dz*forward+dx*side)};
 }

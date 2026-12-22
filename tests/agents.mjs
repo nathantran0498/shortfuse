@@ -288,16 +288,16 @@ test('Movement drops only stale marks without spending or restoring them on retu
   a.z=0;pruneTargets(a,targets);
   assert.deepEqual(targets,[keep]);
 });
-test('16 m placement, 3.75 m smoke sight boundary and unchanged 5.25 m barrage',()=>{
+test('16 m placement, 3.15 m smoke sight boundary and unchanged 5.25 m barrage',()=>{
   for(const key of ['E','X']) {
     const {a,k,s,cast}=match('Bastion');
     k.X=8;
     assert(!s.cast(a,key,0,0,false,{x:16*metre+.01,z:0}));
     const o=cast(key,0,false,{x:16*metre,z:0});
-    assert.equal(o.radius,(key==='X'?5.25:3.75)*metre);
+    assert.equal(o.radius,(key==='X'?5.25:3.15)*metre);
     if(key==='E') {
       const check=d=>s.blocked({x:0,y:.48,z:d*metre},{x:22,y:.48,z:d*metre});
-      assert(check(3.74));assert(!check(3.76));
+      assert(check(3.14));assert(!check(3.16));
     }
   }
 });
@@ -644,7 +644,7 @@ test('Dune E sticks to the first wall, waits 450 ms and warns two seconds before
   assert(orb.z>-3 && orb.z<-2.7 && orb.y>1.6);
   const line=()=>s.blocked({x:-6,y:orb.y,z:orb.z},{x:6,y:orb.y,z:orb.z});
   step(.44);assert(!line());assert(!cues.includes('smokeDrop'));
-  step(.01);assert(line());assert.equal(orb.radius,4.65*metre);
+  step(.01);assert(line());assert.equal(orb.radius,3.15*metre);
   assert.equal(cues.filter(n=>n==='smokeDrop').length,1);
   step(12.49);assert(!cues.includes('smokeWarning'));
   step(.01);assert.equal(cues.at(-1),'smokeWarning');
@@ -659,13 +659,13 @@ test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for
   const {a,b,c,k,s,cast,step}=match('Dune');
   k.X=8;b.x=16*metre;c.x=-17*metre;
   const storm=cast('X');
-  assert.equal(storm.radius,15*metre);assert.equal(k.X,0);
+  assert.equal(storm.radius,10.5*metre);assert.equal(k.X,0);
   assert(s.blocked(a,b));assert(s.blocked(b,c));
   step(.01);assert(!k.nearsight && !b.kit.nearsight);
-  b.x=14*metre;step(.01);assert.equal(b.kit.nearsight,2.5);
+  b.x=10*metre;step(.01);assert.equal(b.kit.nearsight,2.5);
   assert.equal(b.kit.stormSource,a);assert.equal(b.kit.stormSight,2.5);
   assert(!s.blocked(a,b));assert(s.blocked(b,a));
-  a.x=7.01*metre;assert(!s.blocked(b,a));a.x=6.99*metre;assert(s.blocked(b,a));
+  a.x=3.01*metre;assert(!s.blocked(b,a));a.x=2.99*metre;assert(s.blocked(b,a));
   step(2.5);assert(!s.blocked(b,a));
   b.x=17*metre;c.x=0;step(.01);
   assert.equal(b.kit.nearsight,2.5);assert.equal(c.kit.nearsight,2.5);
@@ -790,7 +790,7 @@ test('free and carried charges cannot be sold, undoing bonus smoke keeps the fre
 test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
   const {s}=match();
   for(const sand of [false,true]) {
-    const radius=(sand?4.65:3.75)*metre;
+    const radius=3.15*metre;
     const cloud={kind:'smoke',sand,x:3,y:1,z:2,radius,age:2,duration:sand?14.5:16};
     s.objects.add(cloud);
     const at=(x,y=0)=>({x:x+3,y:1+(sand?0:.45)+y,z:2});

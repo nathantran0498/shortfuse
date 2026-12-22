@@ -92,7 +92,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   function onAnnouncement(voice,soloist) {
     announcement=voice;
     if(!soloist || soloist.team!==listener.team) return false;
-    pending={p:soloist,key:'ace',priority:4,age:0};
+    pending={p:soloist,key:'ace',priority:4,age:0,call:voice};
     return true;
   }
   function advance(dt) {
@@ -100,6 +100,14 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     const {p,key}=pending;
     pending.age+=dt;
     const ace=key==='ace';
+    // A stalled or paused announcer is not a completed call. Bind the reply
+    // to this specific ACE clip, even when another honor joins the queue.
+    if(ace && pending.call) {
+      if(!pending.call.ended && !pending.call.error) return;
+      pending.call=null;
+      pending.age=0;
+      return;
+    }
     if(!ace && pending.age>1.5) {pending=null;return;}
     if(pending.age<.1) return;
     const speaker=channel(p);

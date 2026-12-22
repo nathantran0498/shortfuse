@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre} from './skills.js?v=codaRig1';
+import {metre} from './skills.js?v=lab1';
 
 // Local only. Preview geometry never participates in raycasts, spotting, audio
 // or the ability inventory. Reuse the same four meshes while aiming.
