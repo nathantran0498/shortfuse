@@ -12,7 +12,7 @@ const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const range=12*metre,rollSpeed=6.45*metre;
 const cone=Math.cos(35*Math.PI/180);
 
-export function acousticKit({objects,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled}) {
+export function acousticKit({objects,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
     if(!noises.has(kind) || !roster.includes(p) || !p.hp) return;
@@ -23,6 +23,10 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
       pings.add(ping);onPing?.(ping);
+      if(!o.reported) {
+        o.reported=true;
+        onDetect?.(o.owner,'e-first-detect');
+      }
     }
   }
   function advance(dt) {

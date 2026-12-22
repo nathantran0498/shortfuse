@@ -28,13 +28,21 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     }
     const [hands,arsenal]=await Promise.all([load('Hands'),load('Arsenal')]);
     const scene=new T.Scene();
-    const drops=createDrops(scene,hands,{clear:()=>true,dropPoint:()=>null},()=>{},arsenal);
+    const impacts=[];
+    const drops=createDrops(scene,hands,{clear:(x,z)=>z>-.5,dropPoint:()=>null},
+      (name,slot,item,id)=>impacts.push([name,id]),arsenal);
     for(const id of Object.keys(guns)) {
       drops.toss({x:0,z:0},freshGun(id),0,1);
       const gun=scene.children.at(-1).children[0];
       const bounds=new T.Box3().setFromObject(gun);
       assert(!bounds.isEmpty() && Number.isFinite(bounds.getSize(new T.Vector3()).length()),id);
     }
+    const ids=Object.keys(guns);
+    for(let i=0;i<60;i++) drops.update(1/60,{hp:0},false);
+    assert.deepEqual(impacts.splice(0),['wall','ground'].flatMap(name=>ids.map(id=>[name,id])));
+    drops.toss({x:0,z:0},freshGun('usp'),0,.3);
+    drops.update(1,{hp:0},false);
+    assert.deepEqual(impacts,[['ground','usp']]);
     drops.clear();
     assert.equal(scene.children.length,0);
   });

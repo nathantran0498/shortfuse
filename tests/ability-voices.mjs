@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {createAbilityVoices} from '../ability-voices.js';
 import {heroes,startKit} from '../agents.js';
 import {createSkills} from '../skills.js';
@@ -21,7 +21,7 @@ function demo(hero) {
   return {player,kit:player.kit,voices,skills,heard,loaded};
 }
 
-test('Distinct recordings and separate A/B turns for each agent, key and placement error',t=>{
+test('Cast and invalid lines rotate only through the available takes for each agent',t=>{
   let now=0;
   t.mock.method(performance,'now',()=>now);
   const recordings=new Set();
@@ -35,8 +35,10 @@ test('Distinct recordings and separate A/B turns for each agent, key and placeme
           voices.invalid(player);
           voices.invalid(player);
           now+=1600;
+          if(hero==='Dune') continue;
         } else voices.speak(player,key);
-        const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+take;
+        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore'].includes(hero);
+        const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
         expected.push(name);
         assert(loaded.includes(name));
         const data=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
@@ -46,7 +48,7 @@ test('Distinct recordings and separate A/B turns for each agent, key and placeme
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,heroes.length*8);
+  assert.equal(recordings.size,heroes.length*8-6);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -107,4 +109,259 @@ test('one confirmation for both smokes, no call while on cooldown or suppressed'
   kit.suppressed=0;
   assert(skills.cast(player,'Q',0,0));
   assert.deepEqual(heard,['abilities/bastion-e-a','abilities/bastion-q-a']);
+});
+
+test('Team calls follow the current POV across the 8 m boundary, even mid-line',()=>{
+  const metre=1.82/1.7;
+  const self={hero:'Scout',x:0,z:0,team:0};
+  let pov=self;
+  const friend={hero:'Miro',x:8*metre,z:0,team:0};
+  const calls=[];
+  const audio={announce(name,level,isDistant){calls.push({name,level,isDistant});}};
+  const voices=createAbilityVoices(audio,self,()=>pov);
+  voices.speak(friend,'Q');
+  const {isDistant}=calls[0];
+  assert.equal(isDistant(),false);
+  friend.x+=.01;
+  assert.equal(isDistant(),true);
+  friend.x=7*metre;
+  assert.equal(isDistant(),false);
+  friend.ground=4*metre;
+  assert.equal(isDistant(),true);
+  pov=friend;
+  assert.equal(isDistant(),false);
+  assert.equal(calls.length,1);
+  voices.speak(self,'E');
+  assert.equal(calls[1].isDistant,undefined);
+});
+
+test('Global ultimates bypass radio, preserve team takes and finish through a regular cast',()=>{
+  const self={hero:'Scout',x:0,z:0,team:0};
+  const ally={hero:'Coda',team:0,x:70,z:70};
+  const enemy={...ally,team:1};
+  const calls=[];
+  const audio={announce(name,level,isDistant){
+    const line={name,level,isDistant,paused:false,pause(){this.paused=true;}};
+    calls.push(line);
+    return line;
+  }};
+  const voices=createAbilityVoices(audio,self);
+  voices.speak(enemy,'Q');
+  voices.speak(ally,'X');
+  voices.speak(enemy,'X');
+  voices.speak(self,'X');
+  voices.speak(ally,'C');
+  assert.deepEqual(calls.map(c=>c.name),['ultimate-v2/coda-ally','ultimate-v2/coda-enemy',
+    'ultimate-v2/scout-ally','abilities/coda-c-a']);
+  for(const line of calls.slice(0,3)) {
+    assert.equal(line.level,1);
+    assert.equal(line.isDistant,undefined);
+    assert(!line.paused);
+  }
+  assert(calls[3].isDistant());
+});
+
+test('Combat recordings rotate independently per agent and survive round resets',()=>{
+  const recordings=new Set();
+  for(const hero of heroes) {
+    const {player,voices,heard,loaded}=demo(hero);
+    voices.preload([player]);
+    const kills=hero==='Scout'?'abcda':'abca';
+    const aces=['Miro','Bastion','Amore','Coda'].includes(hero)?'aaa':'aba';
+    for(const [kind,sequence] of [['kill',kills],['headshot','abca'],['ace',aces]]) {
+      for(const letter of sequence) {
+        if(kind==='ace') voices.onAnnouncement(null,player);
+        else voices.elimination(player,kind==='kill'?null:'head',0);
+        voices.advance(.12);
+        const name='combat/'+hero.toLowerCase()+'-'+kind+'-'+letter;
+        assert.equal(heard.at(-1),name);
+        assert(loaded.includes(name));
+        const data=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+        assert(data.length>5000);
+        recordings.add(data.toString('base64'));
+        voices.reset();
+      }
+    }
+    assert.equal(heard.length,kills.length+4+aces.length);
+  }
+  assert.equal(recordings.size,heroes.length*8+1-4);
+});
+
+test('Combat lines stay on team radio, prefer local headshots, and do not award an ACE in TDM',()=>{
+  const self={hero:'Scout',team:0,x:0,z:0,kills:5};
+  const ally={hero:'Dune',team:0,x:20,z:0};
+  const enemy={...ally,team:1};
+  const calls=[];
+  const voices=createAbilityVoices({announce:(name,level,radio)=>{calls.push({name,radio});}},self);
+  voices.elimination(enemy,'head',0);
+  voices.onAnnouncement(null,enemy);
+  voices.advance(.2);
+  assert.equal(calls.length,0);
+  voices.elimination(self,'head',0);
+  voices.elimination(self,'body',0);
+  voices.elimination(ally,'head',0);
+  voices.advance(.12);
+  voices.elimination(ally,null,0);
+  voices.advance(.12);
+  assert.deepEqual(calls.map(c=>c.name),['combat/scout-headshot-a','combat/dune-kill-a']);
+  assert.equal(calls[0].radio,undefined);
+  assert(calls[1].radio());
+  ally.x=1;
+  assert(!calls[1].radio());
+});
+
+test('A pending combat line never cuts off an ultimate or leaks into the next round',()=>{
+  const player={hero:'Coda',team:1};
+  const lines=[];
+  const voices=createAbilityVoices({announce(name){
+    const line={name,paused:false,pause(){this.paused=true;}};
+    lines.push(line);
+    return line;
+  }},player);
+  voices.speak(player,'X');
+  voices.elimination(player,'legs',0);
+  voices.advance(.4);
+  assert.equal(lines.length,1);
+  assert(!lines[0].paused);
+  lines[0].ended=true;
+  voices.advance(.05);
+  assert.equal(lines[1].name,'combat/coda-kill-a');
+  voices.elimination(player,'head',0);
+  voices.reset();
+  voices.advance(.3);
+  assert(lines[1].paused);
+  assert.equal(lines.length,2);
+});
+
+test('Grenade and barrage kills have their own rotation, independent of gun and other skill kills',()=>{
+  for(const [hero,key] of [['Miro','C'],['Bastion','X']]) {
+    const {player,voices,heard}=demo(hero);
+    for(const ability of [key,null,key,'Q',key]) {
+      voices.elimination(player,null,5,ability);
+      voices.advance(.12);
+    }
+    const prefix='combat/'+hero.toLowerCase()+'-';
+    const special=prefix+key.toLowerCase()+'-kill-';
+    assert.deepEqual(heard,[special+'a',prefix+'kill-a',special+'b',prefix+'kill-b',special+'a']);
+    player.kills=5;
+    voices.elimination(player,null,5,key);
+    voices.advance(.12);
+    assert.equal(heard.length,5);
+    voices.onAnnouncement(null,player);
+    voices.advance(.12);
+    assert.equal(heard[5],prefix+'ace-a');
+  }
+});
+
+test('The active voice bank matches the shipped assets without retired takes',()=>{
+  for(const hero of heroes) {
+    const {player,voices,loaded}=demo(hero);
+    voices.preload([player]);
+    const available=[];
+    for(const folder of ['abilities','combat']) {
+      const files=readdirSync(new URL('../audio/'+folder+'/',import.meta.url));
+      for(const name of files) if(name.startsWith(hero.toLowerCase()+'-') && name.endsWith('.mp3'))
+        available.push(folder+'/'+name.slice(0,-4));
+    }
+    assert.deepEqual(loaded.filter(s=>!s.startsWith('ultimate-v2/')).sort(),available.sort());
+  }
+});
+
+test('Scout trap detections rotate independently of placement and follow team radio',()=>{
+  const player={hero:'Miro',team:0,x:0,z:0};
+  const scout={hero:'Scout',team:0,x:15,z:0};
+  const enemy={...scout,team:1};
+  const heard=[],loaded=[];
+  const voices=createAbilityVoices({
+    preloadAnnouncement:name=>loaded.push(name),
+    announce(name,level,radio){heard.push([name,radio()]);}
+  },player);
+  voices.preload([scout,enemy]);
+  for(const take of 'ab') assert(loaded.includes('abilities/scout-e-detect-'+take));
+  voices.speak(scout,'E');
+  voices.speak(scout,'e-detect');
+  voices.speak(enemy,'e-detect');
+  scout.x=2;
+  voices.speak(scout,'e-detect');
+  voices.speak(scout,'E');
+  voices.speak(scout,'e-detect');
+  assert.deepEqual(heard,[
+    ['abilities/scout-e-a',true],['abilities/scout-e-detect-a',true],
+    ['abilities/scout-e-detect-b',false],['abilities/scout-e-b',false],
+    ['abilities/scout-e-detect-a',false]
+  ]);
+});
+
+test('Scout laser multikill waits for the ultimate line and leaves normal kills and ACE intact',()=>{
+  const scout={hero:'Scout',team:0,kills:1};
+  const calls=[];
+  const voices=createAbilityVoices({announce(name){
+    const line={name,paused:false,pause(){this.paused=true;}};
+    calls.push(line);
+    return line;
+  }},scout);
+  voices.speak(scout,'X');
+  voices.elimination(scout,null,5,'X');
+  scout.kills++;
+  voices.elimination(scout,null,5,'X');
+  voices.advance(.12);
+  assert.equal(calls.length,1);
+  calls[0].ended=true;
+  voices.advance(.1);
+  calls[1].ended=true;
+  voices.elimination(scout,'body',5);
+  voices.advance(.12);
+  calls[2].ended=true;
+  scout.kills=5;
+  voices.elimination(scout,null,5,'X');
+  voices.advance(.12);
+  voices.onAnnouncement(null,scout);
+  voices.advance(.12);
+  assert.deepEqual(calls.map(c=>c.name),['ultimate-v2/scout-ally','combat/scout-x-kill-a',
+    'combat/scout-kill-a','combat/scout-ace-a']);
+});
+
+test('Amoré and Coda detection takes rotate independently of their cast, stay on team radio and survive reset',()=>{
+  for(const [hero,cast,detect] of [['Amore','C','c-detect'],['Coda','E','e-first-detect']]) {
+    const ally={hero,team:0,x:14,z:0},listener={hero:'Dune',team:0,x:0,z:0};
+    const calls=[],loaded=[];
+    const voices=createAbilityVoices({preloadAnnouncement:id=>loaded.push(id),announce(id,level,far){
+      assert(far());calls.push(id);
+    }},listener);
+    voices.preload([ally]);
+    voices.speak(ally,cast);
+    voices.speak(ally,detect);
+    voices.speak({...ally,team:1},detect);
+    voices.reset();
+    voices.speak(ally,detect);
+    voices.speak(ally,cast);
+    voices.speak(ally,detect);
+    const prefix='abilities/'+hero.toLowerCase()+'-';
+    assert.deepEqual(calls,[cast.toLowerCase()+'-a',detect+'-a',detect+'-b',cast.toLowerCase()+'-b',detect+'-a'].map(s=>prefix+s));
+    assert(calls.every(s=>loaded.includes(s)));
+  }
+});
+
+test('Only kills on targets nearsighted by the killer’s own sandstorm use the Dune X takes',()=>{
+  const {player,heard,voices}=demo('Dune');
+  const marked={stormSource:player,stormSight:1,nearsight:1};
+  for(const kit of [marked,{...marked,stormSource:{...player}},{...marked,stormSight:0},{nearsight:2,paranoia:2},marked]) {
+    voices.elimination(player,'body',5,null,{kit});
+    voices.advance(.12);
+  }
+  assert.deepEqual(heard,['x-nearsighted-kill-a','kill-a','kill-b','kill-c','x-nearsighted-kill-b'].map(k=>'combat/dune-'+k));
+  player.kills=5;
+  voices.elimination(player,'head',5,null,{kit:marked});
+  voices.advance(.12);
+  assert.equal(heard.length,5);
+});
+
+test('A long ACE recording finishes even when the next buy phase starts',()=>{
+  const player={hero:'Amore',team:1};
+  const line={paused:false,pause(){this.paused=true;}};
+  const voices=createAbilityVoices({announce:()=>line},player);
+  voices.onAnnouncement(null,player);
+  voices.advance(.2);
+  voices.reset();
+  assert(!line.paused);
 });

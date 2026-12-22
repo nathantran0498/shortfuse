@@ -6,7 +6,7 @@ import {createSkills,metre} from '../skills.js';
 import {createArena} from '../arena.js';
 import {heldCoda,codaView} from '../coda-devices.js';
 
-function match() {
+function match(onDetect) {
   const layout={bounds:[40,40],walls:[],spawns:[]},arena=createArena(layout);
   const roster=['Coda','Scout','Miro','Bastion'].map((hero,i)=>{
     const p={hero,slot:i,team:i===0||i===3?0:1,x:0,z:-i*6,height:0,duck:0,hp:100,cash:800};
@@ -15,7 +15,7 @@ function match() {
   const [p,b,c,ally]=roster;
   purchaseSkill(p,'Q');purchaseSkill(p,'Q');purchaseSkill(p,'C');p.kit.X=8;
   const walls=[],sounds=[];
-  const s=createSkills({roster,arena,layout,walls,sound:(k,o)=>sounds.push([k,o]),fx(){},alert(){}});
+  const s=createSkills({roster,arena,layout,walls,onDetect,sound:(k,o)=>sounds.push([k,o]),fx(){},alert(){}});
   const tick=t=>{while(t>1e-8){s.tick(Math.min(t,.01),false);t-=.01;}};
   function cast(k,pitch=0,short=false) {
     assert(s.cast(p,k,0,pitch,false,null,short));
@@ -95,4 +95,16 @@ test('A real bot landing emits a positional sound to the opposing sensor',async(
   advanceJump(b,.1,{play:(kind,slot,source)=>s.listen(kind,source)},b);
   assert.equal(s.pings.size,1);
   assert.equal([...s.pings][0].slot,b.slot);
+});
+
+test('Coda reports only the first live enemy ping per sensor, across targets and signal interruptions',()=>{
+  const calls=[];
+  const {p,b,c,ally,s,cast,tick}=match((owner,key)=>calls.push([owner,key]));
+  const sensor=cast('E',-.5);
+  s.listen('shot',b);tick(1.6);
+  s.listen('step',ally);s.listen('jump',b);assert.equal(calls.length,0);
+  s.listen('step',b);s.listen('shot',c);assert.deepEqual(calls,[[p,'e-first-detect']]);
+  sensor.disabled=.4;tick(1.1);s.listen('shot',b);assert.equal(calls.length,1);
+  tick(54);cast('E',-.5);tick(1.6);s.listen('land',b);
+  assert.deepEqual(calls,[[p,'e-first-detect'],[p,'e-first-detect']]);
 });

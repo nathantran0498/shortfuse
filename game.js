@@ -9,7 +9,7 @@ import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=armory1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
-import {createWeaponAudio} from './weapon-audio.js?v=charge1';
+import {createWeaponAudio} from './weapon-audio.js?v=foley1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=charge1';
 import {freshGun,currentGun,guns} from './loadout.js?v=damage1';

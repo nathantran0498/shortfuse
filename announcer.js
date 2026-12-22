@@ -35,7 +35,7 @@ export function openingCalls(match) {
   return [call];
 }
 
-export function createAnnouncer(hud,audio) {
+export function createAnnouncer(hud,audio,onAnnouncement) {
   const banner=document.createElement('div');
   banner.id='announcer';
   banner.setAttribute('role','status');
@@ -56,7 +56,11 @@ export function createAnnouncer(hud,audio) {
     banner.dataset.call=id||'round';
     banner.hidden=false;
     left=round?3:2.25;
-    if(id) audio.announce(id);
+    if(id) {
+      const voice=audio.announce(id);
+      // Leave room for the soloist's response after the global ACE call.
+      if(onAnnouncement?.(voice,entry.soloist)) left=4;
+    }
   }
   function add(entry) {
     if(seen.has(entry.id)) return;
@@ -76,7 +80,10 @@ export function createAnnouncer(hud,audio) {
   function finishRound(roster,objective,round) {
     // Eliminating the last attacker does not end a round with a live bomb.
     if(objective.winner===null) return;
-    for(const award of roundHonors(roster,objective.winner,round)) add(award);
+    for(const award of roundHonors(roster,objective.winner,round)) {
+      if(award.id==='ace') award.soloist=roster.find(p=>p.team===award.team && p.kills===roster.length/2);
+      add(award);
+    }
   }
   const matchPoint=team=>add({id:'match-point',team});
   return {start,matchPoint,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},get duration(){return left+queue.length*2.25;}};

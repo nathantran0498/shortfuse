@@ -1,0 +1,48 @@
+// Lobby biographies use the same internal IDs as the draft and voice banks.
+export const origins={
+  Scout:{
+    country:'Thụy Điển',
+    description:'Trinh sát ít lời, luôn tìm được góc khuất để đặt bẫy và mở đường cho đồng đội.',
+    story:'Trong một đêm mất điện ở Kiruna, Scout thả chiếc xe đồ chơi gắn camera xuống hầm mỏ để tìm cha. Khi màn hình chỉ còn nhiễu trắng, ba tiếng gõ vào ống thép đã dẫn đội cứu hộ đến đúng chỗ. Đến giờ, trước mỗi chuyến đi, Scout vẫn gõ ba lần lên vỏ drone.'
+  },
+  Bastion:{
+    country:'Mỹ',
+    description:'Chuyên gia công sự thích đi đầu. Một bức tường và một màn khói là đủ để anh đưa cả đội qua làn đạn.',
+    story:'Bastion từng chỉ huy đội cứu hộ ở New Orleans. Trong trận lũ khiến cả khu phố bị cô lập, anh tháo cửa xe bọc thép làm cầu cho người dân sang mái nhà bên cạnh. Bản phác thảo đầu tiên của Kiên Cố nằm sau tấm bản đồ ngập nước đêm ấy.'
+  },
+  Myth:{
+    country:'Mỹ',
+    description:'Tay đua đường phố mê độ cao, chuyên đánh úp từ những góc mà đối thủ hiếm khi ngước nhìn.',
+    story:'Ở Oakland, người ta đồn có cô gái chạy giao hàng nhanh hơn tàu điện. Myth cũng góp tiền cược, rồi dùng tiền thắng để chế đôi giày phản lực đầu tiên. Cú bật thử xuyên thẳng mái xưởng của mẹ. Cô vẫn đang trả góp tiền sửa mái.'
+  },
+  Miro:{
+    country:'Anh',
+    description:'Nữ kỹ sư kín đáo biến từng căn phòng thành một cái bẫy, rồi ung dung quan sát qua ống kính.',
+    story:'Lớn lên sau cánh gà một nhà hát ở London, Miro chế robot tí hon để tìm đạo cụ thất lạc. Một tối, nó mang về chiếc chìa khóa két sắt cùng đoạn phim vụ trộm chưa ai phát hiện. Từ đó, cô luôn để dành một hàng ghế cho những vị khách không mời.'
+  },
+  Suture:{
+    country:'Nga',
+    description:'Người vá những vết rách không gian. Cô đánh lạc hướng kẻ truy đuổi và giữ đường về cho đồng đội.',
+    story:'Trong phòng thí nghiệm ở Novosibirsk, Suture bước qua một cánh cửa và thấy chính mình ở phía bên kia. Cô buộc sợi dây bạc vào tay nắm để lần về. Sáng hôm sau, trên cổ tay cô có hai nút thắt. Cô chỉ nhớ mình đã buộc một.'
+  },
+  Speare:{
+    country:'Pháp',
+    description:'Kiếm thủ ưa mạo hiểm, dùng xung năng lượng phá nhịp đối phương trước khi lướt vào cận chiến.',
+    story:'Trong trận chung kết đấu kiếm ở Lyon, Speare lướt nhanh đến mức bảng điện ghi điểm ở cả hai đầu sàn. Ban tổ chức tước huy chương. Anh xin lại đoạn băng quay chậm, mang về xưởng đồng hồ của gia đình và dành cả năm học cách lặp lại cú lướt ấy.'
+  },
+  Dune:{
+    country:'Ai Cập',
+    description:'Vị hoàng tử sa mạc điều khiển cát để che đường tiến quân và níu chân những kẻ bám đuôi.',
+    story:'Ngày rời ốc đảo Siwa, Dune chỉ mang theo một chiếc đồng hồ cát. Khi đoàn người dẫn đường mắc kẹt giữa bão, anh đập vỡ nó. Cát ngoài sa mạc lập tức dựng thành hai vách cao, để lộ con đường về nhà. Từ ấy, anh đeo mảnh thủy tinh cuối cùng trước ngực.'
+  },
+  Amore:{
+    country:'Pháp',
+    description:'Nhà điều hương có thể xoa dịu chính mình và khiến đối thủ ngờ vực cả người đứng bên cạnh.',
+    story:'Trong buổi dạ vũ ở Grasse, chiếc vòng cổ gia truyền của Amoré biến mất. Cô nhỏ một giọt hương hồng lên quạt lụa. Chưa hết điệu valse, hai tên trộm đã quay sang tố cáo nhau. Chiếc quạt ấy giờ được cất cùng công thức Nốt Hương Hoang Dại.'
+  },
+  Coda:{
+    country:'Việt Nam',
+    description:'Chuyên gia âm thanh biến tiếng bước chân thành manh mối và dùng tiếng vọng để đánh lừa đối thủ.',
+    story:'Coda lớn lên trong tiệm sửa loa của ba bên bờ sông Hàn, Đà Nẵng. Một mùa mưa, cậu nhận ra tiếng người gõ cầu cứu lẫn trong bản thu tiếng mưa trên mái tôn. Cậu tìm được họ nhờ độ trễ giữa hai micro. Đó cũng là nguyên lý của cảm biến Dò Âm đầu tiên.'
+  }
+};

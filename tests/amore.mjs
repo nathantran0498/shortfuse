@@ -9,7 +9,7 @@ import {createDevice} from '../skill-view.js';
 import {faceMask,faceEffects} from '../face-effects.js';
 import {inWild} from '../amore.js';
 
-function demo() {
+function demo(onDetect) {
   const layout={walls:[[0,12,10,.2,4]],bounds:[40,40],spawns:[]};
   const arena=createArena(layout);
   const walls=[new Box3(new Vector3(-5,0,11.9),new Vector3(5,4,12.1))];
@@ -18,7 +18,7 @@ function demo() {
     startKit(p,true,true);return p;
   });
   const [a,b,c,ally]=roster;
-  const s=createSkills({roster,walls,arena,layout,fx(){},sound(){}});
+  const s=createSkills({roster,walls,arena,layout,onDetect,fx(){},sound(){}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.01,t);s.tick(dt,buy);t-=dt;}
   }
@@ -145,4 +145,17 @@ test('Badges follow crouching heads and disappear behind cover, inside opposing 
   s.objects.add({kind:'smoke',x:0,y:1,z:16,radius:1,age:1});
   assert(!draw().visible);s.objects.clear();assert(draw().visible);
   b.hp=0;assert(!draw().visible);
+});
+
+test('Amoré reports confirmed enemies once per volley, not a lock or an intercepted shot',()=>{
+  const calls=[];
+  const {a,b,c,ally,step,cast}=demo((p,key)=>calls.push([p,key]));
+  purchaseSkill(a,'C');assert(cast('C'));a.x=-9;
+  Object.assign(b,{x:0,z:21});Object.assign(c,{x:3,z:20});
+  step(2.51);assert.equal(calls.length,0);
+  step(.7);assert.deepEqual(calls,[[a,'c-detect']]);
+  c.x=18;ally.x=0;ally.z=17;
+  step(5);assert(ally.kit.flash);assert.equal(calls.length,1);
+  ally.x=-12;step(5);
+  assert.deepEqual(calls,[[a,'c-detect'],[a,'c-detect']]);
 });

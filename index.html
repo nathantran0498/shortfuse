@@ -6,17 +6,23 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=bank1">
+  <link rel="stylesheet" href="lobby.css?v=collection1">
   <link rel="stylesheet" href="music.css">
+  <link rel="stylesheet" href="collection.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
   <header>
     <img src="shortfuse.png" alt="Shortfuse">
-    <nav hidden>
+    <nav hidden aria-label="Sảnh chính">
+      <div class="sections">
+        <a href="#modes" data-page="play">Chơi ngay</a>
+        <a href="#agents" data-page="agents">Đặc vụ</a>
+        <a href="#inventory" data-page="inventory">Kho đồ</a>
+      </div>
+      <a class="rangeLink" href="range.html" aria-label="Trường tập bắn" title="Trường tập bắn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg><span>Trường tập bắn</span></a>
       <button id="profile" title="Đổi tên"></button>
-      <a href="range.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>Trường tập bắn</a>
-      <a href="scout.html"><svg viewBox="0 0 24 24"><path d="M3 21v-2q0-4 5-4h8q5 0 5 4v2M7 7a5 5 0 0 1 10 0v1a5 5 0 0 1-10 0Z"/></svg>Nhân vật</a>
     </nav>
   </header>
   <main>
@@ -78,8 +84,10 @@
       </div>
     </div>
     </div>
+    <section id="collection" hidden></section>
   </main>
   <script type="module">
+    import {showCollection} from './collection.js';
     import {menuMusic} from './music.js';
     import {nameField,savedName} from './profile.js?v=names1';
     const el=id=>document.getElementById(id);
@@ -89,7 +97,9 @@
     function welcome(edit=false) {
       const name=savedName();
       const returning=!!name && !edit;
-      nav.hidden=el('choices').hidden=true;
+      nav.hidden=el('choices').hidden=el('collection').hidden=true;
+      document.body.removeAttribute('data-page');
+      document.title='Shortfuse · Hồ sơ người chơi';
       el('welcome').hidden=false;
       el('editor').hidden=returning;
       input.disabled=returning;
@@ -104,7 +114,7 @@
       music??=menuMusic(nav,'lobby');
       el('profile').textContent=name;
       el('profile').setAttribute('aria-label','Đổi tên '+name);
-      nav.hidden=el('choices').hidden=false;
+      nav.hidden=false;
       el('welcome').hidden=true;
       selectMode();
     }
@@ -117,7 +127,21 @@
     const modes=document.querySelector('#modes'),maps=document.querySelector('#maps');
     const map=document.querySelector('#map');
     function selectMode() {
+      if(nav.hidden) return;
       const key=location.hash.slice(1);
+      const [section,id]=key.split('/');
+      const page=['agents','inventory'].includes(section)?section:'play';
+      document.body.dataset.page=page;
+      for(const link of nav.querySelectorAll('[data-page]')) {
+        if(link.dataset.page===page) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+      }
+      el('choices').hidden=page!=='play';
+      el('collection').hidden=page==='play';
+      if(page!=='play') {
+        showCollection(el('collection'),page,id);
+        return;
+      }
       const mode=[...modes.querySelectorAll('.card')].find(card=>card.hash==='#'+key);
       maps.hidden=!mode;
       modes.hidden=!!mode;

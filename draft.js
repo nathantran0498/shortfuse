@@ -1,3 +1,4 @@
+import {rolePaths} from './agent-symbols.js';
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
 import {agents,heroes,available,keys} from './agents.js?v=codaRig1';
@@ -9,10 +10,7 @@ const label=hero=>agents[hero].label||hero;
 const pad=n=>String(n).padStart(2,'0');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const icons={
-  Initiator:'M2 12 9 5v5h6V5l7 7-7 7v-5H9v5z',
-  Controller:'M2 17 12 3l10 14-10-6zm3 3 7-6 7 6-7-2z',
-  Vanguard:'M4 13 11 3h6l-7 10zm3 8 7-10h6l-7 10z',
-  Defender:'M3 4h18v8l-9 9-9-9zm4 4v3l5 5 5-5V8z',
+  ...rolePaths,
   lock:'M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2 0h6V8a3 3 0 0 0-6 0zm2 4v4h2v-4z',
   check:'M2 12l2.6-2.6 5 5L19.6 4l2.6 2.6-12.6 13z',
   grid:'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z',

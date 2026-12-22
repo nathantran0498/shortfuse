@@ -115,9 +115,9 @@ export function createDrops(scene,rig,arena,playSound,library) {
       if(item.ledge) item.mesh.position.y+=item.ledge*(1-Math.max(0,(t-.7)/.3)**2);
       if(item.stop<1 && !item.collided && t>=item.stop) {
         item.collided=true;
-        playSound('wall',item.slot,item);
+        playSound('wall',item.slot,item,item.id);
       }
-      if(previous<.42 && t===1) playSound('ground',item.slot,item);
+      if(previous<.42 && t===1) playSound('ground',item.slot,item,item.id);
       item.mesh.children[1].position.y=-y+.034;
       item.mesh.children[1].visible=t===1;
       item.mesh.updateMatrixWorld(true);

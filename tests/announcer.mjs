@@ -153,3 +153,34 @@ test('Round text and audio wait for a completed defuse or explosion after the th
     assert.deepEqual(audio,['ace']);
   }
 });
+
+test('Fifth kill waits for round resolution and the global ACE before the agent speaks',async t=>{
+  const {createAbilityVoices}=await import('../ability-voices.js');
+  const previous=globalThis.document;
+  t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
+  globalThis.document={createElement:()=>({dataset:{},append(){},setAttribute(){}})};
+  const roster=Array.from({length:10},(_,i)=>({name:'Bot',hero:'Miro',team:i<5?0:1,kills:0,hp:i<5?100:0}));
+  const player=roster[2],heard=[];
+  const audio={announce(name){
+    const line={name,paused:false};
+    heard.push(line);
+    return line;
+  }};
+  const voices=createAbilityVoices(audio,player);
+  const announcer=createAnnouncer(document.createElement('div'),audio,voices.onAnnouncement);
+  player.kills=4;
+  voices.elimination(player,'body',5);
+  player.kills=5;
+  voices.elimination(player,'head',5);
+  announcer.finishRound(roster,{winner:null},1);
+  voices.advance(.25);
+  assert.deepEqual(heard,[]);
+  announcer.finishRound(roster,{winner:0},1);
+  voices.advance(.6);
+  assert.deepEqual(heard.map(l=>l.name),['ace']);
+  heard[0].ended=true;
+  voices.advance(.1);
+  announcer.finishRound(roster,{winner:0},1);
+  voices.advance(.2);
+  assert.deepEqual(heard.map(l=>l.name),['ace','combat/miro-ace-a']);
+});

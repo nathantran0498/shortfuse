@@ -7,7 +7,7 @@ const range=12*metre,halfCone=Math.cos(50*Math.PI/180);
 const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
 const ray=new Ray(),hit=new Vector3(),box=new Box3();
 
-export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx}) {
+export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect}) {
   function scan(o) {
     const from=o.box.getCenter(new Vector3());
     o.locks??=new Map();
@@ -31,7 +31,7 @@ export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,ar
       if(visible) lock.aim=to;
       if(o.age+1e-8<lock.fire) continue;
       const dir=lock.aim.sub(from).normalize();
-      objects.add({kind:'oilJet',owner:o.owner,key:'C',x:from.x,y:from.y,z:from.z,dir,age:0,left:range});
+      objects.add({kind:'oilJet',emitter:o,owner:o.owner,key:'C',x:from.x,y:from.y,z:from.z,dir,age:0,left:range});
       sound('deploy',o);
       o.locks.set(q,{next:lock.fire+3.5});
     }
@@ -54,7 +54,15 @@ export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,ar
     o.x=end.x;o.y=end.y;o.z=end.z;o.left-=step;
     if(victim) {
       if(!(victim.kit.flash>2)) victim.kit.flash=victim.kit.flashDuration=2;
-      if(victim.team!==o.owner.team) reveal(victim,2);
+      if(victim.team!==o.owner.team) {
+        reveal(victim,2);
+        // Staggered hits from a single volley share one detection call.
+        const device=o.emitter;
+        if(device && device.age>=(device.nextCall??0)) {
+          device.nextCall=device.age+2;
+          onDetect?.(o.owner,'c-detect');
+        }
+      }
       fx('flash',o,.34);
     }
     if(victim || wall || o.left<=1e-8) remove(o);

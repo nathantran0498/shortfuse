@@ -1,5 +1,5 @@
-import {acousticKit,codaKinds} from './coda.js';
-import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js';
+import {acousticKit,codaKinds} from './coda.js?v=voices3';
+import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=voices3';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep} from './throw-motion.js?v=codaRig1';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
@@ -59,7 +59,7 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onInvalidPlacement,onPing,onDisabled}) {
+export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onDetect,onInvalidPlacement,onPing,onDisabled}) {
   const ground=arena.ground||(()=>0);
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
@@ -83,8 +83,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     aimRay.direction.normalize();
     return walls.some(box=>!box.transparent && intersectCover(aimRay,box,contact) && a.distanceToSquared(contact)<length);
   }
-  const coda=acousticKit({roster,objects,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled});
-  const scent=perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx});
+  const coda=acousticKit({roster,objects,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const scent=perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
   function rebuild() {
     const blocks=[...objects].filter(o=>o.kind==='wall' || o.barrier);
     walls.splice(base,Infinity,...blocks.map(o=>o.barrier||o.box));
@@ -561,6 +561,14 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function tick(dt,buying) {
     coda.advance(dt);
     for(const p of roster) {
+      // Keep storm attribution separate from Amoré's renewable nearsight.
+      if(p.kit.stormSight) {
+        p.kit.stormSight=Math.max(0,p.kit.stormSight-dt);
+        if(!p.hp || p.kit.stormSight<1e-8) {
+          p.kit.stormSight=0;
+          p.kit.stormSource=null;
+        }
+      }
       p.kit.quicksand=0;
       p.kit.jammed=false;
       if(p.kit.dash) advanceDash(p,arena,dt);
@@ -667,6 +675,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
             if(inside===o.inside.has(q)) continue;
             if(inside) o.inside.add(q); else o.inside.delete(q);
             q.kit.nearsight=q.kit.nearsightDuration=sand.nearTime;
+            if(q.team!==p.team) {
+              q.kit.stormSource=p;
+              q.kit.stormSight=sand.nearTime;
+            }
           }
           break;
         case 'sandorb':
@@ -750,7 +762,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           if(t>=o.trigger) {
             if(trap) {
-              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) reveal(q,duration.reveal);
+              let detected=false;
+              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) {
+                reveal(q,duration.reveal);
+                detected=true;
+              }
+              if(detected) onDetect?.(p,'e-detect');
             } else area(o,75,35,true);
             fx(trap?'pulse':'burst',o,o.radius);sound(trap?'confirm':'boom',o);remove(o);
           }

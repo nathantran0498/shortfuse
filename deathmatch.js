@@ -9,7 +9,7 @@ import {thermalPass,concussionPass} from './vision.js?v=speare1';
 import {duration as effectDuration} from './status-effects.js?v=amore1';
 import {createSmokePass} from './smoke.js?v=rim1';
 import {enemyMask,enemyFor} from './enemy-outline.js';
-import {createSkills,metre,kindOf} from './skills.js?v=codaRig1';
+import {createSkills,metre,kindOf} from './skills.js?v=voices3';
 import {skillView,holdDevice} from './skill-view.js?v=coda78';
 import {casting,remoteView,botCast} from './casting.js?v=coda78';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
@@ -20,7 +20,7 @@ import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=codaRig1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=codaRig1';
-import {createAnnouncer} from './announcer.js?v=temple1';
+import {createAnnouncer} from './announcer.js?v=voices2';
 import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
@@ -38,12 +38,12 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=armory1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=charge1';
-import {createAbilityVoices} from './ability-voices.js?v=speare1';
+import {createWeaponAudio} from './weapon-audio.js?v=voices3';
+import {createAbilityVoices} from './ability-voices.js?v=voices3';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=damage1';
-import {createDrops} from './drops.js?v=lineup1';
+import {createDrops} from './drops.js?v=foley1';
 import {loadModel} from './game-assets.js?v=scout78';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
@@ -89,9 +89,9 @@ if(temple || bank) {
 }
 const staticFog=new T.Fog(0x194c46,.08,.86);
 const player={name:'',team:defuse?1:0,slot:0};
-const voices=createAbilityVoices(audio,player);
+const voices=createAbilityVoices(audio,player,()=>following||player);
 const confirmProfile=matchProfile(play);
-const announcer=createAnnouncer($('#hud'),audio);
+const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster);
 const report=createCombatReport(player,$('#hud'));
@@ -238,6 +238,7 @@ function restockBot(p,team,match) {
   for(const key of p.slot===2?['C','Q','E']:['Q','C','E']) purchaseSkill(p,key);
 }
 function reset() {
+  voices.reset();
   caster.cancel();
   for(const p of roster) p.endCast?.();
   skills.clear();
@@ -471,6 +472,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   drops.onDeath(p);
   clearArmor(p);
   const bonus=enemy?rewardKill(by):0;
+  if(enemy) voices.elimination(by,bulletZone,match?size:0,skill,p);
   if(enemy && by===player) notify('Hạ đối thủ  +'+money(bonus));
   if(enemy && !defuse) {
     score[by.team]++;
@@ -962,6 +964,7 @@ function advancePhase(dt) {
 
 function tick(dt) {
   announcer.advance(dt);
+  voices.advance(dt);
   animateHits(dt);
   // Dead actors skip control and bot AI, but gravity must run even during
   // the end-of-round camera. Bot skeletons live inside a translated group.
@@ -1249,7 +1252,6 @@ function resume() {
   if(state==='ready') {
     reset();
     voices.preload(roster);
-    audio.play('lift',player.motion.slot);
   }
   $('dialog').open=false;
   $('#hud').hidden=false;
@@ -1561,6 +1563,7 @@ try {
     onPing(ping) {
       for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
     },
+    onDetect:voices.speak,
     onCast(p,key) {
       voices.speak(p,key);
       const kind=kindOf(p,key);

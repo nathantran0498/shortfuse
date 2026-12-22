@@ -1,24 +1,53 @@
+import {createVoiceEffects} from './voice-effects.js?v=combat1';
 import {noiseKind} from './acoustics.js?v=suture1';
-// Cue times in seconds on the actual hand clips. Crossing a marker triggers
-// just that sound, so interrupted reloads cannot keep playing future cues.
+import {weaponClip} from './hand-motion.js?v=charge1';
+
+// Seconds on Hands.glb, in clip time (including changes in bolt speed).
+// Only a visible contact makes a click. Pulling and inserting are friction.
+const charge=[[.45,'rack'],[.633,'lock']];
+const rifleMag=[[.433,'catch'],[.54,'remove'],[1.51,'slide'],[1.714,'seat']];
+const rifleReload=[...rifleMag,[2.022,'rack'],[2.216,'lock']];
 export const cues={
-  AKDraw:[[0,'lift'],[.23,'catch'],[.45,'rack'],[.633,'lock']],
-  Draw:[[0,'lift'],[.18,'slide'],[.45,'rack'],[.633,'lock']],
+  Draw:[[.14,'lift'],...charge],
+  AKDraw:[[.14,'lift'],...charge],
+  LeftDraw:[[.14,'lift'],...charge],
   KnifeDraw:[[0,'lift'],[.15,'blade']],
-  BoltFire:[[0,'rifle'],[.225,'rack'],[.55,'lock']],
-  BoltDraw:[[0,'lift'],[.23,'catch'],[.41,'rack'],[.705,'lock']],
-  BoltReload:[[.05,'lift'],[.42,'catch'],[.53,'remove'],[1.04,'lift'],[1.49,'slide'],
-    [1.74,'seat'],[1.98,'rack'],[2.30,'lock']],
-  AKFire:[[0,'rifle']], Fire:[[0,'pistol']],
-  AKReload:[[.05,'lift'],[.42,'catch'],[.53,'remove'],[1.04,'lift'],[1.49,'slide'],
-    [1.74,'seat'],[2.022,'rack'],[2.216,'lock']],
-  Reload:[[.05,'lift'],[.27,'catch'],[.35,'remove'],[.67,'lift'],[1.03,'slide'],[1.34,'seat'],[1.58,'rack'],[1.765,'lock']],
+  Fire:[[0,'pistol']], AKFire:[[0,'rifle']],
+  Reload:[[.27,'catch'],[.35,'remove'],[1.08,'slide'],[1.34,'seat'],[1.58,'rack'],[1.77,'lock']],
+  AKReload:rifleReload, LeftReload:rifleReload,
+  // The M700 handle rotates up before travel and locks after travelling home.
+  BoltDraw:[[.14,'lift'],[.41,'unlock'],[.45,'rack'],[.573,'return'],[.721,'lock']],
+  BoltFire:[[0,'rifle'],[.195,'unlock'],[.258,'rack'],[.384,'return'],[.567,'lock']],
+  BoltReload:[...rifleMag,[1.992,'unlock'],[2.022,'rack'],[2.15,'return'],[2.312,'lock']],
   Slash:[[.06,'swing']],Stab:[[.19,'swing']]
 };
 
+export function bindWeaponCues(motion,play,source=null) {
+  motion.onInterval=(clip,from,to)=>{
+    const id=motion.weaponId;
+    const markers=cues[weaponClip(clip,id)];
+    if(!markers) return;
+    for(const [time,name] of markers) {
+      // Starting mid-clip (e.g. a holster transition) skips earlier contacts.
+      if(from<time && time<=to && !(from<0 && time<to)) play(name,motion.slot,source,id);
+    }
+  };
+}
+
+// Transient level, body pitch, decay and upper edge of the muzzle noise.
+// One event per shot, with a continuous tail instead of delayed copies.
+const shots={
+  usp:   [.52,340,.125,3000], p228:[1.03,372,.185,8600],
+  deagle:[1.45,261,.325,11100],mp5:[.97,390,.156,9600],
+  m1a:   [1.42,202,.385,13500],acr:[.72,273,.165,4100],
+  ak:    [1.35,240,.304,12300],m700:[1.58,175,.46,14500]
+};
+const pitchByGun={usp:1.14,p228:1.22,deagle:.93,mp5:1.18,m1a:.88,acr:1.04,ak:.96,m700:.82};
+const isShot=name=>name==='pistol'||name==='rifle'||name==='suppressed';
+
 // Short mono samples built locally. Layer the transient, filtered air,
 // resonant metal and early reflections, then cache for automatic fire.
-export function synthesize(name,rate=44100) {
+export function synthesize(name,rate=44100,weaponId) {
   const mix=new Float32Array(Math.ceil(rate*.85));
   let end=0;
   function layer(at,duration,volume,freq,tail,noise=false,attack=.0006) {
@@ -102,25 +131,17 @@ export function synthesize(name,rate=44100) {
       layer(.04,.36,.18,255,550);
       break;
     case 'suppressed':
-      air(0,.072,.54,150,2600);
-      layer(0,.118,.39,385,78);
-      air(.01,.135,.39,80,960);
-      metal(.031,.09,1.13);
-      break;
     case 'rifle':
-      air(0,.096,1.55,730,14800);
-      air(.001,.36,1.55,80,2900);
-      layer(0,.23,.91,226,52);
-      layer(.004,.1,.38,570,156);
-      metal(.032,.51,.93);metal(.066,.39,.75);
-      air(.042,.64,.72,110,1700,.022);
+    case 'pistol': {
+      const quiet=name==='suppressed';
+      const [power,hz,decay,edge]=shots[weaponId]||shots[quiet?'usp':name==='pistol'?'p228':'ak'];
+      air(0,decay*.33,power*1.4,quiet?260:690,edge);
+      air(.001,decay,power*1.28,83,quiet?1330:3300);
+      layer(0,decay*.77,power*.65,hz,hz*.24);
+      layer(.002,decay*.34,power*.28,hz*2.3,hz*.84);
+      if(!quiet) air(.012,decay*1.4,power*.48,115,1800,.014);
       break;
-    case 'pistol':
-      air(0,.093,.99,260,5200);
-      layer(0,.123,.6,374,90);
-      air(.005,.14,.84,90,1300);
-      metal(.012,.31,1.55);metal(.066,.34,1.21);
-      break;
+    }
     case 'jump':
       air(0,.128,.25,100,1260);air(.021,.16,.29,750,5200,.022);
       layer(.008,.092,.16,144,82);break;
@@ -175,33 +196,27 @@ export function synthesize(name,rate=44100) {
     case 'beep': layer(0,.099,.13,1190,1170);break;
     case 'boom':
       layer(0,.71,.95,133,32);air(0,.82,1.35,50,1200);air(0,.23,.9,450,4900);break;
-    case 'lift': air(0,.32,.48,260,3300,.054);air(.07,.18,.38,100,950,.032);break;
-    case 'slide': air(0,.25,.46,1500,7800,.045);metal(.026,.19,2);break;
-    case 'catch': metal(0,.47,1.55);metal(.024,.24,2.05);break;
-    case 'remove': metal(0,.56,.83);air(.012,.22,.66,420,6600,.028);metal(.086,.29,1.18);break;
-    case 'defused':
-    case 'seat': metal(0,.82,.82);layer(0,.12,.35,186,115);metal(.039,.55,1.48);break;
-    case 'rack': air(0,.145,.79,770,9600,.026);metal(.08,.59,.68);break;
-    case 'lock': metal(0,.97,1.08);metal(.016,.61,.69);air(.02,.19,.43,180,2800);break;
+    case 'lift': air(0,.235,.54,260,3300,.041);air(0,.18,.32,100,950,.032);break;
+    case 'catch': metal(0,.41,1.62);break;
+    case 'remove': air(0,.19,.7,360,5100,.024);air(0,.15,.46,120,1800,.02);break;
+    case 'slide': air(0,.19,.62,970,8000,.035);air(0,.13,.26,240,2500,.021);break;
+    case 'seat': metal(0,.74,.84);layer(0,.115,.34,190,105);break;
+    case 'unlock': metal(0,.39,1.23);break;
+    case 'rack': air(0,.115,.95,660,9600,.02);air(0,.115,.52,205,3100,.012);break;
+    case 'return': air(0,.122,.71,450,6450,.017);break;
+    case 'lock': metal(0,.85,1.06);layer(0,.081,.22,245,131);break;
+    case 'defused': metal(0,.82,.82);layer(0,.12,.35,186,115);metal(.039,.55,1.48);break;
     case 'blade': air(0,.29,.52,1800,9600,.035);layer(.02,.36,.083,3160,2820);break;
     case 'swing': air(0,.24,.86,110,1950,.058);air(.043,.175,.45,540,6200,.032);break;
     case 'wall':
-      metal(0,.83,1.38);metal(.038,.45,1.62);
+      metal(0,.78,1.32);
       layer(0,.36,.14,2100,2025);air(.007,.2,.46,270,4400);break;
     case 'ground':
       layer(0,.19,.48,160,72);air(0,.23,1.26,60,2300);
-      metal(.003,.79,.74);metal(.079,.43,.98);metal(.151,.23,.86);
+      metal(.003,.79,.74);
       air(.09,.27,.41,270,4000,.019);break;
     case 'cut': air(0,.2,.88,940,9200,.014);metal(.008,.45,1.87);break;
     default: throw new Error('Unknown weapon sound '+name);
-  }
-  if(name==='rifle'||name==='pistol') {
-    const dry=mix.slice(0,end);
-    for(const [delay,gain] of [[.049,.14],[.093,.09],[.152,.054]]) {
-      const offset=Math.round(delay*rate);
-      for(let i=0;i<dry.length;i++) mix[i+offset]+=gain*dry[i];
-      end=offset+dry.length;
-    }
   }
   const samples=mix.slice(0,end);
   for(let i=0;i<samples.length;i++) samples[i]=Math.tanh(samples[i]);
@@ -214,7 +229,7 @@ export function ultimateVoice(caster,listener) {
 }
 
 export function createWeaponAudio(menu,camera,worldSound) {
-  let context,output,disabled=false;
+  let context,output,voices,disabled=false;
   const announcements=new Map();
   const buffers=new Map();
   const label=document.createElement('label');
@@ -225,6 +240,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
   try {input.value=localStorage.getItem('shortfuse.volume')??65;} catch {}
   let muffled=false,nextStatic=0;
   function hearing(deaf,jammed) {
+    voices?.update();
     if(muffled!==!!deaf) {muffled=!!deaf;volume();}
     if(context && jammed && context.currentTime>=nextStatic) {play('interference');nextStatic=context.currentTime+.49;}
   }
@@ -244,6 +260,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
+        voices=createVoiceEffects(context,output);
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
@@ -274,15 +291,17 @@ export function createWeaponAudio(menu,camera,worldSound) {
       }
       pan=(dx*camera.matrixWorld.elements[0]+dz*camera.matrixWorld.elements[2])/Math.max(1,distance);
     }
-    if(!buffers.has(name)) {
-      const samples=synthesize(name);
+    const shot=isShot(name);
+    const key=shot && weaponId ? name+'-'+weaponId : name;
+    if(!buffers.has(key)) {
+      const samples=synthesize(name,44100,weaponId);
       const buffer=context.createBuffer(1,samples.length,44100);
       buffer.copyToChannel(samples,0);
-      buffers.set(name,buffer);
+      buffers.set(key,buffer);
     }
     const sound=context.createBufferSource(),gain=context.createGain();
-    sound.buffer=buffers.get(name);
-    const pitch=({mp5:1.36,m1a:.81,m700:.67,acr:1.04,deagle:.87,p228:1.23})[weaponId]??
+    sound.buffer=buffers.get(key);
+    const pitch=shot?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
     const fixedPitch=name.startsWith('countdown') || name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
@@ -296,28 +315,24 @@ export function createWeaponAudio(menu,camera,worldSound) {
     sound.start();
   }
   function bind(motion,source=null) {
-    motion.onInterval=(clip,from,to)=>{
-      const id=motion.weaponId;
-      const markers=cues[id==='m700'?clip.replace(/^AK/,'Bolt'):clip]||[];
-      for(const [time,name] of markers) {
-        if(from<time&&to>=time) play(name==='pistol' && id!=='usp'?'rifle':name,motion.slot,source,id);
-      }
-    };
+    bindWeaponCues(motion,play,source);
   }
   function preloadAnnouncement(name) {
     if(!context || disabled) return;
     if(!announcements.has(name)) {
-      const voice=new Audio('./audio/'+name+'.mp3');
+      const version=name.includes('/')?'?v=voices3':'';
+      const voice=new Audio('./audio/'+name+'.mp3'+version);
       voice.preload='auto';
-      context.createMediaElementSource(voice).connect(output);
-      announcements.set(name,voice);
+      const setRadio=voices.connect(context.createMediaElementSource(voice),name);
+      announcements.set(name,{voice,setRadio});
     }
-    return announcements.get(name);
+    return announcements.get(name).voice;
   }
-  function announce(name,level=1) {
+  function announce(name,level=1,isDistant) {
     if(!input.valueAsNumber) return;
     const voice=preloadAnnouncement(name);
     if(!voice) return;
+    voices.start(voice,announcements.get(name).setRadio,isDistant);
     voice.volume=level;
     voice.currentTime=0;
     voice.play().catch(()=>{});

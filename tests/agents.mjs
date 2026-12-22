@@ -12,7 +12,7 @@ import {smokeOpacity} from '../smoke.js';
 import {ultimateVoice} from '../weapon-audio.js';
 import {botCast} from '../casting.js';
 
-function match(hero='Scout',walls=[],sound=()=>{}) {
+function match(hero='Scout',walls=[],sound=()=>{},onDetect) {
   const layout={bounds:[40,40],walls,spawns:[]};
   const arena=createArena(layout);
   const roster=[hero,'Scout','Miro'].map((hero,i)=>{
@@ -21,7 +21,7 @@ function match(hero='Scout',walls=[],sound=()=>{}) {
   });
   const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onDetect,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -663,6 +663,7 @@ test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for
   assert(s.blocked(a,b));assert(s.blocked(b,c));
   step(.01);assert(!k.nearsight && !b.kit.nearsight);
   b.x=14*metre;step(.01);assert.equal(b.kit.nearsight,2.5);
+  assert.equal(b.kit.stormSource,a);assert.equal(b.kit.stormSight,2.5);
   assert(!s.blocked(a,b));assert(s.blocked(b,a));
   a.x=7.01*metre;assert(!s.blocked(b,a));a.x=6.99*metre;assert(s.blocked(b,a));
   step(2.5);assert(!s.blocked(b,a));
@@ -928,4 +929,23 @@ test('grenade visuals stay dormant in setup, follow the floor and use the gamepl
     asset.addEventListener('dispose',()=>disposed++);
   field.userData.dispose();
   assert.equal(disposed,4);
+});
+
+test('Scout calls out one successful trap pulse, never the trigger, a miss or a broken trap',()=>{
+  for(const outcome of ['multiple','escaped','destroyed']) {
+    const detected=[];
+    const {a,b,c,cast,step,s}=match('Scout',[],undefined,p=>detected.push(p));
+    const trap=cast('E',-.55);
+    step(2);
+    Object.assign(b,{x:trap.x,z:trap.z});
+    step(.1);
+    assert(trap.trigger);
+    assert.deepEqual(detected,[]);
+    if(outcome==='multiple') Object.assign(c,{team:b.team,x:trap.x+1,z:trap.z});
+    if(outcome==='escaped') b.x+=12;
+    if(outcome==='destroyed') s.hitObject(trap,50);
+    step(1);
+    assert.deepEqual(detected,outcome==='multiple'?[a]:[]);
+    if(outcome==='multiple') assert(b.kit.reveal && c.kit.reveal);
+  }
 });

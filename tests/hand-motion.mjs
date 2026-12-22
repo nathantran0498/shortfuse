@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
 import {createHandMotion,strikes} from '../hand-motion.js';
-import {cues} from '../weapon-audio.js';
+import {cues,bindWeaponCues} from '../weapon-audio.js';
 import {fireGun,advanceWeapon,reload} from '../inventory.js';
 import {freshGun,guns} from '../loadout.js';
 import {createCasings} from '../casings.js';
@@ -231,4 +231,80 @@ test('Ejected brass moves independently, stays bounded and expires',()=>{
   pool.update(1);
   assert.equal(batch.count,0);
   assert(!batch.visible);
+});
+
+test('One synchronized foley sequence per draw, shot and reload across the arsenal',()=>{
+  const hands=createHandMotion(rig('Hands'));
+  const events=[];
+  bindWeaponCues(hands,(name,slot,source,id)=>events.push([name,id]));
+  for(const [id,gun] of Object.entries(guns)) {
+    const {slot}=gun,bolt=id==='m700',pistol=slot===2;
+    const actor={motion:hands,cooldown:0,guns:{[slot]:freshGun(id)}};
+    const charge=bolt?['unlock','rack','return','lock']:['rack','lock'];
+    const expect=(names)=>assert.deepEqual(events.splice(0),names.map(name=>[name,id]),id);
+    hands.reset();
+    hands.weaponId=id;
+    hands.equip(slot,true);
+    for(let n=0;n<30;n++) advanceWeapon(actor,1/30);
+    expect(['lift',...charge]);
+    assert(fireGun(actor));
+    assert.equal(fireGun(actor),false);
+    actor.cooldown=0;
+    for(let n=0;n<60;n++) advanceWeapon(actor,1/60);
+    expect([pistol?'pistol':'rifle',...(bolt?charge:[])]);
+    reload(actor);
+    for(let n=0;n<40;n++) advanceWeapon(actor,.073);
+    expect(['catch','remove','slide','seat',...charge]);
+    reload(actor); // full
+    advanceWeapon(actor,.1);
+    expect([]);
+  }
+});
+
+test('Seeking, interrupted reloads and accelerated M700 cycles do not replay skipped sounds',()=>{
+  const motion=createHandMotion(rig('Hands')),events=[];
+  bindWeaponCues(motion,name=>events.push(name));
+  motion.weaponId='usp';
+  motion.play('Reload',1.56);
+  assert.deepEqual(events,[]);
+  motion.advance(.06);
+  motion.equip(3,true);
+  motion.advance(1);
+  assert.deepEqual(events.splice(0),['rack','lift','blade']);
+  motion.weaponId='m700';
+  motion.boltRate=1.35;
+  motion.play('AKFire');
+  motion.advance(.16);
+  assert.deepEqual(events.splice(0),['rifle','unlock']);
+  motion.advance(.1);
+  assert.deepEqual(events.splice(0),['rack']);
+  motion.advance(.3);
+  assert.deepEqual(events,['return','lock']);
+});
+
+test('Charging sounds follow the visible lever and bolt rotation on the shipped hand clips',()=>{
+  const {animations}=rig('Hands');
+  for(const clip of animations) {
+    const sequence=cues[clip.name];
+    if(!sequence?.some(([,cue])=>cue==='rack')) continue;
+    const bolt=clip.name.startsWith('Bolt');
+    const part=bolt?'BoltTravel':clip.name.startsWith('Left')?'LeftCharge':
+      clip.name.startsWith('AK')?'AKCarrier':'SlideAssembly';
+    const travel=clip.tracks.find(track=>track.name===part+'.position').createInterpolant();
+    const at=name=>sequence.find(([,cue])=>cue===name)[0];
+    const origin=new T.Vector3().fromArray(travel.evaluate(0));
+    const offset=t=>origin.distanceTo(new T.Vector3().fromArray(travel.evaluate(t)));
+    assert(offset(at('rack'))<.003,clip.name);
+    assert(offset(at('rack')+.08)>.02,clip.name);
+    assert(offset(at('lock'))<.001,clip.name);
+    if(bolt) {
+      const rotate=clip.tracks.find(track=>track.name==='BoltTravel.quaternion').createInterpolant();
+      const rest=new T.Quaternion().fromArray(rotate.evaluate(0));
+      const angle=t=>rest.angleTo(new T.Quaternion().fromArray(rotate.evaluate(t)));
+      assert(angle(at('unlock'))<.05,clip.name);
+      assert(angle(at('rack'))>.5,clip.name);
+      assert(offset(at('return'))>.06,clip.name);
+      assert(angle(at('lock'))<.05,clip.name);
+    }
+  }
 });
