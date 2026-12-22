@@ -1,7 +1,7 @@
-import {acousticKit,codaKinds} from './coda.js?v=lab1';
+import {acousticKit,codaKinds} from './coda.js?v=throw21';
 import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=voices3';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
-import {launchThrow,advanceThrow,flightStep} from './throw-motion.js?v=codaRig1';
+import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
 import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=fort1';
 import {cameraSees} from './spotting.js?v=speare1';
@@ -21,7 +21,7 @@ export const canUseDuringBuy=kind=>setupSkills.has(kind);
 const insideGate=(team,z)=>team?z<gates[team]:z>gates[team];
 
 import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js';
-export {metre};
+export {metre,throwRange};
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=MathUtils.clamp;
 const type={
@@ -39,7 +39,10 @@ export const kindOf=(p,key)=>type[p.hero][key];
 const strength={atomizer:80,wall:wallHealth,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
 export const bastionRange=16;
 const deviceRange=6.5;
-export const throwRanges={shockorb:13.5,scrambler:13.5,satchel:12,flash:13.5,grenade:13.5,quicksand:12.5,sandorb:14,trap:deviceRange};
+export const throwRanges={
+  shockorb:throwRange,scrambler:throwRange,satchel:throwRange,flash:throwRange,
+  grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
+};
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
 const smokeRadius=3.15;
 export const radii={perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};

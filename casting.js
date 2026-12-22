@@ -2,7 +2,7 @@ import {beams} from './beams.js?v=fort1';
 import {castMotion,usesDevice} from './cast-motion.js?v=coda78';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=codaRig1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=lab1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=throw21';
 import {holdDevice} from './skill-view.js?v=lab1';
 import {distance} from './arena.js?v=fort1';
 
@@ -191,6 +191,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const goal=target||clue;
   const yaw=goal?Math.atan2(p.x-goal.x,p.z-goal.z):p.group.rotation.y;
   const d=goal?distance(p,goal):Infinity;
+  const canThrow=d<=throwRange*metre;
   const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
   // Aim level on flat ground so a bot can use the full advertised range.
   const dy=(goal?.ground||0)+(goal?.height||0)-(p.ground||0)-(p.height||0)
@@ -201,7 +202,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
   if(p.hero==='Coda') {
     if(k.E && goal) use('E',floorPitch);
-    else if(k.C && goal && d<16) use('C',d<9?-.52:-.08);
+    else if(k.C && goal && canThrow) use('C',floorPitch);
     else if(k.Q && !target && !skills.owned(p,'footdisc')) use('Q');
   } else if(p.hero==='Amore') {
     const device=skills.owned(p,'perfume');
@@ -214,27 +215,27 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
       }
     }
   } else if(p.hero==='Speare') {
-    if(target && k.Q && d>6*metre && d<14*metre) use('Q',floorPitch);
-    else if(clue && !target && k.C && d>5 && d<15) use('C',floorPitch);
+    if(target && k.Q && d>6*metre && canThrow) use('Q',floorPitch);
+    else if(clue && !target && k.C && d>5 && canThrow) use('C',floorPitch);
     else if(target && k.E && d>10 && d<18 && p.hp>45) use('E');
   } else if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
-    if(goal && k.C && d>5 && d<13 && !skills.owned(p,'quicksand')) use('C',floorPitch);
+    if(goal && k.C && d>5 && canThrow && !skills.owned(p,'quicksand')) use('C',floorPitch);
     else if(goal && k.Q && d>8) use('Q');
-    else if(!tactical && goal && k.E && d>6 && d<15 && !skills.owned(p,'smoke')) use('E',floorPitch);
+    else if(!tactical && goal && k.E && d>6 && canThrow && !skills.owned(p,'smoke')) use('E',floorPitch);
   } else if(p.hero==='Suture') {
     if(goal && k.Q && range<=beams.warp.range*metre) use('Q',Math.atan2(dy,d));
     else if(k.E && goal && d>6) skills.cast(p,'E',yaw,0,false,p);
     else if(!target && k.C) use('C',0);
   } else if(p.hero==='Myth') {
     if(target && k.Q) use('Q');
-    else if(target && d>5 && d<14 && k.C) use('C',floorPitch);
+    else if(target && d>5 && canThrow && k.C) use('C',floorPitch);
     else if(k.E && target && d<11) use('E');
   } else if(p.hero==='Scout') {
     const satchel=skills.owned(p,'satchel');
     if(satchel && target && satchelReady(satchel) && distance(target,satchel)<4.5*metre) skills.burst(satchel);
-    else if(target && d>6 && d<16 && k.Q) use('Q',floorPitch);
+    else if(target && d>6 && canThrow && k.Q) use('Q',floorPitch);
     else if(!target && clue && k.C) use('C');
     else if(!target && k.E) use('E',-.65);
   } else if(p.hero==='Bastion') {
@@ -242,7 +243,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!tactical && !target && clue && d<=bastionRange*metre && k.E) use('E');
     else if(target && p.hp<50 && k.C) use('C',-.55);
   } else {
-    if(target && k.C && d>4 && d<14) use('C',floorPitch);
+    if(target && k.C && d>4 && canThrow) use('C',floorPitch);
     else if(!target && k.Q) use('Q',-.55);
     else if(!target && k.E) use('E',.08);
     else if(!target && !clue) {

@@ -1,7 +1,7 @@
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter} from './coda-motion.js';
+import {fireSensor,throwInterrupter,interrupter} from './coda-motion.js?v=throw21';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);

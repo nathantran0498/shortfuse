@@ -1,9 +1,9 @@
 import {Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {launchThrow,advanceThrow,flightStep} from './throw-motion.js';
+import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
 import {metre} from './sand.js';
 
 export const sensor={speed:26*metre,arm:1.25,lifetime:8};
-export const interrupter={range:14*metre,fuse:.5,radius:12*metre,disable:4};
+export const interrupter={range:throwRange*metre,fuse:.5,radius:12*metre,disable:4};
 const up=new Vector3(0,1,0);
 const skin=.0001;
 
@@ -101,10 +101,17 @@ export function throwInterrupter(origin,yaw,pitch,short,walls,arena) {
       const hit=contact(pos,delta,walls,radius,arena);
       if(!hit) {pos.add(delta);body=proposed;break;}
       const {fraction,normal}=hit,vel=body.velocity;
-      advanceThrow(body,left*fraction);
+      const impactStep=advanceThrow(body,left*fraction);
       left*=1-fraction;
       const time=start+dt-left;
-      pos.addScaledVector(delta,fraction).addScaledVector(normal,skin);
+      // If forward travel was capped inside this step, scaling the clipped
+      // delta by the impact fraction would shorten the throw a second time.
+      delta.multiplyScalar(fraction);
+      if(normal.y===1 && proposed.remaining===0) {
+        delta.x=impactStep.x;
+        delta.z=impactStep.z;
+      }
+      pos.add(delta).addScaledVector(normal,skin);
       const floor=normal.y>.7,impact=-vel.dot(normal);
       // Tangential friction, normal restitution and spin loss are independent.
       vel.addScaledVector(normal,impact).multiplyScalar(floor?.53:.79)

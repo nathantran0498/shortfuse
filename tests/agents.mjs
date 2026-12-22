@@ -809,8 +809,8 @@ test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
 });
 
 test('level throws rise, crest and land at the requested range with half velocity on short throws',()=>{
-  const ranges=[['Speare','Q',13.5],['Speare','C',13.5],['Scout','Q',12],['Myth','C',13.5],['Miro','C',13.5],
-    ['Dune','C',12.5],['Dune','E',14],['Scout','E',6.5]];
+  const ranges=[['Speare','Q',21],['Speare','C',21],['Scout','Q',21],['Myth','C',21],['Miro','C',21],
+    ['Dune','C',21],['Dune','E',21],['Scout','E',6.5]];
   for(const [hero,key,metres] of ranges) for(const dt of [1/30,1/60,1/144]) {
     let fullPower;
     for(const short of [false,true]) {
@@ -947,5 +947,21 @@ test('Scout calls out one successful trap pulse, never the trigger, a miss or a 
     step(1);
     assert.deepEqual(detected,outcome==='multiple'?[a]:[]);
     if(outcome==='multiple') assert(b.kit.reveal && c.kit.reveal);
+  }
+});
+
+test('Bots use the full 21 m throw range and conserve charges outside it',()=>{
+  const throws=[['Scout','Q'],['Myth','C'],['Miro','C'],['Speare','Q'],['Speare','C'],['Dune','C'],['Dune','E'],['Coda','C']];
+  for(const [hero,key] of throws) {
+    const {a,b,k,s}=match(hero);
+    k.Q=k.C=k.E=k.X=k.wait=0;
+    k[key]=1;
+    const approach=()=>botCast(a,s,hero==='Speare' && key==='C'?null:b,b,.016);
+    b.x=21.1*metre;
+    approach();
+    assert.equal(k[key],1,hero+key);
+    k.wait=0;b.x=21*metre;
+    approach();
+    assert.equal(k[key],0,hero+key);
   }
 });

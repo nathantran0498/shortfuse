@@ -1,7 +1,7 @@
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=lab1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=lab1';
+import {inCastRange,metre,throwRanges} from './skills.js?v=throw21';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
@@ -232,12 +232,12 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
     if(!clue || distance(clue,site)>19) return false;
     target=openPoint(arena,Math.abs(clue.x)<14?s*14:site.x+s*2,site.z-7);
   }
-  if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z) ||
+  if(!target || (p.hero==='Bastion' && !inCastRange(p,target)) || !arena.clear(target.x,target.z) ||
       [...skills.objects].some(o=>o.kind==='smoke' && o.owner?.team===p.team && distance(o,target)<o.radius)) return false;
   if(p.hero==='Dune') {
     const d=distance(p,target);
     const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-(p.height||0)-1.45+.44*(p.duck||0);
-    if(d<5 || Math.hypot(d,drop)>throwRanges.sandorb*metre || !arena.open(p,target,.15)) return false;
+    if(d<5 || d>throwRanges.sandorb*metre || !arena.open(p,target,.15)) return false;
     const pitch=Math.atan2(drop,d);
     if(!skills.cast(p,'E',angleTo(p,target),pitch)) return false;
   } else if(!skills.cast(p,'E',0,0,false,target)) return false;

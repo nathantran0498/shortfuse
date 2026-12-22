@@ -22,9 +22,9 @@ test('Sensor sticks to the first surface, arms 1.25 s after impact and listens f
 test('Both throws conserve the 2:1 launch ratio and fuse from floor impact',()=>{
   const [far,close]=[false,true].map(short=>throwInterrupter(start,0,0,short,[]));
   near(far.sample(0).speed,2*close.sample(0).speed);
-  for(const [o,range] of [[far,14],[close,7]]) {
+  for(const [o,range] of [[far,21],[close,10.5]]) {
     const floor=o.hits[0];assert(floor.floor);
-    near(-floor.position.z/metre,range,.02);
+    near(-floor.position.z/metre,range,.002);
     near(o.fuseAt-floor.time,.5);
     near(o.path.at(-1).time,o.fuseAt);
     assert(o.sample(floor.time+.2).position.y>.35);

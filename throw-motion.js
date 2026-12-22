@@ -8,6 +8,8 @@ const profile={
   satchel:[2.35,7.4],flash:[2.7,11.8],grenade:[3.55,8.5],
   quicksand:[3.25,5.8],sandorb:[3.05,4.3],trap:[2.1,10.5]
 };
+// Metres of horizontal flight to first contact on a level floor.
+export const throwRange=21;
 const gravity=9.81*metre;
 const height=1.45; // standing release to contact with a level floor
 export const flightStep=1/120;
@@ -21,11 +23,14 @@ export function launchThrow(kind,start,yaw,pitch,range,short) {
   const full=time(lift),near=time(lift/2);
   const drag=2*Math.log(2*full/near-1)/range;
   const speed=Math.expm1(drag*range)/(drag*full);
-  const horizontal=speed*Math.cos(pitch);
+  let horizontal=speed*Math.cos(pitch);
   let vertical=lift+Math.sin(pitch)*12;
   if(pitch<0) {
     // Keep a downward crosshair useful for aiming at the floor.
     const distance=Math.min(range,height/-Math.tan(pitch));
+    // Ease off for nearby floor targets instead of converting the longer
+    // flat throw into a hard spike and an oversized rebound off the floor.
+    if(kind!=='trap') horizontal*=.6+.4*MathUtils.smoothstep(distance,0,range);
     const t=Math.expm1(drag*distance)/(drag*horizontal);
     vertical=.5*gravity*t-height/t;
   }
