@@ -1,6 +1,6 @@
 # Quy chuẩn thiết kế đặc vụ Shortfuse
 
-Áp dụng cho mọi đặc vụ mới và các lần làm lại hình ảnh. Dùng Dune làm mốc cho cách vẽ nhân vật, Suture cho thao tác hai mục tiêu và Bastion cho thao tác chọn điểm trên bản đồ.
+Áp dụng cho mọi đặc vụ mới và các lần chỉnh sửa hình ảnh, kỹ năng hoặc nội dung hiển thị. Dùng Dune làm mốc cho cách vẽ nhân vật, Suture cho thao tác hai mục tiêu và Bastion cho thao tác chọn điểm trên bản đồ.
 
 ## 1. Bộ ba ảnh đặc vụ
 
@@ -27,10 +27,14 @@ Xuất thêm bản WebP cho hai ảnh dùng trong game theo bảng quy cách bê
 
 | Tệp trong `models/agents/` | Quy cách | Vị trí dùng |
 | --- | --- | --- |
-| `Tên-card.webp` | Thẻ dọc cao khoảng 720 px, rộng 430–480 px, có nền | Màn chọn đặc vụ |
+| `Tên-card.webp` | Thẻ dọc cao khoảng 720 px, rộng 430–480 px, có nền | Màn chọn đặc vụ và màn hình tải trận |
 | `Tên.webp` | Cao 224 px, giữ tỷ lệ tự nhiên, nền trong suốt có kênh alpha | Đội hình, bảng điểm, thông báo hạ gục, báo cáo sát thương |
 
 Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents.js](../agents.js). Dùng [avatars.js](../avatars.js) để lấy ảnh. Trên model 3D, giữ dấu hiệu nhận diện ở cả hai phe, dành một phần trang phục cho màu đội. Giữ lại rig tay, khớp ngón và vị trí cầm vũ khí. Kiểm tra cả tay người chơi lẫn model toàn thân.
+
+### Chân dung khi tải trận
+
+Đội mình luôn ở bên trái. Chỉ lật ngang ảnh chân dung của đội đối thủ bên phải để hai đội nhìn về phía nhau. Giữ nguyên chiều chữ, biểu tượng và ảnh gốc. Chỉ công khai đội hình đối thủ sau khi đếm ngược kết thúc.
 
 ## 2. Icon kỹ năng và thanh HUD
 
@@ -40,6 +44,14 @@ Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents
 - Thể hiện cơ chế chính bằng hình dễ phân biệt. Dune dùng màn cát dựng đứng, xoáy hút xuống, cầu cát và lốc xoáy. Kiểm tra ở cỡ 24–32 px. Nếu kỹ năng hạ gục đối thủ, dùng lại đúng SVG trên killfeed.
 - Từ trên xuống là icon, thanh lượt dùng và phím. Một lượt tương ứng một đoạn ngang có cùng chiều rộng. Còn lượt dùng màu `#59ff91`, đã dùng màu `#89939b`. X dùng một chấm cho mỗi điểm tối đa.
 - Chỉ hiện số giây hồi, tiến độ hoặc dấu ↻ khi có tác dụng. Không hiện tên kỹ năng trong thanh HUD. Giữ tên, phím và số lượt trong `aria-label`.
+
+### Mô tả kỹ năng
+
+- Viết ngắn gọn bằng tiếng Việt, tập trung vào cơ chế chính và hiệu ứng. Nêu rõ ai bị ảnh hưởng khi chiêu có thể tác động đến đồng đội. Giữ lại thao tác đặc biệt nếu cần để hiểu cơ chế, chẳng hạn kích nổ sớm hoặc tái kích hoạt.
+- Không đưa số sát thương, bán kính, tầm ném, thời lượng, hồi chiêu, phần trăm hay thông số kỹ thuật khác vào mô tả. Giá, số lượt và điểm chiêu cuối được hiển thị riêng ở cửa hàng hoặc HUD.
+- Dùng chung trường `text` trong [agents.js](../agents.js) cho phần xem trước, thẻ đã khóa và chú giải ở cửa hàng. Giữ các thông số cân bằng trong dữ liệu và logic trò chơi.
+
+**Tường Cát** · Đẩy màn cát về phía trước để che tầm nhìn. Kích hoạt lại để dừng màn cát.
 
 ## 3. Bong bóng hướng dẫn thao tác
 

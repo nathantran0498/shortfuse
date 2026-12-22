@@ -45,6 +45,9 @@ for(const asset of [body,hands]) {
   const fresh=asset.nodes.find(n=>n.name==='AKFreshMagazine');
   const muzzle=asset.nodes.find(n=>n.name==='AKFlash');
   assert.equal(fresh.mesh,mag.mesh);
+  // GLTFLoader groups multi-primitive meshes. fitWeapon hides these children
+  // when it mounts a different magazine on either animated socket.
+  assert(asset.meshes[mag.mesh].primitives.length>1, "AK magazine must be a replaceable group");
   const bounds=asset.meshes[mag.mesh].primitives.map(p=>asset.accessors[p.attributes.POSITION]);
   const centerZ=(Math.min(...bounds.map(b=>b.min[2]))+Math.max(...bounds.map(b=>b.max[2])))/2;
   assert(centerZ*(muzzle.translation[2]-mag.translation[2])>0,'AK magazine curves away from muzzle');

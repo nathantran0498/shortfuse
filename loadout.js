@@ -1,18 +1,26 @@
 // A slot holds one physical gun. Magazine and reserve travel with it.
-function weapon(id,name,zone,price,head,body,legs,capacity,reserve,rate,mode) {
-  return {id,name,zone,price,damage:{head,body,legs},capacity,reserve,rate,mode,
+function weapon(id,name,zone,price,head,body,legs,capacity,reserve,rate,mode,falloff=null) {
+  return {id,name,zone,price,damage:{head,body,legs},falloff,capacity,reserve,rate,mode,
     slot:zone==='Pistol'?2:1,delay:1/rate};
 }
 
+function fromRange(meters,head,body,legs) {
+  return {meters,damage:{head,body,legs}};
+}
+
+export function damageAt(gun,meters) {
+  return gun.falloff && meters>=gun.falloff.meters ? gun.falloff.damage : gun.damage;
+}
+
 export const guns={
-  usp:weapon('usp','USP-Silencer','Pistol',0,67,26,22,12,36,6.75,'semi'),
-  p228:weapon('p228','P228','Pistol',400,87,32,25,8,24,5.25,'semi'),
-  deagle:weapon('deagle','Desert Eagle','Pistol',600,126,45,34,7,21,4,'semi'),
-  mp5:weapon('mp5','MP5','SMG',1600,67,22,18,30,60,13,'auto'),
-  m1a:weapon('m1a','M1A','Rifle',2200,195,55,37,12,24,6.5,'semi'),
-  acr:weapon('acr','Remington ACR','Rifle',2900,140,35,28,30,60,11,'auto'),
-  ak:weapon('ak','AK-47','Rifle',2900,160,40,33,25,50,9.25,'auto'),
-  m700:weapon('m700','M700','Sniper Rifle',900,185,101,48,5,10,1.5,'bolt')
+  usp:weapon('usp','USP-Silencer','Pistol',0,65,26,20,12,36,6.75,'semi',fromRange(15,56,22,17)),
+  p228:weapon('p228','P228','Pistol',400,105,35,26,8,24,5.25,'semi',fromRange(15,87,29,22)),
+  deagle:weapon('deagle','Desert Eagle','Pistol',600,150,55,41,7,21,4,'semi',fromRange(20,126,43,32)),
+  mp5:weapon('mp5','MP5','SMG',1600,65,26,20,30,60,13,'auto',fromRange(20,56,22,17)),
+  m1a:weapon('m1a','M1A','Rifle',2200,195,65,49,12,24,6.5,'semi'),
+  acr:weapon('acr','Remington ACR','Rifle',2900,159,39,32,30,60,11,'auto',fromRange(25,140,35,29)),
+  ak:weapon('ak','AK-47','Rifle',2900,160,40,32,25,50,9.25,'auto'),
+  m700:weapon('m700','M700','Sniper Rifle',900,210,101,56,5,10,1.5,'bolt')
 };
 export const store={
   ...guns,

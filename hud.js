@@ -46,7 +46,7 @@ export function createWeaponPanel(panel) {
       write(el('slot'),slot);
       write(el('weapon'),gun?.name || (slot===4?'BOM':'Dao găm'));
       image.hidden=!gun;
-      if(gun) image.src='models/'+id+'.webp?v=rounds1';
+      if(gun) image.src='models/'+id+'.webp?v=black1';
       panel.style.setProperty('--cell',100/(gun?.capacity || 1)+'%');
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
@@ -93,7 +93,7 @@ export function attackIcon(hero,source) {
   } else if(gun) {
     const icon=new Image();
     icon.alt='';
-    icon.src='models/'+gun.id+'.webp?v=rounds1';
+    icon.src='models/'+gun.id+'.webp?v=black1';
     art.append(icon);
   } else {
     art.innerHTML='<svg viewBox="0 0 80 28" aria-hidden="true"><path d="m1 16 10-6 33-3 1-5h3l1 6 24-2 5 2-1 7-28 1-1 6h-3l-1-5-30 3z"/></svg>';

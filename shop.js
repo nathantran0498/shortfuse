@@ -1,11 +1,22 @@
-import {agents,purchaseSkill,refundSkill} from './agents.js?v=amore1';
-import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=menu2';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=brief1';
+import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=damage1';
 
 const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');
 const zones=['Pistol','SMG','Rifle','Sniper Rifle'];
+const maxDamage=Math.max(...Object.values(guns).map(gun=>gun.damage.head));
+function damageTable({damage,falloff}) {
+  const row=(range,stats)=>`<tr><th scope="row">${range}</th>${[stats.head,stats.body,stats.legs].map(value=>
+    `<td>${value}<div class="bar" style="--fill:${100*value/maxDamage}%"></div></td>`).join('')}</tr>`;
+  return `<table class="damage">
+    <thead><tr><th>Sát thương</th><th>Đầu</th><th>Thân</th><th>Chân</th></tr></thead>
+    <tbody>${falloff?
+      row('Dưới '+falloff.meters+' m',damage)+row('Từ '+falloff.meters+' m',falloff.damage):
+      row('Mọi cự ly',damage)}</tbody>
+  </table>`;
+}
 function art(id) {
-  if(guns[id]) return '<img src="models/'+id+'.webp?v=rounds1" alt="">';
+  if(guns[id]) return '<img src="models/'+id+'.webp?v=black1" alt="">';
   return `<svg viewBox="0 0 100 100" aria-hidden="true">
     <path d="M9 35 11 15 33 7Q50 29 67 7L89 15 91 35 81 42 87 90H13L19 42Z"/>
     <path d="M25 28 50 36 75 28 72 77H28Z" fill="#39586b"/>
@@ -114,11 +125,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
     }
     el('#balance').textContent=practice?'Thử miễn phí':money(player.cash);
     const armorStatus=player.armor ? number(player.armor)+' / '+store[player.armorTier].armor : '0';
-    const stats=gun?`<h4>Sát thương</h4>
-      <div class="damage">${['Đầu','Thân','Chân'].map((label,i)=>{
-        const value=[gun.damage.head,gun.damage.body,gun.damage.legs][i];
-        return `<div>${label}<b>${value}</b><div class="bar" style="--fill:${value/2}%"></div></div>`;
-      }).join('')}</div>
+    const stats=gun?`${damageTable(gun)}
       <div class="spec"><span>Băng / Dự trữ</span><b>${gun.capacity} / ${gun.reserve}</b></div>
       <div class="spec"><span>Tốc độ bắn</span><b>${number(gun.rate)} phát/s</b></div>
       <div class="spec"><span>${modes[gun.mode]}</span><b>${gun.mode==='auto'?'Giữ chuột':'Nhấn từng phát'}</b></div>`:

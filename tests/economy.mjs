@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {applyDamage,newAccount,freshGun,guns,rewardKill,settleRound,purchase,takeGun,pickup} from '../loadout.js';
+import {applyDamage,damageAt,newAccount,freshGun,guns,rewardKill,settleRound,purchase,takeGun,pickup} from '../loadout.js';
 import {fireGun,reload,advanceWeapon} from '../inventory.js';
 
 const account=newAccount();
@@ -26,8 +26,6 @@ assert(purchase(account,'light'));
 assert.equal(initial-account.cash,0);
 assert(purchase(account,'heavy'));
 
-assert.deepEqual(guns.ak.damage,{head:160,body:40,legs:33});
-assert.deepEqual(guns.usp.damage,{head:67,body:26,legs:22});
 const target={hp:100,armor:50};
 applyDamage(target,40);
 assert.deepEqual(target,{hp:86.4,armor:23.6});
@@ -61,14 +59,28 @@ assert(purchase(account,'usp'));
 assert.equal(account.guns[2].id,'usp');
 
 const expected={
-  usp:[0,67,26,22,12,36,6.75,'semi'],p228:[400,87,32,25,8,24,5.25,'semi'],
-  deagle:[600,126,45,34,7,21,4,'semi'],mp5:[1600,67,22,18,30,60,13,'auto'],
-  m1a:[2200,195,55,37,12,24,6.5,'semi'],acr:[2900,140,35,28,30,60,11,'auto'],
-  ak:[2900,160,40,33,25,50,9.25,'auto'],m700:[900,185,101,48,5,10,1.5,'bolt']
+  usp:[0,65,26,20,12,36,6.75,'semi'],p228:[400,105,35,26,8,24,5.25,'semi'],
+  deagle:[600,150,55,41,7,21,4,'semi'],mp5:[1600,65,26,20,30,60,13,'auto'],
+  m1a:[2200,195,65,49,12,24,6.5,'semi'],acr:[2900,159,39,32,30,60,11,'auto'],
+  ak:[2900,160,40,32,25,50,9.25,'auto'],m700:[900,210,101,56,5,10,1.5,'bolt']
+};
+const distant={
+  usp:[15,56,22,17],p228:[15,87,29,22],deagle:[20,126,43,32],
+  mp5:[20,56,22,17],acr:[25,140,35,29]
 };
 for(const [id,spec] of Object.entries(expected)) {
   const {price,damage,capacity,reserve,rate,mode,slot}=guns[id];
   assert.deepEqual([price,damage.head,damage.body,damage.legs,capacity,reserve,rate,mode],spec);
+  assert.deepEqual(damageAt(guns[id],0),damage);
+  if(distant[id]) {
+    const [meters,head,body,legs]=distant[id];
+    assert.deepEqual(damageAt(guns[id],meters-.001),damage,id);
+    for(const d of [meters,meters+.001,100])
+      assert.deepEqual(damageAt(guns[id],d),{head,body,legs},id+' at '+d+' m');
+  } else {
+    assert.equal(guns[id].falloff,null);
+    assert.deepEqual(damageAt(guns[id],100),damage,id);
+  }
   assert.equal(slot,['usp','p228','deagle'].includes(id)?2:1);
   const motion={slot,play(name){this.active=name;},get reloading(){return this.active?.endsWith('Reload');},
     get busy(){return this.reloading;},advance(){this.active='Hold';}};

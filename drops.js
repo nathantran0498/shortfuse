@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {deinterleaveGeometry,mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {distance} from './arena.js?v=quay1';
 import {takeGun,pickup,guns} from './loadout.js?v=charge1';
 import {restWeapon} from './armory-models.js?v=charge1';
@@ -22,8 +22,12 @@ export function createDrops(scene,rig,arena,playSound,library) {
       if(!groups.has(key)) groups.set(key,{material,parts:[]});
       groups.get(key).parts.push(geometry.clone().applyMatrix4(part.matrixWorld));
     });
-    for(const {material,parts} of groups.values())
-      template.add(new T.Mesh(mergeGeometries(parts),material));
+    for(const {material,parts} of groups.values()) {
+      // GLB vertex attributes can share a buffer. Three's merger needs packed
+      // attributes, so only unpack the clones that actually need merging.
+      if(parts.length>1) parts.forEach(deinterleaveGeometry);
+      template.add(new T.Mesh(parts.length===1?parts[0]:mergeGeometries(parts),material));
+    }
     const center=new T.Box3().setFromObject(template).getCenter(new T.Vector3());
     template.children.forEach(part=>part.geometry.translate(-center.x,-center.y,-center.z));
     templates[id]=template;

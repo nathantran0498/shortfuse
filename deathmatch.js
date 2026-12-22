@@ -10,9 +10,9 @@ import {createSmokePass} from './smoke.js?v=amore1';
 import {createSkills,metre,kindOf} from './skills.js?v=amore1';
 import {skillView,holdDevice} from './skill-view.js?v=amore1';
 import {casting,remoteView,botCast} from './casting.js?v=amore1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=amore1';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=brief1';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=amore1';
-import {chooseRoster,teamSize} from './draft.js?v=amore1';
+import {chooseRoster,teamSize} from './draft.js?v=brief1';
 import {dress,sleeves} from './uniforms.js?v=stride1';
 import {audibility} from './acoustics.js?v=suture1';
 import {createRadar} from './radar.js?v=dock2';
@@ -22,9 +22,9 @@ import {createAnnouncer} from './announcer.js?v=temple1';
 import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
-import {createCombatReport} from './combat-report.js?v=amore1';
+import {createCombatReport} from './combat-report.js?v=damage1';
 import {showResults} from './results.js?v=amore1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=amore1';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=damage1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
@@ -34,15 +34,15 @@ import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=stride1';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
-import {createShop} from './shop.js?v=amore1';
+import {createShop} from './shop.js?v=brief1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=charge1';
 import {createAbilityVoices} from './ability-voices.js?v=speare1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
-import {freshGun,currentGun,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=menu2';
-import {createDrops} from './drops.js?v=charge1';
-import {loadModel} from './game-assets.js?v=charge1';
+import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=damage1';
+import {createDrops} from './drops.js?v=lineup1';
+import {loadModel} from './game-assets.js?v=finish4';
 import {createSparks,incoming} from './reactions.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -546,10 +546,10 @@ function shoot(heavy=false,repeat=false) {
 function traceShot(shooter,lens,kick,scoped) {
   ray.origin.copy(lens.position);
   lens.getWorldDirection(ray.direction);
-  kick.fire(currentGun(shooter).id,scoped,ray.direction,lens.quaternion,Math.random,shooter.kit);
+  const gun=currentGun(shooter);
+  kick.fire(gun.id,scoped,ray.direction,lens.quaternion,Math.random,shooter.kit);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
-  const damageTable=currentGun(shooter).damage;
   for(const p of roster) {
     if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
     const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
@@ -562,7 +562,13 @@ function traceShot(shooter,lens,kick,scoped) {
     }
   }
   const device=skills.intersect(ray,closest);
-  if(device) {skills.hitObject(device.o,damageTable.body);return;}
+  // Measure to the impact from the shooter, independent of the chase camera offset.
+  const origin=shooter===player?eye:lens.position;
+  if(device) {
+    const meters=origin.distanceTo(ray.at(device.d,point));
+    skills.hitObject(device.o,damageAt(gun,meters).body);
+    return;
+  }
   // A visible shoulder can be hit even when the target's centre is hidden.
   // A chase camera still needs a clear line from the eyes to that exact hit.
   if(victim && shooter===player && lens.position.distanceToSquared(eye)>.0001) {
@@ -570,8 +576,10 @@ function traceShot(shooter,lens,kick,scoped) {
     const obstruction=eyeRay.intersectObject(architecture,true)[0];
     if(coverDistance(eyeRay,obstruction)<eye.distanceTo(contact)-.001) return;
   }
-  if(victim) damage(victim,shooter,damageTable[zone]*(victim.team===shooter.team?.3:1),zone,contact);
-  else if(surface) marks.place(surface,shooter.motion.slot,lens);
+  if(victim) {
+    const value=damageAt(gun,origin.distanceTo(contact))[zone];
+    damage(victim,shooter,value*(victim.team===shooter.team?.3:1),zone,contact);
+  } else if(surface) marks.place(surface,shooter.motion.slot,lens);
 }
 
 function aim(dx,dy) {
@@ -1396,6 +1404,8 @@ try {
   player.name=confirmProfile();
   $('#menu').open=false;
   selection=await chooseRoster(player.name,defuse,solo,audio);
+  // Paint the reveal before synchronous WebGL initialization.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   player.team=selection.team;
   if(defuse && !solo) match=new DefuseMatch();
   const context=canvas.getContext('webgl2',{antialias:true,stencil:true}) ||
@@ -1415,12 +1425,18 @@ try {
     if(name==='Temple') return import('./temple.js?v=cloister1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
   }
-  const models=[map,'Scout','Hands','Arsenal'];
+  const models=['Outfits',map,'Scout','Hands','Arsenal'];
   if(defuse) models.push('Case');
-  const [outfits,port,scout,grip,arsenal,device]=await Promise.all([
-    loadModel(loader,renderer,'Outfits'),...models.map(asset)
-  ]);
+  let complete=0;
+  selection.progress(8,'Đang tải bản đồ và trang bị');
+  const [outfits,port,scout,grip,arsenal,device]=await Promise.all(models.map(async name=>{
+    const model=await asset(name);
+    complete++;
+    selection.progress(8+Math.round(70*complete/models.length));
+    return model;
+  }));
   stage='scene';
+  selection.progress(80,'Đang dựng bản đồ');
   architecture=port.scene;
   setupLights(architecture);
   marks=createMarks(world,grip.animations,architecture);
@@ -1454,6 +1470,8 @@ try {
     observer.pose=holdDevice(rig);
     caseView.attach(observer,rig);
   }
+  selection.progress(90,solo?'Đang chuẩn bị đặc vụ':'Đang chuẩn bị hai đội');
+  await new Promise(resolve=>requestAnimationFrame(resolve));
   player.model=createScout(scout,player.team);
   player.chest=player.model.scene.getObjectByName('Chest');
   world.add(player.model.scene);
@@ -1519,7 +1537,10 @@ try {
   caster=casting(player,skills,visual,arena,hands,notify,match);
   resize();
   window.addEventListener('resize',resize);
+  selection.progress(97,'Đang hoàn tất');
+  await selection.finish();
   selection.close();
+  selection=null;
   play.disabled=false;
   play.onclick=resume;
   resume();

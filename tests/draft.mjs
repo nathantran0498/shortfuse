@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {draftSlot,teamSize} from '../draft.js';
+import {agents,heroes,keys} from '../agents.js';
+
+test('All skill descriptions omit numeric stats and control instructions',()=>{
+  for(const hero of heroes) for(const key of keys) {
+    const {text}=agents[hero][key];
+    assert.ok(text.trim(),hero+' '+key);
+    assert.doesNotMatch(text,/[0-9%°$]|WASD|chuột (trái|phải)/iu,hero+' '+key);
+  }
+});
+
+for(const defuse of [false,true]) {
+  const size=teamSize(defuse);
+  test(`Blind pick ${size}v${size} keeps locked opponent identities private through countdown`,()=>{
+    const picks=[[],[]];
+    const selected=heroes[0];
+    assert.deepEqual(draftSlot(picks,0,0,selected),{hero:selected,locked:false});
+    assert.deepEqual(draftSlot(picks,0,1,selected),{hero:null,locked:false});
+    for(let i=0;i<size;i++) {
+      assert.deepEqual(draftSlot(picks,1,i,selected),{hero:null,locked:false});
+      picks[1][i]=heroes[i];
+      assert.deepEqual(draftSlot(picks,1,i,selected),{hero:null,locked:true});
+      picks[0][i]=heroes[i];
+    }
+    // Both sides may pick the same agent. Even a complete roster stays blind.
+    for(let i=0;i<size;i++) {
+      assert.deepEqual(draftSlot(picks,1,i,selected),{hero:null,locked:true});
+      assert.deepEqual(draftSlot(picks,0,i,selected),{hero:heroes[i],locked:true});
+      assert.equal(picks[1][i],heroes[i]);
+    }
+  });
+}

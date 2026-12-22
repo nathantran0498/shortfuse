@@ -46,9 +46,9 @@ K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đ
 
 ## Chọn nhân vật và kỹ năng
 
-Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, icon, thanh kỹ năng và bong bóng thao tác. Khi dựng mới hoặc chỉnh sửa model 3D, thực hiện các bước kiểm tra mỹ thuật ở mục 5 của quy chuẩn này.
+Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, mô tả kỹ năng, icon, thanh kỹ năng và bong bóng thao tác. Khi dựng mới hoặc chỉnh sửa model 3D, thực hiện các bước kiểm tra mỹ thuật ở mục 5 của quy chuẩn này.
 
-Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy lựa chọn của đối thủ đã khoá. Sau khi mọi người đã khoá, game đếm ngược 5 giây, chia phe ngẫu nhiên và tải sân. Đội mình luôn ở bên trái bảng điểm.
+Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Nếu hết giờ, game khoá lựa chọn hiện tại. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy trạng thái khoá của đối thủ. Sau khi mọi người đã khoá và đếm ngược hết 5 giây, game chia phe ngẫu nhiên và hiện đội hình hai bên trên màn hình tải sân. Đội mình luôn ở bên trái bảng điểm.
 
 | Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
 | --- | --- | --- | --- | --- |

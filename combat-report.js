@@ -1,5 +1,5 @@
 import {avatar} from './avatars.js';
-import {attackIcon} from './hud.js?v=amore1';
+import {attackIcon} from './hud.js?v=damage1';
 import {currentGun} from './loadout.js?v=armory1';
 import {formatDamage} from './scoreboard.js?v=menu2';
 

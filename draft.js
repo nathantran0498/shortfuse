@@ -1,128 +1,258 @@
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=amore1';
+import {agents,heroes,available,keys} from './agents.js?v=brief1';
+import {skillIcon} from './skill-icons.js?v=amore1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
-
+const label=hero=>agents[hero].label||hero;
+const pad=n=>String(n).padStart(2,'0');
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const icons={
+  Initiator:'M2 12 9 5v5h6V5l7 7-7 7v-5H9v5z',
+  Controller:'M2 17 12 3l10 14-10-6zm3 3 7-6 7 6-7-2z',
+  Vanguard:'M4 13 11 3h6l-7 10zm3 8 7-10h6l-7 10z',
+  Defender:'M3 4h18v8l-9 9-9-9zm4 4v3l5 5 5-5V8z',
+  lock:'M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2 0h6V8a3 3 0 0 0-6 0zm2 4v4h2v-4z',
+  check:'M2 12l2.6-2.6 5 5L19.6 4l2.6 2.6-12.6 13z',
+  grid:'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z',
+  hidden:'M2 12a13 13 0 0 1 20 0 13 13 0 0 1-20 0zm5 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0zm3 0a2 2 0 1 1 4 0 2 2 0 1 1-4 0z',
+  arrow:'M2 12 11 3l2 2-5.5 5.5H22v3H7.5L13 19l-2 2z',
+  attack:'M3 3l5 1 11 12-3 3L4 8zm18 0-1 5-5 5-3-4 4-5zM3 16l2-2 5 5-2 2-1-1-3 3-3-3 3-3zm11 3 5-5 2 2-1 1 3 3-3 3-3-3z',
+  pin:'M12 1a8 8 0 0 0-8 8c0 5 8 14 8 14s8-9 8-14a8 8 0 0 0-8-8zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z'
+};
+function icon(key) {
+  return `<svg class="draftIcon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${icons[key]||icons.grid}"/></svg>`;
+}
+function skill(hero,key) {
+  const a=agents[hero][key];
+  return `<div class="skillCopy"><b>${a.name}</b><p>${a.text}</p></div>`;
+}
 export const teamSize=defuse=>defuse?5:3;
+
+// Do not put an opponent's identity, portrait or role in draft markup.
+export function draftSlot(picks,side,slot,selected) {
+  const pick=picks[side][slot];
+  return {locked:!!pick,hero:side?null:pick||(slot===0?selected:null)};
+}
+
+function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
+  const start=performance.now();
+  const solo=names.length===1;
+  // Warm only the portraits needed for the HUD, once both sides are public.
+  for(const hero of new Set(picks.flat())) new Image().src=agentIcon(hero);
+  const formation=(side)=>{
+    const red=side!==team;
+    const title=defuse?(red?'Tấn công':'Phòng thủ'):(red?'Đội đỏ':'Đội xanh');
+    return `<div class="formation ${red?'red':'blue'} ${side?'away':'home'}">
+      <div class="sideHeading">${icon(defuse&&red?'attack':'Defender')}<b>${title}</b><span>${side?'Đối thủ':'Đội bạn'}</span></div>
+      ${picks[side].map((hero,i)=>`<div class="matchCard" style="--index:${i}">
+        <img src="${agentCard(hero)}" alt="">
+        <div><b></b><span>${icon(agents[hero].role)}${label(hero)}</span></div>
+        ${!side&&!i?'<small>Bạn</small>':''}
+      </div>`).join('')}</div>`;
+  };
+  view.classList.add('revealed');
+  view.innerHTML=`<div id="loading" class="${solo?'alone':''}">
+    <img class="loadBrand" src="shortfuse.png" alt="Shortfuse">
+    <div class="matchup">
+      ${formation(0)}
+      <div class="mapTitle"><span>${mode}</span><h1></h1>
+        ${solo?'':'<div class="versus">VS</div>'}
+      </div>
+      ${solo?'':formation(1)}
+    </div>
+    <div class="loadMeter"><div><span role="status"></span><strong></strong></div>
+      <progress aria-label="Tiến độ tải trận" max="100" value="0"></progress>
+    </div>
+  </div>`;
+  view.querySelector('h1').textContent=map;
+  view.querySelectorAll('.matchCard b').forEach((b,i)=>b.textContent=names[i]);
+  const meter=view.querySelector('progress'),stage=view.querySelector('.loadMeter span');
+  function progress(value,text) {
+    if(value<meter.value) return;
+    meter.value=value;
+    view.querySelector('.loadMeter strong').textContent=value+'%';
+    if(text) stage.textContent=text;
+  }
+  progress(0,'Khởi tạo trận đấu');
+  return {
+    progress,
+    async finish() {
+      // Give both lineups time to appear even with a warm cache.
+      await wait(Math.max(0,2300-(performance.now()-start)));
+      progress(100,'Sẵn sàng');
+      await wait(450);
+    },
+    close:()=>view.remove()
+  };
+}
+
 export function chooseRoster(name,defuse,solo,audio) {
   const size=teamSize(defuse);
-  for(const hero of heroes) new Image().src=agentIcon(hero);
+  const {map,bank,temple}=document.body.dataset;
+  const background=bank!==undefined?'bank':temple!==undefined?'temple':defuse?'quay':'port';
+  const mode=solo?'Tập một mình':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';
+  view.style.setProperty('--map-art','url("models/'+background+'.webp")');
   document.body.append(view);
   const names=[name,...(solo?[]:nextBots(name,2*size-1))];
   const picks=[[],[]];
-  let selected='Scout',locked=false,loading=false;
+  let selected=heroes[0],locked=false;
   const start=performance.now();
   const times=names.map((_,i)=>i?2+i*1.2+Math.random()*3:60);
+  const roles=['',...new Set(heroes.map(h=>agents[h].role))];
+  const lineup=side=>`<div class="lineups ${side?'other':'ours'}">
+    <div class="teamLabel">${icon(side?'hidden':'Defender')}<b>${side?'Đối thủ':'Đội bạn'}</b><span></span></div>
+    <div class="teamSlots"></div></div>`;
   view.innerHTML=`
-    <div class="pickTop"><a href="./#modes">←　Chọn chế độ</a>
-      <b>${defuse?'Đặt Bom 5v5':'TDM 3v3'}　 /　${document.body.dataset.map}</b><div class="pickBrand"><img src="shortfuse.png" alt="Shortfuse"></div></div>
-    <div class="pickHeading"><small>CHỌN NHÂN VẬT</small><strong id="count">60</strong></div>
-    <div class="lineups"></div>
-    <div class="heroScene"><div class="portrait"><img alt=""></div>
-    <div class="kitInfo"><small></small><h1></h1><div class="abilities"></div></div></div>
-    <div class="pickDock"><div class="cards">${heroes.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}"><img src="${agentCard(h)}" alt=""><span>${agents[h].label||h}</span></button>`).join('')}</div>
-    <button id="lock">Khoá nhân vật</button></div>
-    <div id="loading" hidden><img src="shortfuse.png" alt=""><strong></strong><span>Đang tải sân…</span></div>`;
+    <div class="pickTop">
+      <a href="./#modes">${icon('arrow')} Chọn chế độ</a>
+      <div class="pickMap">${icon('pin')}<b></b><span>${mode}</span></div>
+      <div class="pickBrand"><img src="shortfuse.png" alt="Shortfuse"></div>
+    </div>
+    <div class="pickHeading"><small>Chọn đặc vụ</small><div class="clockLine"><strong id="count">60</strong></div></div>
+    <div class="pickBody">
+      ${lineup(0)}
+      <div class="pickCenter">
+        <div class="roleFilters" role="group" aria-label="Lọc theo vai trò">
+          ${roles.map(r=>`<button data-role="${r}" aria-pressed="${!r}">${icon(r||'grid')}${r||'Tất cả'}</button>`).join('')}
+        </div>
+        <div class="cards" aria-label="Danh sách đặc vụ">
+          ${heroes.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}" aria-label="${label(h)} · ${agents[h].role}">
+            <img loading="lazy" src="${agentCard(h)}" alt=""><span>${label(h)}${icon(agents[h].role)}</span>
+            <i></i></button>`).join('')}
+        </div>
+        <div class="pickDock">
+          <div class="choice"><b></b><span></span></div>
+          <div class="skillKeys"></div>
+          <button id="lock">${icon('lock')}<span></span></button>
+        </div>
+      </div>
+      ${solo?'':lineup(1)}
+    </div>`;
   const el=s=>view.querySelector(s);
+  el('.pickMap b').textContent=map;
   const music=menuMusic(el('.pickBrand'),'pick');
+  const sides=view.querySelectorAll('.lineups');
   const rows=names.map((n,i)=>{
+    const side=+(i>=size);
     const row=document.createElement('div');
-    row.className='pickRow '+(i>=size?'other':'ours');
-    row.innerHTML='<div class="pickIcon">?</div><div><b></b><span></span></div>';
-    row.querySelector('b').textContent=n+(i?'':' · Bạn');
-    el('.lineups').append(row);
+    row.className='pickRow'+(i?'':' self');
+    row.innerHTML=`<div class="pickIcon"></div><div class="who"><b></b><span></span></div><div class="pickState"></div>`;
+    row.querySelector('b').textContent=side?'Đối thủ '+pad(i-size+1):n;
+    if(!i) row.querySelector('b').append(Object.assign(document.createElement('small'),{textContent:'Bạn'}));
+    sides[side].querySelector('.teamSlots').append(row);
     return row;
   });
+  const buttons=view.querySelectorAll('[data-hero]');
+  function updateTeams() {
+    sides.forEach((side,t)=>side.querySelector('.teamLabel span').textContent=picks[t].filter(Boolean).length+' / '+(solo?1:size));
+    rows.forEach((row,i)=>{
+      const side=+(i>=size);
+      const {hero,locked}=draftSlot(picks,side,i%size,selected);
+      row.classList.toggle('picked',locked);
+      row.querySelector('.pickIcon').replaceChildren(hero?avatar(hero):'?');
+      row.querySelector('.who span').textContent=hero?label(hero):locked?'Đã khóa':'Đang chọn…';
+      row.querySelector('.pickState').innerHTML=locked?icon(side?'lock':'check'):'';
+    });
+    if(locked) return;
+    for(const button of buttons) {
+      const h=button.dataset.hero;
+      button.disabled=picks[0].includes(h);
+      button.setAttribute('aria-pressed',h===selected);
+      button.querySelector('i').innerHTML=button.disabled?icon('lock'):h===selected?icon('check'):'';
+    }
+  }
+  function choose(hero) {
+    selected=hero;
+    const info=agents[hero];
+    view.style.setProperty('--accent',info.color);
+    el('.choice b').textContent=label(hero);
+    el('.choice span').textContent=info.role;
+    el('.skillKeys').innerHTML=keys.map(key=>`<button aria-label="${key} · ${info[key].name}">
+      ${skillIcon(hero,key)}<kbd>${key}</kbd>${skill(hero,key)}</button>`).join('');
+    el('#lock span').textContent='Khóa '+label(hero);
+    updateTeams();
+  }
   function lockPlayer() {
+    if(locked) return;
     locked=true;
     picks[0][0]=selected;
     audio.start();
     audio.play('pickLock');
     music.lock(audio.announce('lock/'+selected.toLowerCase(),.94));
-  }
-  function draw() {
     const info=agents[selected];
-    view.style.setProperty('--accent',info.color);
-    el('.portrait img').src=agentCard(selected);
-    el('.kitInfo small').textContent=info.role;
-    el('h1').textContent=info.label||selected;
-    el('.abilities').innerHTML=keys.map(key=>{
-      const a=info[key];
-      const tag=key==='X'?a.max+' điểm':key==='E'?'Đặc trưng':a.price+'$'+(a.max>1?' × '+a.max:'');
-      return `<article><kbd>${key}</kbd><div><b>${a.name}</b> <i>${tag}</i><p>${a.text}</p></div></article>`;
-    }).join('');
-    rows.forEach((row,i)=>{
-      const pick=picks[+(i>=size)][i%size],show=pick||(!i&&selected);
-      row.classList.toggle('picked',!!pick);
-      row.querySelector('.pickIcon').replaceChildren(show?avatar(show):'?');
-      row.querySelector('span').textContent=pick?'✓ '+(agents[pick].label||pick):i>=size?'Chưa khoá':'Đang chọn…';
-    });
-    for(const button of view.querySelectorAll('[data-hero]')) {
-      const h=button.dataset.hero;
-      button.disabled=locked || picks[0].includes(h);
-      button.setAttribute('aria-pressed',h===selected);
-    }
-    el('#lock').disabled=locked;
-    el('#lock').textContent=(locked?'Đã khoá · ':'Khoá ')+(info.label||selected);
+    el('.pickCenter').innerHTML=`<div class="heroScene">
+      <div class="portrait"><img src="${agentCard(selected)}" alt="${label(selected)}"></div>
+      <div class="kitInfo"><small>${icon(info.role)}${info.role}</small><h1>${label(selected)}</h1>
+        <div class="abilities" tabindex="0">${keys.map(k=>`<article>
+          <div>${skillIcon(selected,k)}<kbd>${k}</kbd></div>${skill(selected,k)}</article>`).join('')}</div>
+      </div></div>
+      <div class="lockStatus">${icon('check')} Đã khóa ${label(selected)}</div>`;
+    el('.pickHeading small').textContent='Chờ các đội khóa';
   }
-  for(const b of view.querySelectorAll('[data-hero]')) b.onclick=()=>{
-    if(!b.disabled) {
-      audio.start();
-      audio.play('pick');
-      selected=b.dataset.hero;
-      audio.preloadAnnouncement('lock/'+selected.toLowerCase());
-      draw();
-    }
+  for(const b of buttons) b.onclick=()=>{
+    if(b.disabled||locked) return;
+    audio.start();
+    audio.play('pick');
+    choose(b.dataset.hero);
+    audio.preloadAnnouncement('lock/'+selected.toLowerCase());
   };
-  draw();
+  const filters=view.querySelectorAll('[data-role]');
+  for(const filter of filters) filter.onclick=()=>{
+    const role=filter.dataset.role;
+    for(const f of filters) f.setAttribute('aria-pressed',f===filter);
+    for(const card of buttons) card.hidden=!!role && agents[card.dataset.hero].role!==role;
+    el('.cards').scrollTop=0;
+  };
+  choose(selected);
   return new Promise(resolve=>{
     let end=0,lastCount=0;
     function update() {
-      if(loading) return;
       const now=(performance.now()-start)/1000;
+      let changed=false;
       for(let i=0;i<names.length;i++) {
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
-          const free=available(picks,t).filter(h=>t || h!==selected);
-          if(i) picks[t][slot]=random(free);
+          if(i) picks[t][slot]=random(available(picks,t).filter(h=>t || h!==selected));
           else lockPlayer();
-          draw();
+          changed=true;
         }
       }
+      if(changed) updateTeams();
       if(!end && picks.flat().length===names.length) {
         end=now+5;
+        lastCount=0;
         music.countdown();
-        el('.pickHeading small').textContent='VÀO TRẬN SAU';
+        el('.pickHeading small').textContent='Vào trận sau';
       }
       const count=Math.ceil(Math.max(0,(end||60)-now-1e-8));
-      el('#count').textContent=count;
-      if(end && count && count!==lastCount) {
+      if(count!==lastCount) {
         lastCount=count;
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          el('#count').animate([{transform:'scale(1.22)',color:'var(--accent)'},{transform:'scale(1)',color:'#fff'}],
-            {duration:310,easing:'ease-out'});
+        el('#count').textContent=pad(count);
+        view.style.setProperty('--remaining',100*count/(end?5:60)+'%');
+        if(end && count) {
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+            el('#count').animate([{transform:'scale(1.22)',color:'var(--accent)'},{transform:'scale(1)',color:'#fff'}],
+              {duration:310,easing:'ease-out'});
+          audio.play(count===1?'countdownLast':'countdown');
         }
-        audio.play(count===1?'countdownLast':'countdown');
       }
       if(end && now>=end) {
-        music.stop();
-        loading=true;
         clearInterval(timer);
+        music.stop();
         const team=solo?1:Math.floor(Math.random()*2);
-        el('#loading').hidden=false;
-        el('#loading strong').textContent=solo?'Tập một mình':defuse?(team?'Đỏ · Tấn công':'Xanh · Phòng thủ'):(team?'Đội đỏ':'Đội xanh');
-        resolve({team,names,picks,close:()=>view.remove()});
+        const loading=loadingScreen(view,{names,picks,team,defuse,mode,map});
+        resolve({team,names,picks,...loading});
       }
     }
     const timer=setInterval(update,100);
     el('#lock').onclick=()=>{
-      if(locked) return;
       lockPlayer();
-      draw();update();
+      updateTeams();
+      update();
     };
   });
 }
