@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {smokeShading} from './smoke.js?v=dune1';
+import {smokeShading} from './smoke.js?v=blast1';
 
 // One draw per held skill. Seeds are shared across rigs and the same clock
 // drives the vortex on the full body, view model and spectator hands.
@@ -68,7 +68,7 @@ export function sandSurface(o,team) {
     storm?new T.CylinderGeometry(o.radius,o.radius,2*o.radius,128,1,true):
     new T.PlaneGeometry(o.w,o.h);
   const material=new T.ShaderMaterial({
-    uniforms:{age:{value:0},team:{value:new T.Color(team)}},
+    uniforms:{age:{value:0},team:{value:new T.Color(team)},hostile:{value:0}},
     side:T.DoubleSide,transparent:pool,depthWrite:!pool,
     vertexShader:`
       varying vec2 coord;
@@ -80,6 +80,7 @@ export function sandSurface(o,team) {
       varying vec2 coord;
       uniform float age;
       uniform vec3 team;
+      uniform float hostile;
       ${smokeShading}
       void main(){
         vec2 uv=coord;
@@ -109,14 +110,16 @@ export function sandSurface(o,team) {
         float front=${pool?'length(uv*2.-1.)':storm?'abs(uv.y-.5)*2.':'uv.y'};
         float wake=(1.-smoothstep(.0,.22,abs(front-age*${storm?'2.1':'3.4'})));
         rgb+=vec3(.34,.22,.10)*wake;
-        gl_FragColor=vec4(mix(rgb,team,.78*band),alpha);
+        vec3 tint=mix(rgb,team,.78*band);
+        gl_FragColor=vec4(smokeRim(tint,band,age,hostile),alpha);
         #include <colorspace_fragment>
       }`
   });
   const m=new T.Mesh(geometry,material);
   if(pool) m.rotation.x=-Math.PI/2;
   if(!pool && !storm) m.rotation.y=o.yaw;
-  m.userData.animate=()=>{
+  m.userData.animate=(_,pov)=>{
+    material.uniforms.hostile.value=Number(storm && !!pov && pov.team!==o.owner.team);
     material.uniforms.age.value=o.age;
     m.position.set(o.x,o.y+(pool?-.025:storm?0:o.h*.5),o.z);
   };

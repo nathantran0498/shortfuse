@@ -1,3 +1,4 @@
+import {sphericalBlast} from './blast-view.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './game-assets.js';
@@ -6,7 +7,7 @@ import {bindCase} from './case-motion.js';
 import {castMotion} from './cast-motion.js';
 import {synthesize} from './weapon-audio.js';
 import {metre} from './sand.js';
-import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js';
+import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=blast1';
 import {makeSensor,makeInterrupter} from './coda-devices.js';
 
 const V=T.Vector3,up=new V(0,1,0),smooth=T.MathUtils.smoothstep;
@@ -52,6 +53,9 @@ async function init() {
   world.add(map.scene);fp.add(hands.scene);
   sleeves(hands.scene,'Coda',1);
   const holder=new T.Group(),rig=bindCase(hands.scene,holder);
+  const pulse={...interrupter,kind:'interrupter',age:0,duration:interrupter.sweep+.2,x:0,y:0,z:0};
+  const shell=sphericalBlast(pulse);
+  world.add(shell);
   const devices=[makeSensor(),makeInterrupter()];
   const grips=devices.map(({root},i)=>{
     const copy=root.clone();
@@ -199,6 +203,12 @@ async function init() {
       const wrist=holder.getWorldPosition(new V()).applyMatrix4(camera.matrixWorld);
       root.position.lerp(wrist,1-smooth(t,0,.07));
     }
+    pulse.age=t-end;
+    shell.visible=!!i && pulse.age>=0 && pulse.age<pulse.duration;
+    if(shell.visible) {
+      shell.position.copy(s.position);
+      shell.userData.sample();
+    }
     shade.visible=!!i&&root.visible;
     renderer.autoClear=true;renderer.render(world,camera);
     if(handView){
@@ -253,11 +263,6 @@ async function init() {
         if(t<end)flare(s.position,55,orange,.45+.27*Math.sin(t*42));
       }
       if(t>=end) {
-        const at=s.position.clone();at.y=.04;
-        for(const delay of [0,.12,.24]){
-          const k=t-end-delay;
-          if(k>0)wave(at,up,Math.min(interrupter.radius,k*14),mint,1-k);
-        }
         flare(s.position,410,mint,1.18-(t-end)*1.94);
       }
     }

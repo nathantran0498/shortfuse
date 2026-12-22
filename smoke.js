@@ -27,8 +27,18 @@ export function obscured(a,b,o) {
   return surface>=0 && surface<length;
 }
 
+// Apply after the agent's own palette, before opacity and depth compositing.
+export const hostileRim=`
+  vec3 smokeRim(vec3 base,float rim,float age,float hostile){
+    float light=.94+.06*sin(3.2*age);
+    float strength=hostile*light*(.035+.38*sqrt(clamp(rim,0.,1.)));
+    return base*(1.-strength*vec3(0.,.78,.63))+vec3(1.,.023,.038)*strength;
+  }
+`;
+
 // Both render paths use the same rising wave and accelerated wisps.
 export const smokeShading=`
+  ${hostileRim}
   float hash(vec3 a){
     a=fract(a*.1031);a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
@@ -76,7 +86,7 @@ export function createSmokePass(renderer) {
     outlines:{value:false},pixel:{value:new T.Vector2()},
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     invProj:{value:null},viewWorld:{value:null},count:{value:0},
-    cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(30)}
+    cloud:{value:spheres},limit:{value:0},timing:{value:new Float32Array(40)}
   };
   const mat=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
@@ -90,7 +100,7 @@ export function createSmokePass(renderer) {
       uniform mat4 invProj,viewWorld;
       uniform int count;
       uniform vec4 cloud[10];
-      uniform vec3 timing[10];
+      uniform vec4 timing[10];
       uniform float limit;
       ${smokeShading}
       ${outlineShader}
@@ -119,6 +129,7 @@ export function createSmokePass(renderer) {
           vec3 tint=smokeColor(local,timing[i].x,rim);
           if(timing[i].z>0.) tint=sandColor(tint);
           if(timing[i].z<0.) tint=roseColor(tint);
+          tint=smokeRim(tint,rim,timing[i].x,timing[i].w);
           // An expiring cloud cannot clear another smoke in the same sightline.
           if(surface<nearest){
             haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);
@@ -139,13 +150,14 @@ export function createSmokePass(renderer) {
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
   quad.frustumCulled=false;scene.add(quad);
-  return (world,camera,objects,limit=0,outlines=false)=>{
+  return (world,camera,objects,limit=0,outlines=false,team)=>{
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
-      uniforms.timing.value[3*n]=o.age+(smokeDuration-(o.duration??smokeDuration));
-      uniforms.timing.value[3*n+2]=o.perfume?-1:Number(!!o.sand);
-      uniforms.timing.value[3*n+1]=smokeOpacity(o.age,o.duration);
+      uniforms.timing.value[4*n]=o.age+(smokeDuration-(o.duration??smokeDuration));
+      uniforms.timing.value[4*n+2]=o.perfume?-1:Number(!!o.sand);
+      uniforms.timing.value[4*n+1]=smokeOpacity(o.age,o.duration);
+      uniforms.timing.value[4*n+3]=Number(team!=null && o.owner?.team!==team);
       n++;
     }
     uniforms.limit.value=limit;

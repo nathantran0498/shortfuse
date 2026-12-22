@@ -2,8 +2,8 @@ import {Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
 import {metre} from './sand.js';
 
-export const sensor={speed:26*metre,arm:1.25,lifetime:8};
-export const interrupter={range:throwRange*metre,fuse:.5,radius:12*metre,disable:4};
+export const sensor={range:12*metre,speed:26*metre,arm:1.25,lifetime:8};
+export const interrupter={range:throwRange*metre,fuse:.5,radius:7.5*metre,sweep:.6,disable:4};
 const up=new Vector3(0,1,0);
 const skin=.0001;
 

@@ -1,7 +1,7 @@
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter} from './coda-motion.js?v=throw21';
+import {fireSensor,throwInterrupter,interrupter,sensor} from './coda-motion.js?v=blast1';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
@@ -9,17 +9,17 @@ const noises=new Set(['step','land','shot','suppressed']);
 const pos=o=>new Vector3(o.x,o.y,o.z);
 const feetAt=p=>new Vector3(p.x,feet(p),p.z);
 const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
-const range=12*metre,rollSpeed=6.45*metre;
+const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
 const cone=Math.cos(35*Math.PI/180);
 
-export function acousticKit({objects,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
+export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
     if(!noises.has(kind) || !roster.includes(p) || !p.hp) return;
     const at=feetAt(p),source=at.clone();
     if(kind==='shot'||kind==='suppressed') source.y+=1.45-.44*p.duck;
     for(const o of objects) {
-      if(o.kind!=='sensor'||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>range) continue;
+      if(o.kind!=='sensor'||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range) continue;
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
       pings.add(ping);onPing?.(ping);
@@ -31,20 +31,41 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
   }
   function advance(dt) {
     for(const ping of pings) if((ping.life-=dt)<=1e-8) pings.delete(ping);
-    for(const o of objects) if(o.disabled) o.disabled=o.disabled<=dt+1e-8?0:o.disabled-dt;
+    // Resolve the front before any device gets to scan, regardless of insertion order.
+    for(const o of objects) if(o.kind==='interrupter') {
+      o.age+=dt;
+      tick(o,dt);
+    }
+    for(const wave of blasts) {
+      const before=wave.age;
+      wave.age+=dt;
+      if(wave.kind==='interrupter' && before<interrupter.sweep) sweep(wave,before);
+      if(wave.age>=wave.duration) blasts.delete(wave);
+    }
   }
-  function disable(o) {
-    const from=pos(o);
+  function sweep(wave,before) {
+    const from=pos(wave);
     for(const e of objects) {
-      if(!electronics.has(e.kind)||e.owner.team===o.owner.team||e.trigger||e.flying||!e.box) continue;
+      if(!electronics.has(e.kind)||e.owner.team===wave.owner.team||e.trigger||e.flying||!e.box||wave.seen.has(e)) continue;
       const at=e.box.getCenter(new Vector3());
-      if(from.distanceTo(at)>interrupter.radius || covered(from,at) || layout.occludes?.(from,at)) continue;
-      e.disabled=interrupter.disable;
+      const arrival=from.distanceTo(at)*interrupter.sweep/interrupter.radius;
+      if(arrival>interrupter.sweep+1e-8 || arrival<before-1e-8 || arrival>wave.age+1e-8) continue;
+      wave.seen.add(e);
+      if(covered(from,at) || layout.occludes?.(from,at)) continue;
+      // The normal device tick deducts the whole frame. Credit the time before contact.
+      const offset=Math.max(0,arrival-before);
+      if(e.kind==='sensor') {
+        // Re-open at the mount, without replaying flight or granting more listening time.
+        e.listened=(e.listened||0)+Math.max(0,e.age+(e.disabled?0:offset)-e.path.ready);
+        e.age=e.path.impact;
+        e.state=e.path.sample(e.age);
+        e.active=false;
+      } else if(e.kind!=='camera') e.age=0;
+      e.disabled=Math.max(e.disabled||0,interrupter.disable+offset);
       e.locks?.clear();
       if(e.owner.remote===e) e.owner.remote=null;
       onDisabled?.(e.owner,e);
     }
-    fx('pulse',o,interrupter.radius);sound('boom',o);remove(o);
   }
   function discPoint(o,d) {
     const at=o.origin.clone().addScaledVector(o.dir,d);
@@ -71,12 +92,12 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
         o.travel=0;o.nextStep=0;
         move(o,discPoint(o,0));
         o.route=[pos(o)];
-        for(let i=1;i<=80;i++) {
-          const at=discPoint(o,i*range/80),prev=o.route.at(-1);
+        for(let i=1;i<=discSteps;i++) {
+          const at=discPoint(o,i*discRange/discSteps),prev=o.route.at(-1);
           if(Math.abs(at.y-prev.y)>.23||covered(prev,at)) break;
           o.route.push(at);
         }
-        o.limit=(o.route.length-1)*range/80;
+        o.limit=(o.route.length-1)*discRange/discSteps;
         if(o.limit<.15) return false;
         o.box=new Box3().setFromCenterAndSize(pos(o),new Vector3(.22,.21,.22));
       } else {
@@ -93,7 +114,7 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
     }
     return true;
   }
-  function tick(o) {
+  function tick(o,dt) {
     const t=o.age+1e-8;
     if(o.kind==='footdisc') {
       const next=Math.min(o.limit,t*rollSpeed);
@@ -108,11 +129,16 @@ export function acousticKit({objects,roster,walls,arena,ground,covered,layout,re
         const hit=o.path.hits[o.bounces++];
         if(hit.impact>1) sound('tap',hit.position);
       }
-      if(t>=o.path.fuseAt) disable(o);
+      if(t>=o.path.fuseAt) {
+        const wave={kind:o.kind,owner:o.owner,x:o.x,y:o.y,z:o.z,seen:new Set(),
+          age:o.age-dt-o.path.fuseAt,radius:interrupter.radius,sweep:interrupter.sweep,duration:interrupter.sweep+.2};
+        blasts.add(wave);
+        fx('pulse',wave,wave.radius);sound('boom',o);remove(o);
+      }
     } else if(o.kind==='sensor') {
       const state=o.state=o.path.sample(t);
       move(o,state.position);
-      if(state.expired) return remove(o);
+      if(state.expired || t+(o.listened||0)>=o.path.ready+sensor.lifetime) return remove(o);
       if(state.age>=0 && !o.box) {
         o.hp=20;
         const center=pos(o).addScaledVector(o.path.normal,.09);

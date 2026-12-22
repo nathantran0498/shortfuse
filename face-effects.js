@@ -42,9 +42,20 @@ export function paintFace(ctx,mask,t) {
     path(-18,18,18,-18);
   }
   if(mask&1) {
-    ink('#ffce70',4);
-    path(-60,0,60,0);
-    for(const s of [-1,1]) star(s*20,0,15+4*Math.sin(t*14),4);
+    ctx.save();
+    ctx.translate(0,5);
+    ctx.scale(1,1.13);
+    const flare=ctx.createRadialGradient(0,0,0,0,0,119+4*Math.sin(t*13));
+    flare.addColorStop(0,'#ffffff');
+    flare.addColorStop(.42,'#fffffa');
+    flare.addColorStop(.61,'#fff4c9f5');
+    flare.addColorStop(.77,'#ffbf5288');
+    flare.addColorStop(1,'#ff940000');
+    ctx.fillStyle=flare;ctx.fillRect(-128,-128,256,256);
+    ctx.globalCompositeOperation='lighter';
+    ctx.scale(1,.052);
+    ctx.fillStyle=flare;ctx.fillRect(-128,-128,256,256);
+    ctx.restore();
   }
   if(mask&2) {
     ink('#ffad17',4);
@@ -92,34 +103,45 @@ function makeBadge(world,p) {
 }
 
 export function faceEffects(world) {
-  const badges=new WeakMap(),offset=new Vector3();
+  const badges=new WeakMap(),flashes=new WeakMap(),offset=new Vector3(),front=new Vector3();
   let time=0;
+  function show(cache,p,mask,camera,skills,pov) {
+    let badge=cache.get(p);
+    if(!badge) cache.set(p,badge=makeBadge(world,p));
+    const {sprite,head,point}=badge;
+    const flash=mask===1;
+    if(head) {
+      head.getWorldPosition(point);
+      point.y+=flash?.046:.083;
+    } else point.set(p.x,(p.ground||0)+p.height+1.68-.44*p.duck,p.z);
+    // Anchor the flare in front of the face. The head should occlude it from behind.
+    if(flash) {
+      front.set(0,0,-1).transformDirection(p.group.matrixWorld);
+      point.addScaledVector(front,.144);
+    }
+    if(skills.blocked(camera.position,point,pov) || skills.covered(camera.position,point)) return;
+    offset.subVectors(camera.position,point);
+    const d=offset.length();
+    if(d<.36) return;
+    sprite.visible=true;
+    sprite.position.copy(point).addScaledVector(offset,(flash?.012:.21)/d);
+    sprite.scale.setScalar(flash?.30:Math.min(.86,.422+d*.011));
+    const frame=Math.floor(time*24);
+    if(badge.frame===frame && badge.mask===mask) return;
+    badge.frame=frame;badge.mask=mask;
+    paintFace(badge.ctx,mask,time);
+    sprite.material.map.needsUpdate=true;
+  }
   return (roster,pov,camera,dt,skills,buying)=>{
     time+=dt;
     for(const p of roster) {
-      let badge=badges.get(p);
+      const badge=badges.get(p),flash=flashes.get(p);
       if(badge) badge.sprite.visible=false;
-      if(buying || p.team===pov.team || !p.group.visible || !p.model.scene.visible) continue;
+      if(flash) flash.sprite.visible=false;
+      if(buying || p===pov || !p.group.visible || !p.model.scene.visible) continue;
       const mask=faceMask(p);
-      if(!mask) continue;
-      if(!badge) badges.set(p,badge=makeBadge(world,p));
-      const {sprite,head,point}=badge;
-      if(head) {
-        head.getWorldPosition(point);
-        point.y+=.083;
-      } else point.set(p.x,(p.ground||0)+p.height+1.68-.44*p.duck,p.z);
-      if(skills.blocked(camera.position,point,pov) || skills.covered(camera.position,point)) continue;
-      offset.subVectors(camera.position,point);
-      const d=offset.length();
-      if(d<.36) continue;
-      sprite.visible=true;
-      sprite.position.copy(point).addScaledVector(offset,.21/d);
-      sprite.scale.setScalar(Math.min(.86,.422+d*.011));
-      const frame=Math.floor(time*24);
-      if(badge.frame===frame && badge.mask===mask) continue;
-      badge.frame=frame;badge.mask=mask;
-      paintFace(badge.ctx,mask,time);
-      sprite.material.map.needsUpdate=true;
+      if(mask&1) show(flashes,p,1,camera,skills,pov);
+      if(p.team!==pov.team && (mask&~1)) show(badges,p,mask&~1,camera,skills,pov);
     }
   };
 }

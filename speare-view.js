@@ -1,3 +1,4 @@
+import {hostileRim} from './smoke.js?v=blast1';
 import * as T from './vendor/three.module.min.js';
 import {surge,interference} from './speare.js';
 
@@ -28,10 +29,11 @@ export function staticField(o) {
   const g=new T.Group();
   const material=new T.ShaderMaterial({
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
-    side:T.DoubleSide,uniforms:{age:{value:0}},
+    side:T.DoubleSide,uniforms:{age:{value:0},hostile:{value:0}},
     vertexShader:`varying vec3 p;
       void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 p;uniform float age;
+    fragmentShader:`varying vec3 p;uniform float age,hostile;
+      ${hostileRim}
       void main(){
         float u=atan(p.z,p.x),h=p.y+.5;
         float slice=floor(65.*h+age*7.);
@@ -41,7 +43,7 @@ export function staticField(o) {
         vec3 col=mix(vec3(.024,.012,.042),vec3(.013,.17,.13),h+.29*sin(6.*u+age));
         col+=vec3(.05,.68,.44)*(pow(line,24.)*.3+noise*.059);
         col+=vec3(.96,.48,.16)*(edge*.57+step(.988,noise)*.3);
-        gl_FragColor=vec4(col,1.);
+        gl_FragColor=vec4(smokeRim(col,edge,age,hostile),1.);
         #include <colorspace_fragment>
       }`
   });
@@ -49,7 +51,10 @@ export function staticField(o) {
   body.scale.set(o.radius,interference.height,o.radius);
   body.position.y=interference.height/2;
   g.add(body);g.position.set(o.x,o.y,o.z);
-  g.userData.animate=()=>{material.uniforms.age.value=o.age;};
+  g.userData.animate=(_,pov)=>{
+    material.uniforms.age.value=o.age;
+    material.uniforms.hostile.value=Number(!!pov && pov.team!==o.owner.team);
+  };
   g.userData.dispose=()=>material.dispose();
   return g;
 }
@@ -76,5 +81,36 @@ export function surgeView(o,mesh,cube,c) {
     charge.rotation.z=10*u*u;
     charge.scale.setScalar(1-.93*u);
   };
+  return g;
+}
+
+// A single discharge inside the locked rectangle, including its far corners.
+export function surgeImpact(o) {
+  const g=new T.Group();
+  g.position.set(o.x,o.y,o.z);g.rotation.y=o.yaw;
+  const floor=new T.Mesh(new T.PlaneGeometry(surge.width,surge.range),
+    new T.MeshBasicMaterial({color:gold,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  floor.rotation.x=-Math.PI/2;floor.position.z=-surge.range/2;
+  const points=[];
+  for(let i=0;i<18;i++) {
+    const z=-i/17*surge.range;
+    for(const side of [-1,1]) {
+      const x=side*surge.width/2;
+      points.push(new T.Vector3(x,0,z),new T.Vector3(x,.6+(i%3)*.24,z));
+    }
+    points.push(new T.Vector3(-surge.width/2,0,z),new T.Vector3(surge.width/2,0,z));
+  }
+  const arcs=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),
+    new T.LineBasicMaterial({color:0xffefc2,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  g.add(floor,arcs);
+  g.userData.duration=.42;
+  g.userData.sample=age=>{
+    const t=Math.min(1,age/g.userData.duration);
+    floor.material.opacity=.56*(1-t)**2;
+    arcs.material.opacity=1-t;
+    arcs.scale.y=.15+t*2;
+    arcs.position.y=.03+t*.85;
+  };
+  g.userData.dispose=()=>{for(const m of g.children){m.geometry.dispose();m.material.dispose();}};
   return g;
 }

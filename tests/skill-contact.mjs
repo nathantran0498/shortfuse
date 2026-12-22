@@ -260,3 +260,21 @@ test('A dash in quicksand loses distance, and a round reset cannot strand an una
   assert(a.kit.dash);
   s.clear();assert(!a.kit.dash);
 });
+
+test('Scout and Speare burst from their impact position in all three dimensions',async()=>{
+  const {sphericalBlast}=await import('../blast-view.js');
+  for(const [hero,r] of [['Scout',4.5],['Speare',4.25]]) {
+    const {a,b,c,k,s}=setup(hero);
+    k.Q=1;assert(s.cast(a,'Q',0,0));
+    const o=[...s.objects][0];
+    Object.assign(o,{x:0,y:1.86+r*metre-.001,z:0});
+    Object.assign(b,{x:0,z:0});Object.assign(c,{x:0,z:0,duck:1});
+    s.burst(o);
+    assert(b.kit.stun && !c.kit.stun);
+    const wave=[...s.blasts][0],view=sphericalBlast(wave);
+    near(view.position.y,o.y);
+    s.tick(wave.sweep);view.userData.sample();
+    for(const axis of 'xyz') near(view.children[0].scale[axis],r*metre);
+    view.userData.dispose();s.clear();assert(!s.blasts.size);
+  }
+});

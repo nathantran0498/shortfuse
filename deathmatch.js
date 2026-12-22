@@ -9,17 +9,17 @@ import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=coda78';
 import {sand} from './sand.js';
 import {thermalPass,concussionPass} from './vision.js?v=speare1';
 import {duration as effectDuration} from './status-effects.js?v=amore1';
-import {createSmokePass} from './smoke.js?v=rim1';
+import {createSmokePass} from './smoke.js?v=blast1';
 import {enemyMask,enemyFor} from './enemy-outline.js';
-import {createSkills,metre,kindOf} from './skills.js?v=throw21';
-import {skillView,holdDevice} from './skill-view.js?v=lab1';
-import {casting,remoteView,botCast} from './casting.js?v=throw21';
+import {createSkills,metre,kindOf} from './skills.js?v=blast1';
+import {skillView,holdDevice} from './skill-view.js?v=blast1';
+import {casting,remoteView,botCast} from './casting.js?v=blast1';
 import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=throw21';
 import {chooseRoster,teamSize} from './draft.js?v=lab1';
 import {dress,sleeves} from './uniforms.js?v=scout78';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=codaRig1';
+import {createRadar} from './radar.js?v=blast1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
 import {createAnnouncer} from './announcer.js?v=voices2';
@@ -1127,6 +1127,17 @@ function showMembers(team,element) {
 }
 
 const zonesActive=()=>match?.phase!=='break' && state!=='finishing' && state!=='end';
+const castPoint=new T.Vector3(),castScreen=new T.Vector3();
+function visibleCast(o) {
+  const pov=following||player;
+  if(!pov.hp || pov.kit.flash || !skills.detectable(o,pov.team,camera.position)) return false;
+  // Test a smoke against other cover, never against its own shell.
+  if(o.box) o.box.getCenter(castPoint);
+  else castPoint.set(o.x,o.y+(o.kind==='smoke'?.45:.08),o.z);
+  castScreen.copy(castPoint).project(camera);
+  return Math.max(Math.abs(castScreen.x),Math.abs(castScreen.y),Math.abs(castScreen.z))<=1 &&
+    !skills.covered(camera.position,castPoint) && !skills.blocked(camera.position,castPoint,pov,o);
+}
 function hud() {
   board.update(match?.score || score,match?.round??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
@@ -1137,7 +1148,7 @@ function hud() {
   const time=Math.ceil(clock);
   showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
-  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings);
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast);
   const points=t=>match?match.score[t]:defuse?alive(t).length:score[t];
   $('#blue').textContent=points(player.team);
   $('#orange').textContent=points(1-player.team);
@@ -1239,7 +1250,7 @@ function frame(now) {
   if(visual?.insideStatic) world.fog=staticFog;
   let sceneDepth;
   try {
-    if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit,outlines.enabled);
+    if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit,outlines.enabled,eye.team);
     else if(limit) {
       const fog=world.fog,background=world.background;
       const tint=new T.Color(0x89542c);

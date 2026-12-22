@@ -139,7 +139,7 @@ export function codaView(o) {
     g.quaternion.setFromUnitVectors(up,o.path.normal);
     g.userData.animate=()=>{
       g.position.copy(o);
-      sensor.animate(o.state.age,o.disabled ? (Math.sin(o.disabled*29)>0 ? 1 : 0) : o.state.arm,o.active);
+      sensor.animate(o.state.age,o.state.arm,o.active);
     };
   } else if(o.kind==='interrupter') {
     const body=makeInterrupter();g.add(body.root);

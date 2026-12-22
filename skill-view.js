@@ -1,16 +1,17 @@
-import {gripFor,heldCoda,codaView} from './coda-devices.js';
-import {wildMist} from './amore-view.js';
-import {faceEffects} from './face-effects.js?v=coda78';
+import {sphericalBlast,circuitIndicator} from './blast-view.js';
+import {gripFor,heldCoda,codaView} from './coda-devices.js?v=blast1';
+import {wildMist} from './amore-view.js?v=blast1';
+import {faceEffects} from './face-effects.js?v=blast1';
 import {crossesStatic} from './speare.js';
-import {staticField,surgeView,energyTool,energyModel} from './speare-view.js';
+import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=blast1';
 import {tumble} from './throw-motion.js?v=codaRig1';
 import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
-import {sandSurface,sandGather} from './sand-view.js?v=rise1';
+import {sandSurface,sandGather} from './sand-view.js?v=blast1';
 import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
 import {cameraOverlay} from './vision.js?v=speare1';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=amore1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=blast1';
 import {effectBar} from './status-effects.js?v=amore1';
 import {placementView} from './placement-view.js?v=codaRig1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
@@ -360,7 +361,7 @@ export function holdDevice(rig) {
 function smokeCloud(radius,sand,perfume) {
   const mat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{age:{value:0},opacity:{value:1}},
+    uniforms:{age:{value:0},opacity:{value:1},hostile:{value:0}},
     vertexShader:`
       varying vec3 vLocal;
       varying vec3 vEye;
@@ -373,11 +374,12 @@ function smokeCloud(radius,sand,perfume) {
     fragmentShader:`
       varying vec3 vLocal;
       varying vec3 vEye;
-      uniform float age,opacity;
+      uniform float age,opacity,hostile;
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        gl_FragColor=vec4(${perfume?'roseColor(smokeColor(vLocal,age,rim))':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'},opacity);
+        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim))':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
+        gl_FragColor=vec4(smokeRim(tint,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
   });
@@ -543,8 +545,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
   const ice='#8bf6ec';
   function effect(kind,o,r) {
-    if(kind==='break' && o.kind==='wall') {
-      const g=wallBreak(o,arena.ground);
+    if(o.sweep || kind==='surge' || (kind==='break' && o.kind==='wall')) {
+      const g=o.sweep?sphericalBlast(o):kind==='surge'?surgeImpact(o):wallBreak(o,arena.ground);
       world.add(g);effects.push({g,age:0,sparks:[]});
       return;
     }
@@ -615,8 +617,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       const g=devices.get(o);
       g.userData.animate?.(dt,pov);
-      if(o.disabled && o.kind!=='sensor' && !g.userData.offline) g.userData.offline=mesh(g,ball,0xff794c,0,.27,0,.068,.068,.068,true);
-      if(g.userData.offline) g.userData.offline.visible=!!o.disabled && Math.sin(o.disabled*29)>0;
+      if(o.disabled || g.userData.circuit) circuitIndicator(g,o);
       if(o.flying || o.kind==='drone'||o.kind==='camera') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
       }
@@ -649,6 +650,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       if(o.kind==='smoke') {
         const mat=g.children[0].material;
         mat.uniforms.age.value=o.age+(smokeDuration-(o.duration??smokeDuration));
+        mat.uniforms.hostile.value=Number(o.owner.team!==pov.team);
         mat.uniforms.opacity.value=smokeOpacity(o.age,o.duration);
         // Draw only one face so alpha is not applied twice on the fallback sphere.
         const eye=camera.position;

@@ -1,3 +1,4 @@
+import {hostileRim} from './smoke.js?v=blast1';
 import * as T from './vendor/three.module.min.js';
 import {segments} from './amore.js';
 
@@ -14,7 +15,7 @@ export function wildMist(o) {
   geo.setIndex(indices);
   const material=new T.ShaderMaterial({
     side:T.DoubleSide,transparent:true,depthWrite:true,
-    uniforms:{age:{value:0},opacity:{value:1}},
+    uniforms:{age:{value:0},opacity:{value:1},hostile:{value:0},height:{value:o.h}},
     vertexShader:`
       varying vec3 local;
       void main() {
@@ -23,7 +24,8 @@ export function wildMist(o) {
       }`,
     fragmentShader:`
       varying vec3 local;
-      uniform float age,opacity;
+      uniform float age,opacity,hostile,height;
+      ${hostileRim}
       void main() {
         vec3 p=local*1.65;
         p.y-=age*.62;
@@ -36,7 +38,8 @@ export function wildMist(o) {
         float lace=pow(.5+.5*cos(8.*veil+local.y*5.-age),12.);
         vec3 rose=mix(vec3(.105,.005,.043),vec3(.82,.13,.32),smoothstep(-.65,.75,veil));
         rose+=vec3(.35,.093,.064)*(lace*.42+exp(-local.y*6.));
-        gl_FragColor=vec4(rose,opacity);
+        float rim=pow(clamp(abs(local.y/height*2.-1.),0.,1.),7.);
+        gl_FragColor=vec4(smokeRim(rose,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
   });
@@ -44,7 +47,8 @@ export function wildMist(o) {
   mesh.frustumCulled=false;
   mesh.position.set(o.x,o.y,o.z);
   let reach,edges;
-  mesh.userData.animate=()=>{
+  mesh.userData.animate=(_,pov)=>{
+    material.uniforms.hostile.value=Number(!!pov && pov.team!==o.owner.team);
     material.uniforms.age.value=o.age;
     material.uniforms.opacity.value=o.opacity;
     if(reach===o.reach && edges===o.edges) return;

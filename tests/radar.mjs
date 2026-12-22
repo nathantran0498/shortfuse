@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {createNoiseTrail} from '../radar.js';
 import {audibility,noiseKind} from '../acoustics.js';
 
+import {drawCastRanges} from '../skill-radar.js';
+import {metre} from '../sand.js';
+import {inSurge} from '../speare.js';
+
 test('map ring ends at the same distance as game audio and AI hearing',()=>{
   const trail=createNoiseTrail();
   for(const [cue,id,meters] of [['pistol','usp',20],['rifle','acr',20],['rifle','ak',23],
@@ -33,4 +37,38 @@ test('running overrides silenced fire until footsteps fade, then the ring clears
   assert.equal(trail.read(1700).meters,23);
   trail.clear();
   assert.equal(trail.read(1700),undefined);
+});
+
+function capture(objects,blasts=[],buying=false,seen) {
+  const calls=[];
+  const ctx=new Proxy({}, {get:(_,key)=>(...args)=>calls.push([key,...args])});
+  drawCastRanges(ctx,{team:0},objects,blasts,1,buying,seen);
+  return calls;
+}
+test('Speare locks a 20 by 9 m rectangle in the selected direction on radar and in combat',()=>{
+  const yaw=.71,dir={x:-Math.sin(yaw),z:-Math.cos(yaw)};
+  const surge={kind:'surge',owner:{team:0},x:4,z:1,yaw,dir,age:1};
+  const calls=capture([surge]);
+  assert.deepEqual(calls.find(c=>c[0]==='rotate'),['rotate',-yaw]);
+  assert.deepEqual(calls.find(c=>c[0]==='rect'),['rect',-4.5*metre,-20*metre,9*metre,20*metre]);
+  for(const [along,side,inside] of [[20,4.5,true],[20,-4.51,false],[20.01,0,false],[-1,0,false]]) {
+    const x=4+metre*(along*dir.x-side*dir.z),z=1+metre*(along*dir.z+side*dir.x);
+    assert.equal(inSurge({x,z},surge),inside);
+  }
+});
+test('Radar respects visibility and setup, reveals disabled devices without showing them as active',()=>{
+  const trap={owner:{team:1},kind:'trap',x:2,z:-3,radius:5*metre};
+  assert(!capture([trap]).length);
+  assert(!capture([trap],[],true,()=>true).length);
+  const visible=capture([trap],[],false,()=>true);
+  assert(visible.some(c=>c[0]==='arc' && c[3]===trap.radius));
+  const offline=capture([{...trap,disabled:2}]);
+  assert(offline.some(c=>c[0]==='lineTo'));
+  assert(!offline.some(c=>c[0]==='arc' && c[3]===trap.radius));
+  assert(!capture([{...trap,disabled:1}],[],true).length);
+});
+test('Spherical EMP uses the live wavefront on radar',()=>{
+  const wave={owner:{team:0},kind:'interrupter',x:4,z:2,radius:7.5*metre,sweep:.6,duration:.8,age:.3};
+  const calls=capture([],[wave]);
+  assert.equal(calls.find(c=>c[0]==='arc')[3],3.75*metre);
 });

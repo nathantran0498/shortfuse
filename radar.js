@@ -1,3 +1,4 @@
+import {drawCastRanges} from './skill-radar.js';
 import {isZone,zoneState} from './zones.js?v=sphere1';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
 import {gates} from './rounds.js?v=setup1';
@@ -75,7 +76,7 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
-  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[]) {
+  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen) {
     const s=player.team?-1:1,unit=extent/33;
     const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
@@ -103,6 +104,9 @@ export function createRadar(layout) {
       ctx.lineWidth=.56*unit;ctx.strokeStyle='#76ffda';ctx.stroke();
       ctx.globalAlpha=1;
     }
+    ctx.save();boundary(ctx);ctx.clip();
+    drawCastRanges(ctx,player,objects,blasts,unit,buying,seen);
+    ctx.restore();
     // Use the map's world transform, so switching sides also rotates the zones.
     if(!buying) for(const o of objects) {
       if(!isZone(o)) continue;

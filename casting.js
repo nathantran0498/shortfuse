@@ -2,8 +2,8 @@ import {beams} from './beams.js?v=fort1';
 import {castMotion,usesDevice} from './cast-motion.js?v=coda78';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=codaRig1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=throw21';
-import {holdDevice} from './skill-view.js?v=lab1';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=blast1';
+import {holdDevice} from './skill-view.js?v=blast1';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {

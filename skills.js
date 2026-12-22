@@ -1,4 +1,4 @@
-import {acousticKit,codaKinds} from './coda.js?v=throw21';
+import {acousticKit,codaKinds} from './coda.js?v=blast1';
 import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=voices3';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
@@ -67,11 +67,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   const ground=arena.ground||(()=>0);
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
-  const blocked=(a,b,observer=a)=> {
+  const blocked=(a,b,observer=a,ignore=null)=> {
     const start=a.y!==undefined?a:eyes(a),end=b.y!==undefined?b:eyes(b);
     if(layout.occludes?.(start,end)) return true;
     if(observer.kit?.nearsight && Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z)>sand.sight) return true;
     for(const e of objects) {
+      if(e===ignore) continue;
       if(e.kind==='wild' && crossesWild(start,end,e)) return true;
       if(e.kind==='staticField' && crossesStatic(start,end,e)) return true;
       if(e.kind==='smoke' && obscured(start,end,e)) return true;
@@ -87,7 +88,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     aimRay.direction.normalize();
     return walls.some(box=>!box.transparent && intersectCover(aimRay,box,contact) && a.distanceToSquared(contact)<length);
   }
-  const coda=acousticKit({roster,objects,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const blasts=new Set();
+  const coda=acousticKit({roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
   const scent=perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
   function rebuild() {
     const blocks=[...objects].filter(o=>o.kind==='wall' || o.barrier);
@@ -111,7 +113,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(o.hp!==undefined && !refund) fx('break',o,.48);
   }
   function endRound() {
-    coda.pings.clear();
+    coda.pings.clear();blasts.clear();
     for(const o of objects) if(o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
     for(const p of roster) {
       if(p.kit.paranoia) p.kit.nearsight=0;
@@ -124,7 +126,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       endDash(p);
       if(p.kit) Object.assign(p.kit,{tether:0,pulling:false,jammed:false,deaf:0});
     }
-    coda.pings.clear();
+    coda.pings.clear();blasts.clear();
     objects.clear();
     if(walls.length>base) rebuild();
   }
@@ -532,11 +534,15 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         p.rise=Math.max(p.rise,3.5);
       }
     }
-    fx(flash?'flash':'burst',o,o.radius||2);
+    if(!flash) {
+      const wave={kind:o.kind,owner:o.owner,x:o.x,y:o.y,z:o.z,radius:o.radius,age:0,sweep:.19,duration:.48};
+      blasts.add(wave);
+      fx('burst',wave,o.radius);
+    } else fx('flash',o,o.radius||2);
     sound('boom',o);remove(o);
   }
   function detectable(o,team,eye) {
-    if(o.owner.team===team || o.age<1.25 || o.trigger) return true;
+    if(o.disabled || o.owner.team===team || o.age+1e-8<1.25 || o.trigger) return true;
     const range=o.kind==='trap'?4.5:o.kind==='alarm'?5.25:0;
     return !range || within(o,eye,range);
   }
@@ -592,11 +598,17 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     for(const o of [...objects]) {
       if(!objects.has(o)) continue;
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
+      if(o.kind==='interrupter') continue; // already advanced with the other waves
+      let elapsed=dt;
+      if(o.disabled) {
+        elapsed=Math.max(0,dt-o.disabled);
+        o.disabled=o.disabled<=dt+1e-8?0:o.disabled-dt;
+        if(o.disabled) continue;
+      }
       // A pre-placed sensor can fly and arm now. Keep its full listening window for live play.
-      if(buying && o.kind==='sensor') o.age=Math.min(o.path.ready,o.age+dt);
-      else if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume'].includes(o.kind)) o.age+=dt;
+      if(buying && o.kind==='sensor') o.age=Math.min(o.path.ready,o.age+elapsed);
+      else if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume'].includes(o.kind)) o.age+=elapsed;
       if(codaKinds.has(o.kind)) {coda.tick(o);continue;}
-      if(o.disabled) continue;
       if(o.flying || o.fuse!==undefined) {
         o.pending+=dt;
         const airborne=o.flying;
@@ -658,8 +670,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
             for(const q of roster) if(q.hp && inSurge(q,o)) {
               q.kit.stun=q.kit.stunDuration=q.kit.deaf=surge.duration;
             }
-            for(let i=1;i<=5;i++) fx('burst',{x:o.x+o.dir.x*i*surge.range/5,
-              z:o.z+o.dir.z*i*surge.range/5,y:o.y+.5},surge.width*.5);
+            fx('surge',o);
             sound('boom',o);remove(o);
           }
           break;
@@ -812,5 +823,5 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     sound('catch',wall);
     return true;
   }
-  return {listen:coda.listen,pings:coda.pings,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

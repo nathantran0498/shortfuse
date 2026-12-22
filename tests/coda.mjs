@@ -58,23 +58,57 @@ test('Dò Âm arms after attachment, only hears live opponents, freezes pings, e
   tick(45);assert.equal(p.kit.E,1);
   const next=cast('E',-.5);tick(.2);s.hitObject(next,20);assert.equal(p.kit.cooldown,45);
 });
-test('Ngắt Mạch respects cover, enemy ownership, armed fuses and range, and disconnects cameras',()=>{
+test('Decoy rolls 18 m on open ground, without extending hearing range',()=>{
+  const {cast,tick,s,b}=match();
+  const disc=cast('Q');
+  tick(2.7);assert(s.objects.has(disc));
+  tick(.1);assert(!s.objects.has(disc));assert(Math.abs(disc.z+18*metre)<1e-7);
+  const sensor=cast('E',-.5);tick(1.6);
+  b.z=sensor.z-12.1*metre;s.listen('step',b);assert(!s.pings.size);
+});
+test('Ngắt Mạch travels in 3D, respects cover, allies, triggered fuses and cuts camera control',()=>{
   const {s,b,ally,cast,tick,walls}=match();
   const o=cast('C',0,true),at=o.path.path.at(-1).position;
-  function device(kind,x,owner=b) {
-    const point=at.clone();point.x+=x;
-    const e={kind,owner,...point,age:1,box:new Box3().setFromCenterAndSize(point,new Vector3(.2,.2,.2))};
+  function device(kind,x,owner=b,y=0) {
+    const point=at.clone();point.x+=x*metre;point.y+=y*metre;
+    const e={kind,owner,...point,age:2,box:new Box3().setFromCenterAndSize(point,new Vector3(.2,.2,.2))};
     s.objects.add(e);return e;
   }
   tick(o.path.fuseAt-.005);
-  const cam=b.remote=device('camera',2),friend=device('camera',3,ally),far=device('camera',12.01*metre);
-  const hidden=device('camera',-4),fused=device('alarm',1),edge=device('camera',12*metre);
-  fused.trigger=3;
+  const cam=b.remote=device('camera',2),friend=device('camera',3,ally),far=device('camera',7.501);
+  const hidden=device('camera',-4),fused=device('alarm',1),edge=device('trap',7.5);
+  const high=device('camera',6,b,4.51),inside=device('camera',6,b,4.49);
+  fused.trigger=4;
   walls.push(new Box3(new Vector3(-3,0,-25),new Vector3(-2,4,0)));
-  tick(.01);
-  assert.equal(b.remote,null);assert.equal(cam.disabled,4);assert.equal(edge.disabled,4);
-  for(const e of [friend,far,hidden,fused]) assert(!e.disabled);
-  s.objects.delete(fused);tick(4.01);assert.equal(cam.disabled,0);
+  tick(.155);assert.equal(b.remote,cam);assert(!cam.disabled);
+  tick(.01);assert.equal(b.remote,null);assert(Math.abs(cam.disabled-4)<1e-7);
+  tick(.43);assert(!edge.disabled);assert(!s.detectable(edge,0,at));
+  const late=device('camera',1);
+  tick(.01);assert(Math.abs(edge.disabled-4)<1e-7);assert(inside.disabled);
+  for(const e of [friend,far,hidden,fused,high,late]) assert(!e.disabled);
+  s.objects.delete(fused);
+  tick(3.57);assert.equal(cam.disabled,0);assert(edge.disabled && s.detectable(edge,0,at));
+  tick(.43);assert.equal(edge.disabled,0);assert(s.detectable(edge,0,at));
+  tick(1.24);assert(s.detectable(edge,0,at));
+  tick(.01);assert(!s.detectable(edge,0,at));assert(!s.blasts.size);
+});
+test('Disabled sensor re-opens on its mount, preserves remaining uptime and cancels locks',()=>{
+  const {s,cast,tick,b,p}=match();
+  const sensor=cast('E',-.5);tick(sensor.path.ready+2);
+  sensor.owner=b;
+  const pulse=cast('C',-.5,true);
+  const pump={kind:'atomizer',owner:b,age:2,box:sensor.box,locks:new Map([[p,{}]]),base:0,...sensor.path.mount};
+  s.objects.add(pump);
+  const dist=sensor.box.getCenter(new Vector3()).distanceTo(pulse.path.path.at(-1).position);
+  const contact=pulse.path.fuseAt+.6*dist/(7.5*metre);
+  tick(contact+.002);
+  assert(sensor.disabled && !sensor.active && !pump.locks.size);
+  tick(3.999);assert(!sensor.disabled && !sensor.active && pump.age<.01);
+  assert(sensor.state.position.distanceTo(sensor.path.mount)<1e-6);
+  tick(1.24);assert(!sensor.active);
+  tick(.01);assert(sensor.active);
+  tick(6-contact-.02);assert(s.objects.has(sensor));
+  tick(.04);assert(!s.objects.has(sensor));
 });
 test('Dư Chấn records only the initial cone, penetrates cover and allows dodging the marked floor',()=>{
   const {p,b,c,s,ally,cast,tick,walls}=match();

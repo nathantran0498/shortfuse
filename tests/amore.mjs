@@ -159,3 +159,20 @@ test('Amoré reports confirmed enemies once per volley, not a lock or an interce
   ally.x=-12;step(5);
   assert.deepEqual(calls,[[a,'c-detect'],[a,'c-detect']]);
 });
+
+test('Smoke compositor selects the red rim by observer and preserves the fade clock',async()=>{
+  const {createSmokePass,smokeOpacity}=await import('../smoke.js');
+  let timing;
+  const renderer={capabilities:{isWebGL2:true},setRenderTarget(){},clear(){},getDrawingBufferSize:v=>v.set(128,96),
+    render(scene){if(scene.children) timing=scene.children[0].material.uniforms.timing.value;}};
+  const pass=createSmokePass(renderer);
+  for(const kind of ['sand','perfume','standard']) {
+    const objs=[0,1].map(team=>({kind:'smoke',x:0,y:0,z:0,owner:{team},radius:3,age:11.9,duration:12,[kind]:true}));
+    for(const team of [0,1]) {
+      pass({}, {},objs,0,false,team);
+      assert.equal(timing[3],team);assert.equal(timing[7],1-team);
+      assert(Math.abs(timing[1]-smokeOpacity(11.9,12))<1e-6);
+      assert.equal(timing[1],timing[5]);
+    }
+  }
+});
