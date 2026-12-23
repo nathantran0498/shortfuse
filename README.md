@@ -204,7 +204,9 @@ Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từn
 
 ## Dùng lại bản đồ và mẫu Scout
 
-Mở [trang xem nhân vật](./scout.html) để chọn đặc vụ, chọn góc nhìn, đổi vũ khí và xem chậm từng động tác. Khi xem toàn thân, có thể kéo để xoay, cuộn để phóng to, chuyển giữa Đồng minh và Đối thủ rồi bật khung xương. Nút tải GLB lưu rig gốc tương ứng với góc nhìn đang chọn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
+Mở [Phòng trưng bày](./scout.html) từ **Đặc vụ → Xem mô hình 3D**. Chọn chân dung để đổi đặc vụ, bấm vào tranh lớn để xem trọn ảnh. Trong **Động tác**, chọn kỹ năng bằng Q, C, E hoặc X và chuyển giữa **Cầm** và **Sử dụng**. Kỹ năng tức thì phát ngay khi chọn. Có thể xem toàn thân hoặc góc nhìn thứ nhất, đổi vũ khí bằng 1, 2, 3, xem di chuyển và phản ứng trúng đạn, tạm dừng hoặc phát chậm. Khi xem toàn thân, kéo để xoay, cuộn để thu phóng, bật viền đối thủ và khung xương. Nút **Tải rig** lưu GLB gốc theo góc nhìn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.
+
+Trong [Thoại](./scout.html?hero=Suture#voices), chọn số cạnh mỗi tình huống để nghe từng bản thu hoặc bật **Phát liên tiếp**. Danh sách lấy từ cùng nguồn với trận đấu, có cả lời khóa đặc vụ và hai phiên bản chiêu cuối. Chuyển đặc vụ hoặc quay lại Động tác sẽ dừng âm thanh.
 
 - Đặc vụ giữ trang phục gốc ở cả hai phe. Đối thủ đang sống có viền đỏ với ánh sáng nhẹ ở phần nhìn thấy được. Khi xem đồng đội, góc nhìn của đồng đội quyết định ai là đối thủ.
 - `models/Miro.glb` có 78 xương gốc và 6 xương điều khiển áo choàng trong 46 hoạt ảnh. Váy đi theo hông và đùi. Hai vạt áo có chuyển động riêng, tách khỏi xương bàn tay và các ngón.

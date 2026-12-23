@@ -30,6 +30,24 @@ function nextTake(speaker,p,key) {
   return variants[index];
 }
 const combatClip=(p,key,take)=>'combat/'+p.hero.toLowerCase()+'-'+key+'-'+take;
+const isAbility=key=>key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
+function recordings(p,includePrivate) {
+  const groups=[];
+  for(const [key,variants] of Object.entries(bank(p))) {
+    const ability=isAbility(key);
+    if(!variants || (!ability && !includePrivate)) continue;
+    const recording=ability || key==='invalid'?clip:combatClip;
+    groups.push({key,clips:[...variants].map(take=>recording(p,key,take))});
+  }
+  return groups;
+}
+
+// Use the same bank as match playback, plus the draft and both ultimate calls.
+export function voiceLibrary(hero) {
+  const p={hero,team:0};
+  return [{key:'lock',clips:['lock/'+hero.toLowerCase()]},...recordings(p,true),
+    {key:'ally',clips:[ultimateVoice(p,p)]},{key:'enemy',clips:[ultimateVoice(p,{team:1})]}];
+}
 const playing=voice=>voice?.paused===false && !voice.ended && !voice.error;
 
 export function createAbilityVoices(audio,listener,pov=()=>listener) {
@@ -48,11 +66,8 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     for(const p of roster) {
       audio.preloadAnnouncement(ultimateVoice(p,listener));
       if(p.team!==listener.team) continue;
-      for(const [key,variants] of Object.entries(bank(p))) {
-        const ability=key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
-        if(!ability && p!==listener) continue;
-        const recording=ability || key==='invalid' ? clip : combatClip;
-        for(const take of variants) audio.preloadAnnouncement(recording(p,key,take));
+      for(const {clips} of recordings(p,p===listener)) {
+        for(const name of clips) audio.preloadAnnouncement(name);
       }
     }
   }

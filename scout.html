@@ -1,60 +1,91 @@
 <!doctype html>
 <html lang="vi">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="fonts.css">
-<title>Shortfuse · Nhân vật</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortfuse · Phòng trưng bày</title>
 <link rel="icon" href="shortfuse.png">
-<link rel="stylesheet" href="team.css?v=rounds1">
-<style>
-body{display:flex;background:radial-gradient(ellipse at 63% 40%,#415867,#101f29 67%)}
-aside{margin:auto 0 auto 4vw;max-height:94dvh;overflow:auto;flex-shrink:0;width:min(350px,38vw);padding:clamp(16px,2.5vw,30px)}
-canvas{flex:1;width:0;cursor:grab;outline:none}
-canvas:active{cursor:grabbing}
-.clips small{grid-column:span 2;margin:4px 0}.clips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:17px 0}
-.clips button:first-child:nth-last-child(odd){grid-column:span 2}
-.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
-.switch button{padding-inline:3px}.switch button[aria-pressed=true]{color:#90ebfa;box-shadow:inset 0 -2px #90ebfa}
-[hidden]{display:none!important}
-@media(max-height:780px){aside img{width:55%;margin-bottom:10px}.label{display:none}aside{padding:16px}h1{font-size:28px;margin:4px 0 10px}button{padding:7px 6px}.clips,nav{margin-block:9px}#load{font-size:12px}}
-.clips button[aria-pressed=true]{background:#ffad65;color:#13272a}
-button{font-size:14px}
-select{font:inherit;color:#d6f7ff;background:#142e3a;border:1px solid #537383;border-radius:5px;padding:6px 10px;width:100%;cursor:pointer}
-#hero{font:italic 900 30px 'Be Vietnam',sans-serif;letter-spacing:-1px;text-transform:uppercase;color:var(--accent,#fff);border:none;background:transparent;padding:0}
-option{font:600 15px 'Be Vietnam',sans-serif;background:#142e3a;color:white}
-label{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:6px 0}
-input{height:17px;width:17px;accent-color:#ffad65}
-#load{font-size:14px;color:#b8d4d9}
-#team{color:#74d9ff;background:transparent;border:1px solid currentColor;padding:5px 12px}
-#zoom{color:#d0e9ed;font-size:14px;background:none;padding:4px 0}
-@media(max-width:740px) and (orientation:portrait){
-  body{flex-direction:column-reverse;height:100dvh}
-  aside{width:100%;max-height:45dvh;margin:0}
-  img{display:none}
-  canvas{width:100%;height:0}
-  .clips{display:flex;flex-wrap:wrap}
-  h1{font-size:27px}
-}
-</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="viewer.css?v=gallery1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
 <body>
-<aside>
-  <img src="shortfuse.png" alt="Shortfuse">
-  <div class="label">Nhân vật của bạn</div>
-  <h1><select id="hero" aria-label="Nhân vật"></select></h1>
-  <div class="switch"><button id="third" aria-pressed="true">Toàn thân</button><button id="first">Góc nhìn thứ nhất</button><button id="impact">Trúng đạn</button></div>
-  <div class="switch weapons"><button id="ak">1 AK-47</button><button id="usp">2 USP</button><button id="knife">3 Dao</button></div>
-  <select id="variant" aria-label="Mẫu súng"></select>
-  <div class="clips"></div>
-  <nav id="codaLab" hidden><a href="coda.html">Thử Dò Âm và Ngắt Mạch →</a></nav>
-  <label>Hiện khung xương <input id="bones" type="checkbox"></label>
-  <label>Phát chậm 4 lần <input id="slow" type="checkbox"></label>
-  <label id="tools"><button id="zoom">Cận cảnh tay</button><button id="team">Đồng minh</button></label>
-  <div id="load">Đang tải nhân vật…</div>
-  <nav><a id="file" href="models/Scout.glb" download>Tải rig gốc ↓</a><a href="hands.html">Bộ tay gốc</a></nav>
-  <nav><a href="deathmatch.html">Vào Cảng Đôi</a><a href="./">Về sảnh</a></nav>
-</aside>
-<canvas></canvas>
-<script type="module" src="viewer.js?v=native1"></script>
-</body>
-</html>
+<header>
+  <a class="brand" href="./#modes"><img src="shortfuse.png" alt="Shortfuse"></a>
+  <span>Phòng trưng bày</span>
+  <a id="back" href="./#agents">← Hồ sơ đặc vụ</a>
+  <a href="hands.html">Bộ tay gốc</a>
+  <a id="file" hidden download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Tải rig</a>
+</header>
+<main>
+  <aside class="identity">
+    <button id="portrait" title="Phóng to tranh đặc vụ" aria-label="Phóng to tranh đặc vụ">
+      <img alt="" id="art">
+      <span class="expand"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg></span>
+      <span class="bio"><span id="role"></span><strong id="name"></strong><span id="country"></span></span>
+    </button>
+    <div class="section"><h2>Đặc vụ</h2><span id="count"></span></div>
+    <div id="roster"></div>
+  </aside>
+  <section class="studio">
+    <div class="floor"></div>
+    <canvas id="stage" aria-label="Mô hình 3D của đặc vụ"></canvas>
+    <div class="pov switch">
+      <button id="third" aria-pressed="true">Toàn thân</button>
+      <button id="first">Góc nhìn thứ nhất</button>
+    </div>
+    <div id="load" role="status">Đang tải mô hình…</div>
+    <div class="cameraTools">
+      <button id="resetView" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn"><svg viewBox="0 0 24 24"><path d="M5 3v6h6M5 9a8 8 0 1 1 0 7"/></svg></button>
+      <button id="zoom">Cận cảnh tay</button>
+      <span id="hint">Kéo để xoay · Cuộn để thu phóng</span>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="switch tabs">
+      <button id="motions" aria-pressed="true" aria-controls="motionPanel">Động tác</button>
+      <button id="voices" aria-pressed="false" aria-controls="voicePanel"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-16v12m5-8v4"/></svg>Thoại</button>
+    </div>
+    <section id="voicePanel" hidden>
+      <div class="player">
+        <div class="section"><h2 id="speaker"></h2><span id="trackNumber"></span></div>
+        <strong id="now" aria-live="polite"></strong>
+        <input id="seek" type="range" aria-label="Vị trí phát" min="0" max="1" step=".001" value="0" disabled>
+        <div class="controls">
+          <button id="prev" aria-label="Câu trước"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
+          <button id="playLine">Phát</button>
+          <button id="next" aria-label="Câu tiếp"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+        </div>
+        <label>Phát liên tiếp<input id="playlist" type="checkbox"></label>
+      </div>
+      <div id="lines"></div>
+    </section>
+    <section id="motionPanel">
+    <nav id="categories">
+      <button id="skills">Kỹ năng</button><button id="weapons">Vũ khí</button>
+      <button id="movement">Di chuyển</button><button id="impact">Trúng đạn</button>
+    </nav>
+    <div id="skillPanel">
+      <div id="abilities"></div>
+      <h1 id="skillTitle"></h1><p id="desc"></p>
+      <div id="phases" class="switch"><button id="equip">Cầm</button><button id="cast">Sử dụng</button></div>
+      <a id="codaLab" hidden href="coda.html">Thử thiết bị của Coda ↗</a>
+    </div>
+    <div id="gunPanel" hidden>
+      <div class="weapons switch"><button id="ak">1 AK-47</button><button id="usp">2 USP</button><button id="knife">3 Dao</button></div>
+      <select id="variant" aria-label="Mẫu súng"></select>
+    </div>
+    <div class="clips"></div>
+    <div id="settings">
+      <div class="section"><h2>Trình chiếu</h2></div>
+      <div class="switch transport"><button id="pause">Tạm dừng</button><button id="again">Phát lại</button></div>
+      <label>Tốc độ phát<select id="speed"><option value=".25">0,25×</option><option value=".5">0,5×</option><option selected value="1">1×</option></select></label>
+      <label>Khung xương<input id="bones" type="checkbox"></label>
+      <label>Viền đối thủ<input id="team" type="checkbox"></label>
+    </div>
+    </section>
+  </aside>
+</main>
+<dialog id="splash"><img alt=""><button aria-label="Đóng tranh">×</button></dialog>
+<script type="module" src="viewer.js?v=gallery1"></script>
+</body></html>

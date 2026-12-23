@@ -1,8 +1,13 @@
+import {voicePlayer} from './viewer-voices.js?v=gallery1';
 import {createCasings} from './casings.js';
 import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=charge1';
 import {createLocomotion} from './locomotion.js?v=vitra78';
-import {agents,heroes} from './agents.js?v=vitra78';
+import {skillIcon,rolePaths} from './agent-symbols.js?v=vitra78';
+import {origins} from './origins.js?v=vitra78';
+import {agentCard,agentIcon} from './avatars.js';
+import {moves,rehearsal,skillStage,canEquip} from './viewer-motion.js?v=gallery1';
+import {agents,heroes,keys} from './agents.js?v=vitra78';
 import {dress,sleeves} from './uniforms.js?v=native1';
 import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=vitra78';
@@ -14,22 +19,70 @@ import {createSmokePass} from './smoke.js?v=rim1';
 import {enemyMask} from './enemy-outline.js';
 
 const $=selector=>document.querySelector(selector);
-const canvas=$('canvas');
+const canvas=$('#stage');
+const initial=new URLSearchParams(location.search).get('hero');
+let hero=heroes.includes(initial)?initial:heroes[0];
+const label=h=>agents[h].label||h;
+const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
+const player=voicePlayer();
+let voices=location.hash==='#voices',impact=location.hash==='#impact';
+function linkView() {
+  history.replaceState(null,'','?hero='+hero+(voices?'#voices':impact?'#impact':''));
+}
+$('#motions').onclick=()=>{displayMode(false);linkView();};
+$('#voices').onclick=()=>{displayMode(true);linkView();};
+function displayMode(voice) {
+  voices=voice;
+  pressed($('#motions'),!voice);pressed($('#voices'),voice);
+  $('#motionPanel').hidden=voice;$('#voicePanel').hidden=!voice;
+  if(voice) player.load(hero);
+  else player.stop();
+}
+displayMode(voices);
+const splash=$('#splash');
+$('#portrait').onclick=()=>{
+  splash.querySelector('img').src=agentCard(hero);
+  splash.querySelector('img').alt=label(hero);
+  splash.showModal();
+};
+splash.onclick=()=>splash.close();
+for(const id of heroes) {
+  const b=document.createElement('button');
+  b.title=label(id);b.dataset.hero=id;
+  const img=new Image();img.src=agentIcon(id);img.alt=label(id);
+  b.append(img);$('#roster').append(b);
+}
+function profile() {
+  const info=agents[hero];
+  if(voices) player.load(hero);
+  document.title='Shortfuse · '+label(hero);
+  document.documentElement.style.setProperty('--accent',info.color);
+  $('#back').href='./#agents/'+hero;
+  $('#name').textContent=label(hero);
+  $('#role').innerHTML='<svg viewBox="0 0 24 24"><path d="'+rolePaths[info.role]+'"/></svg>'+info.role;
+  $('#country').textContent=origins[hero].country;
+  $('#art').src=agentCard(hero);
+  $('#count').textContent=String(heroes.indexOf(hero)+1).padStart(2,'0')+' / '+heroes.length;
+  for(const b of $('#roster').children) pressed(b,b.dataset.hero===hero);
+}
+profile();
 try {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
-  const [body,hands,arsenal]=await Promise.all(['WeaponDriver','Hands','Arsenal'].map(name=>loadModel(loader,renderer,name)));
+  const load=name=>loadModel(loader,renderer,name);
+  const [body,hands,arsenal,initialAsset]=await Promise.all(['WeaponDriver','Hands','Arsenal',hero].map(load));
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
-  let framedImpact=false, impact=location.hash==='#impact', previewTime=0, falling=false;
+  let framedImpact=false, previewTime=0, falling=false;
   const fpCamera=new T.PerspectiveCamera(60,1,.02,3);
   hands.scene.visible=false;
   scene.add(hands.scene);
-  scene.add(model,new T.HemisphereLight(0xf6fbff,0xbecae4,1.6));
+  const lift=new T.Group();lift.add(model);
+  scene.add(lift,new T.HemisphereLight(0xf6fbff,0xbecae4,1.6));
   function light(x,y,z,color,intensity) {
     const sun=new T.DirectionalLight(color,intensity);
     sun.position.set(x,y,z);
@@ -55,44 +108,82 @@ try {
   rim.rotation.x=-Math.PI/2;
   rim.position.y=-.015;
   scene.add(base,rim);
+  // Project a soft contact shadow under each boot, fading it on lift-off.
+  const shadowMap=document.createElement('canvas');
+  shadowMap.width=shadowMap.height=96;
+  const ctx=shadowMap.getContext('2d');
+  const gradient=ctx.createRadialGradient(48,48,0,48,48,48);
+  gradient.addColorStop(0,'#020812e0');gradient.addColorStop(1,'#02081200');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
+  const shade=new T.CanvasTexture(shadowMap);
+  const shadows=['L_Foot','R_Foot'].map(name=>{
+    const plane=new T.Mesh(new T.PlaneGeometry(.47,.7),
+      new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
+    plane.rotation.x=-Math.PI/2;
+    scene.add(plane);
+    return {name,plane};
+  });
 
   const focus=new T.Vector3(0,.92,-.1);
-  const orbit=new T.Spherical(3.45,1.42,2.42);
+  const orbit=new T.Spherical();
   let team=0,close=false;
   const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
   const backdrop=new T.Color(0x263c49);
-  const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
-  for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
-  const initial=new URLSearchParams(location.search).get('hero');
-  const nativeAssets=Object.fromEntries(await Promise.all(heroes.map(async hero=>
-    [hero,await loadModel(loader,renderer,hero)])));
-  if(heroes.includes(initial)) hero.value=initial;
+  const stage=skillStage(scene,model,hands.scene);
+  const variant=$('#variant'),equipped={1:'ak',2:'usp'};
+  const assets=new Map([[hero,Promise.resolve(initialAsset)]]);
+  let request=0;
   function updateRigLink() {
-    $('#file').href=modelURL(hands.scene.visible?'Hands':hero.value);
+    $('#file').href=modelURL(first?'Hands':hero);
+    $('#file').hidden=false;
   }
-  function showHero() {
-    $('#codaLab').hidden=hero.value!=='Coda';
-    hero.style.setProperty('--accent',agents[hero.value]?.color??'#6cf1d2');
-    dress(model,nativeAssets[hero.value],hero.value);
+  function showHero(asset) {
+    stage.clear();
+    mixers.forEach(m=>m.stopAllAction());
+    reaction.reset();
+    dress(model,asset,hero);
     showSkeleton();
-    sleeves(hands.scene,hero.value);
-    updateRigLink();
+    for(const shadow of shadows) shadow.foot=model.userData.deform.root.getObjectByName(shadow.name);
+    sleeves(hands.scene,hero);
+    rim.material.color.set(agents[hero].color);
+    profile();
+    updatePanel();
+    $('#load').hidden=true;
   }
-  hero.onchange=showHero;
-  showHero();
+  $('#roster').onclick=async e=>{
+    const id=e.target.closest('button')?.dataset.hero;
+    if(!id || id===hero && $('#load').hidden) return;
+    player.stop();
+    const n=++request;
+    $('#load').hidden=false;
+    $('#load').textContent='Đang tải '+label(id)+'…';
+    if(!assets.has(id)) assets.set(id,load(id));
+    let asset;
+    try {asset=await assets.get(id);}
+    catch(error) {
+      assets.delete(id);
+      if(n===request) $('#load').textContent=error.message;
+      return;
+    }
+    if(n!==request) return;
+    hero=id;showHero(asset);
+  };
   variant.onchange=()=>{
     equipped[slot]=variant.value;
-    for(const rig of [model,hands.scene]) fitWeapon(rig,variant.value,arsenal.scene);
     updatePanel();
   };
+  function frameHands() {
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    const centered=action && ['tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
+  }
   new ResizeObserver(()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight;
     renderer.setSize(w,h,false);
     camera.aspect=fpCamera.aspect=w/h;
-    fpCamera.fov=2*T.MathUtils.radToDeg(Math.atan(Math.tan(Math.PI/6)*Math.max(1,1.52/fpCamera.aspect)));
-    // A tall preview must not reveal the cut ends of the 1P forearms.
-    fpCamera.fov=Math.min(fpCamera.fov,74);
-    fpCamera.updateProjectionMatrix();
+    // Center the right-hand grip in the narrower studio viewport.
+    fpCamera.fov=60;
+    frameHands();
     camera.updateProjectionMatrix();
   }).observe(canvas);
   canvas.onpointerdown=e=>{if(!first) canvas.setPointerCapture(e.pointerId);};
@@ -106,119 +197,159 @@ try {
     if(first) return;
     orbit.radius=T.MathUtils.clamp(orbit.radius*Math.exp(e.deltaY*.001),.35,6);
   };
+  function resetView(){
+    close=false;
+    focus.set(0,falling?.66:impact?1.07:.92,falling?0:-.1);
+    orbit.set(falling?5.05:impact?4.08:3.68,falling?.94:1.42,2.57);
+    $('#zoom').textContent='Cận cảnh tay';
+  }
+  $('#resetView').onclick=resetView;
   $('#zoom').onclick=()=>{
-    close=!close;
-    if(close) {
-      focus.set(0,1.36,-.45);
-      orbit.set(1.48,1.32,-1.88);
-    } else {
-      focus.set(0,.92,-.1);
-      orbit.set(3.45,1.42,2.42);
-    }
-    $('#zoom').textContent=close?'Xem toàn thân':'Cận cảnh tay';
+    if(close) return resetView();
+    close=true;
+    focus.set(0,1.36,-.36);
+    orbit.set(1.64,1.32,-1.88);
+    $('#zoom').textContent='Xem toàn thân';
   };
   $('#bones').onchange=e=>bones.visible=e.target.checked;
-  $('#team').onclick=e=>{
-    team=1-team;
-    e.target.textContent=team?'Đối thủ':'Đồng minh';
-    e.target.style.color=team?'#ff9769':'#74d9ff';
-  };
+  $('#team').onchange=e=>team=Number(e.target.checked);
   const clips={
     HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
-    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng', Walk:'Chạy', Crouch:'Ngồi', CrouchWalk:'Đi khom',
+    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
-  let active, mixer, first=false, slot=1, current='AKHold', rest=0;
+  let active,mixer,first=false,slot=1,current='AKHold',rest=0;
+  let section=impact?'impact':'skills',key='Q',perform=false,action,paused=false,age=0;
+  const installed={1:'ak',2:'usp'};
+  function play(run) {
+    paused=!run;
+    $('#pause').textContent=paused?'Tiếp tục':'Tạm dừng';
+  }
   function select(name) {
-    brass.clear();
-    reaction.reset();
-    sparks.clear();
-    previewTime=0;
+    stage.clear();
+    brass.clear();sparks.clear();reaction.reset();
+    mixers.forEach(m=>m.stopAllAction());
+    duck=age=rest=previewTime=0;
+    step(0,0);lift.position.y=0;
+    hands.scene.visible=first;
+    hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
+    current=name;
+    action=section==='skills'?rehearsal(hero,key,perform):null;
+    if(first) frameHands();
     const death=name.startsWith('Death');
     if(death!==falling || impact!==framedImpact) {
-      framedImpact=impact;
-      close=false;
-      $('#zoom').textContent='Cận cảnh tay';
-      focus.set(0,death?.66:impact?1.07:.92,death?0:-.1);
-      orbit.set(death?5.05:impact?4.08:3.45,death?.94:1.42,orbit.theta);
+      framedImpact=impact;falling=death;
+      resetView();
       base.scale.x=base.scale.z=rim.scale.x=rim.scale.z=death?1.84:1;
     }
-    falling=death;
-    current=name;
-    rest=0;
-    mixers.forEach(m=>m.stopAllAction());
+    const useSlot=action?2:impact?1:slot;
+    const id=action?'usp':equipped[useSlot];
+    if(id && installed[useSlot]!==id) {
+      for(const rig of [model,hands.scene]) fitWeapon(rig,id,arsenal.scene);
+      installed[useSlot]=id;
+    }
     mixer=mixers[Number(first)];
-    const pose=impact?'AKHold':name;
-    const clip=(first?hands:body).animations.find(c=>c.name===weaponClip(pose,equipped[slot]));
+    const hold=useSlot===1?'AKHold':useSlot===3?'KnifeHold':'Hold';
+    const pose=action||impact||section==='movement'?hold:name;
+    const clip=(first?hands:body).animations.find(c=>c.name===weaponClip(pose,id));
     active=clip && mixer.clipAction(clip);
     if(active) {
-      if(!['Hold','Walk','Crouch','CrouchWalk','KnifeHold','AKHold'].includes(pose)) {
+      if(!pose.endsWith('Hold')) {
         active.setLoop(T.LoopOnce,1);
         active.clampWhenFinished=true;
       }
       active.reset().play();
     }
-    for(const button of document.querySelectorAll('[data-clip]')) {
-      button.setAttribute('aria-pressed',button.dataset.clip===name);
-    }
+    for(const b of document.querySelectorAll('[data-clip]')) pressed(b,b.dataset.clip===name);
+    play(true);
   }
   function updatePanel() {
-    $('.weapons').hidden=impact;
-    variant.hidden=impact||slot===3;
-    if(!variant.hidden) {
+    impact=section==='impact';
+    if(impact) first=false;
+    const skill=section==='skills',gear=section==='weapons'||section==='movement';
+    linkView();
+    for(const b of $('#categories').children) pressed(b,b.id===section);
+    $('#skillPanel').hidden=!skill;
+    $('#gunPanel').hidden=!gear;
+    $('#codaLab').hidden=hero!=='Coda';
+    $('#first').disabled=impact;
+    variant.hidden=slot===3;
+    if(gear && slot!==3) {
       variant.replaceChildren(...Object.values(guns).filter(g=>g.slot===slot).map(g=>new Option(g.name,g.id)));
       variant.value=equipped[slot];
     }
-    clips.AKHold='Cầm súng';
     $('#ak').textContent='1 '+(equipped[1]==='acr'?'ACR':guns[equipped[1]].name);
     $('#usp').textContent='2 '+({usp:'USP',p228:'P228',deagle:'D. Eagle'})[equipped[2]];
-    $('#zoom').hidden=impact;
-    $('#impact').setAttribute('aria-pressed',impact);
+    $('#zoom').hidden=impact||first;
+    $('#resetView').hidden=first;
+    $('#hint').hidden=first;
     model.visible=base.visible=rim.visible=!first;
-    hands.scene.visible=first;
     bones.visible=!first && $('#bones').checked;
-    $('#bones').parentElement.hidden=$('#tools').hidden=first;
+    $('#bones').parentElement.hidden=$('#team').parentElement.hidden=first;
     updateRigLink();
-    $('#load').textContent=first?'Góc nhìn trong trận. Chọn động tác để xem.':'Kéo để xoay, cuộn để thu phóng.';
-    $('#first').setAttribute('aria-pressed',first);
-    $('#third').setAttribute('aria-pressed',!first&&!impact);
-    for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).setAttribute('aria-pressed',slot===i+1);
-    const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:slot===1?['AKHold','AKDraw','AKFire','AKReload']:
+    pressed($('#first'),first);pressed($('#third'),!first);
+    for(const [i,b] of [...$('.weapons').children].entries()) pressed(b,slot===i+1);
+    $('.clips').replaceChildren();
+    if(skill) {
+      const info=agents[hero][key],instant=!canEquip(hero,key);
+      $('#abilities').replaceChildren(...keys.map(k=>{
+        const b=document.createElement('button');
+        b.innerHTML=skillIcon(hero,k)+k;b.title=agents[hero][k].name;
+        b.setAttribute('aria-label',k+' · '+b.title);b.dataset.key=k;
+        pressed(b,key===k);b.onclick=()=>chooseSkill(k);
+        return b;
+      }));
+      $('#skillTitle').textContent=info.name;
+      $('#desc').textContent=info.text;
+      $('#equip').hidden=instant;
+      $('#cast').textContent=instant?'Kích hoạt ngay':'Sử dụng';
+      pressed($('#equip'),!perform);pressed($('#cast'),instant||perform);
+      select(key);
+      return;
+    }
+    const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:
+      section==='movement'?Object.keys(moves):slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
-    if(!first&&!impact&&slot===2) names.push('Walk','Crouch','CrouchWalk');
-    $('.clips').replaceChildren(...names.map(name=>{
-      const b=document.createElement('button');
-      b.dataset.clip=name;
-      b.textContent=clips[name];
-      b.onclick=()=>select(name);
-      return b;
-    }));
-    if(impact) {
-      for(const [name,title] of [['HitHead','Trúng đạn'],['DeathFront','Bị hạ · Hướng đạn đến']]) {
-        const label=document.createElement('small');
-        label.textContent=title.toUpperCase();
-        $('[data-clip='+name+']').before(label);
+    for(const name of names) {
+      if(name==='DeathFront') {
+        const label=document.createElement('small');label.textContent='Bị hạ · Hướng đạn đến';$('.clips').append(label);
       }
+      const b=document.createElement('button');
+      b.dataset.clip=name;b.textContent=moves[name]?.[0]||(name==='AKHold'?'Cầm súng':clips[name]);
+      b.onclick=()=>select(name);
+      $('.clips').append(b);
     }
     select(names.includes(current)?current:names[0]);
   }
-  function mode(id) {
-    first=id==='first';
-    impact=id==='impact';
-    history.replaceState(null,'',location.pathname+location.search+(impact?'#impact':''));
-    updatePanel();
+  function chooseSkill(k) {
+    perform=section==='skills' && key===k && !perform;
+    section='skills';key=k;updatePanel();
   }
-  for(const id of ['first','third','impact']) $('#'+id).onclick=()=>mode(id);
-  for(const [i,id] of ['#ak','#usp','#knife'].entries()) $(id).onclick=()=>{slot=i+1;updatePanel();};
+  for(const b of $('#categories').children) b.onclick=()=>{section=b.id;updatePanel();};
+  $('#first').onclick=()=>{first=true;updatePanel();};
+  $('#third').onclick=()=>{first=false;updatePanel();};
+  $('#equip').onclick=()=>{perform=false;updatePanel();};
+  $('#cast').onclick=()=>{perform=true;updatePanel();};
+  $('#pause').onclick=()=>play(paused);
+  $('#again').onclick=()=>select(current);
+  function changeSlot(n){
+    if(section!=='movement') section='weapons';
+    slot=n;updatePanel();
+  }
+  for(const [i,b] of [...$('.weapons').children].entries()) b.onclick=()=>changeSlot(i+1);
   window.onkeydown=e=>{
-    if(!impact && ['Digit1','Digit2','Digit3'].includes(e.code)) {slot=Number(e.code.at(-1));updatePanel();}
+    if(voices||e.repeat||e.altKey||e.ctrlKey||e.metaKey||splash.open||e.target.tagName==='SELECT') return;
+    if(['Digit1','Digit2','Digit3'].includes(e.code)) changeSlot(Number(e.code.at(-1)));
+    if(keys.includes(e.key.toUpperCase())) chooseSkill(e.key.toUpperCase());
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onmousedown=e=>{
-    if(!first) return;
+    if(voices||!first) return;
+    if(section==='skills') {perform=e.button!==2;updatePanel();return;}
+    if(section!=='weapons') return;
     if(slot===3) select(e.button===2?'Stab':'Slash');
     else if(e.button===0) select(slot===1?'AKFire':'Fire');
   };
@@ -250,38 +381,64 @@ try {
       previewTime=0;
     }
   }
-  updatePanel();
+  resetView();
+  showHero(initialAsset);
   const clock=new T.Clock();
   renderer.setAnimationLoop(()=>{
     const dt=Math.min(.1,clock.getDelta());
-    const seconds=dt*($('#slow').checked ? .25 : 1);
-    if(impact) preview(seconds);
-    else {
-      const before=active?.time;
-      mixer.update(seconds);
-      brass.update(seconds);
-      if(active && (current==='Fire'||current==='AKFire')) {
-        const id=equipped[slot],at=id==='m700'?boltEjection:.01;
-        if(before<at && active.time>=at) brass.emit(first?hands.scene:model,id);
-      }
-      if(!first && !falling) {
+    const seconds=dt*Number($('#speed').value);
+    if(!paused && !splash.open) {
+      age+=seconds;
+      hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
+      if(action) {
+        if(action.advance(seconds)) select(key);
+        if(action.gesture && !action.gesture.lowering && !action.finished) {
+          if(active) {mixer.stopAllAction();active=null;}
+        } else mixer.update(seconds);
+        lift.position.y=.52*stage.show(action,hero,first,seconds);
+      } else {
+        const movement=moves[current],speed=movement?.[1]||0,dir=movement?.[2];
+        if(impact) preview(seconds);
+        else {
+          const before=active?.time;
+          mixer.update(seconds);
+          brass.update(seconds);
+          if(active && (current==='Fire'||current==='AKFire')) {
+            const id=equipped[slot],at=id==='m700'?boltEjection:.01;
+            if(before<at && active.time>=at) brass.emit(first?hands.scene:model,id);
+          }
+          if(active&&!active.isRunning() && (rest+=seconds)>.6) {active.reset().play();rest=0;}
+        }
         const low=current==='Crouch'||current==='CrouchWalk';
-        duck=T.MathUtils.damp(duck,Number(low),14,seconds);
-        step(seconds,current==='Walk'?6.45:current==='CrouchWalk'?1.95:0,duck);
+        duck=T.MathUtils.damp(duck,Number(low),12,seconds);
+        const t=T.MathUtils.clamp((age%1.75-.17)/.7,0,1);
+        const height=current==='Jump'?4*t*(1-t):0;
+        lift.position.y=height*.48;
+        step(seconds,speed,duck,dir);
+        const native=model.userData.deform;
+        native.travel(seconds,speed,duck,dir);
+        const held=impact?1:slot;
+        native.pose(seconds,{slot:held,active:impact||movement?null:current,
+          weaponId:equipped[held],time:active?.time??0},duck,height);
+        if(first && movement) {
+          native.viewSway(hands.scene,speed/6.35);
+          hands.scene.position.y-=duck*.032+height*.035;
+          hands.scene.rotation.z=(dir?.x||0)*.035;
+        }
       }
     }
-    if(!active||active.isRunning()) rest=0;
-    else if((rest+=dt)>.6) {active.reset().play();rest=0;}
     camera.position.setFromSpherical(orbit);
-    if(impact && camera.aspect<1) camera.position.multiplyScalar(Math.min(2,1/camera.aspect));
+    if(camera.aspect<.72 && !close) camera.position.multiplyScalar(Math.min(1.8,.72/camera.aspect));
     camera.position.add(focus);
-    camera.lookAt(focus);
-    const native=model.userData.deform;
-    if(native?.pose && !first) {
-      const speed=current==='Walk'?2.5:current==='CrouchWalk'?1.95:0;
-      native.travel(seconds,speed,duck);
-      native.pose(seconds,{slot,active:impact||speed||current==='Crouch'?null:current,
-        weaponId:equipped[slot],time:active?.time??0},duck);
+    camera.position.y+=lift.position.y*.82;
+    camera.lookAt(focus.x,focus.y+lift.position.y*.82,focus.z);
+    for(const {plane,foot} of shadows) {
+      plane.visible=!first && !!foot;
+      if(!plane.visible) continue;
+      foot.getWorldPosition(plane.position);
+      plane.material.opacity=1-T.MathUtils.smoothstep(plane.position.y,.08,.58);
+      plane.position.y=-.014;
+      plane.position.z-=.05;
     }
     reaction.apply();
     if(team && !first && !falling) outline.add(model);
@@ -298,5 +455,6 @@ try {
   });
 } catch(error) {
   console.error(error);
+  $('#load').hidden=false;
   $('#load').textContent='Không thể hiển thị nhân vật. Hãy kiểm tra WebGL và tải lại trang.';
 }
