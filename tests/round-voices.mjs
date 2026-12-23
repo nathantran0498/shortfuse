@@ -26,13 +26,13 @@ test('Only a friendly agent with an opening for the actual map can speak in roun
     lab:['Amore','Miro','Scout','Vitra'],
     temple:['Coda','Dune','Miro','Myth','Speare','Suture','Vitra'],
     quay:['Amore','Bastion','Coda','Dune','Speare','Suture'],
-    bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture'],port:[]
+    bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture']
   })) {
     const choices=openingOptions(roster,1,1,map);
     assert(choices.every(({p,name})=>p.team===1 && name.endsWith('-map-'+map)));
     assert.deepEqual(choices.map(o=>o.p.hero).sort(),eligible);
   }
-  assert.deepEqual(openingOptions([agent('Coda'),agent('Scout',1)],0,1,'lab'),[]);
+  assert.deepEqual(openingOptions([agent('Coda'),agent('Miro',1)],0,1,'lab'),[]);
 });
 
 test('Only the correct team activates each interaction and a shared take counts once',()=>{
@@ -128,14 +128,28 @@ test('Coda addresses Scout, has two enemy Coda takes, and Amore shares a Bastion
   }
 });
 
-test('A mirror response can wait for a last-enemy call before speaking',()=>{
+test('A mirror response waits for carrier and last-enemy calls before speaking',()=>{
   const self=agent('Dune'),{voices,heard}=director(self);
   const call={paused:false};
   voices.onAnnouncement(call);
   voices.elimination(self,'head',5,null,agent('Dune',1));
-  voices.advance(1.55);
+  voices.advance(1.4);
+  voices.onAnnouncement(call);
+  voices.advance(1.65);
   assert.equal(heard.length,0);
   call.ended=true;
   voices.advance(.1);
   assert.equal(heard[0].name,'combat/dune-mirror-a');
+});
+
+test('Missing map dialogue falls back to one eligible interaction and spends it for the match',()=>{
+  const self=agent('Coda'),roster=[self,agent('Scout',1)];
+  const {voices,heard}=director(self);
+  for(const round of [1,2]) {
+    voices.reset();
+    voices.openRound(roster,round,'lab');
+    voices.advance(4);
+  }
+  assert.deepEqual(heard.map(h=>h.name),['round/coda-enemy-scout']);
+  assert.deepEqual(openingOptions(roster,0,1,'bank').map(o=>o.name),['round/coda-map-bank']);
 });

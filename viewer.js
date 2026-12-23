@@ -4,7 +4,7 @@ import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
 import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
-import {voicePlayer} from './viewer-voices.js?v=roundVO1';
+import {voicePlayer} from './viewer-voices.js?v=roundVO2';
 import {createCasings} from './casings.js';
 import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=optics1';

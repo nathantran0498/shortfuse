@@ -1,5 +1,5 @@
-import {openingOptions,roundLines} from './round-voices.js';
-import {ultimateVoice} from './weapon-audio.js?v=roundVO1';
+import {openingOptions,roundLines} from './round-voices.js?v=roundVO2';
+import {ultimateVoice} from './weapon-audio.js?v=roundVO2';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -172,8 +172,8 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
       pending.age=0;
       return;
     }
-    // A mirror kill can trigger the 1.5 s last-enemy call at the same time.
-    if(!ace && pending.age>(mirror?2.25:1.5)) {pending=null;return;}
+    // Allow a mirror reply to follow both the carrier and last-enemy calls.
+    if(!ace && pending.age>(mirror?3.5:1.5)) {pending=null;return;}
     if(pending.age<.1) return;
     const speaker=channel(p);
     if(playing(announcement) || playing(ultimate) || playing(current) || playing(speaker.voice)) return;

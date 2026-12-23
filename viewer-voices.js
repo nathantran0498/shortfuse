@@ -1,4 +1,4 @@
-import {voiceLibrary} from './ability-voices.js?v=roundVO1';
+import {voiceLibrary} from './ability-voices.js?v=roundVO2';
 import {agents} from './agents.js?v=vitra78';
 
 const groups=[

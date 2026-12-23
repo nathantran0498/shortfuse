@@ -4,10 +4,10 @@ const titles={
   'last-round':'LAST ROUND BEFORE THE SWITCH!', 'switching-side':'SWITCHING SIDE!',
   'match-point':'MATCH POINT!', 'sudden-death':'SUDDEN DEATH!',
   'last-player-standing':'LAST PLAYER STANDING!', 'last-enemy-standing':'LAST ENEMY STANDING!',
-  clutch:'CLUTCH!',
+  'bomb-carrier-killed':'BOMB CARRIER KILLED!', clutch:'CLUTCH!',
   ace:'ACE!', 'team-ace':'TEAM ACE!', flawless:'FLAWLESS!', thrifty:'THRIFTY!'
 };
-const duration=entry=>entry.round?3:entry.survivor?1.8:2.25;
+const duration=entry=>entry.round?3:entry.id==='bomb-carrier-killed'?1.55:entry.survivor?1.8:2.25;
 const side=team=>team?'Attacker Side':'Defender Side';
 
 // Compute all honors from the final roster, including kills before a defusal.
@@ -68,8 +68,11 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     }
   }
   function add(entry) {
-    if(seen.has(entry.id)) return;
-    seen.add(entry.id);
+    // Another attacker can recover the bomb and be killed in the same round.
+    if(entry.id!=='bomb-carrier-killed') {
+      if(seen.has(entry.id)) return;
+      seen.add(entry.id);
+    }
     queue.push(entry);
     if(!left) next();
   }
@@ -95,9 +98,11 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
       next();
     }
   }
-  function onDeath(roster,team) {
+  function onDeath(roster,victim,objective) {
+    const {team}=victim;
     const alive=roster.filter(p=>p.team===team && p.hp>0);
     if(!alive.length) clearStanding(team);
+    if(objective.carrier===victim) add({id:'bomb-carrier-killed',team});
     if(alive.length!==1) return;
     const opponents=roster.filter(p=>p.team!==team && p.hp>0);
     if(!opponents.length) return;

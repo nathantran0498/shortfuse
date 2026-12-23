@@ -22,19 +22,18 @@ export function roundLines(hero) {
 }
 
 export function openingOptions(roster,team,round,map) {
-  const options=[];
+  const openings=[],interactions=[];
   for(const p of roster) {
     if(p.team!==team) continue;
     for(const {kind,target,clips} of roundLines(p.hero)) {
-      if(round===1) {
-        if(kind!=='map' || target!==map) continue;
-      } else {
-        if(kind==='map') continue;
-        const subjects=target.split('-');
-        if(!roster.some(q=>q!==p && (q.team===team)===(kind==='ally') && subjects.includes(q.hero))) continue;
+      if(kind==='map') {
+        if(round===1 && target===map) for(const name of clips) openings.push({p,name});
+        continue;
       }
-      for(const name of clips) options.push({p,name});
+      const subjects=target.split('-');
+      if(!roster.some(q=>q!==p && (q.team===team)===(kind==='ally') && subjects.includes(q.hero))) continue;
+      for(const name of clips) interactions.push({p,name});
     }
   }
-  return options;
+  return openings.length?openings:interactions;
 }

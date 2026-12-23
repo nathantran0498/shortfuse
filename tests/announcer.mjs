@@ -211,11 +211,13 @@ function fixture(t,localTeam=0) {
     announcer.advance(3);
   }
   start(localTeam);
+  const objective=new Objective({bomb:[0,0],sites:[{x:0,z:0,name:'A'}]},{open:()=>true,clear:()=>true});
   function death(i) {
     roster[i].hp=0;
-    announcer.onDeath(roster,roster[i].team);
+    announcer.onDeath(roster,roster[i],objective);
+    objective.drop(roster[i]);
   }
-  return {announcer,heard,death,roster,start};
+  return {announcer,heard,death,roster,start,objective};
 }
 
 test('Standing notifications follow the local side, queue in a 1v1 and reset on switch',t=>{
@@ -229,7 +231,7 @@ test('Standing notifications follow the local side, queue in a 1v1 and reset on 
   assert.equal(announcer.title,'LAST PLAYER STANDING!');
   announcer.advance(2);
   assert.equal(announcer.title,'LAST ENEMY STANDING!');
-  announcer.onDeath(roster,1);
+  announcer.onDeath(roster,roster[1],{});
   announcer.advance(2);
   assert.deepEqual(heard,['last-player-standing','last-enemy-standing']);
   start(1);
@@ -271,5 +273,32 @@ test('No Clutch for a loss or an ACE and no stale standing call after a fast tra
     assert.equal(heard.includes('ace'),ace);
     if(ace) assert(!heard.includes('last-enemy-standing'));
     assert.equal(announcer.title,'');
+  }
+});
+
+test('Each killed carrier triggers a call, even on recovery, before the standing call',t=>{
+  const {announcer,heard,death,roster,objective}=fixture(t);
+  assert(readFileSync(new URL('../audio/bomb-carrier-killed.mp3',import.meta.url)).length>5000);
+  for(const i of [0,1]) {
+    const carrier=Object.assign(roster[i],{x:0,z:0});
+    assert.equal(objective.pickup([carrier]),carrier);
+    death(i);
+    assert.equal(objective.carrier,null);
+    assert.equal(announcer.title,'BOMB CARRIER KILLED!');
+    announcer.advance(1.6);
+  }
+  assert.equal(announcer.title,'LAST ENEMY STANDING!');
+  assert.deepEqual(heard,['bomb-carrier-killed','bomb-carrier-killed','last-enemy-standing']);
+});
+
+test('No carrier call for voluntary drops, non-carriers or a completed plant',t=>{
+  for(const action of ['drop','plant','other']) {
+    const {heard,death,roster,objective}=fixture(t);
+    const carrier=Object.assign(roster[0],{x:0,z:0});
+    objective.pickup([carrier]);
+    if(action==='drop') objective.drop(carrier);
+    if(action==='plant') assert.equal(objective.hold(carrier,4),'planted');
+    death(action==='other'?1:0);
+    assert.deepEqual(heard,[]);
   }
 });

@@ -195,7 +195,7 @@
 #announcer:before{left:13px;transform:skew(16deg)}
 #announcer:after{right:13px;transform:skew(-16deg)}
 #announcer strong{display:block;font:italic 800 clamp(24px,2.4vw,40px)/1.2 var(--ui);letter-spacing:-.025em}
-#announcer:is([data-call=last-round],[data-call$="-standing"]) strong{font-size:clamp(17px,1.7vw,26px)}
+#announcer:is([data-call=last-round],[data-call$="-standing"],[data-call=bomb-carrier-killed]) strong{font-size:clamp(17px,1.7vw,26px)}
 #announcer span{display:block;margin-top:3px;font-size:13px;font-weight:800;letter-spacing:.055em;color:var(--team)}
 #hud:has(#announcer:not([hidden])) #task{top:calc(var(--top) + clamp(144px,calc(120px + 3vw),170px))}
 #hud:is([data-phase=break],[data-phase=over]):has(#announcer:not([hidden])) #result{
