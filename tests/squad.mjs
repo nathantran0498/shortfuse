@@ -144,3 +144,16 @@ test('A defender tight against the barrier shortens the placement to keep it leg
   prepareDefense(p,{hold:{x:0,z:12},watch:{x:0,z:6},setup:0,pitch:.5},skills,.02);
   assert(skills.owned(p,'alarm').z>10.85);
 });
+
+test('Bots can spot a nearby crack but cannot target the invisible trip line or fire on the seam',()=>{
+  const p=bot(1),walls=[];
+  const skills=createSkills({layout:{},roster:[p],arena:open,walls});
+  const o={kind:'rift',owner:bot(0),age:0,seam:new Vector3(0,.15,-3),seamHeight:2,x:0,y:0,z:-1};
+  skills.objects.add(o);
+  assert(!visibleDevice(p,skills));
+  o.seam.z=-2;
+  assert.equal(visibleDevice(p,skills),o);
+  assert(!inspectDevice(p,skills,open,2,1,'rush',()=>.9));
+  walls.push(new Box3(new Vector3(-1,0,-1.5),new Vector3(1,3,-1)));
+  assert(!visibleDevice(p,skills));
+});

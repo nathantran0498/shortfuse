@@ -1,7 +1,7 @@
 import {rolePaths} from './agent-symbols.js?v=vitra78';
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=vitra78';
+import {agents,heroes,available,keys} from './agents.js?v=rose3';
 import {skillIcon} from './skill-icons.js?v=vitra78';
 import {nextBots} from './profile.js?v=names1';
 

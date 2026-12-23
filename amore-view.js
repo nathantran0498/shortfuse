@@ -1,4 +1,4 @@
-import {hostileRim} from './smoke.js?v=blast1';
+import {roseMist} from './smoke.js?v=setup4';
 import * as T from './vendor/three.module.min.js';
 import {segments} from './amore.js';
 
@@ -25,7 +25,7 @@ export function wildMist(o) {
     fragmentShader:`
       varying vec3 local;
       uniform float age,opacity,hostile,height;
-      ${hostileRim}
+      ${roseMist}
       void main() {
         vec3 p=local*1.65;
         p.y-=age*.62;
@@ -36,10 +36,10 @@ export function wildMist(o) {
           p=p.yzx*1.72;
         }
         float lace=pow(.5+.5*cos(8.*veil+local.y*5.-age),12.);
-        vec3 rose=mix(vec3(.105,.005,.043),vec3(.82,.13,.32),smoothstep(-.65,.75,veil));
-        rose+=vec3(.35,.093,.064)*(lace*.42+exp(-local.y*6.));
+        vec3 rose=blush(smoothstep(-.65,.75,veil));
+        rose+=vec3(.18,.21,.15)*(lace*.42+exp(-local.y*6.));
         float rim=pow(clamp(abs(local.y/height*2.-1.),0.,1.),7.);
-        gl_FragColor=vec4(smokeRim(rose,rim,age,hostile),opacity);
+        gl_FragColor=vec4(roseRim(rose,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
   });

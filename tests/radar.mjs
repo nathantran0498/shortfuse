@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createNoiseTrail} from '../radar.js';
+import {createNoiseTrail,createRadar} from '../radar.js';
 import {audibility,noiseKind} from '../acoustics.js';
 
 import {drawCastRanges} from '../skill-radar.js';
@@ -71,4 +71,44 @@ test('Spherical EMP uses the live wavefront on radar',()=>{
   const wave={owner:{team:0},kind:'interrupter',x:4,z:2,radius:7.5*metre,sweep:.6,duration:.8,age:.3};
   const calls=capture([],[wave]);
   assert.equal(calls.find(c=>c[0]==='arc')[3],3.75*metre);
+});
+
+test('Any nearsight replaces all minimap intel for the current POV and clears immediately',t=>{
+  const images=[],toggle=()=>{};
+  const context=new Proxy({
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    createLinearGradient:()=>({addColorStop(){}}),
+    drawImage:image=>images.push(image)
+  },{get:(o,k)=>o[k]??(()=>{})});
+  const canvas=()=>({getContext:()=>context,parentElement:{classList:{toggle}}});
+  const nodes={radar:canvas(),noise:{classList:{toggle}},side:{}};
+  const previous=globalThis.document;
+  globalThis.document={getElementById:id=>nodes[id],createElement:canvas};
+  t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
+  const radar=createRadar({bounds:[30,42],walls:[]});
+  const pov={hp:100,x:0,z:0,team:0,kit:{nearsight:0}};
+  const draw=player=>radar.draw(player,[player],0);
+  draw(pov);
+  const base=images.pop();
+  assert.equal(base.width,480);
+  pov.kit.nearsight=2;
+  radar.emit('shot');
+  const hidden={ [Symbol.iterator](){throw Error('Read contacts through static');} };
+  radar.draw(pov,[pov],0,null,false,hidden);
+  const staticTile=images.pop();
+  assert.notEqual(staticTile,base);
+  assert.equal(nodes.noise.textContent,'—');
+  draw({...pov,kit:{nearsight:0}});
+  assert.equal(images.pop(),base);
+  pov.kit.nearsight=.001;
+  draw(pov);assert.equal(images.pop(),staticTile);
+  pov.kit.nearsight=0;
+  draw(pov);assert.equal(images.pop(),base);
+});
+
+test('Vitra marks a diamond on radar without exposing a hidden enemy anchor',()=>{
+  const mark={kind:'anchor',owner:{team:0},age:.22,x:1,z:3};
+  assert(capture([mark]).some(c=>c[0]==='closePath'));
+  mark.owner.team=1;
+  assert(!capture([mark]).some(c=>c[0]==='closePath'));
 });

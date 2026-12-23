@@ -30,18 +30,22 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
     const {skillStage,rehearsal}=await import('../viewer-motion.js');
     const {dress,sleeves}=await import('../uniforms.js');
+    const {showMythHands}=await import('../case-motion.js');
     const loader=new GLTFLoader();
     const load=name=>{
       const b=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
     };
-    const body=(await load('WeaponDriver')).scene,hands=(await load('Hands')).scene;
+    const body=(await load('WeaponDriver')).scene,grip=await load('Hands'),hands=grip.scene;
+    const {armModel}=await import('../game-assets.js');
     const scene=new Scene();
     scene.add(body,hands);
-    const studio=skillStage(scene,body,hands);
+    const studio=skillStage(scene,body,hands,grip.animations);
     for(const hero of heroes) {
       dress(body,await load(hero),hero);
-      sleeves(hands,hero);
+      const arms=armModel(hero)?await load(armModel(hero)):null;
+      sleeves(hands,hero,arms);
+      if(hero==='Speare') studio.setDashArms(arms);
       for(const key of keys) for(const first of [true,false]) {
         const id=hero+'_'+key;
         const hold=rehearsal(hero,key,false);
@@ -52,13 +56,50 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
         const act=rehearsal(hero,key,true);
         body.visible=!first;hands.visible=first;body.userData.deform.reset();
         let loop=false;
-        for(let i=0;i<145;i++) {
+        for(let i=0;i<(act.kind==='armor'?175:145);i++) {
           if(act.advance(.04)) {loop=true;break;}
           studio.show(act,hero,first,.04);
+          if(act.kind==='warp' && act.gesture.spent) {
+            const flight=scene.getObjectByName('WarpFlight');
+            assert(flight);
+            if(i===33) assert(flight.visible && flight.getObjectByName('WarpTrail').visible);
+            if(i===44) assert(!flight.visible);
+          }
+          if(hero==='Speare' && key==='E' && first && i===2) {
+            const gloves=[];
+            scene.traverseVisible(o=>{if(o.name.startsWith('SpeareGlove')) gloves.push(o.name);});
+            assert.deepEqual(gloves.sort(),['SpeareGloveL','SpeareGloveR']);
+          }
+          if(hero==='Speare' && key==='X' && i===59) {
+            const rig=first?hands:body;
+            rig.updateMatrixWorld(true);
+            let visible=false;
+            rig.traverseVisible(o=>{
+              if(o.name==='Energy_surge') visible=o.matrixWorld.determinant()>.01;
+            });
+            assert(visible,'keep the core between both hands throughout charging');
+          }
+          if(hero==='Myth' && first && !act.gesture && i===4) {
+            const wrist=hands.getObjectByName('wristR');
+            const grip=wrist.quaternion.clone();
+            const weapons=['USP','AK47','Dagger'].map(name=>hands.getObjectByName(name));
+            const before=weapons.map(w=>w.visible);
+            const restore=showMythHands(hands,act);
+            assert(weapons.every(w=>!w.visible));
+            assert(wrist.quaternion.angleTo(grip)>.1);
+            hands.updateMatrixWorld(true);
+            hands.traverseVisible(o=>assert(o.matrixWorld.elements.every(Number.isFinite),id+' '+o.name));
+            restore();
+            assert.deepEqual(weapons.map(w=>w.visible),before);
+            assert(wrist.quaternion.equals(grip));
+          }
+          if(hero==='Miro' && key==='E' && !first && [24,65,113].includes(i)) {
+            assert.equal(body.getObjectByName('MiroPhone').visible,i===65);
+          }
           if(i===24 || i===30 || i===42) {
             scene.updateMatrixWorld(true);
             scene.traverseVisible(o=>assert(o.matrixWorld.elements.every(Number.isFinite),id+' '+o.name));
-            if(i===24 && act.gesture && !first && hero!=='Coda') {
+            if(i===24 && act.gesture && !first) {
               assert(body.getObjectByName(id).visible,id);
               assert(!body.getObjectByName('WeaponMount').visible,id);
             }

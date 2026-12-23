@@ -1,7 +1,20 @@
-import {Group,Matrix4,Quaternion,Vector3,MathUtils} from './vendor/three.module.min.js';
+import {amoreBody} from './amore-body.js';
+import {sprayTime} from './hand-actions.js?v=optics1';
+import {duneBody} from './dune-motion.js?v=duneSand2';
+import {sutureBody} from './suture-body.js?v=warpTrail1';
+import {speareMotion,dashLag} from './speare-motion.js?v=sutureWeave1';
+import {miroCamera} from './miro-motion.js';
+import {mythBody,updateGloves} from './myth-motion.js';
+import {alloyCoat} from './alloy-view.js';
+import {codaBody} from './coda-body.js?v=sonic2';
+import {aftershock} from './coda-motion.js?v=sonic2';
+import {vitraBody} from './vitra-body.js';
+import {alloyAge,alloyTime,bastionBody} from './bastion-motion.js';
+import {laserGun,droneTablet} from './scout-gear.js';
+import {Euler,Group,Matrix4,Quaternion,Vector3,MathUtils} from './vendor/three.module.min.js';
 import {cloneRig} from './scout.js?v=vitra78';
 import {weaponClip} from './hand-motion.js?v=charge1';
-import {duration as effects} from './status-effects.js?v=vitra78';
+import {duration as effects} from './status-effects.js?v=rose2';
 
 const skillClips={
   Scout:{Q:'Q_Satchel',C:'C_Drone',E:'E_Trap',X:'X_Laser'},
@@ -35,6 +48,13 @@ export function bindNative(rig,asset,hero) {
     toolRoot.add(...tools);
     body.add(toolRoot);
   }
+  const scout=hero==='Scout';
+  const gun=scout && laserGun(),tablet=scout && droneTablet();
+  const launcher=scout && toolRoot.getObjectByName('Scout_X');
+  if(scout) {
+    launcher.clear().add(gun);
+    toolRoot.add(tablet);
+  }
   rack.clear();socket.clear();rack.add(socket);
   for(const hand of hands) hand.visible=false;
   rig.add(body);
@@ -51,16 +71,19 @@ export function bindNative(rig,asset,hero) {
   for(const target of [socket,...tools]) for(const key of ['position','quaternion','scale']) bind(target,key);
   // Only bind animated descendants of the device. The filament, orbiting
   // particles and echo crystal move independently of their handle.
-  if(hero==='Suture'||hero==='Dune') {
+  if(hero==='Suture') {
     for(const clip of asset.animations) for(const track of clip.tracks) {
       if(!track.name.startsWith('Gadget_') || bindings.has(track.name)) continue;
       const [name,key]=track.name.split('.');
       bind(toolRoot.getObjectByName(name),key);
     }
   }
-  // The concentric rings rotate independently of the throwing wrist.
-  const bands=hero==='Speare'?tools.map(tool=>tool.children[0].children[0]):[];
-  for(const ring of bands) bind(ring,'quaternion');
+  const coda=hero==='Coda' && codaBody(rig,mount);
+  const vitra=hero==='Vitra' && vitraBody(rig,root,toolRoot);
+  const rose=hero==='Amore'?amoreBody(rig,toolRoot):null;
+  const dune=hero==='Dune'?duneBody(rig,toolRoot):null;
+  const weave=hero==='Suture' && sutureBody(rig,toolRoot);
+  const speare=hero==='Speare' && speareMotion(rig);
   const clips=new Map();
   for(const clip of asset.animations) {
     const tracks=new Map();
@@ -90,14 +113,16 @@ export function bindNative(rig,asset,hero) {
   const offset=new Group(),saved=new Group(),start=new Group();
   const waist=root.getObjectByName('Waist'),boneRoot=root.getObjectByName('BoneRoot');
   let cycle=0,idle=0,caseAge=0,air=0,landing=0,prior,blend=1,prevDuck=0;
-  let previousCalm=0,spraying=false;
   const myth=hero==='Myth',bastion=hero==='Bastion';
-  let brace=0;
-  let preparing=false,flying=false,wasPowered=false,powerAge=1,leapTime=0;
+  const hammer=bastion && bastionBody(rig,root,toolRoot.getObjectByName('Bastion_X'));
+  const grenade=hero==='Miro' || myth;
+  const monitor=hero==='Miro' && miroCamera(rig,root);
+  const mythPose=myth && mythBody(rig);
+  let preparing=false,flying=false,leapTime=0;
   let move='Hold',stepTime=0,impact,age=0;
   function reset() {
-    previousCalm=0;spraying=false;brace=0;
-    preparing=flying=wasPowered=false;powerAge=1;leapTime=0;
+    if(monitor) monitor(false,0);
+    preparing=flying=false;leapTime=0;
     prior=impact=null;
     age=air=landing=caseAge=idle=cycle=prevDuck=0;
     move='Hold';stepTime=0;
@@ -115,7 +140,14 @@ export function bindNative(rig,asset,hero) {
     stepTime=speed>.12?cycle*duration:idle%duration;
   }
   function hit(zone,side) {impact=side?'Death'+side:zone;age=0;}
-  function pose(dt,motion,duck=0,height=0,cast=null,plant=0,calm=0,dash=null,kit=null) {
+  const basis=new Quaternion(),delta=new Quaternion();
+  function rotateJoint(bone,x,y,z) {
+    bone.parent.getWorldQuaternion(basis).invert().multiply(rig.getWorldQuaternion(delta));
+    delta.setFromEuler(twist.set(x,y,z,'YXZ'));
+    bone.quaternion.premultiply(delta.premultiply(basis).multiply(basis.invert()));
+  }
+  const twist=new Euler(),qDash=new Quaternion();
+  function pose(dt,motion,duck=0,height=0,cast=null,plant=0,calm=0,dash=null,kit=null,remote=null) {
     const {slot,active,weaponId}=motion;
     const dead=impact?.startsWith('Death');
     const low=duck>0 && duck<1;
@@ -124,8 +156,7 @@ export function bindNative(rig,asset,hero) {
     // Phi Bộ has its own anticipation and one-knee tuck. Use actual lift
     // and touchdown, including low ceilings, quicksand and raised platforms.
     if(myth) {
-      powerAge=kit?.boost && !wasPowered?0:powerAge+dt;
-      wasPowered=!!kit?.boost;
+      updateGloves(rig,kit);
       if(dead) preparing=flying=false;
       else if(kit?.flight>0) {
         preparing=true;flying=false;leapTime=effects.flight-kit.flight;
@@ -162,72 +193,80 @@ export function bindNative(rig,asset,hero) {
       name=weaponClip(active,weaponId);at=motion.time;
     }
     if(slot===4) {name=plant?'CasePlant':'CaseDraw';at=plant||caseAge;}
+    const watching=monitor && !dead && !cast && remote?.kind==='camera';
+    if(watching) {name='Hold';at=idle%clips.get(name).duration;}
+    const piloting=scout && !dead && remote?.kind==='drone' && remote.age>=.14;
+    let scoutCast,strike,throwPose,energy,weaving,sandPose,lightPose,codaPose;
     if(cast && !cast.gesture.lowering) {
       name=skill[cast.key];
       const state=cast.gesture.sample();
+      if(speare && !dead) energy=state;
+      if(dune && !dead) sandPose=state;
+      if(vitra && !dead) lightPose=state;
+      if(coda && !dead) codaPose=state;
+      if(weave && !dead && cast.key!=='X') weaving=state;
       // Hold the ready pose indefinitely, then sync the release to the
       // simulation clock even if the button was pressed during equip.
       const duration=clips.get(name).duration;
       const commit=(Math.ceil(.51*Math.ceil(duration*60))-1)*duration/Math.ceil(duration*60);
-      if(hero==='Suture'||hero==='Dune') holdTime=Math.max(0,state.age-commit-Math.max(0,state.windTime));
+      if(hero==='Suture') holdTime=Math.max(0,state.age-commit-Math.max(0,state.windTime));
       at=state.windTime>=0?commit+state.windTime:Math.min(state.age,commit);
+      if(bastion && cast.key==='X') {
+        strike=state;
+        // Hold the watch steady. The live fist replaces the baked index tap.
+        at=Math.min(at,commit);
+      }
+      if(scout) {
+        scoutCast=state;
+      }
+      if((scout && cast.key==='Q') || (grenade && cast.key==='C')) {
+        throwPose=state;
+        if(state.windTime>=0) {
+          // Match the hand opening in the authored clip to the longer backswing.
+          const u=state.windTime;
+          at=commit+(u<.24?u*.29:u<.40?.0696+(u-.24)*.44:.14+(u-.40)*1.17);
+        }
+      }
+      if(coda && cast.key==='X' && state.windTime>=0)
+        at=commit+(duration-commit)*MathUtils.smoothstep(state.windTime,aftershock.delay-.12,aftershock.delay+.24);
       if(hero==='Vitra' && cast.key==='X' && state.windTime>=0)
         at=commit+(duration-commit)*Math.min(1,state.windTime/effects.channel);
     }
-    // An instant cast cannot block gunplay or resume halfway through a spray.
-    if(hero==='Amore') {
-      if(calm>previousCalm) spraying=true;
-      previousCalm=calm;
-      const sprayTime=effects.calm-calm;
-      if(dead || cast || slot===4 || motion.lowering || (active && !active.endsWith('Hold')) ||
-         sprayTime>=clips.get(skill.Q).duration) spraying=false;
-      if(spraying) {name=skill.Q;at=sprayTime;}
-    }
+    const sprayAge=effects.calm-calm;
+    const spraying=rose && !dead && sprayAge>=0 && sprayAge<sprayTime-1e-8;
+    if(spraying) {name=skill.Q;at=sprayAge*clips.get(skill.Q).duration/sprayTime;}
     const sliding=hero==='Speare' && !!dash && !dead;
+    const lag=sliding && dashLag(dash,twist.setFromQuaternion(rig.getWorldQuaternion(qDash),'YXZ').y);
     if(sliding) {
       name=skill.E;at=dash.elapsed;
     }
-    // Instant buffs leave the trigger and reload animation available.
+    // Only the anchor keeps the weapon in the other hand.
+    const reflecting=vitra && !dead && !cast && kit?.lightKey==='Q' && kit.lightAge<alloyTime-1e-8;
     let impulse;
-    if(myth && !dead && !leaping && !cast && !duck && slot!==4 && (!active || active.endsWith('Hold'))) {
-      const sprint=effects.haste-(kit?.haste||0);
-      if(powerAge<clips.get(skill.X).duration) impulse=[skill.X,powerAge];
-      else if(sprint<clips.get(skill.Q).duration) impulse=[skill.Q,sprint];
-      if(impulse && slot===2) [name,at]=impulse;
-    }
+    const gesture=myth && !dead && !cast && slot!==4 && kit?.mythGesture;
     if(hero==='Vitra' && !dead && !cast && !motion.lowering && slot!==4 && (!active || active.endsWith('Hold'))) {
       const key=kit?.lightKey,elapsed=kit?.lightAge;
-      if(key && elapsed<clips.get(skill[key]).duration) impulse=[skill[key],elapsed];
+      if(key==='E' && elapsed<.62) impulse=[skill[key],elapsed];
     }
-    if(bastion) {
-      // Alloy armor is instant. Brace the shoulders without taking away
-      // the weapon, or interrupting the trigger, a reload or a deployment.
-      const elapsed=effects.armor-(kit?.armor||0);
-      const duration=clips.get(skill.Q).duration;
-      const ready=!dead && !cast && !height && !motion.lowering && slot!==4 &&
-        (!active || active.endsWith('Hold')) && elapsed>=0 && elapsed<duration;
-      brace=ready?Math.sin(Math.PI*elapsed/duration)**2:0;
-      if(ready) {
-        impulse=[skill.Q,elapsed];
-        if(slot===2) [name,at]=impulse;
-      }
-    }
+    const alloy=bastion && !dead && !cast && slot!==4 && alloyAge(kit)<alloyTime-1e-8;
+    if(piloting) {name=skill.C;at=.58;}
     if(dead) {name=impact;at=age;}
     const clip=clips.get(name);
-    sample(clip,at,channels);
-    if(holdTime && !dead) {
-      // Keep the orb and crystal spinning even when waiting for the click.
-      if(hero==='Dune') {
-        const device=toolRoot.getObjectByName('Gadget_'+cast.key);
-        if(cast.key!=='C') {
-          for(const band of device.children) {
-            if(band.userData.sandBand) band.rotation.z+=holdTime;
-          }
-        }
-      } else if(name===skill.Q) {
-        const orb=toolRoot.getObjectByName('Gadget_Q');
-        for(let i=1;i<=3;i++) orb.children[i].rotation.y+=holdTime*i;
-      } else if(name===skill.X) toolRoot.getObjectByName('Gadget_X').children.at(-1).rotation.y+=3*holdTime;
+    const firing=scout && name===skill.X;
+    const throwing=throwPose && !dead && throwPose.windTime>=0;
+    // The rifle stance closes the right hand around the trigger grip and
+    // puts the left palm under the fore-end instead of gripping two rails.
+    if(firing) sample(clips.get('AKHold'),0,channels);
+    else sample(clip,at,channels);
+    if(holdTime && !dead && name===skill.X)
+      toolRoot.getObjectByName('Gadget_X').children.at(-1).rotation.y+=3*holdTime;
+    if(throwing && grenade) {
+      // The original C clip scales the prop away before the new release.
+      // Keep a full grip right up to the physics handoff, then hide it.
+      const prop=toolRoot.getObjectByName(hero+'_C');
+      const scale=clip.tracks.get(bindings.get(hero+'_C.scale'));
+      if(throwPose.spent) prop.scale.setScalar(0);
+      else prop.scale.fromArray(scale.evaluate(clip.duration*.5));
     }
     if(dead || sliding) socket.scale.setScalar(1);
     // Preserve the upper clip's exact hand-to-socket relationship when
@@ -236,19 +275,44 @@ export function bindNative(rig,asset,hero) {
     relative.copy(spine.matrixWorld).invert().multiply(socket.matrixWorld);
     relative.decompose(offset.position,offset.quaternion,offset.scale);
     if(tools.length) {
-      if(hero==='Speare') {
-        // Bank toward the current dash direction in the actor's local frame.
-        // The movement system owns translation, including wall stops.
-        const side=sliding?dash.x*Math.cos(rig.rotation.y)-dash.z*Math.sin(rig.rotation.y):0;
-        body.rotation.z=sliding?-.24*side*Math.sin(Math.PI*at/clip.duration):0;
-      }
+      if(speare) body.rotation.z=sliding?-.24*lag.side*Math.sin(Math.PI*at/clip.duration):0;
       toolRoot.visible=!sliding && !(bastion && name===skill.Q) && (myth?name===skill.C:deviceClips.has(name));
-      mount.visible=!sliding && !toolRoot.visible;
+      mount.visible=!reflecting && !watching && !gesture && !alloy && !sliding && !toolRoot.visible;
       if(toolRoot.visible) {
         // Keep devices in the hands when ducking, looking up or flinching.
         toolOffset.copy(spine.matrixWorld).invert().multiply(rack.matrixWorld);
-        for(const tool of tools) tool.visible=tool.name===hero+'_'+name[0] && tool.scale.x>.001;
+        if(scout) {
+          tablet.visible=piloting;
+          if(firing || piloting) {
+            // Place the new props in the same actor space as the sampled hands.
+            toolOffset.copy(spine.matrixWorld).invert().multiply(rig.matrixWorld);
+            if(firing) {
+              launcher.position.set(.08,1.272,-.323);
+              launcher.quaternion.identity();launcher.scale.setScalar(1);
+              gun.userData.charge(scoutCast);
+            } else {
+              const lift=MathUtils.smoothstep(remote.age,.14,.44);
+              tablet.position.set(-.008,1.188-.035*(1-lift),-.352);
+              tablet.rotation.set(-.54-.26*(1-lift),0,-.035+.022*Math.sin(remote.age*3));
+              tablet.userData.track(remote.age);
+            }
+          }
+        }
+        for(const tool of tools) tool.visible=!piloting && tool.name===hero+'_'+name[0] && tool.scale.x>.001;
       }
+    }
+    if(throwing) {
+      const t=throwPose.windTime;
+      const draw=MathUtils.smoothstep(t,0,.235)*(1-MathUtils.smoothstep(t,.235,.41));
+      // Pivot at the shoulder. Recompute the prop socket from the hand
+      // before bending the spine so the bag never separates from the palm.
+      const arm=root.getObjectByName('R_Upperarm');
+      arm.updateWorldMatrix(true,false);
+      const local=world.copy(arm.matrixWorld).invert().multiply(rack.matrixWorld);
+      const swing=MathUtils.smoothstep(t,.265,.39)*(1-MathUtils.smoothstep(t,.40,.62));
+      rotateJoint(arm,.75*swing,-2.03*draw-.42*swing,-.28*draw);
+      arm.updateWorldMatrix(true,false);
+      toolOffset.copy(spine.matrixWorld).invert().multiply(arm.matrixWorld).multiply(local);
     }
     if(!dead && !sliding) {
       if(name!==gait && name!=='AK'+gait && !(hero==='Suture' && name===skill.X && gait==='Hold' && !duck)) {
@@ -274,13 +338,28 @@ export function bindNative(rig,asset,hero) {
           if(impact.startsWith('HitLeg') && !duck) sample(hitClip,age,legs,w*.7);
         }
       }
+      if(throwing || ((lightPose||codaPose) && cast.key==='C' && (lightPose||codaPose).windTime>=0) || (sandPose && (cast.key==='C'||cast.key==='E'))) {
+        const t=(throwPose||sandPose||lightPose||codaPose).windTime;
+        const wind=MathUtils.smoothstep(t,0,.245)*(1-MathUtils.smoothstep(t,.245,.43));
+        const follow=MathUtils.smoothstep(t,.26,.44)*(1-MathUtils.smoothstep(t,.44,.74));
+        rotateJoint(waist,.085*wind-.16*follow,-.34*wind+.16*follow,-.115*wind+.06*follow);
+      }
+      if(piloting) {
+        const nod=MathUtils.smoothstep(remote.age,.14,.47);
+        rotateJoint(root.getObjectByName('Head'),-.39*nod,.028*Math.sin(remote.age*3),0);
+        rotateJoint(root.getObjectByName('R_Thumb1'),.095*Math.sin(remote.age*8),0,0);
+      }
+      if(firing) {
+        const dip=Math.max(1-scoutCast.raise,scoutCast.drop);
+        rotateJoint(waist,-.6*dip+.055*scoutCast.burst,0,0);
+      }
       // Pitch in actor space. The waist is a child of the rotated Tripo hip.
       waist.parent.getWorldQuaternion(temp).invert().multiply(rig.getWorldQuaternion(aim));
       const axis=vec.copy(up).applyQuaternion(temp);
-      waist.quaternion.premultiply(aim.setFromAxisAngle(axis,chest.rotation.x));
+      waist.quaternion.premultiply(aim.setFromAxisAngle(axis,watching?0:chest.rotation.x));
     }
     age+=dt;
-    const state=name+'-'+gait;
+    const state=watching?'Monitor':name+'-'+gait;
     if(prior!==state) {
       blend=prior && !name.endsWith('Fire')?0:1;
       for(const b of channels) b.from.copy(b.previous);
@@ -295,6 +374,7 @@ export function bindNative(rig,asset,hero) {
       }
       offset.position.lerp(start.position,w);offset.quaternion.slerp(start.quaternion,w);offset.scale.lerp(start.scale,w);
     }
+    if(monitor) monitor(watching,dt);
     for(const b of channels) b.previous.copy(b.value);
     saved.position.copy(offset.position);saved.quaternion.copy(offset.quaternion);saved.scale.copy(offset.scale);
     spine.updateWorldMatrix(true,false);mount.parent.updateWorldMatrix(true,false);
@@ -302,6 +382,22 @@ export function bindNative(rig,asset,hero) {
       toolRoot.matrix.copy(body.matrixWorld).invert().multiply(spine.matrixWorld).multiply(toolOffset);
       toolRoot.matrixWorldNeedsUpdate=true;
     }
+    if(spraying) rose.spray(sprayAge,chest.rotation.x);
+    if(rose && toolRoot.visible && name===skill.X) rose.animate(dt);
+    if(coda) coda(cast?.key,codaPose,chest.rotation.x);
+    if(vitra) vitra(lightPose?cast.key:reflecting?'Q':impulse?'E':null,lightPose,kit,chest.rotation.x,dead,duck);
+    if(sandPose && toolRoot.visible) dune.pose(cast.key,sandPose,chest.rotation.x);
+    if(weaving && toolRoot.visible) weave(cast.key,weaving,chest.rotation.x);
+    if(energy || sliding) {
+      if(energy) {
+        toolRoot.matrix.copy(body.matrixWorld).invert().multiply(rig.matrixWorld);
+        toolRoot.matrixWorldNeedsUpdate=true;
+      }
+      speare(sliding?'E':cast.key,energy || {age:dash.elapsed,raise:1,drop:0},null,lag,chest.rotation.x);
+    }
+    if(gesture) mythPose(gesture);
+    if(bastion) alloyCoat(rig,dead?0:kit?.armor||0);
+    if(alloy || (strike && !dead)) hammer(alloyAge(kit),strike);
     offset.updateMatrix();
     world.multiplyMatrices(spine.matrixWorld,offset.matrix);
     mount.matrixAutoUpdate=false;
@@ -327,15 +423,7 @@ export function bindNative(rig,asset,hero) {
     vec.fromArray(sample).sub(anchor);
     const scale=move==='Hold'||move==='Crouch'?.46:.36*bob;
     hands.position.set(vec.x*scale,vec.y*scale,vec.z*scale*.45);
-    if(brace) {
-      hands.position.y-=.032*brace;
-      hands.position.z+=.046*brace;
-      hands.rotation.z-=.09*brace;
-    }
     if(myth) {
-      const pulse=Math.sin(Math.PI*Math.min(1,powerAge/clips.get(skill.X).duration));
-      hands.rotation.z-=.22*pulse;
-      hands.position.x-=.032*pulse;
       if(preparing || flying) {
         const compress=preparing?Math.sin(Math.PI*leapTime/.33):0;
         const arc=Math.sin(Math.PI*MathUtils.clamp((leapTime-.33)/1.16,0,1));
@@ -350,6 +438,10 @@ export function bindNative(rig,asset,hero) {
     for(const hand of hands) hand.visible=true;
     if(tools.length) mount.visible=true;
     mount.matrixAutoUpdate=true;mount.updateMatrix();
+    if(coda) coda.dispose();
+    if(vitra) vitra.dispose();
+    rose?.dispose();
+    dune?.dispose();
     body.removeFromParent();skin.skeleton.dispose();
   }};
 }

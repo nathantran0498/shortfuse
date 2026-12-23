@@ -1,21 +1,27 @@
+import {showCalm} from './amore-motion.js?v=rose2';
+import {mythTimes} from './hand-actions.js?v=optics1';
+import {alloyCoat} from './alloy-view.js?v=vitraArms1';
+import {duration} from './status-effects.js?v=rose2';
+import {alloyTime} from './bastion-motion.js';
+import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
 import {voicePlayer} from './viewer-voices.js?v=gallery1';
 import {createCasings} from './casings.js';
 import {weaponClip} from './hand-motion.js?v=charge1';
-import {boltEjection} from './inventory.js?v=charge1';
+import {boltEjection} from './inventory.js?v=optics1';
 import {createLocomotion} from './locomotion.js?v=vitra78';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=vitra78';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
-import {moves,rehearsal,skillStage,canEquip} from './viewer-motion.js?v=gallery1';
-import {agents,heroes,keys} from './agents.js?v=vitra78';
-import {dress,sleeves} from './uniforms.js?v=native1';
+import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=sonic2';
+import {agents,heroes,keys} from './agents.js?v=rose3';
+import {dress,sleeves} from './uniforms.js?v=sonic2';
 import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=vitra78';
-import {loadModel,modelURL} from './game-assets.js?v=native1';
+import {loadModel,modelURL,armModel} from './game-assets.js?v=duneSand2';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createSmokePass} from './smoke.js?v=rim1';
+import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask} from './enemy-outline.js';
 
 const $=selector=>document.querySelector(selector);
@@ -73,12 +79,16 @@ try {
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
   const load=name=>loadModel(loader,renderer,name);
-  const [body,hands,arsenal,initialAsset]=await Promise.all(['WeaponDriver','Hands','Arsenal',hero].map(load));
+  async function loadHero(id) {
+    const [body,arms]=await Promise.all([load(id),armModel(id)?load(armModel(id)):null]);
+    return {body,arms};
+  }
+  const [body,hands,arsenal,initialAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero)]);
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
   let framedImpact=false, previewTime=0, falling=false;
-  const fpCamera=new T.PerspectiveCamera(60,1,.02,3);
+  const fpCamera=new T.PerspectiveCamera(60,1,.02,16);
   hands.scene.visible=false;
   scene.add(hands.scene);
   const lift=new T.Group();lift.add(model);
@@ -129,22 +139,23 @@ try {
   let team=0,close=false;
   const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
   const backdrop=new T.Color(0x263c49);
-  const stage=skillStage(scene,model,hands.scene);
+  const stage=skillStage(scene,model,hands.scene,hands.animations);
   const variant=$('#variant'),equipped={1:'ak',2:'usp'};
   const assets=new Map([[hero,Promise.resolve(initialAsset)]]);
   let request=0;
   function updateRigLink() {
-    $('#file').href=modelURL(first?'Hands':hero);
+    $('#file').href=modelURL(first?(armModel(hero)||'Hands'):hero);
     $('#file').hidden=false;
   }
-  function showHero(asset) {
+  function showHero({body:asset,arms}) {
     stage.clear();
     mixers.forEach(m=>m.stopAllAction());
     reaction.reset();
     dress(model,asset,hero);
     showSkeleton();
     for(const shadow of shadows) shadow.foot=model.userData.deform.root.getObjectByName(shadow.name);
-    sleeves(hands.scene,hero);
+    sleeves(hands.scene,hero,arms);
+    if(hero==='Speare') stage.setDashArms(arms);
     rim.material.color.set(agents[hero].color);
     profile();
     updatePanel();
@@ -157,7 +168,7 @@ try {
     const n=++request;
     $('#load').hidden=false;
     $('#load').textContent='Đang tải '+label(id)+'…';
-    if(!assets.has(id)) assets.set(id,load(id));
+    if(!assets.has(id)) assets.set(id,loadHero(id));
     let asset;
     try {asset=await assets.get(id);}
     catch(error) {
@@ -174,7 +185,7 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=action && ['tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=action && ['sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
     fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
@@ -442,12 +453,19 @@ try {
     }
     reaction.apply();
     if(team && !first && !falling) outline.add(model);
+    alloyCoat(hands.scene,first && action?.kind==='armor'?Math.max(0,duration.armor-action.age):0,true);
+    const recalling=action?.kind==='anchor' && action.age>=recallAt;
+    const restore=first && hero==='Myth' && action && action.age<mythTimes[action.kind]?showMythHands(hands.scene,action):
+      first && action?.kind==='armor' && action.age<alloyTime?showAlloyHands(hands.scene,action.age):
+      first && hero==='Vitra' && action?showVitraHands(hands.scene,action.kind,recalling?action.age-recallAt:action.age,recalling):
+      first && action?.kind==='calm'?showCalm(hands.scene,action.age):null;
     try {
       if(composite && outline.enabled) {
         scene.background=backdrop;
         composite(scene,camera,[],0,true);
       } else renderer.render(scene,first?fpCamera:camera);
     } finally {
+      restore?.();
       scene.background=null;
       outline.restore();
     }

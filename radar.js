@@ -1,4 +1,4 @@
-import {drawCastRanges} from './skill-radar.js?v=vitra78';
+import {drawCastRanges} from './skill-radar.js?v=sonic2';
 import {isZone,zoneState} from './zones.js?v=sphere1';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
 import {gates} from './rounds.js?v=setup1';
@@ -27,6 +27,46 @@ export function createNoiseTrail() {
 }
 
 const circle=Math.PI*2;
+// Sample a cached noise texture instead of drawing stale contacts under a filter.
+function makeInterference(width,height) {
+  const tile=document.createElement('canvas'),g=tile.getContext('2d');
+  const rows=Math.ceil(128*height/width);
+  tile.width=256;tile.height=128+rows;
+  const pixels=g.createImageData(tile.width,tile.height);
+  let seed=71;
+  for(let i=0;i<pixels.data.length;i+=4) {
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const v=(seed>>>25)*((i&1024) ? .52 : .9);
+    pixels.data[i]=8+v*.7;
+    pixels.data[i+1]=21+v;
+    pixels.data[i+2]=32+v*1.1;
+    pixels.data[i+3]=255;
+  }
+  g.putImageData(pixels,0,0);
+  return (ctx,now)=>{
+    const frame=Math.floor(now/65);
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(tile,frame*47%128,frame*79%128,128,rows,0,0,width,height);
+    const y=frame*9%(height+80)-80;
+    ctx.fillStyle='#7ce6ef33';ctx.fillRect(0,y,width,18);
+    ctx.fillStyle='#020e1b88';ctx.fillRect(0,y+23,width,5);
+    ctx.fillStyle='#8df5ff33';ctx.fillRect(0,y+35,width,2);
+    // Crossed-out signal, kept still while the scan line rolls past.
+    ctx.translate(width/2,height/2);
+    ctx.fillStyle='#091621de';ctx.beginPath();ctx.arc(0,0,58,0,circle);ctx.fill();
+    ctx.strokeStyle='#e1f7ff';ctx.lineWidth=6;ctx.lineCap='round';
+    for(const r of [12,25,38]) {
+      ctx.beginPath();ctx.arc(0,20,r,-2.33,-.81);ctx.stroke();
+    }
+    ctx.beginPath();ctx.moveTo(-29,-28);ctx.lineTo(29,30);
+    ctx.strokeStyle='#091621';ctx.lineWidth=15;ctx.stroke();
+    ctx.strokeStyle='#ffa79c';ctx.lineWidth=6;ctx.stroke();
+    ctx.restore();
+  };
+}
+
 export function createRadar(layout) {
   const canvas=document.getElementById('radar'),ctx=canvas.getContext('2d');
   const side=document.getElementById('side'),noise=document.getElementById('noise');
@@ -76,11 +116,25 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
+  let interference;
   function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen) {
     const s=player.team?-1:1,unit=extent/33;
     const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
     canvas.parentElement.classList.toggle('attack',!!player.team);
+    if(player.hp===0) trail.clear();
+    const jammed=player.hp>0 && player.kit?.nearsight>0;
+    const pulse=!jammed && trail.read();
+    const label=pulse?pulse.meters+' m':'—';
+    if(noise.textContent!==label) {
+      noise.textContent=label;
+      noise.classList.toggle('audible',!!pulse);
+    }
+    if(jammed) {
+      interference??=makeInterference(canvas.width,canvas.height);
+      interference(ctx,performance.now());
+      return;
+    }
     ctx.setTransform(s,0,0,s,cx,cy);
     ctx.clearRect(-cx,-cy,2*cx,2*cy);
     ctx.drawImage(base,-cx,-cy);
@@ -90,13 +144,6 @@ export function createRadar(layout) {
       ctx.fillStyle=player.team?'#ff9755':'#67f2ff';
       ctx.fillRect(-w,gates[player.team]-.35,w*2,.7);
       ctx.restore();
-    }
-    if(player.hp===0) trail.clear();
-    const pulse=trail.read();
-    const label=pulse?pulse.meters+' m':'—';
-    if(noise.textContent!==label) {
-      noise.textContent=label;
-      noise.classList.toggle('audible',!!pulse);
     }
     if(pulse) {
       ctx.globalAlpha=pulse.opacity;

@@ -6,6 +6,7 @@ import * as T from './vendor/three.module.min.js';
 export const centreHeight=.45;
 export const smokeDuration=16;
 export const smokeWarningAt=smokeDuration-2;
+export const perfumeDelay=.45,perfumeDuration=12;
 const fadeDuration=.35;
 export function smokeOpacity(age=0,duration=smokeDuration) {
   if(age<=duration-fadeDuration) return 1;
@@ -36,9 +37,22 @@ export const hostileRim=`
   }
 `;
 
+// Shared linear-space blush palette for the diffuser and Wild Mist.
+// A red wash stays visible even from the centre, where there is no rim.
+export const roseMist=`
+  vec3 blush(float value){
+    return mix(vec3(.79,.306,.455),vec3(1.,.73,.845),clamp(value,0.,1.));
+  }
+  vec3 roseRim(vec3 rgb,float rim,float age,float hostile){
+    float red=hostile*(.28+.28*sqrt(clamp(rim,0.,1.)))*(.96+.04*sin(age*3.2));
+    return mix(rgb,vec3(1.,.014,.038),red);
+  }
+`;
+
 // Both render paths use the same rising wave and accelerated wisps.
 export const smokeShading=`
   ${hostileRim}
+  ${roseMist}
   float hash(vec3 a){
     a=fract(a*.1031);a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
@@ -67,7 +81,20 @@ export const smokeShading=`
     }
     return rgb;
   }
-  vec3 roseColor(vec3 rgb){return vec3(.18,.012,.06)+vec3(1.1,.28,.43)*rgb.b;}
+  vec3 roseColor(vec3 rgb,vec3 local,float age,float rim){
+    vec3 rose=blush((rgb.b-.08)*2.25);
+    float start=${(smokeDuration-perfumeDuration).toFixed(1)};
+    float bloom=1.-smoothstep(start,start+.46,age);
+    float lift=smoothstep(${smokeWarningAt.toFixed(1)},${(smokeDuration-fadeDuration).toFixed(2)},age);
+    if(bloom+lift>0.){
+      float twist=local.y*4.-age*(2.+lift);
+      vec2 curl=mat2(cos(twist),-sin(twist),sin(twist),cos(twist))*local.xz;
+      float mist=noise(vec3(curl*4.,local.y*5.-age*2.));
+      float silk=pow(.5+.5*cos(local.y*16.+mist*9.-age*6.),5.);
+      rose+=vec3(.42,.14,.17)*(bloom+lift)*(.26*rim+silk*mist);
+    }
+    return rose;
+  }
   vec3 sandColor(vec3 rgb){
     return mix(vec3(.15,.046,.017),vec3(1.,.69,.28),clamp(rgb.g*2.3,0.,1.));
   }
@@ -128,8 +155,9 @@ export function createSmokePass(renderer) {
           float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
           vec3 tint=smokeColor(local,timing[i].x,rim);
           if(timing[i].z>0.) tint=sandColor(tint);
-          if(timing[i].z<0.) tint=roseColor(tint);
-          tint=smokeRim(tint,rim,timing[i].x,timing[i].w);
+          if(timing[i].z<0.) {
+            tint=roseRim(roseColor(tint,local,timing[i].x,rim),rim,timing[i].x,timing[i].w);
+          } else tint=smokeRim(tint,rim,timing[i].x,timing[i].w);
           // An expiring cloud cannot clear another smoke in the same sightline.
           if(surface<nearest){
             haze=mix(haze,tint,opacity>0.?density/max(opacity,density):1.);

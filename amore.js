@@ -4,7 +4,8 @@ import {metre} from './sand.js';
 import {feet} from './arena.js?v=fort1';
 import {intersectCover} from './wall-box.js?v=speare1';
 
-const range=12*metre,halfCone=Math.cos(50*Math.PI/180);
+export const atomizerRange=12*metre,atomizerHalfAngle=50*Math.PI/180;
+const range=atomizerRange,halfCone=Math.cos(atomizerHalfAngle);
 const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
 const ray=new Ray(),hit=new Vector3(),box=new Box3();
 
@@ -126,10 +127,10 @@ export function updateWild(o,dt,roster,remove) {
     if(o.opacity<=1e-8) {remove(o);return;}
   } else o.reach=o.radius*Math.min(1,o.age/4);
   for(const q of roster) {
-    const inside=q.hp && q.team!==o.owner.team && feet(q)+1.86-.44*q.duck>=o.y &&
+    const inside=q.hp && feet(q)+1.86-.44*q.duck>=o.y &&
       inWild(o,q.x,Math.max(o.y,feet(q)),q.z);
     if(fieldContact(o,q,'nearsight',inside) && q.kit.nearsight<=2)
       q.kit.nearsight=q.kit.nearsightDuration=2;
-    if(fieldContact(o,q,'paranoia',inside)) q.kit.paranoia=2;
+    if(fieldContact(o,q,'paranoia',inside && q.team!==o.owner.team)) q.kit.paranoia=2;
   }
 }

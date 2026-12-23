@@ -27,7 +27,7 @@
 #hud #tablet{position:fixed;inset:0;transform:none;z-index:3;pointer-events:none;background:#04152650}
 #tablet canvas{display:block;width:100vw;height:100vh}
 #hud:has(#board:not([hidden])) :is(#tablet,#status,#kit){visibility:hidden}
-#hud.armored{box-shadow:inset 0 0 90px #47baff96}
+#hud.armored{box-shadow:inset 0 0 55px #90dfff4d,inset 0 0 12px #ffca6742}
 #hud.fast{box-shadow:inset 0 0 72px #ffca44a8}
 #feed .skillKill{display:grid;place-items:center;min-width:2.6em;flex:none}
 #feed .skillKill svg{width:2.2em;height:2.2em;filter:drop-shadow(0 1px 1px #00111ae6)}
@@ -108,3 +108,8 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 .skillSlot svg.skillHint.single{width:5.38em}
 .invalidAim .skillHint>path,.invalidAim .skillHint [data-action]:first-child{stroke:#ff747b}
 .noTarget .skillHint [data-action=confirm],.noTarget .skillHint [data-action=confirm]+g{opacity:.4}
+
+#laserWarning{pointer-events:none;position:absolute;z-index:8;top:calc(50% - 88px);left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;padding:6px 11px 8px;border-radius:4px;overflow:hidden;background:#351019e8;border:1px solid #ff6b57;color:#fff4e6;letter-spacing:.13em;font-weight:800;font-size:12px;box-shadow:0 0 16px #ff462a59;opacity:var(--pulse)}
+#laserWarning[hidden]{display:none}
+#laserWarning svg{width:18px;height:18px;fill:none;stroke:#ffad6c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#laserWarning i{position:absolute;inset:auto 0 0;height:3px;background:#ff6545;transform:scaleX(var(--charge));transform-origin:left}

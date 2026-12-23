@@ -43,6 +43,7 @@ export function sphericalBlast(o) {
   }
   const streaks=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({...glow,color}));
   const core=new T.Mesh(new T.SphereGeometry(1,20,12),new T.MeshBasicMaterial({...glow,color:0xfff9ed}));
+  core.visible=o.kind!=='optic';
   group.add(shell,streaks,core);
   group.userData.duration=o.duration;
   group.userData.sample=()=>{

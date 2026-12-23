@@ -1,7 +1,7 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
 import {sand} from './sand.js';
-export const duration={reflect:8,weak:4,channel:2.25,calm:4,intoxicated:2.25,paranoia:2,deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
+export const duration={reflect:8,weak:4,channel:2.25,calm:6,intoxicated:2.25,paranoia:2,deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
 const effects=[
   ['reflect','Phản Quang',true,'M12 2 3 6l2 9 7 7 7-7 2-9ZM12 6l3 6-3 5-3-5Z'],
   ['weak','Suy Yếu',false,'M9 3 3 6l2 10 6 6 1-8-3-2 6-9 6 3-2 10-3 3'],
@@ -34,7 +34,7 @@ export function effectFraction(p,key) {
   if(key==='boost') return Number(k.boost);
   if(key==='regen' && !k.boost) return 0;
   const seconds=key==='shield'?p.shield:k[key];
-  const total=key==='nearsight' && k.nearsightDuration?k.nearsightDuration:key==='stun' && k.stunDuration?k.stunDuration:key==='reveal' && k.revealDuration?k.revealDuration:key==='flash' && k.flashDuration?k.flashDuration:duration[key];
+  const total=k[key+'Duration'] || duration[key];
   return seconds>0?Math.min(1,seconds/total):0;
 }
 

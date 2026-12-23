@@ -2,7 +2,7 @@ import {reflected} from './vitra.js?v=vitra78';
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter,sensor} from './coda-motion.js?v=blast1';
+import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
@@ -11,7 +11,7 @@ const pos=o=>new Vector3(o.x,o.y,o.z);
 const feetAt=p=>new Vector3(p.x,feet(p),p.z);
 const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
-const cone=Math.cos(35*Math.PI/180);
+const cone=Math.cos(aftershock.halfAngle);
 
 export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
@@ -103,11 +103,13 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
         o.box=new Box3().setFromCenterAndSize(pos(o),new Vector3(.22,.21,.22));
       } else {
         move(o,o.origin);
-        o.radius=2.5*metre;o.marks=[];
+        o.kit=p.kit;
+        o.kit.channel=o.kit.channelDuration=aftershock.delay;
+        o.radius=aftershock.radius;o.marks=[];
         for(const q of roster) {
           if(!q.hp || q.team===p.team) continue;
           const d=distance(o,q),at=feetAt(q);
-          if(d<=18*metre && Math.abs(at.y-o.y)<=2*metre &&
+          if(d<=aftershock.range && Math.abs(at.y-o.y)<=aftershock.height &&
              (at.x-o.x)*o.dir.x+(at.z-o.z)*o.dir.z>=d*cone) o.marks.push(at);
         }
         sound('beep',o);
@@ -149,14 +151,16 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
       if(state.active && !o.active && !o.disabled) sound('confirm',o);
       o.active=state.active && !o.disabled;
     } else {
-      if(t>=.75 && !o.beat) {o.beat=true;sound('beep',o);}
-      if(t<1.5) return;
+      if(!o.owner.hp || o.owner.kit!==o.kit) return remove(o);
+      o.kit.channel=Math.max(0,aftershock.delay-o.age);
+      if(t>=aftershock.delay/2 && !o.beat) {o.beat=true;sound('beep',o);}
+      if(t<aftershock.delay) return;
       for(const q of roster) {
         if(!q.hp||q.team===o.owner.team) continue;
-        if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=2*metre) && q.kit.stun<2.25 && !reflected(q,'stun'))
+        if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=aftershock.height) && q.kit.stun<2.25 && !reflected(q,'stun'))
           q.kit.stun=q.kit.stunDuration=2.25;
       }
-      for(const mark of o.marks) fx('pulse',mark,o.radius);
+      for(const mark of o.marks) fx('pulse',{kind:'aftershock',x:mark.x,y:mark.y+.06,z:mark.z},o.radius);
       sound('boom',o);remove(o);
     }
   }

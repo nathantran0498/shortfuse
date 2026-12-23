@@ -1,0 +1,189 @@
+import {Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
+
+// The weapon mixer and the procedural casts supply wrist targets and joint
+// angles. A replacement glove owns its bind, joint lengths and skin weights.
+// All offsets below are rotations in local joint space, expressed in degrees.
+function rotation([x=0,y=0,z=0]=[]) {
+  const rad=Math.PI/180;
+  return new Quaternion().setFromEuler(new Euler(x*rad,y*rad,z*rad,'YXZ'));
+}
+
+const forearmProfiles=new WeakMap();
+export function usesArmRig(rig,hero) {
+  const current=forearmProfiles.get(rig)?.active;
+  return hero?current===hero:!!current;
+}
+
+// Short imports use a separate sleeve. Full-length arms bend at the elbow.
+const axis=new Vector3(0,1,0);
+const blades=new WeakMap();
+function bladePivot(knife) {
+  if(!blades.has(knife)) {
+    const pivot=new Group();
+    knife.parent.add(pivot);pivot.add(knife);
+    blades.set(knife,pivot);
+  }
+  return blades.get(knife);
+}
+
+class ArmPose extends Group {
+  constructor(rig,source,side,fit) {
+    super();
+    const bones=source.skeleton.bones;
+    // A full sleeve has two additional skin joints driven by the elbow solve.
+    const upper=source.skeleton.getBoneByName('upperSleeve'+side);
+    const crease=source.skeleton.getBoneByName('elbowFold'+side);
+    const driven=bones.filter(b=>b!==upper && b!==crease);
+    const live=driven.map(b=>rig.getObjectByName(b.name));
+    if(live.some(b=>!b?.isBone)) throw new Error('Thiếu khớp tay '+side);
+    const joints=bones.map(b=>{
+      const bone=new Bone();
+      bone.name='Glove_'+b.name;
+      bone.position.copy(b.position);
+      return bone;
+    });
+    for(const [i,b] of bones.entries()) {
+      const parent=joints[bones.indexOf(b.parent)]||this;
+      parent.add(joints[i]);
+    }
+    const fore=driven.findIndex(b=>b.name==='forearm'+side);
+    const wrist=driven.findIndex(b=>b.name==='wrist'+side);
+    const glove=new SkinnedMesh(source.geometry,source.material);
+    glove.name=source.name;
+    glove.bind(new Skeleton(joints,source.skeleton.boneInverses),source.bindMatrix);
+    glove.frustumCulled=false;
+    this.add(glove);
+    const shift=new Vector3(...(fit.offset||[]));
+    const point=new Vector3(),aim=new Quaternion();
+    const driver=live[fore],hand=live[wrist];
+    const knife=rig.getObjectByName('Dagger'),pistol=rig.getObjectByName('USP');
+    const long=rig.getObjectByName('AK47');
+    const pivot=side==='R' && knife?bladePivot(knife):null;
+    const root=joints[bones.indexOf(driven[fore])],palm=joints[bones.indexOf(driven[wrist])];
+    const sleeve=upper?joints[bones.indexOf(upper)]:driven[fore].getObjectByName('Sleeve'+side).clone();
+    const fold=crease && joints[bones.indexOf(crease)];
+    const seam=sleeve.position.clone();
+    const presentation=rig.getObjectByName('Presentation');
+    const elbow=new Vector3(),direction=new Vector3(),turn=new Quaternion();
+    const anchor=new Vector3(side==='R'?.295:-.295,-.425,-.025);
+    if(!upper) {
+      root.add(driven[fore].getObjectByName('Cuff'+side).clone());
+      this.add(sleeve);
+    }
+    const display=driven[fore].getObjectByName('WristProjector');
+    if(display) {
+      this.display=display.clone();
+      root.add(this.display);
+    }
+    const target=new Vector3(side==='R'?.295:-.295,-.425,-.025);
+    const roll=new Quaternion(),center=new Vector3();
+    // Opposition happens at the base of the thumb, not by pulling the tip.
+    const opposition=new Group();
+    palm.add(opposition);
+    opposition.add(joints[bones.findIndex(b=>b.name==='thumb01'+side)]);
+    const thumb={};
+    for(const mode of ['gun','rifle','knife','utility'])
+      thumb[mode]=rotation(fit[mode]?.opposition??fit.gun?.opposition);
+    const rotations=driven.map((bone,i)=>{
+      const joint=joints[bones.indexOf(bone)];
+      const name=bone.name.slice(0,-1);
+      const poses={};
+      for(const key of ['gun','knife','rifle','utility']) {
+        poses[key]=rotation(fit[key]?.[name]??fit.gun?.[name]);
+      }
+      return {joint,driver:live[i],poses};
+    });
+    this.sample=()=>{
+      // A one-handed cast may use the off hand while the weapon stays drawn.
+      const mode=side==='L' && rig.userData.offHandGrip || (
+        !pistol?.visible?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
+      );
+      opposition.quaternion.copy(thumb[mode]);
+      for(const {joint,driver,poses} of rotations)
+        joint.quaternion.copy(driver.quaternion).multiply(poses[mode]);
+      // Solve from the wrist backwards, transferring axial twist to the
+      // forearm before limiting wrist bend. Never scale or move a finger joint.
+      center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
+      aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
+      roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
+      palm.quaternion.premultiply(roll.invert());
+      const bend=palm.quaternion.angleTo(identity);
+      if(bend>fit.flexion) palm.quaternion.slerp(identity,1-fit.flexion/bend);
+      if(pivot && mode==='knife') {
+        // Rotate blade and hand around the same pivot through the slash.
+        root.quaternion.copy(driver.quaternion).multiply(roll.invert());
+        pivot.quaternion.multiplyQuaternions(root.quaternion,palm.quaternion).multiply(inverse.copy(aim).invert());
+        pivot.position.copy(center).sub(point.copy(center).applyQuaternion(pivot.quaternion));
+      } else {
+        if(pivot) {pivot.quaternion.identity();pivot.position.set(0,0,0);}
+        root.quaternion.copy(aim).multiply(inverse.copy(palm.quaternion).invert());
+      }
+      root.position.copy(center).add(point.copy(shift).applyQuaternion(aim))
+        .sub(point.copy(palm.position).applyQuaternion(root.quaternion));
+      if(upper) {
+        // Rotate the jacket from the elbow towards the shoulder. Share the
+        // bend with the fold to preserve volume without twisting the piping.
+        // The reload tilts Presentation. Keep the upper arm aimed back
+        // into the player's shoulder even when the pistol rolls sideways.
+        const frame=presentation.matrix;
+        target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
+        elbow.copy(root.position).applyMatrix4(frame);
+        const lift=Math.max(0,Math.min(1,(elbow.y-.58*elbow.z+.045)/.17));
+        if(lift>0) {
+          // Swing around the wrist, counter-rotating the glove to keep
+          // fingertip contacts fixed. No scaling or finger translations.
+          point.copy(palm.position).applyQuaternion(root.quaternion).normalize();
+          direction.copy(center).sub(target).normalize();
+          turn.setFromUnitVectors(point,direction).slerp(identity,1-.64*lift*lift*(3-2*lift));
+          aim.multiplyQuaternions(root.quaternion,palm.quaternion);
+          root.quaternion.premultiply(turn);
+          palm.quaternion.copy(root.quaternion).invert().multiply(aim);
+          root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
+        }
+        point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());
+        sleeve.quaternion.setFromUnitVectors(axis,point);
+        fold.quaternion.identity().slerp(sleeve.quaternion,.5);
+        return;
+      }
+      sleeve.position.copy(seam).applyQuaternion(root.quaternion).add(root.position);
+      target.y=Math.min(-.425,sleeve.position.y-.19);
+      target.z=Math.max(-.025,sleeve.position.z+.12);
+      sleeve.quaternion.setFromUnitVectors(axis,point.copy(target).sub(sleeve.position).normalize());
+    };
+  }
+  updateMatrix() {
+    if(this.visible) this.sample();
+    super.updateMatrix();
+  }
+}
+const identity=new Quaternion(),inverse=new Quaternion();
+
+// The same grip library works on both the player and the spectator rig.
+export function showArmRig(rig,hero,asset,profile) {
+  let view=forearmProfiles.get(rig);
+  if(!view && (!profile || !asset?.scene)) return false;
+  if(!view) {
+    view={arms:new Map(),base:['HandR','HandL'].map(name=>rig.getObjectByName(name))};
+    forearmProfiles.set(rig,view);
+  }
+  if(profile && !view.arms.has(hero) && asset?.scene) {
+    const pair=['R','L'].map(side=>{
+      const skin=asset.scene.getObjectByName(profile.name+side);
+      const pose=new ArmPose(rig,skin,side,profile[side]);
+      rig.getObjectByName('forearm'+side).parent.add(pose);
+      return pose;
+    });
+    view.arms.set(hero,pair);
+  }
+  view.active=view.arms.has(hero)?hero:null;
+  if(!view.active) {
+    const pivot=blades.get(rig.getObjectByName('Dagger'));
+    if(pivot) {pivot.quaternion.identity();pivot.position.set(0,0,0);}
+  }
+  for(const original of view.base) original.visible=!view.active;
+  for(const [name,pair] of view.arms) for(const arm of pair) {
+    arm.visible=name===hero;
+    if(arm.display) arm.display.name=arm.visible?'WristProjector':'ParkedDisplay';
+  }
+  return !!view.active;
+}

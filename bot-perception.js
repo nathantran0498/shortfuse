@@ -44,8 +44,11 @@ export function visibleDevice(p,skills) {
   const eye=p.eyes.position;
   let best,nearest=Infinity;
   for(const o of skills.objects) {
-    if(!o.box || o.hp===undefined || o.owner.team===p.team || !skills.detectable(o,p.team,p)) continue;
-    o.box.getCenter(aim);
+    const seam=o.kind==='rift' && !o.barrier;
+    if(!seam && (!o.box || o.hp===undefined)) continue;
+    if(o.owner.team===p.team || !skills.detectable(o,p.team,seam?eye:p)) continue;
+    if(seam) aim.copy(o.seam).y+=o.seamHeight/2-.15;
+    else o.box.getCenter(aim);
     const d=eye.distanceTo(aim);
     if(d>=nearest || d>(o.kind==='wall'?6:18)) continue;
     screen.copy(aim).project(p.eyes);
@@ -64,17 +67,19 @@ export function inspectDevice(p,skills,arena,now,dt,mode,random=Math.random) {
   const b=p.brain,o=visibleDevice(p,skills);
   if(!noticeDevice(b,o,dt,mode,random)) return;
   if(b.detour?.until>now) return;
-  const stealth=mode==='quiet' && !o.trigger && ['alarm','trap','camera','sensor','atomizer'].includes(o.kind);
+  const rift=o.kind==='rift';
+  const stealth=mode==='quiet' && !o.trigger && (rift || ['alarm','trap','camera','sensor','atomizer'].includes(o.kind));
   if(stealth && b.scan.choice<.66 && now>=(b.retryAt||0)) {
-    const path=bypass(p,o,arena,o.kind==='alarm'?4.5*metre:1.35);
+    const hazard=rift?o.seam:o;
+    const path=bypass(p,hazard,arena,o.kind==='alarm'?4.5*metre:1.35);
     if(path) {
-      b.detour={path,origin:{x:o.x,z:o.z},until:now+(path.length===1?2.6:7),retreat:path.length===1};
+      b.detour={path,origin:{x:hazard.x,z:hazard.z},until:now+(path.length===1?2.6:7),retreat:path.length===1};
       b.retryAt=now+12;
       p.plan=0;
       return;
     }
   }
-  return o;
+  if(!rift) return o; // The seam is indestructible.
 }
 
 export function detourGoal(p,now) {

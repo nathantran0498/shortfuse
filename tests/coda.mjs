@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {effectFraction} from '../status-effects.js';
 import {startKit,purchaseSkill} from '../agents.js';
 import {Box3,Vector3} from '../vendor/three.module.min.js';
 import {createSkills,metre} from '../skills.js';
@@ -164,5 +165,55 @@ test('Coda can pre-arm or recall E on either side, never across the gate or at t
     s.tick(29,true);assert(o.active);s.listen('step',b);assert.equal(s.pings.size,0);
     tick(.1);assert.equal(p.kit.placed.E,0);s.listen('step',b);assert.equal(s.pings.size,1);
     tick(7.89);assert(o.active);tick(.01);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
+  }
+});
+test('Dư Chấn previews no targets, then fixes the origin, direction and floor marks until detonation',()=>{
+  const {s,p,b,tick,cast}=match();
+  const preview=s.preview(p,'aftershock',0,0);
+  assert(preview.valid && !('marks' in preview));
+  b.x=15;
+  assert.deepEqual(s.preview(p,'aftershock',0,0),preview);
+  assert(!s.preview(p,'aftershock',0,0,true).valid);
+  b.x=0;
+  const o=cast('X');
+  assert.equal(p.kit.channel,1.5);
+  assert.equal(effectFraction(p,'channel'),1);
+  assert.equal(o.radius,2.5*metre);
+  b.x=9;p.yaw=1.6;
+  tick(1.49);
+  assert(!s.cast(p,'Q',0,0));
+  assert(p.kit.channel>0 && !b.kit.stun);
+  assert.equal(o.marks[0].x,0);
+  assert.equal(o.yaw,0);
+  tick(.01);
+  assert.equal(p.kit.channel,0);
+  assert(!s.objects.has(o) && !b.kit.stun);
+  assert(s.cast(p,'Q',0,0));
+});
+test('Death, kit replacement and round end cancel the pulse and free Coda',()=>{
+  for(const stop of ['death','replace','end']) {
+    const {s,p,b,cast,tick,sounds}=match(),o=cast('X'),old=p.kit;
+    tick(.6);
+    if(stop==='death') p.hp=0;
+    if(stop==='replace') startKit(p,true,true);
+    if(stop==='end') s.endRound();
+    tick(1);
+    assert(!s.objects.has(o) && !b.kit.stun,stop);
+    assert.equal(old.channel,0);
+    assert(!sounds.some(([key])=>key==='boom'));
+  }
+});
+test('Coda releases C and E in front of the lens and rejoins the simulation by first impact',()=>{
+  for(const key of ['C','E']) {
+    const {cast,tick}=match(),o=cast(key,-.3);
+    const device=codaView(o);
+    device.userData.animate();
+    assert(device.position.z<-.3);
+    assert.equal(Math.abs(o.z),0);
+    const contact=key==='C'?o.path.hits[0].time:o.path.impact;
+    tick(contact);
+    device.userData.animate();
+    assert(device.position.distanceTo(o)<1e-6);
+    device.userData.dispose();
   }
 });

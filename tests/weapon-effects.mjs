@@ -105,3 +105,36 @@ test('Selection, lock and countdown use distinct cues and all results have audio
     assert(bytes.length>10000,name);
   }
 });
+
+test('Nearsight cuts off overlapping radio static without muting other cues',async t=>{
+  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const played=[],stopped=[];
+  const input={valueAsNumber:65},label={querySelector:()=>input};
+  const oldDoc=globalThis.document,oldAudio=globalThis.AudioContext;
+  t.after(()=>{globalThis.document=oldDoc;globalThis.AudioContext=oldAudio;});
+  globalThis.document={createElement:()=>label};
+  globalThis.AudioContext=class {
+    currentTime=0;
+    state='running';
+    createGain(){return {connect:x=>x,gain:{setTargetAtTime(){}}};}
+    createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
+    createBuffer(){return {copyToChannel(){}};}
+    createBufferSource(){
+      return {playbackRate:{},connect(){},start(){played.push(this);},stop(){stopped.push(this);}};
+    }
+  };
+  const audio=createWeaponAudio({querySelector:()=>({before(){}})});
+  audio.start();
+  audio.hearing(false,true);
+  assert.equal(played.length,1);
+  audio.hearing(false,true,true);
+  audio.hearing(false,true,true);
+  assert.deepEqual(stopped,[played[0]]);
+  assert.equal(played.length,1);
+  audio.play('smokeWarning');
+  audio.hearing(false,false,true);
+  assert.equal(played.length,2);
+  assert.equal(stopped.length,1);
+  audio.hearing(false,true,false);
+  assert.equal(played.length,3);
+});

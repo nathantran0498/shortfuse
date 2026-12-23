@@ -1,4 +1,4 @@
-import {agents,purchaseSkill,refundSkill} from './agents.js?v=vitra78';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=rose3';
 import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=vitra78';
 import {agentIcon} from './avatars.js';
 import {skillIcon} from './skill-icons.js?v=vitra78';

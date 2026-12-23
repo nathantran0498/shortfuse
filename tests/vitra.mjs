@@ -119,3 +119,51 @@ test('Death during charge cancels the wave and deletes the return point',()=>{
   const {s,a,k,cast,tick}=game();k.X=8;cast('E');cast('X');a.hp=0;tick(2.6);
   assert.equal(s.objects.size,0);assert.equal(s.blasts.size,0);assert.equal(k.channel,0);
 });
+
+test('Reflect frees the hand after the fist, even if the shield breaks early',async()=>{
+  const {handsBusy}=await import('../hand-actions.js');
+  const {a,k,cast,pulse,tick}=game();
+  k.Q=1;assert(cast('Q'));assert(handsBusy(a));
+  pulse('shockorb');assert(!k.reflect);
+  tick(.33);assert(handsBusy(a));
+  tick(.01);assert(!handsBusy(a));
+  assert(cast('E'));assert.equal(k.lightRecall,false);
+  tick(.6);assert(cast('E'));assert(k.lightRecall && k.lightAge===0);
+});
+
+test('Prism leaves on the overhand release, X charges from the click even during draw',async()=>{
+  const {castMotion}=await import('../cast-motion.js');
+  const {chargeValue}=await import('../vitra-optics.js');
+  const prism=castMotion('prism');
+  prism.advance(.5,()=>true);prism.commit();
+  prism.advance(.39,()=>true);assert(!prism.spent);
+  prism.advance(.01,()=>true);assert(prism.spent);
+  for(const delay of [.03,1.5]){
+    const wave=castMotion('optic');
+    wave.advance(delay,()=>true);
+    assert.equal(chargeValue(wave.sample()),0);
+    wave.commit(true);
+    wave.advance(1.125,()=>true);
+    assert.equal(chargeValue(wave.sample()),.5);
+    wave.advance(1.125,()=>true);
+    assert.equal(chargeValue(wave.sample()),1);
+    assert.equal(wave.advance(.24,()=>true),false);
+  }
+});
+
+test('The anchor stays fixed under the spinning crystal and both recall effects expire',async()=>{
+  const {anchorView,refraction}=await import('../vitra-optics.js');
+  const o={x:3,y:1,z:-4,age:0};
+  const marker=anchorView(o),crystal=marker.children[0];
+  const y=crystal.position.y;
+  o.age=.4;marker.userData.animate();
+  assert.notEqual(crystal.position.y,y);assert(crystal.rotation.y>0);
+  assert.deepEqual(marker.position.toArray(),[3,1,-4]);
+  marker.userData.dispose();
+  for(const arrive of [true,false]){
+    const g=refraction(o,arrive);
+    g.userData.sample(g.userData.duration);
+    assert.equal(g.getObjectByName('ReflectDiamond').material.uniforms.power.value,0);
+    g.userData.dispose();
+  }
+});

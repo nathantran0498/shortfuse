@@ -1,5 +1,5 @@
 import {metre} from './sand.js';
-import {interrupter,sensor} from './coda-motion.js?v=blast1';
+import {interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 import {surge} from './speare.js';
 
 const tau=2*Math.PI;
@@ -33,7 +33,9 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       for(const d of [-1,1]) {ctx.moveTo(-.65*unit,d*.65*unit);ctx.lineTo(.65*unit,-d*.65*unit);}
       paint(false);
     } else if(o.kind==='anchor') {
-      disk(.9*unit);
+      const size=unit*(1.17+.12*Math.sin(4*o.age));
+      ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(.72*size,0);
+      ctx.lineTo(0,size);ctx.lineTo(-.72*size,0);ctx.closePath();paint();
     } else if(o.sweep) {
       ctx.globalAlpha=Math.min(1,(o.duration-o.age)/(o.duration-o.sweep));
       disk(o.radius*Math.min(1,Math.max(0,o.age/o.sweep)));
@@ -74,6 +76,10 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       ctx.setLineDash([unit,unit*.55]);paint(false);
       ctx.setLineDash([]);disk(.53*unit);
     } else if(ally && o.kind==='aftershock') {
+      const a=-tau/4-o.yaw;
+      ctx.beginPath();ctx.moveTo(0,0);
+      ctx.arc(0,0,aftershock.range,a-aftershock.halfAngle,a+aftershock.halfAngle);
+      ctx.closePath();paint(false);
       for(const mark of o.marks) disk(o.radius,mark.x-o.x,mark.z-o.z);
     } else if(ally && o.kind==='tether') {
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(o.target.x-o.x,o.target.z-o.z);paint(false);disk(.6*unit);

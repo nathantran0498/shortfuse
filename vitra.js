@@ -29,10 +29,10 @@ export function opticsKit({arena,blasts,roster,remove,pings,onPing,fx,sound}) {
   function recall(p,o) {
     // A new fortification can occupy a previously clear return point.
     if(!arena.clear(o.x,o.z,o.y)) return false;
-    fx('anchor',p,1);
+    fx('depart',p,1);
     Object.assign(p,{x:o.x,z:o.z,height:o.height,ground:o.ground,rise:0,plan:0});
     arena.move?.(p,0,0);
-    fx('anchor',o,1);sound('warp',o);remove(o);
+    fx('arrive',o,1);sound('warp',o);remove(o);
     return true;
   }
   function sweep(wave,age) {

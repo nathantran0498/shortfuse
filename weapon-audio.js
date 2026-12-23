@@ -1,5 +1,5 @@
 import {createVoiceEffects} from './voice-effects.js?v=combat1';
-import {noiseKind} from './acoustics.js?v=suture1';
+import {noiseKind} from './acoustics.js?v=duneSand2';
 import {weaponClip} from './hand-motion.js?v=charge1';
 
 // Seconds on Hands.glb, in clip time (including changes in bolt speed).
@@ -80,6 +80,16 @@ export function synthesize(name,rate=44100,weaponId) {
     }
   }
   switch(name) {
+    case 'alloyBreak':
+      // A brittle split on a low plate, then scattered metallic fragments.
+      metal(0,.79,.77);air(.004,.22,.54,1300,11300);
+      layer(0,.23,.41,205,62);
+      for(const [i,f] of [1370,2663,4190,3190,1820,3780,2540].entries()) {
+        const at=.009+i*i*.007;
+        layer(at,.43-.025*i,.18/(1+.32*i),f*1.03,f);
+        air(at,.04,.2/(1+.28*i),2400,11600);
+      }
+      break;
     case 'ricochet':
       layer(0,.118,.32,655,192);air(0,.096,.28,630,4300);break;
     case 'dash':
@@ -171,6 +181,15 @@ export function synthesize(name,rate=44100,weaponId) {
       air(.085,.68,.48,790,6300,.105);
       air(.21,.58,.33,270,3100,.09);
       break;
+    case 'stormWarning':
+      // A falling pair of wind tones over a dry, granular rush.
+      air(0,.73,.8,180,2340,.065);
+      layer(.012,.49,.27,758,622,false,.014);
+      layer(.023,.35,.08,1528,1246,false,.018);
+      layer(.224,.59,.32,558,415,false,.016);
+      layer(.235,.5,.13,1119,832,false,.022);
+      air(.226,.62,.42,1100,6400,.046);
+      break;
     case 'smokeWarning':
       // A rising glassy fifth follows the light travelling up the cloud.
       air(0,.54,.46,420,3120,.062);
@@ -239,10 +258,18 @@ export function createWeaponAudio(menu,camera,worldSound) {
   const input=label.querySelector('input');
   try {input.value=localStorage.getItem('shortfuse.volume')??65;} catch {}
   let muffled=false,nextStatic=0;
-  function hearing(deaf,jammed) {
+  const staticSounds=new Set();
+  function hearing(deaf,jammed,nearsight=false) {
     voices?.update();
     if(muffled!==!!deaf) {muffled=!!deaf;volume();}
-    if(context && jammed && context.currentTime>=nextStatic) {play('interference');nextStatic=context.currentTime+.49;}
+    // Minimap interference is visual only, even when a scrambler overlaps it.
+    if(nearsight) {
+      for(const sound of staticSounds) sound.stop();
+      staticSounds.clear();
+      nextStatic=0;
+    } else if(context && jammed && context.currentTime>=nextStatic) {
+      play('interference');nextStatic=context.currentTime+.49;
+    }
   }
   function volume() {
     label.querySelector('output').value=input.value+'%';
@@ -303,7 +330,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
     sound.buffer=buffers.get(key);
     const pitch=shot?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const fixedPitch=name.startsWith('countdown') || name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning';
+    const fixedPitch=name.startsWith('countdown') || name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
@@ -312,6 +339,10 @@ export function createWeaponAudio(menu,camera,worldSound) {
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
       gain.connect(stereo).connect(output);
     } else gain.connect(output);
+    if(name==='interference') {
+      staticSounds.add(sound);
+      sound.onended=()=>staticSounds.delete(sound);
+    }
     sound.start();
   }
   function bind(motion,source=null) {

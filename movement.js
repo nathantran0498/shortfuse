@@ -36,6 +36,7 @@ export function jump(p,audio) {
   audio?.play('jump',0);
 }
 export function advanceJump(p,dt,audio,source=null) {
+  if(p.hp && (p.hero==='Scout'||p.hero==='Speare'||p.hero==='Coda') && p.kit?.channel) return;
   if(!p.height && !p.rise) return;
   p.height+=dt*(p.rise-.5*gravity*dt);
   p.rise-=gravity*dt;

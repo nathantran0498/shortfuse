@@ -1,9 +1,18 @@
+import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
+import {sphericalBlast} from './blast-view.js?v=optics1';
+import {optics} from './vitra.js?v=optics1';
+import {warpFlight} from './suture-flight.js';
+import {beams} from './beams.js?v=scoutLaser1';
+import {metre} from './sand.js?v=sandFloor2';
+import {mythTimes} from './hand-actions.js?v=optics1';
+import {updateGloves} from './myth-motion.js';
+import {alloyBreak} from './alloy-view.js';
 import {MathUtils} from 'three';
-import {kindOf} from './skills.js?v=sutureVA1';
-import {castMotion,usesDevice} from './cast-motion.js?v=vitra78';
-import {duration} from './status-effects.js?v=vitra78';
-import {holdDevice} from './skill-view.js?v=vitra78';
-import {createDashView} from './speare-dash.js?v=native1';
+import {kindOf} from './skills.js?v=sonic2';
+import {castMotion,usesDevice} from './cast-motion.js?v=sonic2';
+import {duration} from './status-effects.js?v=rose2';
+import {holdDevice} from './skill-view.js?v=sonic2';
+import {createDashView} from './speare-dash.js?v=vitraArms1';
 import {cloneRig} from './scout.js?v=vitra78';
 
 export const moves={
@@ -11,6 +20,7 @@ export const moves={
   Jump:['Nhảy',0], StrafeLeft:['Sang trái',2.5,{x:-1,z:0}], StrafeRight:['Sang phải',2.5,{x:1,z:0}],
   Crouch:['Ngồi xuống',0], CrouchWalk:['Đi khom',1.95]
 };
+export const recallAt=1.05;
 export const skillKind=(hero,key)=>kindOf({hero},key);
 export const canEquip=(hero,key)=>usesDevice(skillKind(hero,key));
 
@@ -22,22 +32,37 @@ export function rehearsal(hero,key,perform) {
   return {kind,gesture,key,get age(){return age;},get finished(){return finished;},
     advance(dt) {
       age+=dt;
-      if(finished) return (rest+=dt)>.62;
+      if(finished) return (rest+=dt)>((kind==='drone' || kind==='camera')?3.3:kind==='armor'?.74:.62);
       if(gesture) {
         if(perform && age>=1.12) gesture.commit();
         finished=!gesture.advance(dt,()=>true);
-      } else finished=age>(kind==='jump'?1.82:kind==='dash'?.72:1.45);
+      } else finished=age>(kind==='armor'?duration.armor:kind==='jump'?1.82:kind==='dash'?.72:1.45);
       return false;
     }};
 }
 
-const accents={reflect:[-.12,.16],anchor:[.14,-.14],calm:[-.11,.16],dash:[.16,.12],
-  armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
-export function skillStage(scene,body,hands) {
+const accents={reflect:[-.12,.16],anchor:[.14,-.14],dash:[.16,.12],
+  armor:[0,0]};
+export function skillStage(scene,body,hands,animations) {
+  let fragments,flight;
+  const opticsPreview=[];
+  function preview(mesh) {
+    body.add(mesh);
+    opticsPreview.push(mesh);
+    return mesh;
+  }
+  const ray={length:beams.warp.range*metre,radius:beams.warp.width*metre/2,
+    start:{x:0,y:0,z:0},yaw:0,pitch:0,age:0,traveled:0};
   const dash=createDashView(cloneRig(hands));
   scene.add(dash.rig);
-  const fp=holdDevice(hands),third=holdDevice(body);
+  const fp=holdDevice(hands,animations),third=holdDevice(body);
   function clear(){
+    for(const mesh of opticsPreview.splice(0)) {
+      mesh.removeFromParent();
+      mesh.userData.dispose?.();
+    }
+    if(fragments) fragments.visible=false;
+    if(flight) flight.visible=false;
     fp(null);third(null);dash.rig.visible=false;
     for(const rig of [hands,body]) {
       for(const part of rig.userData.power||[]) part.visible=false;
@@ -48,6 +73,25 @@ export function skillStage(scene,body,hands) {
     const native=body.userData.deform;
     const kit={},motion={slot:2,weaponId:'usp'};
     let leap=0,slide=null;
+    if(kind==='warp' && gesture.spent) {
+      if(!flight) {
+        flight=warpFlight(ray);
+        scene.add(flight);
+      }
+      if(!action.launched) {
+        action.launched=true;
+        ray.age=0;
+        flight.position.set(0,first?0:1.63,0);
+        if(!first) body.localToWorld(flight.position);
+        if(first) flight.quaternion.identity();
+        else body.getWorldQuaternion(flight.quaternion);
+      } else ray.age+=dt;
+      ray.traveled=ray.length*Math.min(1,ray.age/beams.warp.travel);
+      const end=ray.age-beams.warp.travel;
+      flight.visible=end<flight.userData.duration;
+      if(end<0) flight.userData.animate();
+      else if(flight.visible) flight.userData.sample(end);
+    }
     const holding=gesture && !action.finished;
     if(holding && !gesture.lowering){
       if(first) fp(kind,0,dt,gesture.sample());
@@ -58,26 +102,69 @@ export function skillStage(scene,body,hands) {
       const t=MathUtils.clamp((age-duration.flight)/1.16,0,1);
       leap=4*t*(1-t);
     }
-    if(kind==='armor'||kind==='haste') kit[kind]=duration[kind]-age;
+    if(kind==='armor'||kind==='haste') kit[kind]=Math.max(0,duration[kind]-age);
+    if(kind==='armor' && !first && age>=duration.armor) {
+      if(!fragments) {
+        fragments=alloyBreak({x:0,z:0,height:0,duck:0});
+        scene.add(fragments);
+      }
+      fragments.visible=true;
+      fragments.userData.sample(age-duration.armor);
+    }
     if(kind==='boost') {
       kit.boost=true;
-      for(const rig of [body,hands]) for(const part of rig.userData.power||[]) part.visible=true;
     }
-    if(kind==='reflect'||kind==='anchor') Object.assign(kit,{lightKey:key,lightAge:age});
+    if(hero==='Myth') {
+      if(age<mythTimes[kind]) kit.mythGesture={kind,age};
+      updateGloves(hands,kit);
+    }
+    if(kind==='reflect') Object.assign(kit,{lightKey:key,lightAge:age,reflect:duration.reflect-age});
+    if(kind==='anchor') {
+      const recall=age>=recallAt;
+      Object.assign(kit,{lightKey:key,lightRecall:recall,lightAge:recall?age-recallAt:age});
+      if(!first) {
+        action.mark??={x:.6,y:0,z:-.25,age};
+        action.mark.age=age;
+        action.crystal??=preview(anchorView(action.mark));
+        action.crystal.visible=!recall;
+        if(!recall) action.crystal.userData.animate();
+        else {
+          action.arrival??=preview(refraction({x:0,y:0,z:0},true));
+          action.arrival.userData.sample(kit.lightAge);
+          action.arrival.visible=kit.lightAge<action.arrival.userData.duration;
+        }
+      }
+    }
+    if(kind==='optic' && !first) {
+      const time=gesture.sample().windTime-duration.channel;
+      if(time>=0) {
+        if(!action.wave) {
+          const wave=action.wave={x:0,y:.95,z:0,kind,radius:optics.range*metre,age:time,
+            sweep:optics.sweep,duration:optics.sweep+optics.fade};
+          action.blast=preview(sphericalBlast(wave));
+          opticalBurst(action.blast,wave);
+        }
+        action.wave.age=time;
+        action.blast.userData.sample();
+      }
+    }
     if(kind==='dash' && age<.22) slide={elapsed:age,x:0,z:-1};
     dash.rig.visible=!!slide && first;
     hands.visible=first && !slide;
-    if(dash.rig.visible) dash.pose(age);
+    if(dash.rig.visible) dash.pose(slide);
+    const remote=kind==='drone' && gesture.spent && age<4.35?{kind,age:age-1.28}:
+      kind==='camera' && !first && gesture.spent && age>1.85 && age<4.35?{kind}:null;
     native.travel(dt,0,0);
-    native.pose(dt,motion,0,leap,holding?action:null,0,kind==='calm'?duration.calm-age:0,slide,kit);
+    native.pose(dt,motion,0,leap,holding?action:null,0,kind==='calm'?duration.calm-age:0,slide,kit,remote);
     // Track the vertical leap with the camera so the character stays framed.
     if(first && !gesture) {
       native.viewSway(hands,0);
+      if(hero==='Myth' || kind==='calm') return leap;
       const pulse=Math.sin(Math.PI*Math.min(1,age/.4))**2;
       hands.rotation.x+=accents[kind][0]*pulse;
       hands.rotation.z+=accents[kind][1]*pulse;
     }
     return leap;
   }
-  return {clear,show};
+  return {clear,show,setDashArms:dash.setArms};
 }

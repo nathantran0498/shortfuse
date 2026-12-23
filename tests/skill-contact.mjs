@@ -157,13 +157,25 @@ test('E moves seven metres with WASD, restores the held slot, stops at walls and
 test('X holds its original footprint, includes its edges and applies both effects after exactly 2s',()=>{
   const {a,b,c,s,k,step}=setup('Speare');k.X=8;
   assert(s.cast(a,'X',0,0));assert(!k.X);
+  near(k.channel,2);
   Object.assign(b,{x:4.5*metre,z:-20*metre});
   Object.assign(c,{x:-4.5*metre,z:-8});
   a.lookYaw=Math.PI;a.x=4.51*metre;a.z=-6;
-  step(239);assert(!b.kit.deaf && !c.kit.stun);
-  step(1);assert(!k.stun);
+  step(239);assert(!b.kit.deaf && !c.kit.stun);near(k.channel,tick);
+  step(1);assert(!k.stun);near(k.channel,0);
   for(const p of [b,c]) {near(p.kit.stun,4.25);near(p.kit.deaf,4.25);}
   step(510);assert(!b.kit.stun && !c.kit.deaf);
+});
+test('Speare releases the X lock on death and round end without a delayed blast',()=>{
+  for(const end of [true,false]) {
+    const {s,a,b,k,step}=setup('Speare');k.X=8;
+    Object.assign(b,{x:0,z:-3});
+    assert(s.cast(a,'X',0,0));
+    step(30);
+    if(end) s.endRound();else a.hp=0;
+    step(1);near(k.channel,0);
+    step(240);assert(!b.kit.deaf && !b.kit.stun);
+  }
 });
 test('Floor previews, wall mounts and drone travel respect cover and headroom',()=>{
   for(const [hero,key,kind] of [['Miro','Q','alarm'],['Miro','X','lock'],['Scout','C','drone'],['Bastion','C','wall']]) {
@@ -276,5 +288,193 @@ test('Scout and Speare burst from their impact position in all three dimensions'
     s.tick(wave.sweep);view.userData.sample();
     for(const axis of 'xyz') near(view.children[0].scale[axis],r*metre);
     view.userData.dispose();s.clear();assert(!s.blasts.size);
+  }
+});
+
+test('Suture Q rim tracks the hit width, with a receding core and a short-lived trail',()=>{
+  const {a,s,k,step}=setup('Suture');
+  k.Q=1;
+  assert(s.cast(a,'Q',.73,.26));
+  const o=[...s.objects][0],g=createDevice(o);
+  const orb=g.getObjectByName('WarpRim');
+  const core=g.getObjectByName('WarpCore'),trail=g.getObjectByName('WarpTrail');
+  let last=-core.position.z;
+  for(let i=1;i<=33;i++) {
+    step(1);
+    g.userData.animate();
+    assert(core.visible && -core.position.z>last);
+    last=-core.position.z;
+    assert(core.scale.x/last<.11);
+    if(i>10) assert(trail.visible && trail.material.uniforms.span.value>0);
+    const outline=g.children.at(-1);
+    near(outline.scale.x*2,2.25*metre);
+    near(-outline.position.z,o.traveled);
+    if(o.traveled<2.8*o.radius) {
+      assert(orb.scale.x>0 && orb.scale.x<=o.radius);
+      continue;
+    }
+    near(orb.scale.x*2,2.25*metre);
+    near(orb.scale.y,orb.scale.x);
+    const front=orb.localToWorld(new Vector3(0,0,-1));
+    near(front.distanceTo(o.start.clone().addScaledVector(o.dir,o.traveled)),0);
+  }
+  step(1);
+  g.userData.sample(.05);
+  assert(!core.visible && trail.visible);
+  g.userData.sample(.18);
+  assert(!trail.visible);
+  g.userData.dispose();
+  assert(!s.objects.has(o));
+});
+
+test('Dune Q stops at 12.5 m from launch at any frame rate and disintegrates at ten seconds',()=>{
+  for(const fps of [30,60,144]) {
+    const {a,k,s}=setup('Dune');
+    k.Q=1;assert(s.cast(a,'Q',.81,.25));
+    const o=s.owned(a,'sandwall'),{x,z}=o,g=createDevice(o);
+    for(let i=0;i<3*fps;i++) s.tick(1/fps,false);
+    near(Math.hypot(o.x-x,o.z-z),12.5*metre);
+    assert(!o.moving && !s.stopWall(a));
+    for(let i=3*fps;i<10*fps-1;i++) s.tick(1/fps,false);
+    near(Math.hypot(o.x-x,o.z-z),12.5*metre);
+    assert(s.objects.has(o));
+    g.userData.animate(0,a);
+    s.tick(1/fps,false);assert(o.expired && !s.objects.has(o));
+    g.userData.sample(.22);
+    assert(!g.children[0].visible && g.getObjectByName('FallingSand').visible);
+    g.userData.sample(g.userData.duration);
+    assert(!g.getObjectByName('FallingSand').visible);
+    g.userData.dispose();
+  }
+});
+
+test('Dune X rises, gives one audible warning, descends and leaves only residual sand',async()=>{
+  const {a,k,s,step,sounds}=setup('Dune');
+  k.X=8;assert(s.cast(a,'X',0,0));
+  const o=s.owned(a,'sandstorm'),g=createDevice(o);
+  const crest=()=>{g.userData.animate(0,a);return g.children[0].material.uniforms.crest.value;};
+  const start=crest();step(80);const half=crest();step(160);
+  assert(start<half && half<crest());near(crest(),1);
+  step(16*120-1);assert(!sounds.includes('stormWarning'));
+  step(1);assert.equal(sounds.at(-1),'stormWarning');
+  step(120);assert(crest()<1 && crest()>start);
+  assert(g.getObjectByName('FallingSand').visible);
+  step(120);assert(o.expired && !s.objects.has(o));
+  assert.equal(sounds.filter(n=>n==='stormWarning').length,1);
+  g.userData.sample(.1);assert(!g.children[0].visible);
+  g.userData.dispose();
+  const {synthesize}=await import('../weapon-audio.js');
+  const clip=synthesize('stormWarning');
+  assert(clip.every(Number.isFinite) && clip.some(x=>Math.abs(x)>.01));
+});
+
+test('Dune Q follows ramps along its width, including sight checks and settling grains',()=>{
+  const temple=templeLayout();
+  for(const [ground,x,z,yaw] of [
+    [bankGround,14,7.6,Math.PI], [bankGround,-14,7.6,Math.PI],
+    [temple.ground,4.5,-10,Math.PI], [temple.ground,4,-16,.88]
+  ]){
+    const {a,k,s,arena}=setup('Dune',[],{ground});
+    Object.assign(a,{x,z,ground:ground(x,z)});
+    k.Q=1;assert(s.cast(a,'Q',yaw,0));
+    const o=s.owned(a,'sandwall'),g=createDevice(o,null,arena.ground);
+    const mesh=g.children[0],positions=mesh.geometry.attributes.position;
+    const stride=positions.count/2;
+    for(const dt of [0,.32,.36]){
+      s.tick(dt,false);g.userData.animate(dt,a);
+      mesh.updateWorldMatrix(true,false);
+      for(let i=0;i<stride;i++){
+        const point=j=>new Vector3().fromBufferAttribute(positions,j).applyMatrix4(mesh.matrixWorld);
+        const top=point(i),bottom=point(i+stride);
+        const y=ground(top.x,top.z);
+        near(top.y,y+o.h,1e-5);
+        assert(bottom.y<=y+1e-5,'gap at column '+i);
+        if(i===0||i===stride-1) continue;
+        const blocked=h=>s.blocked({x:top.x-o.dir.x,y:y+h,z:top.z-o.dir.z},
+          {x:top.x+o.dir.x,y:y+h,z:top.z+o.dir.z});
+        assert(blocked(.02) && blocked(o.h-.01) && !blocked(o.h+.01));
+      }
+    }
+    assert(s.stopWall(a));
+    s.tick(9.32,false);assert(o.expired);
+    g.userData.sample(.7);
+    const dust=g.getObjectByName('FallingSand'),foot=dust.geometry.attributes.foot;
+    for(let i=0;i<foot.count;i+=73){
+      const p=dust.localToWorld(new Vector3().fromBufferAttribute(foot,i));
+      near(p.y,ground(p.x,p.z),1e-5);
+    }
+    g.userData.dispose();
+  }
+});
+
+test('Dune C conforms to slopes and slows feet on both sides without spilling off a bridge',()=>{
+  for(const [ground,x,z,dx,dz] of [
+    [bankGround,14,7.6,4,0], [bankGround,-14,7.6,4,0],
+    [templeLayout().ground,4.5,-16,0,4]
+  ]){
+    const {a,b,c,k,s,step}=setup('Dune',[],{ground});
+    Object.assign(a,{x,z,ground:ground(x,z)});
+    k.C=1;assert(s.cast(a,'C',Math.PI,-.58));
+    const o=s.owned(a,'quicksand');
+    step(100);assert(!o.flying);
+    const g=createDevice(o,null,ground);
+    g.userData.animate(0,a);g.updateMatrixWorld();
+    const mesh=g.children[0],geo=mesh.geometry;
+    const point=new Vector3();
+    let count=0;
+    for(let i=0;i<geo.drawRange.count;i+=13){
+      point.fromBufferAttribute(geo.attributes.position,geo.index.getX(i)).applyMatrix4(mesh.matrixWorld);
+      const lift=point.y-ground(point.x,point.z);
+      assert(lift>0 && lift<.06);
+      if(dz) assert(point.x>=1 && point.x<=8);
+      count++;
+    }
+    assert(count>100);
+    const move=(p,x,z)=>Object.assign(p,{x,z,ground:ground(x,z)});
+    move(b,o.x-dx,o.z-dz);move(c,o.x+dx,o.z+dz);step(1);
+    assert(b.kit.quicksand && c.kit.quicksand);
+    b.height=1.3;move(c,o.x+(dz?4:o.radius+.01),o.z);step(1);
+    assert(!b.kit.quicksand && !c.kit.quicksand);
+    g.userData.dispose();
+  }
+});
+
+test('Local setup holograms show mount, floor, path and centred casts without spending charges',async()=>{
+  const {placementProjector}=await import('../skill-view.js');
+  const {hasPlacement}=await import('../placement-view.js');
+  const {Group}=await import('../vendor/three.module.min.js');
+  const world=new Group(),show=placementProjector(world,()=>0);
+  for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CEX',Dune:'QX',Bastion:'C'})) {
+    for(const key of keys) {
+      const {a,k,s,sounds}=setup(hero,[[0,-8,20,.2,4]]);
+      const kind=kindOf(a,key);
+      assert(hasPlacement(kind),kind);
+      k[key]=key==='X'?(hero==='Amore'?9:8):1;
+      const before=k[key];
+      const preview=s.preview(a,kind,0,0);
+      assert(preview.valid,kind);
+      show(kind,preview,.016);
+      const marker=world.getObjectByName('Preview-'+kind);
+      assert(marker.visible);
+      assert(marker.position.distanceTo(preview.at)<1e-6);
+      if(preview.normal) near(new Vector3(0,1,0).applyQuaternion(marker.quaternion).distanceTo(preview.normal),0);
+      if(preview.edges || preview.range || preview.radius || preview.width) {
+        const guide=world.getObjectByName('PlacementFootprint');
+        assert(guide.visible && guide.geometry.drawRange.count<=guide.geometry.attributes.position.count);
+      }
+      assert.equal(s.objects.size,0);assert.equal(k[key],before);assert.deepEqual(sounds,[]);
+      if(['sensor','footdisc','aftershock','wild','perfume','atomizer','lock','drone','echo','sandwall','sandstorm'].includes(kind)) {
+        assert(s.cast(a,key,0,0),kind);
+        const o=s.owned(a,kind);
+        const at=o.path?.mount||o.route?.at(-1)||o;
+        near(marker.position.distanceTo(at),0);
+        if(kind==='wild') {
+          assert.deepEqual(preview.edges,o.edges);
+          assert(preview.edges[384]<8);
+        }
+      }
+      show();
+      assert(!world.getObjectByName('Placement').visible);
+    }
   }
 });

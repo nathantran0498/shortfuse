@@ -1,3 +1,11 @@
+import {lightTimes,vitraImpulse,projectLight} from './vitra-grip.js?v=optics1';
+import {holdCoda} from './coda-grip.js?v=sonic2';
+import {snapPads} from './myth-grip.js?v=optics1';
+import {palm} from './hand-poses.js';
+import {usesArmRig} from './arm-retarget.js?v=vitraArms1';
+import {speareMotion} from './speare-motion.js';
+import {mythHands} from './myth-motion.js';
+import {alloyHands,barrageHand} from './bastion-motion.js?v=brassArms1';
 import {Vector3,Quaternion,Euler,MathUtils} from './vendor/three.module.min.js';
 
 const v=(x,y,z)=>new Vector3(x,y,z);
@@ -27,7 +35,7 @@ export function bindArm(rig,side) {
   const shoulder=upper && upper.position.clone().add(upper.parent.position)
     .sub(rig.getObjectByName('WeaponMount').position);
   const index=['index03','index02','index01','indexmeta'].map(find);
-  function aim(target,q) {
+  function aim(target,q,maxBend) {
     // Let the forearm carry the roll so the wrist skin never twists into a knot.
     const roll=q.clone().multiply(hand.q.clone().invert());
     const relaxed=hand.p.clone().applyQuaternion(roll);
@@ -46,7 +54,13 @@ export function bindArm(rig,side) {
       wrist.quaternion.copy(lower).invert().multiply(q);
     } else {
       const goal=v(sign*.44,-.375,-.085);
-      fore.quaternion.copy(turn(relaxed,target.clone().sub(goal))).multiply(roll);
+      const bend=turn(relaxed,target.clone().sub(goal));
+      // A free elbow can move around the edge of the frame to spare the wrist.
+      if(maxBend) {
+        const angle=bend.angleTo(new Quaternion());
+        if(angle>maxBend) bend.slerp(new Quaternion(),1-maxBend/angle);
+      }
+      fore.quaternion.copy(bend).multiply(roll);
       fore.position.copy(target).sub(hand.p.clone().applyQuaternion(fore.quaternion));
       wrist.quaternion.copy(fore.quaternion).invert().multiply(q);
     }
@@ -138,7 +152,39 @@ export function bindArm(rig,side) {
       bone.quaternion.copy(q);
     }
   }
-  return {pose,carry,restore,aim,bend};
+  function present(target,frame) {
+    fore.quaternion.copy(frame);
+    wrist.quaternion.identity();
+    fore.position.copy(target).sub(hand.p.clone().applyQuaternion(frame));
+  }
+  function meet(glove,target,weight) {
+    const current=glove.localToWorld(v(0,.018,0));
+    fore.position.addScaledVector(fore.parent.worldToLocal(target).sub(fore.parent.worldToLocal(current)),weight);
+  }
+  return {pose,carry,restore,aim,bend,present,meet};
+}
+
+const opticalOverlays=new WeakMap();
+export function showVitraHands(rig,kind,age,recall=false) {
+  if(!(age>=0 && age<lightTimes[kind]) || !usesArmRig(rig,'Vitra')) return;
+  if(!opticalOverlays.has(rig)) opticalOverlays.set(rig,vitraImpulse(rig,bindArm(rig,'L'),age=>showAlloyHands(rig,age)));
+  const restore=opticalOverlays.get(rig)(kind,age,recall);
+  if(kind==='anchor' && recall) snapPads(rig,age*1.48,'Vitra','L');
+  return restore;
+}
+
+const mythOverlays=new WeakMap();
+export function showMythHands(rig,action) {
+  if(!mythOverlays.has(rig)) mythOverlays.set(rig,mythHands(rig,bindArm));
+  const restore=mythOverlays.get(rig)(action);
+  if(action.kind==='haste') snapPads(rig,action.age);
+  return restore;
+}
+
+const overlays=new WeakMap();
+export function showAlloyHands(rig,age) {
+  if(!overlays.has(rig)) overlays.set(rig,alloyHands(rig,bindArm));
+  return overlays.get(rig)(age);
 }
 
 export function bindCase(rig,model) {
@@ -148,7 +194,7 @@ export function bindCase(rig,model) {
   rig.getObjectByName('Presentation').add(model);
   model.scale.set(.62,.44,.59);
   model.visible=false;
-  let age=0,reach=0;
+  let age=0,reach=0,hammer,speare;
   function show(active) {
     if(model.visible===active) return;
     model.visible=active;
@@ -157,24 +203,37 @@ export function bindCase(rig,model) {
     if(!active) for(const arm of arms) arm.restore();
     else update(0,0);
   }
-  function device(kind,state) {
+  function device(kind,state,tool) {
+    const coda=tool && !full && usesArmRig(rig,'Coda');
     const {age,raise,pull,push,open,drop,burst,follow=0}=state;
     const down=Math.max(1-raise,drop),arc=Math.sin(raise*Math.PI);
     const bob=.003*Math.sin(age*3.2),item=model.children[0];
     const laser=kind==='laser';
+    const scout=!full && usesArmRig(rig,'Scout');
+    if(kind==='shockorb'||kind==='scrambler'||kind==='surge') {
+      speare??=speareMotion(rig,arms);
+      speare(kind==='surge'?'X':kind==='shockorb'?'Q':'C',state,model);
+      return;
+    }
     if(item) {
       const visible=laser?1-drop:state.spent?0:1-state.fold;
       item.visible=visible>0;
       item.scale.copy(item.userData.gripScale).multiplyScalar(visible);
     }
-    if(kind==='satchel'||kind==='grenade'||kind==='flash'||kind==='shockorb'||kind==='scrambler') {
-      // Weighted lob, quick wrist flick and a flatter directed throw.
-      const lob=kind==='grenade'||kind==='scrambler',flick=kind==='flash'||kind==='shockorb';
-      model.position.set((full?.15:.166)+.047*down+.06*pull-(flick?.119:.082)*push-.043*follow,
-        (full?-.255:-.155)-.32*down+bob+.025*arc+(lob?-.061:.038)*pull+(lob?.105:.067)*push-.057*follow,
-        (full?-.42:-.386)+.083*down+.092*pull-.145*push);
-      model.rotation.set(.13-.47*down-.38*pull+.45*push-.38*follow,.36+.19*pull-.29*push-.17*follow,
-        .08+.14*down+.26*pull-(flick?.54:.29)*push-.18*follow);
+    if(kind==='satchel'||kind==='grenade'||kind==='flash') {
+      const wind=pull*(1-push);
+      model.position.set((full?.15:.166)+.115*wind-.11*push-.082*follow,
+        (full?-.255:-.155)-.32*down+.14*wind+.115*push-.085*follow+bob,
+        (full?-.42:-.386)+.165*wind-.21*push+.06*follow);
+      model.rotation.set(.13-.47*down-.82*wind+.51*push,.31-.62*wind,.08+.38*wind-.62*push);
+      if(coda) return holdCoda(arms,model,tool,state);
+      if(scout && kind==='satchel') {
+        // Leave the long bracer in view throughout the backswing, then
+        // pronate into the throw and uncurl the four fingers in sequence.
+        model.position.add(v(-.057*wind,.017-.026*wind,-.063*wind));
+        model.rotation.z+=.11*raise-.31*wind+.13*follow;
+        model.rotation.y+=.12*wind-.17*push;
+      }
       for(const arm of arms) arm.carry(model,full,kind==='satchel',open);
       return;
     }
@@ -183,6 +242,43 @@ export function bindCase(rig,model) {
       model.position.set(full?.227:.094,(full?-.217:-.122)-.31*down+bob-.009*push,
         (full?-.596:-.49)+.065*down+.02*pull);
       model.rotation.set(.62-.24*down,-.18,-.33+.26*down-.04*push);
+      const panel=rig.getObjectByName('WristProjector');
+      if(!full && panel && usesArmRig(rig,'Bastion')) {
+        // Present the back of the real left glove. Keep the dial level through
+        // the press so the map and the striking hand share one moving target.
+        const left=arms[0],right=arms[1],strike=kind==='barrage';
+        const forward=v(.88,.24+.15*down,-.34-.24*down).normalize();
+        const thumb=v(0,-.88,.52);
+        const frame=palm(forward,thumb);
+        left.present(v(-.078-.13*down,-.143-.39*down+bob-.012*push,-.421+.086*down),frame);
+        for(const [i,f] of ['index','middle','ring','little'].entries()) {
+          left.bend(f+'01',.03,-.29-.085*i);
+          left.bend(f+'02',0,-.61-.13*i);
+          left.bend(f+'03',0,-.39-.1*i);
+        }
+        left.bend('thumb01',.41,-.32);left.bend('thumb02',0,-.29);
+        if(strike) {
+          right.restore();
+          hammer??=barrageHand(rig,right);
+          hammer(panel,state);
+        } else {
+          const reach=ease(raise,.18,1)*(1-drop);
+          right.pose(model,reach,push,1,0,panel);
+          const tip=rig.getObjectByName('BastionGloveR').skeleton.getBoneByName('Glove_index03R');
+          const tap=ease(state.windTime,.01,.12)*(1-ease(state.windTime,.147,.26));
+          const glass=panel.localToWorld(v(-.003,.048*(1-tap),.004+.03*(1-tap)));
+          right.meet(tip,glass,reach);
+        }
+        return;
+      }
+      if(!full && panel && kind==='barrage') {
+        model.position.add(v(.042,-.077-.013*burst,-.066));
+        arms[0].pose(model,0,0,0);
+        arms[1].restore();
+        hammer??=barrageHand(rig,arms[1]);
+        hammer(panel,state);
+        return;
+      }
       arms[0].pose(model,0,0,0);
       arms[1].pose(model,ease(raise,.18,1)*(1-drop),push,kind==='smoke'?1:5,0,rig.getObjectByName('WristProjector'));
       return;
@@ -195,6 +291,38 @@ export function bindCase(rig,model) {
       (full?-.46:-.496)+.096*down+.055*pull-extend*push+(laser?.058*burst:0));
     model.rotation.set((laser?.76:.58)-.29*down-.22*pull+(laser?.16*burst:(wall?.31:-.26)*push),
       -.09+.08*push-.11*follow,-.063+.104*pull-.053*arc-.13*follow);
+    if(coda) return holdCoda(arms,model,tool,state);
+    if(!full && usesArmRig(rig,'Amore') && ['atomizer','perfume','wild'].includes(kind)) {
+      // The backplate, bottle and diffuser each have a different grip width.
+      const seat=ease(raise,.12,.93);
+      const inset=kind==='atomizer'?.035:kind==='perfume'?.031:.007;
+      model.position.y+=seat*(kind==='wild'?.032:.052);
+      model.position.z-=.032*seat;
+      model.rotation.x-=seat*(kind==='atomizer'?.16:.32);
+      if(kind==='atomizer'){
+        // Tilt the flower around its hub, independently of the wrist pose.
+        item.rotation.x=-.7*seat;
+        item.position.set(0,.02*seat,.089*seat);
+      }
+      for(const [i,arm] of arms.entries())
+        arm.pose(model,0,0,0,ease(open,i?.14:.08,1),null,inset+(i?.006:0));
+      return;
+    }
+    if(scout && (kind==='drone'||throwing)) {
+      const drone=kind==='drone';
+      // Maintain contact with the wheels / rails until the simulation
+      // hands off the prop. Lead the release with the supporting thumb.
+      const seat=ease(raise,.15,.98);
+      model.position.y+=seat*(drone?.042:.031)+.024*pull;
+      model.position.z-=.032*seat;
+      model.rotation.x+=.11*pull-(drone?.17:.09)*follow;
+      model.rotation.z+=.056*arc-.074*pull;
+      for(const [i,arm] of arms.entries()) {
+        const spread=ease(open,i?.21:.12,.96);
+        arm.pose(model,0,0,0,spread,null,drone?-.013:.018);
+      }
+      return;
+    }
     const inset=kind==='drone'?-.012:kind==='wall'||laser?0:.013;
     for(const arm of arms) arm.pose(model,0,0,0,laser?0:open,null,inset);
   }
@@ -220,5 +348,10 @@ export function bindCase(rig,model) {
     model.position.y+=.002*Math.sin(age*3)-.003*press;
     for(const arm of arms) arm.pose(model,reach,press,key);
   }
-  return {show,update,device};
+  function optical(kind,state) {
+    if(full || !usesArmRig(rig,'Vitra')) return false;
+    projectLight(arms,model,kind,state);
+    return true;
+  }
+  return {show,update,device,optical};
 }

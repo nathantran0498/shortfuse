@@ -3,27 +3,8 @@ import * as T from './vendor/three.module.min.js';
 import {surge,interference} from './speare.js';
 
 const veil=new T.CylinderGeometry(1,1,1,72);
-const oct=new T.OctahedronGeometry(1);
-const gold=0xffc969,jade=0x74ffca;
-export const energyTool=k=>k==='shockorb'||k==='scrambler'||k==='surge';
-
-// Gold armatures spin independently from the projectile's ballistic tumble.
-export function energyModel(kind,mesh,ball,torus) {
-  const g=new T.Group(),bands=new T.Group();
-  const core=kind==='shockorb'?gold:kind==='surge'?0xff6243:jade;
-  g.add(bands);
-  const force=kind==='surge'?.122:.052;
-  mesh(g,kind==='shockorb'?ball:oct,core,0,0,0,force,force,force,true);
-  for(let i=0;i<3;i++) {
-    const r=force*(1.22+.2*i);
-    const hoop=mesh(bands,torus,i===1?core:gold,0,0,0,r,r,r,i===1);
-    hoop.rotation.set(1.04*i,.42*i,.68*i);
-    const gem=mesh(hoop,oct,i===1?gold:core,0,1,0,.19,.28,.19,true);
-    gem.rotation.z=.5;
-  }
-  g.userData.animate=dt=>{bands.rotation.y+=dt*3;bands.rotation.x+=dt*1.7;};
-  return g;
-}
+const gold=0xffc969;
+export {energyModel,energyTool} from './speare-energy.js';
 
 export function staticField(o) {
   const g=new T.Group();
@@ -69,17 +50,9 @@ export function surgeView(o,mesh,cube,c) {
   for(let i=1;i<=8;i++) for(const s of [-1,1])
     mesh(g,cube,gold,s*.46,.025,-length*i/9,.085,.04,1.12,true).rotation.y=s*.93;
   const sweep=mesh(g,cube,0xffe6ac,0,.08,0,w,.11,.12,true);
-  const charge=new T.Group();g.add(charge);
-  charge.position.set(0,1.22,-.75);
-  for(let i=0;i<10;i++){
-    const a=i*Math.PI/5;
-    mesh(charge,oct,i%2?c:gold,.55*Math.cos(a),.55*Math.sin(a),0,.045,.1,.04,true).rotation.z=a;
-  }
   g.userData.animate=()=>{
     const u=Math.min(1,o.age/surge.delay);
     sweep.position.z=-length*u;
-    charge.rotation.z=10*u*u;
-    charge.scale.setScalar(1-.93*u);
   };
   return g;
 }
@@ -102,11 +75,22 @@ export function surgeImpact(o) {
   }
   const arcs=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),
     new T.LineBasicMaterial({color:0xffefc2,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
-  g.add(floor,arcs);
+  const rays=[];
+  for(let i=0;i<40;i++) {
+    const a=i*2.4,r=.6+(i%7)*.23;
+    const end=new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,-.35-(i%5)*.45);
+    rays.push(end.clone().multiplyScalar(.48),end);
+  }
+  const burst=new T.LineSegments(new T.BufferGeometry().setFromPoints(rays),
+    new T.LineBasicMaterial({color:gold,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  burst.position.set(0,1.34,-.56);
+  g.add(floor,arcs,burst);
   g.userData.duration=.42;
   g.userData.sample=age=>{
     const t=Math.min(1,age/g.userData.duration);
     floor.material.opacity=.56*(1-t)**2;
+    burst.scale.setScalar(.09+2*t);
+    burst.material.opacity=Math.max(0,1-1.8*t);
     arcs.material.opacity=1-t;
     arcs.scale.y=.15+t*2;
     arcs.position.y=.03+t*.85;

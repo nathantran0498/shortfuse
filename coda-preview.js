@@ -2,13 +2,13 @@ import {sphericalBlast} from './blast-view.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './game-assets.js';
-import {sleeves} from './uniforms.js?v=native1';
-import {bindCase} from './case-motion.js';
-import {castMotion} from './cast-motion.js';
+import {sleeves} from './uniforms.js?v=sonic2';
+import {bindCase} from './case-motion.js?v=sonic2';
+import {castMotion} from './cast-motion.js?v=sonic2';
 import {synthesize} from './weapon-audio.js';
 import {metre} from './sand.js';
-import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=blast1';
-import {makeSensor,makeInterrupter} from './coda-devices.js';
+import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=sonic2';
+import {makeSensor,makeInterrupter} from './coda-devices.js?v=sonic2';
 
 const V=T.Vector3,up=new V(0,1,0),smooth=T.MathUtils.smoothstep;
 const host=document.querySelector('canvas'),ctx=host.getContext('2d',{alpha:false});

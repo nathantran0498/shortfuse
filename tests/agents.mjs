@@ -1,3 +1,4 @@
+import {jump,advanceJump} from '../movement.js';
 import {gates} from '../rounds.js';
 import {projection,mapRadius} from '../tactical-map.js';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ import {smokeOpacity} from '../smoke.js';
 import {ultimateVoice} from '../weapon-audio.js';
 import {botCast} from '../casting.js';
 
-function match(hero='Scout',walls=[],sound=()=>{},onDetect) {
+function match(hero='Scout',walls=[],sound=()=>{},onDetect,fx=()=>{}) {
   const layout={bounds:[40,40],walls,spawns:[]};
   const arena=createArena(layout);
   const roster=[hero,'Scout','Miro'].map((hero,i)=>{
@@ -21,7 +22,7 @@ function match(hero='Scout',walls=[],sound=()=>{},onDetect) {
   });
   const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,onDetect,onFollowUp:onDetect,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onDetect,onFollowUp:onDetect,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -533,6 +534,7 @@ test('Rift preview and recall use the wall seam, even before a round goes live',
   assert(ghost.valid);
   const o=cast('C',0,true);
   assert.deepEqual(o.seam,ghost.at.seam);
+  step(.16,true);assert(o.age>=.125,'the owner can see the full seam during setup');
   Object.assign(b,{x:o.x,z:o.z});step(2,true);
   assert(!o.barrier && !alerts.length);
   const camera=new PerspectiveCamera();
@@ -685,7 +687,7 @@ test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for
 });
 
 for(const [hero,key,range,halfWidth,delay] of [
-  ['Scout','X',18,1.2,1.5],['Suture','Q',10,1.125,.28]
+  ['Scout','X',18,.725,1.5],['Suture','Q',10,1.125,.28]
 ]) {
   test(hero+' beam has flat ends and exact full width on a diagonal',()=>{
     for(const sign of [-1,1]) {
@@ -749,9 +751,9 @@ test('Laser damages destructible cover across its width but not beyond the end',
     const obj={kind:'wall',owner:c,x,z,box,hp:600,age:0};
     s.objects.add(obj);return obj;
   };
-  const inside=wall(1.2*metre+.05,-12*metre);
+  const inside=wall(.725*metre+.05,-12*metre);
   const distant=wall(0,-18*metre-.11);
-  const outside=wall(1.2*metre+.11,-10*metre);
+  const outside=wall(.725*metre+.11,-10*metre);
   k.X=8;cast('X');step(1.5);
   assert.deepEqual([inside.hp,distant.hp,outside.hp],[500,600,600]);
 });
@@ -975,4 +977,134 @@ test('Bots use the full 21 m throw range and conserve charges outside it',()=>{
     approach();
     assert.equal(k[key],0,hero+key);
   }
+});
+
+test('Scout is anchored only during the laser charge and the beam resolves once',()=>{
+  const {a,b,c,k,s,cast,step,events}=match();
+  b.x=0;b.z=-6;c.x=0;c.z=-10;
+  k.X=8;k.Q=1;
+  const beam=cast('X');
+  assert.equal(k.channel,1.5);
+  assert.equal(pace(a),0);
+  assert(!s.cast(a,'Q',0,0));
+  jump(a);assert.equal(a.rise,0);
+  k.push=new Vector3(4,0,0);
+  step(1.49);
+  assert.equal(a.x,0);assert.equal(events.length,0);
+  assert(s.objects.has(beam) && k.channel>0);
+  step(.01);
+  assert.equal(k.channel,0);
+  assert.equal(pace(a),1);
+  assert(!s.objects.has(beam));
+  assert.deepEqual(events.map(e=>e[1]),[100,65]);
+  step(.5);assert.equal(events.length,2);
+  jump(a);assert(a.rise>0);
+});
+
+test('Scout releases the channel on interruption and cannot drift vertically while firing',()=>{
+  for(const stop of ['death','endRound','clear']) {
+    const {a,k,s,cast,step,events}=match();
+    k.X=8;
+    a.height=.65;a.rise=2;
+    cast('X');
+    advanceJump(a,.1);
+    assert.equal(a.height,.65);
+    if(stop==='death') a.hp=0;
+    else s[stop]();
+    step(.04);assert.equal(k.channel,0);
+    advanceJump(a,.1);assert.notEqual(a.height,.65);
+    step(1.6);assert.equal(events.length,0);
+  }
+});
+
+test('Alloy break is one spatial sound and one effect, on expiry or death only',()=>{
+  for(const death of [false,true]) {
+    const audio=[],effects=[];
+    const capture=list=>(kind,p)=>{if(kind==='alloyBreak') list.push(p);};
+    const {a,k,s,cast,step}=match('Bastion',[],capture(audio),null,capture(effects));
+    purchaseSkill(a,'Q');cast('Q');
+    step(death?.1:5.99);
+    assert(k.armor>0);
+    assert(!audio.length && !effects.length);
+    if(death) {a.hp=0;s.breakAlloy(a);}
+    else step(.01);
+    assert.equal(k.armor,0);
+    s.breakAlloy(a);step(.6);
+    assert.deepEqual(audio,[a]);assert.deepEqual(effects,[a]);
+  }
+});
+
+test('Bastion lowers the current weapon for 340 ms without spending ammo or starting a reload',async()=>{
+  const {fireGun,reload,advanceWeapon}=await import('../inventory.js');
+  const {a,cast,step}=match('Bastion');
+  const calls=[];
+  a.motion={slot:1,play:clip=>calls.push(clip),advance:()=>calls.push('advance')};
+  a.guns={1:{slot:1,id:'ak',ammo:11,reserve:24}};
+  purchaseSkill(a,'Q');cast('Q');
+  step(.339);
+  assert.equal(fireGun(a),false);
+  reload(a);advanceWeapon(a,.01);
+  assert.deepEqual(calls,[]);
+  assert.equal(a.guns[1].ammo,11);
+  step(.001);
+  assert.equal(fireGun(a),true);
+  assert.deepEqual(calls,['AKFire']);
+  assert.equal(a.guns[1].ammo,10);
+});
+
+test('Finishing a round during the Alloy gesture never freezes the player’s weapon',async()=>{
+  const {handsBusy}=await import('../hand-actions.js');
+  const cues=[];
+  const {a,cast,s}=match('Bastion',[],kind=>cues.push(kind));
+  purchaseSkill(a,'Q');cast('Q');s.endRound();
+  assert(handsBusy(a));
+  s.tickHandActions(.34);
+  assert(!handsBusy(a));
+  assert.equal(a.kit.armor,5.66);
+  s.tickHandActions(5.66);
+  assert.equal(cues.filter(name=>name==='alloyBreak').length,1);
+});
+
+test('Myth holsters the gun through each gesture while the ability takes effect',async()=>{
+  const {fireGun,reload,advanceWeapon}=await import('../inventory.js');
+  for(const [key,duration] of [['Q',.45],['E',.5],['X',.75]]) {
+    const {a,k,cast,step}=match('Myth');
+    const calls=[];
+    a.motion={slot:1,play:clip=>calls.push(clip),advance:()=>calls.push('advance')};
+    a.guns={1:{slot:1,id:'ak',ammo:11,reserve:24}};
+    purchaseSkill(a,'Q');k.X=7;cast(key);
+    step(.329);
+    if(key==='E') assert(k.flight>0);
+    step(duration-.330);
+    if(key==='E') assert(a.rise>0);
+    assert.equal(fireGun(a),false);
+    reload(a);advanceWeapon(a,.01);
+    assert.deepEqual(calls,[]);
+    assert.equal(a.guns[1].ammo,11);
+    step(.001);
+    assert.equal(fireGun(a),true);
+    assert.deepEqual(calls,['AKFire']);
+    assert.equal(a.guns[1].ammo,10);
+    if(key==='Q') assert(k.haste>5);
+    if(key==='X') assert(k.boost);
+  }
+});
+
+test('Suture conceals the crack immediately by distance from the seam, until the panel rises',()=>{
+  const {a,b,s,cast,step}=match('Suture',[[0,-5,8,.5,5]]);
+  purchaseSkill(a,'C');
+  const o=cast('C'),eye=o.seam.clone();
+  eye.y=1.63;
+  const edge=2.25*metre;
+  eye.x+=edge;
+  assert(s.detectable(o,b.team,eye));
+  eye.x+=.001;
+  assert(!s.detectable(o,b.team,eye));
+  assert(s.detectable(o,a.team,eye));
+  assert(!s.detectable(o,b.team,o),'the centre of the trigger is not the crack');
+  step(1.4);
+  assert(!s.detectable(o,b.team,eye));
+  assert(!s.detectable(o,b.team,o.seam.clone().setY(6)));
+  Object.assign(b,{x:o.x,z:o.z});step(.02);
+  assert(o.barrier && s.detectable(o,b.team,eye));
 });

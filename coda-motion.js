@@ -2,6 +2,7 @@ import {Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
 import {metre} from './sand.js';
 
+export const aftershock={range:18*metre,halfAngle:35*Math.PI/180,radius:2.5*metre,height:2*metre,delay:1.5};
 export const sensor={range:12*metre,speed:26*metre,arm:1.25,lifetime:8};
 export const interrupter={range:throwRange*metre,fuse:.5,radius:7.5*metre,sweep:.6,disable:4};
 const up=new Vector3(0,1,0);
@@ -134,4 +135,14 @@ export function throwInterrupter(origin,yaw,pitch,short,walls,arena) {
       angle:MathUtils.lerp(a.angle,b.angle,u)};
   }
   return {path,hits,fuseAt,sample};
+}
+
+// Both rigs sample the same two beats and extend on the actual detonation.
+export function brace(state) {
+  const t=state.windTime,step=MathUtils.smoothstep;
+  const load=step(t,0,aftershock.delay-.08);
+  const strike=step(t,aftershock.delay-.12,aftershock.delay+.025);
+  const beat=step(t,0,.09)*(1-step(t,.09,.24))+
+    step(t,.68,.75)*(1-step(t,.75,.91));
+  return {load,strike,beat,shake:load*(1-strike)*Math.sin(88*Math.max(0,t))*.004};
 }

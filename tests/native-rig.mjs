@@ -89,17 +89,52 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       const rig=other.scene,gesture=castMotion('laser');
       const barrel=rig.getObjectByName('Gadget_X');
       rig.getObjectByName('Chest').rotation.x=0;
-      for(let i=0;i<72;i++) {
+      for(let i=0;i<=210;i++) {
         if(i===60) gesture.commit();
         gesture.advance(.01,()=>true);
         rig.userData.deform.pose(.01,other.motion,0,0,{key:'X',gesture});
-        if(i===59 || i===71) {
+        if(i===59 || i===71 || i===180 || i===209) {
           rig.updateMatrixWorld(true);
           const direction=new T.Vector3(0,0,-1).transformDirection(barrel.matrixWorld);
           assert(direction.z<-.998,'Scout laser points away from the crosshair');
           assert(rig.getObjectByName('Scout_X').visible);
+          const trigger=barrel.getObjectByName('Trigger').getWorldPosition(new T.Vector3());
+          const tip=rig.getObjectByName('R_Index3').getWorldPosition(new T.Vector3());
+          assert(tip.distanceTo(trigger)<.05);
+          const palm=rig.getObjectByName('L_Index1').getWorldPosition(new T.Vector3());
+          const support=barrel.getObjectByName('Foregrip').getWorldPosition(new T.Vector3());
+          assert(palm.distanceTo(support)<.06);
+          assert(!rig.getObjectByName('WeaponMount').visible);
         }
       }
+    }
+    if(hero==='Scout') {
+      const rig=other.scene,d=rig.userData.deform;
+      d.reset();
+      const gesture=castMotion('satchel');
+      const arm=rig.getObjectByName('R_Hand'),bag=rig.getObjectByName('Scout_Q');
+      for(let i=0;i<100;i++) {
+        if(i===60) gesture.commit();
+        gesture.advance(.01,()=>true);
+        d.pose(.01,other.motion,0,0,{key:'Q',gesture});
+        if(i===81) {
+          assert(arm.getWorldPosition(new T.Vector3()).z>.06,'arm must swing behind the shoulder');
+          assert(bag.getWorldPosition(new T.Vector3()).distanceTo(arm.getWorldPosition(new T.Vector3()))<.16);
+        }
+      }
+      assert(arm.getWorldPosition(new T.Vector3()).z<-.24,'hand must lead the release');
+      const tablet=rig.getObjectByName('DroneTablet');
+      for(const age of [.2,.5,3,7.98]) {
+        d.pose(.1,other.motion,0,0,null,0,0,null,null,{kind:'drone',age});
+        assert(tablet.visible && tablet.parent.visible);
+        assert(!rig.getObjectByName('WeaponMount').visible);
+        for(const side of ['L','R']) {
+          const thumb=rig.getObjectByName(side+'_Thumb3').getWorldPosition(new T.Vector3());
+          assert(tablet.getWorldPosition(new T.Vector3()).distanceTo(thumb)<.16);
+        }
+      }
+      d.pose(.1,other.motion);
+      assert(!tablet.parent.visible && rig.getObjectByName('WeaponMount').visible);
     }
     if(hero==='Bastion') checkArmIsolation(asset,hero,{waist:.55,below:.37});
     if(hero==='Miro') checkArmIsolation(asset,hero,{waist:.54,below:.37,freePanel:true});
@@ -110,6 +145,31 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       scene.updateMatrixWorld(true);
       assert(mount.matrixWorld.elements.every(Number.isFinite));
       assert(d.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)));
+    }
+    if(hero==='Miro') {
+      const phone=scene.getObjectByName('MiroPhone');
+      assert(!phone.visible);
+      for(const duck of [0,1]) {
+        d.travel(.35,0,duck);
+        const watch=dt=>d.pose(dt,motion,duck,0,null,0,0,null,{}, {kind:'camera',age:57});
+        watch(.01);
+        assert(!phone.visible && !mount.visible,'each fresh view starts with a lift');
+        watch(.4);verify();
+        assert(phone.visible && !mount.visible);
+        const normal=new T.Vector3(0,0,1).transformDirection(phone.matrixWorld);
+        assert(normal.dot(world(head).sub(world(phone)).normalize())>.88);
+        assert(world(joint).distanceTo(world(phone))<.11);
+        for(const finger of ['Index','Mid']) {
+          const tip=world(d.root.getObjectByName('L_'+finger+'3'));
+          const ear=world(head).add(new T.Vector3(-.10,.045,-.04));
+          assert(tip.distanceTo(ear)<.048,'two fingers at the left ear');
+        }
+        const thumb=phone.worldToLocal(world(d.root.getObjectByName('R_Thumb3')));
+        assert(thumb.z>.006 && thumb.z<.03,'thumb should stay above the display');
+        d.pose(.16,motion,duck);verify();
+        assert(!phone.visible && mount.visible,'camera exit restores weapon');
+      }
+      d.reset();d.travel(.3,0,0);d.pose(.3,motion);
     }
     const standing=world(head).y;
     d.travel(.3,0,1);d.pose(.3,motion,1);verify();
@@ -129,23 +189,33 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       }
     }
     if(hero==='Amore') {
-      d.pose(.25,{slot:2},0,0,null,0,3.5);verify();
+      d.pose(.25,{slot:2},0,0,null,0,5.5);verify();
       assert(!mount.visible && scene.getObjectByName('Amore_Q').visible);
-      d.pose(.05,{slot:2,active:'Fire',time:.05},0,0,null,0,3.45);verify();
-      assert(mount.visible);
-      d.pose(.1,{slot:2},0,0,null,0,3.35);verify();
-      assert(mount.visible,'a cancelled spray must not reappear after a shot');
+      const vial=scene.getObjectByName('CalmAtomizer');
+      const pad=scene.getObjectByName('R_Index3').localToWorld(new T.Vector3(0,.008,0));
+      assert(vial.worldToLocal(pad).distanceTo(new T.Vector3(0,.064,0))<.012);
+      d.pose(.05,{slot:2,active:'Fire',time:.05},0,0,null,0,5.45);verify();
+      assert(!mount.visible);
+      d.pose(.25,{slot:2},0,0,null,0,5.2);verify();
+      assert(mount.visible,'weapon returns after the spray');
     }
     if(hero==='Bastion') {
       const kit={armor:5.72};
       d.travel(.2,0,0);
       d.pose(.16,{slot:2},0,0,null,0,0,null,kit);verify();
-      assert(mount.visible);
-      const hands=new T.Group();
-      d.viewSway(hands,0);
-      assert(hands.position.y<-.012);
+      assert(!mount.visible,'the fist replaces the weapon for .34 s');
+      const film=scene.getObjectByName('AlloyFilm');
+      assert(film.visible && film.skeleton===d.skeleton);
+      const y=name=>new T.Vector3().setFromMatrixPosition(d.skeleton.boneInverses[
+        d.skeleton.bones.indexOf(d.root.getObjectByName(name))].clone().invert()).applyMatrix4(film.bindMatrixInverse).y;
+      const cutoff=film.material.uniforms.collar.value;
+      assert(cutoff>y('L_Clavicle') && cutoff<y('NeckTwist01'),'coating must stop below the neck');
+      kit.armor=5.66;
       d.pose(.06,{slot:2,active:'Fire',time:.06},0,0,null,0,0,null,kit);verify();
-      assert(mount.visible);
+      assert(mount.visible && film.visible);
+      kit.armor=0;
+      d.pose(.06,{slot:2},0,0,null,0,0,null,kit);verify();
+      assert(!film.visible);
       d.reset();
     }
     if(hero==='Myth') {
@@ -154,7 +224,7 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
         d.travel(dt,0,0);
         d.pose(dt,action,0,height,null,0,0,null,kit);
         verify();
-        assert(mount.visible,'instant abilities leave the weapon equipped');
+        assert.equal(mount.visible,!kit.mythGesture);
       };
       const gear=scene.userData.power;
       assert.equal(gear.length,4);
@@ -177,10 +247,27 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       assert(world(head).y<standing-.1,'absorb landing on an elevated surface');
       step(.35);
       assert(Math.abs(world(head).y-standing)<.02);
+      kit.mythGesture={kind:'haste',age:.19};
+      step(.19);
+      const wrist=d.root.getObjectByName('R_Hand');
+      const ready=world(wrist);
+      kit.mythGesture.age=.263;step(.073);
+      assert(world(wrist).y<ready.y-.025,'snap down after the pinch');
+      kit.mythGesture={kind:'jump',age:.15};step(.15);
+      const leftHand=d.root.getObjectByName('L_Hand');
+      const span=world(leftHand).distanceTo(world(wrist));
+      kit.mythGesture.age=.36;step(.21);
+      assert(world(leftHand).distanceTo(world(wrist))>span+.25,'both arms sweep outward');
       kit.boost=true;
-      step(.015);step(.29);
-      const fp=new T.Group();
-      d.viewSway(fp,0);assert(fp.rotation.z<-.12);
+      kit.mythGesture={kind:'boost',age:.15};step(.15);
+      const cuff=scene.getObjectByName('MythGauntletR');
+      const initial=cuff.children[0].scale.y;
+      kit.mythGesture.age=.37;step(.22);
+      assert(cuff.children[0].scale.y>initial && cuff.children[0].scale.y<.152);
+      kit.mythGesture.age=.67;step(.30);
+      assert.equal(cuff.children[0].scale.y,.152);
+      kit.mythGesture=null;step(.08);
+      assert(gear.every(m=>m.visible));
       step(.08,0,{slot:2,active:'Fire',time:.06});
       kit.haste=6;step(.8);kit.haste=5.77;step(.23);
       d.reset();
@@ -192,12 +279,22 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       const p={model:actors[0],motion,kit:{},x:0,z:0,hp:100};
       startDash(p,0,new Set(['KeyA','KeyW']));
       const rig=fp.rig;
+      for(const side of ['L','R']) {
+        const wrist=rig.getObjectByName('wrist'+side);
+        function trail(x,z,yaw=0) {
+          fp.pose({x,z,elapsed:.11},yaw);
+          return world(wrist).clone();
+        }
+        assert(trail(1,0).x<trail(-1,0).x);
+        assert(trail(0,1).z<trail(0,-1).z);
+        assert(trail(1,0).distanceTo(trail(0,-1,Math.PI/2))<1e-5);
+      }
       for(let i=0;i<6;i++) {
         advanceDash(p,{move(p,x,z){p.x+=x;p.z+=z;}},1/30);
         d.pose(1/30,motion,0,0,null,0,0,p.kit.dash);verify();
         assert(!mount.visible);
         assert(!scene.getObjectByName('Speare_Q').parent.visible);
-        fp.pose(p.kit.dash.elapsed);
+        fp.pose(p.kit.dash);
         rig.updateMatrixWorld(true);
         for(const side of ['L','R']) assert(world(rig.getObjectByName('wrist'+side)).z<-.2);
         for(const name of ['USP','AK47','Dagger']) assert(!rig.getObjectByName(name));
@@ -214,17 +311,57 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
         if(i===35) gesture.commit();
         gesture.advance(.03,()=>true);
         d.pose(.03,motion,0,0,{key,gesture});verify();
+        if(hero==='Amore' && key==='X' && i===24){
+          const scent=scene.getObjectByName('Fragrance');
+          assert(scent.material.uniforms.time.value>.4 && scene.getObjectByName('Amore_X').visible);
+        }
+        if(hero==='Speare' && (key==='Q'||key==='C') && i>=18 && !gesture.spent) {
+          const twist=scene.getObjectByName('R_ForearmTwist02');
+          const hand=scene.getObjectByName('R_Hand');
+          const roll=twist.parent.quaternion.clone().multiply(twist.quaternion);
+          assert(roll.angleTo(hand.quaternion)<1.12,'avoid pinching the glove at the wrist');
+          assert(world(hand).distanceTo(world(scene.getObjectByName('R_Upperarm')))>.18);
+        }
+        if((hero==='Myth'||hero==='Miro'||hero==='Coda') && key==='C' && i>=35) {
+          const prop=scene.getObjectByName(hero+'_C');
+          assert.equal(prop.visible,!gesture.spent,'grenade must leave the palm at release');
+          if(!gesture.spent) {
+            assert(prop.scale.x>.8);
+            assert(world(prop).distanceTo(world(joint))<.17,'stay in the hand during wind-up');
+          }
+        }
         if(hero==='Bastion' && key!=='C' && i===39) {
           const screen=scene.getObjectByName('Bastion_'+key);
-          const tip=d.root.getObjectByName('R_Index3').localToWorld(new T.Vector3(0,.025/1.82,0));
-          assert(world(screen).distanceTo(tip)<.046,'finger misses wrist display');
+          const contact=key==='E'?d.root.getObjectByName('R_Index3').localToWorld(new T.Vector3(0,.025/1.82,0)):
+            world(d.root.getObjectByName('R_Pinky1'));
+          assert(world(screen).distanceTo(contact)<.046,'hand misses wrist display');
           assert(world(screen).distanceTo(world(d.root.getObjectByName('L_Hand')))<.092);
         }
-        if(hero!=='Coda' && i===30) {
+        if(hero==='Coda' && key==='X' && i>=35) {
+          assert(!mount.visible && scene.getObjectByName('Coda_X').visible);
+        }
+        if(i===30) {
           const device=scene.getObjectByName(hero+'_'+key);
           assert(!mount.visible && device.visible);
           const grip=(hero==='Suture'||hero==='Bastion') && (key==='E'||key==='X')?d.root.getObjectByName('L_Hand'):joint;
-          assert(world(device).distanceTo(world(grip))<.26);
+          if(hero==='Dune' && (key==='Q'||key==='X')) {
+            const left=world(d.root.getObjectByName('L_Hand')),right=world(grip);
+            assert(left.distanceTo(right)>.4);
+            assert(world(device).distanceTo(left.lerp(right,.5))<.13,'sand between both palms');
+          } else assert(world(device).distanceTo(world(grip))<.26);
+          if(hero==='Suture' && key==='Q') {
+            const centre=world(device),radius=device.getWorldScale(new T.Vector3()).x;
+            const v=new T.Vector3();
+            let gap=Infinity;
+            scene.traverseVisible(mesh=>{
+              if(!mesh.isSkinnedMesh) return;
+              for(let n=0;n<mesh.geometry.attributes.position.count;n++) {
+                mesh.getVertexPosition(n,v).applyMatrix4(mesh.matrixWorld);
+                gap=Math.min(gap,v.distanceTo(centre)-radius);
+              }
+            });
+            assert(Number.isFinite(gap) && gap>.01,'keep both hands clear of the floating orb');
+          }
           if(hero==='Suture' && key==='E') {
             const thread=device.getObjectByName('Gadget_E').children.at(-1);
             const end=thread.localToWorld(new T.Vector3(0,.5,0));

@@ -1,3 +1,4 @@
+import {handsBusy} from './hand-actions.js?v=optics1';
 import {currentGun,guns} from './loadout.js?v=armory1';
 
 // The spent case stays with the M700 until the bolt opens, even when
@@ -5,7 +6,7 @@ import {currentGun,guns} from './loadout.js?v=armory1';
 export const boltEjection=.345;
 
 export function reload(p) {
-  if(p.kit?.dash) return;
+  if(p.kit?.dash || handsBusy(p)) return;
   const {motion}=p, item=p.guns[motion.slot];
   if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<currentGun(p).capacity)
     motion.play(item.slot===1?'AKReload':'Reload');
@@ -14,7 +15,7 @@ export function reload(p) {
 // Only automatic guns accept a held trigger. Carry fractional time between
 // shots so that a 13 Hz weapon doesn't silently round down to 10 Hz.
 export function fireGun(p,held=false) {
-  if(p.kit?.dash) return false;
+  if(p.kit?.dash || handsBusy(p)) return false;
   const {motion}=p, gun=currentGun(p);
   if(!gun || (held && gun.mode!=='auto') || !p.guns[gun.slot].ammo ||
      p.cooldown>1e-8 || motion.busy || p.bolt) return false;
@@ -30,6 +31,11 @@ export function fireGun(p,held=false) {
 
 export function advanceWeapon(p,dt,speed=0,travel) {
   const {motion}=p, item=p.guns[motion.slot],gun=currentGun(p);
+  if(handsBusy(p)) {
+    // Continue locomotion, but pause the reload, bolt and their sound cues.
+    if(p.model?.motion===motion) p.model.update(dt,p.height?0:speed,p.duck,true,travel);
+    return;
+  }
   const loading=motion.reloading, drawing=motion.active==='AKDraw';
   const strike=p.model?.motion===motion ? p.model.update(dt,p.height?0:speed,p.duck,false,travel) : motion.advance(dt);
   if(p.bolt) {

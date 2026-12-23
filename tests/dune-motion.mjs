@@ -124,10 +124,23 @@ test('Every equipped device follows both wrists through wind-up and returns to t
       for(const rig of rigs) assert.equal(rig.getObjectByName('USP').visible,false);
       controller.click({button:0},0,0);
       if(controller.active.map) controller.click({button:2},0,0);
+      const laser=hero==='Scout' && key==='X';
       step(7);
-      assert.equal(calls.length,i);
-      assert(controller.active.gesture.sample().pull>0);
-      step(15);
+      if(laser) {
+        assert.equal(calls.length,i+1);
+        assert(controller.active.gesture.sample().energy>0);
+        step(140);
+        assert.equal(controller.active.gesture.sample().drop,0);
+        assert.equal(player.motion.slot,2);
+      } else {
+        assert.equal(calls.length,i);
+        assert(controller.active.gesture.sample().pull>0);
+        if((hero==='Scout' && key==='Q') || (['Speare','Myth','Miro'].includes(hero) && key==='C')) {
+          step(32);
+          assert.equal(calls.length,i);
+        }
+        step(15);
+      }
       assert.equal(calls.length,i+1);
       assert.equal(calls.at(-1).key,key);
       for(const rig of rigs) for(const side of ['L','R']) {

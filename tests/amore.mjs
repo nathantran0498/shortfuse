@@ -1,3 +1,5 @@
+import {handsBusy} from '../hand-actions.js';
+import {fireGun,reload} from '../inventory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Vector3,Quaternion,Group} from '../vendor/three.module.min.js';
@@ -26,13 +28,17 @@ function demo(onDetect) {
   return {s,step,cast,a,b,c,ally,walls};
 }
 
-test('Calm changes the scatter cone for four seconds, not the recoil',()=>{
+test('Calm frees the right hand for 800 ms and reduces spread for six seconds',()=>{
   const {a,step,cast}=demo(),kick=new Recoil();
   assert(purchaseSkill(a,'Q'));assert.equal(a.cash,550);
   assert(!cast('Q',true));assert(cast('Q'));
   kick.advance(.01,6.6);
   assert.equal(kick.spread('ak',false,a.kit),kick.spread('ak',false)*.35);
-  step(4);assert.equal(a.kit.calm,0);
+  assert.equal(a.kit.calm,6);
+  step(.79);assert(handsBusy(a));assert(!fireGun(a));reload(a);
+  step(.01);assert(!handsBusy(a));
+  step(5.19);assert.equal(kick.spread('ak',false,a.kit),kick.spread('ak',false)*.35);
+  step(.011);assert.equal(a.kit.calm,0);
   const shot=kit=>{const r=new Recoil();r.fire('ak',false,new Vector3(),new Quaternion(),Math.random,kit);return r;};
   const high=shot({intoxicated:2}),normal=shot({});
   assert(Math.abs(high.peakPitch/normal.peakPitch-1.65)<1e-6);
@@ -46,8 +52,13 @@ test('Atomizer arms during setup, locks in its cone and fires separate jets ever
   Object.assign(b,{x:0,z:21});Object.assign(c,{x:3,z:20});
   const o=s.owned(a,'atomizer');
   assert.equal(o.hp,80);
+  const device=createDevice(o),led=device.getObjectByName('ArmLight');
   step(.99);assert(!o.locks);
+  device.userData.animate();assert.equal(led.material.color.getHex(),0xff1936);
   step(.01);assert.equal(o.locks.size,2);
+  device.userData.animate();assert.equal(led.material.color.getHex(),0x36ff94);
+  o.disabled=1;device.userData.animate();assert.equal(led.material.color.getHex(),0xff1936);
+  o.disabled=0;
   step(1.49);assert(!s.owned(a,'oilJet'));
   step(.01);assert.equal(s.objects.size,3);
   const jet=s.owned(a,'oilJet'),before=new Vector3().copy(jet);
@@ -92,7 +103,7 @@ test('Perfume activates remotely once, debuffs entries only and starts cooldown 
   s.tick(45,false);assert.equal(a.kit.E,1);
 });
 
-test('Wild Mist grows for four seconds with clipped geometry, enemy-only refresh, and a two second death fade',()=>{
+test('Wild Mist grows for four seconds with clipped geometry, universal nearsight and enemy-only paranoia, and a two second death fade',()=>{
   const {a,b,c,ally,s,step,cast}=demo();
   assert.equal(full(a),9);
   a.kit.X=8;assert(!cast('X'));a.kit.X=9;assert(!cast('X',true));assert(cast('X'));
@@ -104,10 +115,38 @@ test('Wild Mist grows for four seconds with clipped geometry, enemy-only refresh
   assert(!inWild(o,10,3.1,16));
   assert(!inWild(o,0,1,11));assert(!c.kit.nearsight);
   assert.equal(b.kit.paranoia,2);assert.equal(b.kit.nearsight,2);
-  assert.equal(ally.kit.paranoia,0);
+  for(const p of [a,ally]) {
+    assert.equal(p.kit.nearsight,2);
+    assert.equal(p.kit.paranoia,0);
+  }
+  const eye={x:0,y:1.6,z:16};
+  assert(!s.blocked(eye,{...eye,x:7*metre},a));
+  assert(s.blocked(eye,{...eye,x:7.01*metre},a));
+  ally.x=18;
   b.x=18;step(1.99);assert(b.kit.paranoia>0);step(.01);assert(!b.kit.paranoia);
+  assert.equal(ally.kit.nearsight,0);
+  assert.equal(a.kit.nearsight,2);
   a.hp=0;step(1);assert(Math.abs(o.opacity-.5)<1e-6);
   step(1);assert(!s.owned(a,'wild'));view.userData.dispose();
+});
+
+test('Wild Mist respects a reflected entry and preserves overlapping sandstorm time at round end',()=>{
+  const {a,c,ally,s,cast,step}=demo();
+  a.kit.X=9;assert(cast('X'));
+  ally.kit.reflect=8;
+  step(4);
+  assert(!ally.kit.reflect && !ally.kit.nearsight);
+  ally.x=23;step(.01);ally.x=10;step(.01);
+  assert.equal(ally.kit.nearsight,2);
+  c.kit.X=8;assert(s.cast(c,'X',0,0,false));
+  a.x=-2;step(.01);
+  assert.equal(a.kit.stormSource,c);
+  step(1);
+  assert.equal(a.kit.nearsight,2);
+  s.endRound();
+  assert(Math.abs(a.kit.nearsight-1.5)<1e-6);
+  assert.equal(a.kit.nearsightDuration,2.5);
+  assert.equal(ally.kit.nearsight,0);
 });
 
 test('Face effects stack independently, and healing only shows while health rises',()=>{
@@ -119,10 +158,11 @@ test('Face effects stack independently, and healing only shows while health rise
 });
 
 test('A round ending clears the mist and restores team recognition',()=>{
-  const {a,b,step,s,cast}=demo();
+  const {a,b,ally,step,s,cast}=demo();
   a.kit.X=9;assert(cast('X'));step(4);assert(b.kit.paranoia);
   s.endRound();
   assert(!b.kit.paranoia && !b.kit.nearsight);
+  assert(!a.kit.nearsight && !ally.kit.nearsight);
   assert(!s.owned(a,'wild'));
 });
 
@@ -199,4 +239,35 @@ test('Spectating an ally skips the fallen local player and keeps other face effe
   a.hp=100;
   draw([a,ally,b],a,camera,.016,s,true);
   assert(!world.children[0].visible);
+});
+
+test('Diffuser blooms from the nozzle during its fuse, with no early debuff, and joins the usual smoke fade',async()=>{
+  const {smokeOpacity,perfumeDelay,perfumeDuration,centreHeight}=await import('../smoke.js');
+  const {a,b,s,cast,step}=demo();
+  assert(cast('E',false,-.8));
+  const o=s.owned(a,'perfume'),device=createDevice(o);
+  Object.assign(b,{x:o.x,z:o.z});
+  device.userData.animate(.01,a);
+  assert(!device.getObjectByName('RoseBloom'));
+  assert(cast('E'));
+  let radius=0,opacity=0;
+  for(let i=0;i<4;i++){
+    step(.11);device.userData.animate(.11,b);
+    const cloud=device.getObjectByName('RoseBloom'),u=cloud.material.uniforms;
+    assert(cloud.scale.x>radius && cloud.scale.x<o.radius);
+    assert(u.opacity.value>opacity && u.opacity.value<1);
+    assert.equal(u.hostile.value,1);
+    radius=cloud.scale.x;opacity=u.opacity.value;
+    assert(!b.kit.intoxicated);
+  }
+  assert(radius>o.radius*.99);
+  step(perfumeDelay-.44);
+  assert.equal(o.kind,'smoke');assert.equal(o.duration,perfumeDuration);
+  assert.equal(b.kit.intoxicated,2.25);
+  const live=createDevice(o).children[0];
+  assert.equal(live.position.y,centreHeight);assert.equal(live.scale.x,o.radius);
+  step(10);assert(o.warned);
+  assert(Math.abs(smokeOpacity(11.825,o.duration)-.5)<1e-6);
+  assert.equal(smokeOpacity(12,o.duration),0);
+  device.userData.dispose();
 });

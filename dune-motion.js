@@ -1,90 +1,108 @@
-import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=speare1';
+import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
+import {bindArm} from './case-motion.js?v=vitraArms1';
+import {armRig,palm} from './hand-poses.js';
+import {sandForm} from './sand-forms.js';
 
-const smooth=MathUtils.smoothstep;
-const vec=(...args)=>new Vector3(...args);
-const rot=(...args)=>new Quaternion().setFromEuler(new Euler(...args,'YXZ'));
-const fingers=['index','middle','ring','little'];
+const v=(...args)=>new Vector3(...args);
+const kinds={Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'};
+export const isSandTool=kind=>Object.values(kinds).includes(kind);
+const up=v(0,1,0);
 
-export const isSandTool=kind=>['sandwall','quicksand','sandorb','sandstorm'].includes(kind);
-
-// Wrist positions are in Presentation space. Palm normals point inward at
-// zero roll. The elbow solver distributes twist between forearm and wrist.
-export function duneRig(rig,holder) {
-  const full=!!rig.getObjectByName('WeaponMount');
-  const left=bindArm(rig,'L'),right=bindArm(rig,'R');
-  const gun=rig.getObjectByName('USP');
-  const base=rot(-Math.PI/2,0,0);
-  function palm(side,position,yaw,roll,tilt,curl,fan,open) {
-    const arm=side>0?right:left;
-    const q=rot(tilt,yaw,-side*roll).multiply(base);
-    arm.aim(position,q);
-    for(let i=0;i<4;i++) {
-      const finger=fingers[i],bend=curl*(.76+i*.16);
-      arm.bend(finger+'01',[-.12,.09,.34,.58][i]+(1.5-i)*fan,side*(.13+.43*bend));
-      arm.bend(finger+'02',-.025,side*bend);
-      arm.bend(finger+'03',0,side*bend*.62);
+// Both views use the same release clock. Offsets in the native skeleton are
+// relative to the live shoulders, so the gesture follows crouch and aim.
+function shape(kind,state,first,move,place) {
+  const {age,raise,charge,pull,push,drop,follow,open,spent,fold}=state;
+  const breath=Math.sin(age*3.6),lower=Math.max(1-raise,drop);
+  const lift=.004*breath-.24*lower;
+  const size=spent?0:charge*(1-fold);
+  const curl=.14+.14*pull-.11*open;
+  if(kind==='quicksand'||kind==='sandorb'){
+    const wind=pull*(1-push),toss=push-.24*follow;
+    const centre=v((first?.207:.156)+(first?.14:.224)*wind-.08*toss,
+      (first?-.089:-.052)+lift+.212*wind+.058*toss-.09*follow,
+      -.49+.297*wind-.09*toss+.066*lower);
+    const gap=(kind==='sandorb'?.142:.116)+.049*wind+(first?.006:.035)*push;
+    const wrist=centre.clone().add(v(.076-.05*wind,-gap,.105-.019*toss));
+    // Roll the palm outward on the backswing and open the fingers on release.
+    move(1,wrist,palm(v(-.74+.38*wind+.47*push,.11+.18*wind-.37*follow,-1),
+      v(1,.18*wind,-.79)),curl);
+    move(-1,v(-.25-.13*wind,(first?-.39:-.19)+lift+.18*wind,-.34-.12*wind),
+      palm(v(.54,-.18,-1),v(.8,.65,.72)),.29-.17*wind);
+    centre.y+=.007*Math.sin(age*4.5);
+    place(centre,size);
+  } else {
+    const storm=kind==='sandstorm';
+    const centre=v(0,(first?-.174:-.086)+lift-.037*pull+.046*push,-.51+.079*pull-.107*push+.075*lower);
+    const spread=(storm?.231:.254)-.004*pull+(storm?.18:.056)*push+.068*lower;
+    for(const side of [-1,1]) {
+      const hand=centre.clone().add(v(side*spread,-.043+.009*side*breath,.095+.018*side*pull));
+      move(side,hand,palm(v(-side*(.34-.49*push),.19+.14*push,-1),
+        v(.35+.39*push,.96,-.36*side)),curl+.04);
     }
-    arm.bend('thumb01',.68-.28*open,-side*(.12+.24*open));
-    arm.bend('thumb02',-.11,side*(.36-.25*open));
-    arm.bend('thumb03',-.31,side*(.23-.14*open));
+    place(centre,size*(1-.14*pull+.14*push));
   }
+}
+
+function display(model,state,size) {
+  model.visible=size>0;
+  model.scale.setScalar(size);
+  model.userData.sample(state.age,state.charge);
+}
+
+export function duneRig(rig,holder) {
+  const arms=['L','R'].map(s=>bindArm(rig,s));
+  const gun=rig.getObjectByName('USP'),full=!!rig.getObjectByName('WeaponMount');
   function update(kind,state) {
-    const {age,raise,charge,pull,push,open,drop,burst,follow=0}=state;
-    const size=kind==='quicksand'?(state.spent?0:1-state.fold):state.size;
-    const down=1-raise,breath=Math.sin(age*3.7);
-    const y=.004*breath-(full?.103:0)-(full?.20:.27)*Math.max(down,drop);
-    const z=(full?-.035:0)+.083*down+.07*drop;
-    const sweep=Math.sin(raise*Math.PI);
-    const curl=.36+.39*down+.24*pull-.28*open+.022*breath;
-    const model=holder.children[0];
-    holder.visible=true;
-    gun.visible=false;
+    holder.visible=true;gun.visible=false;
     holder.rotation.set(0,0,0);
-    if(kind==='quicksand') {
-      // A weighted underarm toss. Keep the pouch seated in the grip until
-      // the knuckles uncurl, then let the wrist follow the arc.
-      holder.position.set(.166+.05*pull-.095*push+.031*down-.032*follow,
-        y-.137-.054*pull+.097*push-.058*follow,z-.386+.087*pull-.143*push);
-      holder.rotation.set(.13-.46*pull+.39*push-.38*follow,.36-.28*push,.08+.23*pull-.32*push-.15*follow);
-      model.position.y=.033;
-      right.carry(holder,full,true,open);
-      left.carry(holder,full,true);
-    } else if(kind==='sandstorm') {
-      // Opposing palms compress the vortex, then spread apart.
-      const spread=.203+.089*down-.038*pull+.138*push;
-      for(const side of [-1,1]) {
-        const delay=side<0?.032*sweep:0;
-        palm(side,vec(side*spread,y-.157-delay-.035*pull+.044*push,z-.386+.056*pull-.091*push+delay),
-          side*(.66+.22*pull-.38*push),.69+.26*charge-.59*push,.12-.18*pull+.27*push,curl,.11,open);
+    shape(kind,state,!full,(side,point,frame,curl)=>{
+      const arm=arms[side>0?1:0];
+      arm.aim(point,frame,1.05);
+      for(const [i,finger] of ['index','middle','ring','little'].entries()){
+        const bend=curl+.035*i;
+        arm.bend(finger+'01',[-.16,.07,.30,.57][i],side*(.09+.46*bend));
+        arm.bend(finger+'02',0,side*bend);
+        arm.bend(finger+'03',0,side*bend*.65);
       }
-      holder.position.set(0,y-.073+.008*breath-.03*pull+.058*push,z-.478+.058*pull-.12*push);
-    } else {
-      const wall=kind==='sandwall';
-      const x=(wall?.254:.223)+.039*down+.029*pull-.096*push-.031*sweep-.035*follow;
-      const h=y-(wall?.145:.165)+.032*sweep-.025*pull+.064*push-.034*follow;
-      const depth=z-.35+.065*pull-.134*push;
-      // Q sweeps the palm upright. E rolls palm-up to loft the sphere.
-      palm(1,vec(x,h,depth),.68-.37*push+.21*pull,
-        (wall?.35:1.18)*charge+.18*down-.24*push-.22*follow,
-        (wall?.33:.055)+.12*raise+(wall?.53:.27)*push,
-        wall?curl*.61:curl,.105+.05*open,open);
-      holder.position.set(x-(wall?.176:.097),h+(wall?.083:.088)+.005*breath,depth-.098-.015*push);
-      holder.rotation.set(.12*pull,.26*Math.sin(age*1.7),wall?.24*down:age*.53);
-      if(wall) {
-        palm(-1,vec(-.236+.105*sweep-.058*push,y-.248-.17*charge+.115*sweep,
-          z-.344-.053*push),-.72,.6,.08,curl*.85,.08,open);
-      } else left.carry(holder,full,false);
-    }
-    const growth=kind==='quicksand'?smooth(raise,.34,.64):.04+.96*charge;
-    model.scale.setScalar(growth*size*(1+.16*pull+.025*breath));
-    model.visible=size>0;
-    holder.children[1].userData.update(kind,age,charge,pull,burst,size);
+      arm.bend('thumb01',.53,-side*.17);
+      arm.bend('thumb02',-.1,side*.18);
+      arm.bend('thumb03',-.27,side*.13);
+    },(point,size)=>{
+      holder.position.copy(point);
+      display(holder.children[0],state,size);
+    });
   }
   function hide(){
-    holder.visible=false;
-    gun.visible=true;
-    left.restore();right.restore();
+    holder.visible=false;gun.visible=true;
+    for(const arm of arms) arm.restore();
   }
   return {hide,update};
+}
+
+export function duneBody(rig,tools) {
+  const arms=['L','R'].map(side=>armRig(rig,side));
+  const slots={};
+  for(const [key,kind] of Object.entries(kinds)){
+    const slot=tools.getObjectByName('Dune_'+key);
+    slot.clear().add(sandForm(kind));slots[key]=slot;
+  }
+  return {
+    pose(key,state,pitch){
+      const basis=rig.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromAxisAngle(v(1,0,0),pitch));
+      const origin=arms[0].shoulder.getWorldPosition(v()).lerp(arms[1].shoulder.getWorldPosition(v()),.5);
+      const weight=state.raise*(1-state.drop);
+      const world=p=>p.applyQuaternion(basis).add(origin);
+      const slot=slots[key];
+      shape(kinds[key],state,false,(side,point,frame,curl)=>{
+        arms[side>0?1:0].move(world(point),frame,curl,basis,weight,v(side,-.8,.28));
+      },(point,size)=>{
+        slot.visible=size>0;
+        slot.position.copy(tools.worldToLocal(world(point)));
+        slot.quaternion.copy(tools.getWorldQuaternion(new Quaternion()).invert().multiply(basis));
+        slot.scale.setScalar(1/tools.getWorldScale(v()).x);
+        display(slot.children[0],state,size);
+      });
+    },
+    dispose(){for(const slot of Object.values(slots)) slot.children[0].userData.dispose();}
+  };
 }

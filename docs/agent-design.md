@@ -45,6 +45,14 @@ Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents
 - Từ trên xuống là icon, thanh lượt dùng và phím. Một lượt tương ứng một đoạn ngang có cùng chiều rộng. Còn lượt dùng màu `#59ff91`, đã dùng màu `#89939b`. X dùng một chấm cho mỗi điểm tối đa.
 - Chỉ hiện số giây hồi, tiến độ hoặc dấu ↻ khi có tác dụng. Không hiện tên kỹ năng trong thanh HUD. Giữ tên, phím và số lượt trong `aria-label`.
 
+### Cận Thị và bản đồ nhỏ
+
+Mọi kỹ năng gây Cận Thị, kể cả kỹ năng mới, dùng chung trạng thái `kit.nearsight`. Khi trạng thái này còn hiệu lực, bản đồ nhỏ của người đang được xem chỉ hiển thị nhiễu sóng. Hiệu ứng này không phát tiếng rè, kể cả khi đứng trong vùng Nhiễu Loạn. Khôi phục bản đồ ngay khi hết Cận Thị. Khi nhiều nguồn chồng lên nhau, giữ nhiễu đến khi nguồn cuối cùng hết hiệu lực. Không đặt đồng hồ nhiễu riêng cho từng kỹ năng.
+
+### Hologram đặt kỹ năng
+
+Khi trang bị kỹ năng cần chọn vị trí, hiển thị hình chiếu riêng cho người đặt. Dùng xanh ngọc ở vị trí hợp lệ và đỏ ở vị trí bị chặn. Dùng chung phép tính va chạm với lần thi triển thật. Với vùng lấy người chơi làm tâm, vẽ đường biên trên sàn và cập nhật theo chuyển động. Giữ thoáng tâm ngắm, ẩn hình chiếu khi hủy hoặc thi triển. Xem `placement-view.js` và `skills.preview`.
+
 ### Mô tả kỹ năng
 
 - Viết ngắn gọn bằng tiếng Việt, tập trung vào cơ chế chính và hiệu ứng. Nêu rõ ai bị ảnh hưởng khi chiêu có thể tác động đến đồng đội. Giữ lại thao tác đặc biệt nếu cần để hiểu cơ chế, chẳng hạn kích nổ sớm hoặc tái kích hoạt.
@@ -98,6 +106,21 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 3. Thêm cấu hình của đặc vụ trong [kiểm thử rig](../tests/native-rig.mjs) và dùng [checkArmIsolation](../tests/garment-check.js). Đo `waist` ở độ cao cắt qua eo, `below` ở độ cao có vạt áo nhưng nằm dưới đầu ngón tay, theo tọa độ lưới gốc. Bật `freePanel` cho tà áo rời kiểu Dune. Với áo tách nhiều mesh, kiểm tra từng phần theo tên và danh sách xương được phép như Amoré. Thêm model vào [kiểm thử đường may](../tests/dune-mesh.mjs).
 4. Giữ thân dưới đứng yên rồi lần lượt giơ tay, bóp cò, thay đạn và dùng kỹ năng. Bài kiểm thử tự động xoay riêng xương tay trong từng clip và so sánh vị trí đỉnh trước và sau. So sánh vạt áo ở cùng tư thế hông từ trước, ngang và sau. Tiếp tục thử chạy, nhảy, khuỵu một gối và ngã. Kiểm tra bàn chân xuyên vải, viền bị kéo nhọn, các lỗ ở nách, khăn chạm mặt và vải chui xuống sàn.
 5. Sau khi xuất GLB, chạy `node --test tests/native-rig.mjs tests/dune-mesh.mjs tests/game-assets.mjs`. Kiểm tra lại trong game ở cả hai góc nhìn, gồm cả lúc giữ kỹ năng trước khi tung. Lưu đoạn quay có góc nhìn phía sau để thấy vạt áo.
+
+### Giữ thoáng tầm nhìn khi dùng kỹ năng
+
+- Áp dụng cho mọi đặc vụ. Khi rút, giữ và thi triển kỹ năng, đặt tay, vật phẩm và quầng sáng ở vùng thấp hoặc lệch bên. Giữ tâm ngắm và khoảng quan sát mục tiêu xung quanh luôn thông thoáng. Điều chỉnh vị trí cổ tay và kích thước vật phẩm, giữ nguyên tỉ lệ xương.
+- Với vật phẩm lơ lửng, giữ khe hở giữa đầu ngón tay và bề mặt vật phẩm cả trong không gian 3D lẫn trên hình chiếu góc nhìn thứ nhất. Kiểm tra cả nhịp lấy đà.
+- Ngay khi phóng, ẩn vật phẩm trên tay ở cả hai góc nhìn. Hiệu ứng bay và vệt sáng bám theo đường đi trong thế giới. Kiểm tra cả khi quay camera ngay sau khi thả. Dùng viền mảnh và lõi nhỏ để biểu diễn vùng tác động rộng, tránh lóe sáng sát mắt người thi triển.
+- Kiểm tra lúc giữ lâu, bấm nhanh, hủy thao tác, khi xem đồng đội và trong trang Đặc vụ. Phân biệt hiệu ứng trang trí với cơ chế che tầm nhìn có chủ đích như khói hay mù.
+
+### Dùng chung chuyển động tay góc nhìn thứ nhất
+
+- Giữ nhịp rút súng, bắn, thay đạn và dùng dao của `Hands.glb` và `hand-motion.js`. Kỹ năng lấy nhịp từ `cast-motion.js` và tư thế từ `case-motion.js`. [Bộ chuyển động tay](../arm-retarget.js) lấy vị trí cổ tay và góc xoay từng khớp từ bộ điều khiển này.
+- Đo các khớp trên chính mẫu tay mới. Giữ kích thước bàn tay, chiều dài xương, UV và trọng số riêng. Đặt tên khớp như Scout, mỗi tay có 21 xương. Chỉ dịch gốc cẳng tay và xoay khớp. Khi ngón tay lệch khỏi cò súng, chỉnh góc nắm riêng từng bên theo [mẫu Scout](../scout-grip.js) cho súng ngắn, súng dài, dao và vật phẩm.
+- Nếu mẫu kết thúc ở cẳng tay, thêm bo tay `CuffR/L` và ống tay `SleeveR/L` gắn vào xương cẳng tay. Mép bo phủ kín chỗ cắt, phần ống tay xoay về vai quanh điểm nối và kết thúc ngoài khung hình. Giữ nguyên chiều dài từng phần khi vươn tay.
+- Đăng ký mẫu trong `armFits` của `uniforms.js` và `armModel` của `game-assets.js`. Với phụ kiện cứng như đồng hồ Bastion, gắn vào xương cẳng tay, lấy tâm mặt kính làm gốc cho cả hình chiếu và thao tác chạm. Nạp GLB cho người chơi, người xem đồng đội và trang xem đặc vụ. Khi đổi mẫu, kiểm tra chỉ có một đôi tay hiện ra. Xuất lại các clip trong GLB từ tư thế đã chỉnh để bản tải về khớp với game.
+- Chạy `node --test tests/scout-arms.mjs tests/viewer.mjs`. Xem chậm lúc chém, đâm, thay băng, kéo thanh nạp và vung tay ném. Kiểm tra ngón cái, điểm tì từng bàn tay, mép găng và hai mép dưới màn hình.
 
 ## 6. Demo chuyển động và kỹ năng
 

@@ -4,7 +4,7 @@ export const soundRadius=kind=>soundMeters[kind]*1.82/1.70;
 export function noiseKind(name,id) {
   if(name==='revealed') return 'scan';
   if(name==='step'||name==='jump'||name==='land'||name==='suppressed') return name;
-  if(name==='smokeDrop'||name==='smokeWarning') return 'smoke';
+  if(name==='smokeDrop'||name==='smokeWarning'||name==='stormWarning') return 'smoke';
   if(['tap','confirm','deploy','defuseStart','defuseHalf','defused','beep','boom'].includes(name)) return 'bomb';
   if(name==='pistol'||name==='rifle') return id==='usp'||id==='acr'?'suppressed':'shot';
 }

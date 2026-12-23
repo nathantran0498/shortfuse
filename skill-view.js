@@ -1,23 +1,31 @@
-import {sphericalBlast,circuitIndicator} from './blast-view.js?v=vitra78';
-import {gripFor,heldCoda,codaView} from './coda-devices.js?v=blast1';
-import {wildMist} from './amore-view.js?v=blast1';
+import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
+import {roseDevice} from './amore-gear.js';
+import {warpFlight} from './suture-flight.js';
+import {warpOrb,riftLights} from './suture-light.js';
+import {alloyBreak} from './alloy-view.js';
+import {laserEffect,laserWarning} from './laser-view.js';
+import {laserHands,laserGun} from './scout-gear.js';
+import {sphericalBlast,circuitIndicator} from './blast-view.js?v=optics1';
+import {gripFor,heldCoda,codaView} from './coda-devices.js?v=sonic2';
+import {wildMist} from './amore-view.js?v=setup4';
 import {faceEffects} from './face-effects.js?v=spectate1';
 import {crossesStatic} from './speare.js';
-import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=blast1';
+import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=speareActions1';
 import {tumble} from './throw-motion.js?v=vitra78';
 import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
-import {sandSurface,sandGather} from './sand-view.js?v=blast1';
-import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
-import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
+import {sandForm} from './sand-forms.js';
+import {sandSurface} from './sand-view.js?v=sandFloor2';
+import {duneRig,isSandTool} from './dune-motion.js?v=duneSand2';
+import {sutureRig,isSutureAction} from './suture-motion.js?v=warpTrail1';
 import {cameraOverlay} from './vision.js?v=spectate1';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=blast1';
-import {duration,effectBar} from './status-effects.js?v=vitra78';
-import {placementView} from './placement-view.js?v=codaRig1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=setup4';
+import {duration,effectBar} from './status-effects.js?v=sonic2';
+import {placementView,hasPlacement} from './placement-view.js?v=sonic2';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
-import {bindCase} from './case-motion.js?v=amore1';
+import {bindCase} from './case-motion.js?v=sonic2';
 import {abilityBar} from './skill-icons.js?v=vitra78';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
@@ -44,28 +52,10 @@ function circle(root,r,c) {
   const m=mesh(root,ring,c,0,.055,0,r,r,r,true);m.rotation.x=-Math.PI/2;
   m.userData.radius=r;return m;
 }
-const beamEdges=new T.EdgesGeometry(cube);
-const beamColors=new Map();
-// Local -Z follows the cast, even if the shooter has since turned.
-// Only the bright core is lowered slightly to keep the crosshair clear.
-function beamView(g,o,color,thickness) {
-  g.position.copy(o.start);
-  g.rotation.set(o.pitch,o.yaw,0,'YXZ');
-  if(!beamColors.has(color)) beamColors.set(color,new T.LineBasicMaterial({
-    color,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending
-  }));
-  const frame=new T.LineSegments(beamEdges,beamColors.get(color));
-  frame.position.z=-o.length/2;
-  frame.scale.set(2*o.radius,2*o.radius,o.length);
-  g.add(frame);
-  const core=mesh(g,cylinder,color,0,-.22,-o.length/2,thickness,o.length,thickness,true);
-  core.rotation.x=Math.PI/2;
-  return core;
-}
 const torus=new T.TorusGeometry(1,.085,8,28);
 const faceted=new T.CylinderGeometry(1,.93,1,8);
 const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
-let orbMaterial;
+
 const isGrenade=kind=>kind==='grenade'||kind==='flash';
 const prismShape=new T.OctahedronGeometry(1);
 function lightShard(large=false) {
@@ -93,7 +83,7 @@ function lightShard(large=false) {
 function gadget(kind,c) {
   if(kind==='prism'||kind==='optic') return lightShard(kind==='optic');
   if(gripFor[kind]) return heldCoda(kind);
-  if(energyTool(kind)) return energyModel(kind,mesh,ball,torus);
+  if(energyTool(kind)) return energyModel(kind);
   const g=new T.Group();
   const part=(...args)=>mesh(g,cube,...args);
   const disc=(x,y,z,r,h,color,lit=false)=>mesh(g,cylinder,color,x,y,z,r,h,r,lit);
@@ -104,117 +94,12 @@ function gadget(kind,c) {
     mesh(g,ball,col,x,y,z-.029,r*.59,r*.59,r*.26,true);
     mesh(g,ball,ivory,x-r*.21,y+r*.21,z-.041,r*.13,r*.13,r*.09,true);
   };
-  if(['atomizer','perfume','wild'].includes(kind)) {
-    const ruby=0xb51141,rose=0xff5381;
-    const pump=kind==='atomizer',ult=kind==='wild';
-    const size=ult?1.25:pump?.86:1;
-    g.scale.setScalar(size);
-    if(pump) {
-      part(dark,0,.155,.101,.29,.29,.076);
-      part(gold,0,.155,.056,.27,.27,.023);
-    }
-    disc(0,.038,0,.145,.066,dark);
-    band(.074,.139,gold);
-    mesh(g,ball,ruby,0,.156,0,.133,.114,.117);
-    for(let i=0;i<6;i++) {
-      const a=i*Math.PI/3;
-      const petal=mesh(g,ball,i%2?ivory:gold,.102*Math.sin(a),.119,.095*Math.cos(a),.037,.082,.015);
-      petal.rotation.set(-.46,a,.33,'YXZ');
-    }
-    band(.214,.114,gold);
-    disc(0,.247,0,.069,.061,dark);
-    band(.275,.078,c);
-    if(pump) lens(0,.18,-.107,.065,rose);
-    else {
-      for(let j=0;j<(ult?3:1);j++) {
-        const nozzle=disc((j-(ult?1:0))*.057,.314,0,.024,.072,gold);
-        nozzle.rotation.z=ult?(1-j)*.36:0;
-      }
-      mesh(g,ball,rose,0,.32,0,.029,.035,.029,true);
-    }
-    return g;
-  }
-  if(isSandTool(kind)) {
-    if(kind==='quicksand') {
-      mesh(g,ball,0xad6741,0,0,0,.051,.059,.048);
-      disc(0,.053,0,.021,.028,0xffdf98);
-      band(.045,.027,gold,.009);
-      for(const s of [-1,1]) part(gold,0,0,s*.048,.026,.026,.005).rotation.z=Math.PI/4;
-    } else {
-      const storm=kind==='sandstorm',wall=kind==='sandwall';
-      const core=mesh(g,wall?cube:ball,storm?0x29173e:0xed9a3d,0,0,0,wall?.038:.047,wall?.053:.047,wall?.025:.047);
-      if(wall) core.rotation.z=Math.PI/4;
-      const facets=[];
-      if(wall) for(const sign of [-1,1]) {
-        const shard=part(gold,sign*.041,0,0,.012,.066,.009,true);
-        shard.rotation.z=-sign*.14;
-        facets.push(shard);
-      }
-      const loops=[];
-      for(let i=0;i<3;i++) {
-        const r=.051+i*.005;
-        loops.push(mesh(g,torus,i===1?0xffdd80:gold,0,0,0,r,r,r*.63,true));
-      }
-      for(const s of [-1,1]) part(ice,0,0,s*.048,.017,.024,.007,true).rotation.z=Math.PI/4;
-      glow(g,storm?ice:gold,0,0,0,.15);
-      let a=0;
-      g.userData.animate=dt=>{
-        a+=dt;
-        if(wall) {
-          facets.forEach((m,i)=>m.position.y=.009*Math.sin(6*a+i*Math.PI));
-          loops.forEach((m,i)=>{
-            m.rotation.set(.1,.42*Math.sin(a*2+i),Math.PI/4);
-            m.scale.set(.027+i*.005,.033+i*.006,.026);
-          });
-        } else if(storm) {
-          loops.forEach((m,i)=>{
-            m.rotation.set(1.39,.27*Math.sin(a*4+i),a);
-            m.position.y=(i-1)*.033+.014*Math.sin(a*5+i);
-            const r=.048+i*.017;
-            m.scale.set(r,r,.033);
-          });
-        } else loops.forEach((m,i)=>m.rotation.set(1.1+.34*Math.cos(a+i),.61*Math.sin(a*2+i),a));
-      };
-    }
-  } else if(kind==='warp') {
-    const core=mesh(g,ball,0x8254ff,0,.047,0,.05,.05,.05,true);
-    core.material=orbMaterial??=new T.ShaderMaterial({
-      vertexShader:`varying vec3 local;
-        void main(){local=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec3 local;
-        void main(){
-          vec3 n=normalize(local);
-          float seam=pow(.5+.5*sin(16.*n.y+4.*sin(6.*n.x+n.z)),8.);
-          float rim=pow(1.-max(0.,n.z),1.6);
-          vec3 color=mix(vec3(.21,.025,.6),vec3(.5,.23,1.),.5+.5*n.y);
-          gl_FragColor=vec4(color+seam*vec3(.26,.16,.48)+rim*vec3(.6,.82,.9),1.);
-        }`
-    });
-    glow(g,0x995aff,0,.047,0,.24);
-    const arcs=[];
-    for(let i=0;i<3;i++) {
-      const r=.055+i*.009;
-      arcs.push(mesh(g,torus,[ice,ivory,violet][i],0,.047,0,r,r,r*.62,true));
-    }
-    const motes=Array.from({length:18},(_,i)=>mesh(g,ball,i%2?ice:violet,0,0,0,.0023,.0023,.0023,true));
-    let age=0;
-    g.userData.animate=dt=>{
-      age+=dt;
-      core.rotation.z=age*.55;
-      core.scale.setScalar(.048*Math.min(1,age*3)+.003*Math.sin(age*6));
-      arcs.forEach((m,i)=>m.rotation.set(age+i,age*(i+1),i));
-      motes.forEach((m,i)=>{
-        const a=i*2.4+age*3,r=.05+.105*((i/18+1-age%1)%1);
-        m.position.set(r*Math.sin(a),.05+r*Math.cos(a),.65*r*Math.sin(i*4));
-      });
-    };
+  if(['atomizer','perfume','wild'].includes(kind)) return roseDevice(kind);
+  if(isSandTool(kind)) return sandForm(kind);
+  if(kind==='warp') {
+    return warpOrb();
   } else if(kind==='rift') {
-    for(const side of [-1,1]) {
-      const blade=mesh(g,cube,side===1?violet:ice,side*.009,0,0,.006,.154,.006,true);
-      blade.rotation.z=side*.11;
-    }
-    for(let i=0;i<3;i++) mesh(g,cube,ivory,0,(i-1)*.052,0,.014,.014,.014,true).rotation.z=.785;
-    glow(g,violet,0,0,0,.19);
+    return riftLights();
   } else if(kind==='tether') {
     for(const side of [-1,1]) disc(0,side*.051,0,.034,.01,steel);
     disc(0,0,0,.025,.1,dark);
@@ -337,33 +222,32 @@ function gadget(kind,c) {
   }
   return g;
 }
-export function holdDevice(rig) {
+export function holdDevice(rig,animations) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   const full=!!rig.getObjectByName('WeaponMount');
-  let last,suture,dune,dust;
+  let last,suture,dune,laser;
   return (kind,team,dt,pose)=>{
     if(last && last!==kind) {
       if(isSandTool(last)) dune.hide();
       else if(isSutureAction(last)) suture.show(false);
       else binding.show(false);
-      if(gripFor[last]) holder.children[0]?.userData.dispose();
+      if(last==='optic') holder.getObjectByName('OpticCharge')?.userData.dispose();
+      if(gripFor[last] || isSandTool(last) || last==='wild') holder.children[0]?.userData.dispose?.();
       holder.clear();
       last=null;
     }
-    if(!kind || full && (kind==='prism'||kind==='optic')) return;
+    if(!kind || full && ((gripFor[kind] && rig.userData.deform) || ((energyTool(kind)||isSutureAction(kind)) && rig.userData.deform) || kind==='prism'||kind==='optic'||(kind==='laser' && rig.userData.deform))) return;
     if(kind!==last) {
       holder.scale.setScalar(1);
       if(kind!=='smoke' && kind!=='barrage') {
-        const model=gadget(kind,palette[team]);
+        const model=kind==='atomizer'?roseDevice(kind,true):kind==='laser' && animations?laserGun():gadget(kind,palette[team]);
         if(kind==='lock') model.scale.set(.53,.39,.53);
-        if(kind==='laser') model.rotation.x=-.75;
+        if(kind==='laser' && !animations) model.rotation.x=-.75;
         model.userData.gripScale=model.scale.clone();
         holder.add(model);
       }
       if(isSandTool(kind)) {
         dune??=duneRig(rig,holder);
-        dust??=sandGather();
-        holder.add(dust);
       } else if(isSutureAction(kind)) {
         suture??=sutureRig(rig,holder);
         suture.show(true);
@@ -373,16 +257,20 @@ export function holdDevice(rig) {
       }
       last=kind;
     }
-    holder.children[0]?.userData.animate?.(dt);
-    if(isSandTool(kind)) dune.update(kind,pose);
+    if(!energyTool(kind) && !isSandTool(kind)) holder.children[0]?.userData.animate?.(dt);
+    if(kind==='laser' && animations) {
+      laser??=laserHands(rig,animations);
+      laser(holder,pose);
+    } else if(isSandTool(kind)) dune.update(kind,pose);
     else if(isSutureAction(kind)) suture.update(kind,pose);
     else if(kind==='prism'||kind==='optic') {
+      if(binding.optical(kind,pose)) return;
       const gem=holder.children[0],ult=kind==='optic';
       const charge=ult && pose.windTime>=0?Math.min(1,pose.windTime/duration.channel):0;
       binding.device('flash',ult?{...pose,spent:false,drop:Math.max(pose.fold,T.MathUtils.smoothstep(charge,.92,1)),open:.64}:pose);
       holder.scale.setScalar(ult?.82+.27*charge:.8);
       gem.rotation.y+=dt*charge*8;
-    } else binding.device(gripFor[kind]||kind,pose);
+    } else binding.device(gripFor[kind]||kind,pose,gripFor[kind]?kind:null);
     if(full) pose.blend?.(pose.raise,pose.drop);
   };
 }
@@ -408,8 +296,8 @@ function smokeCloud(radius,sand,perfume) {
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim))':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
-        gl_FragColor=vec4(smokeRim(tint,rim,age,hostile),opacity);
+        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim),vLocal,age,rim)':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
+        gl_FragColor=vec4(${perfume?'roseRim':'smokeRim'}(tint,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
   });
@@ -436,6 +324,12 @@ function glow(g,color,x,y,z,size) {
   light.position.set(x,y,z);light.scale.setScalar(size);g.add(light);return light;
 }
 
+function smokeSide(cloud,eye,o) {
+  const inside=Math.hypot(eye.x-o.x,eye.y-o.y-cloud.position.y,eye.z-o.z)<=cloud.scale.x;
+  const side=inside?T.BackSide:T.FrontSide;
+  if(cloud.material.side!==side) {cloud.material.side=side;cloud.material.needsUpdate=true;}
+}
+
 export function createDevice(o,createEcho,ground) {
   if(gripFor[o.kind]) return codaView(o);
   if(o.kind==='wild') return wildMist(o);
@@ -443,7 +337,7 @@ export function createDevice(o,createEcho,ground) {
   if(o.kind==='surge') return surgeView(o,mesh,cube,palette[o.owner.team]);
   if(o.kind==='grenade' && !o.flying) return grenadeField(o,ground);
   const g=new T.Group(),c=palette[o.owner.team];
-  if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
+  if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c,ground);
   switch(o.kind) {
     case 'prism': {
       const shard=lightShard();
@@ -454,36 +348,54 @@ export function createDevice(o,createEcho,ground) {
       };
       break;
     }
-    case 'anchor':case 'optic': {
-      const mark=o.kind==='anchor',radius=mark?.46:.78;
-      circle(g,radius,0x62ffcf);
-      circle(g,radius*.79,gold);
-      const jewel=lightShard(!mark);
-      jewel.visible=mark;
-      g.add(jewel);
+    case 'anchor':return anchorView(o);
+    case 'optic': {
+      circle(g,.78,0x62ffcf);circle(g,.61,gold);
       const halo=glow(g,0x37ffc1,0,.2,0,1);
-      for(let i=0;i<6;i++) {
-        const a=Math.PI*i/3;
-        mesh(g,prismShape,i%2?gold:0x86ffd0,radius*Math.sin(a),.13,radius*Math.cos(a),.025,.1,.025,true);
-      }
+      const pieces=Array.from({length:12},(_,i)=>mesh(g,prismShape,i%2?gold:0x86ffd0,0,0,0,.025,.1,.025,true));
       g.userData.animate=dt=>{
-        const f=mark?0:Math.min(1,o.age/duration.channel);
-        jewel.position.y=.33+.05*Math.sin(5*o.age)+f;
-        halo.position.y=jewel.position.y;
+        const f=Math.min(1,o.age/duration.channel);
         halo.scale.setScalar(.78+1.4*f);
-        g.rotation.y+=dt*(1+5*f);
-        jewel.userData.animate(dt);
+        g.rotation.y+=dt*(1+5*f*f);
+        pieces.forEach((m,i)=>{
+          const t=(i/12+o.age*.7+f*f)%1,a=i*Math.PI/6,r=.78-.44*t;
+          m.position.set(r*Math.sin(a),.08+t*(.53+.55*f),r*Math.cos(a));
+          m.scale.set(.022,.085+.12*f,.022).multiplyScalar(Math.sin(t*Math.PI));
+        });
       };
       break;
     }
-    case 'atomizer': {
-      g.add(gadget(o.kind,c));g.rotation.y=o.base;
-      const eye=glow(g,0xff3366,0,.157,-.15,.22);
-      g.userData.animate=()=>{
-        const locking=o.locks && [...o.locks.values()].some(l=>l.aim);
-        eye.visible=o.age>=1;
-        eye.scale.setScalar(locking?.54+.21*Math.sin(o.age*25):.18);
+    case 'perfume': {
+      // A translucent plume during the existing fuse. At ignition the regular
+      // smoke shell takes over with identical coordinates and shader time.
+      const device=roseDevice('perfume');
+      g.add(device);
+      let plume;
+      g.userData.animate=(_,eye,camera)=>{
+        if(!o.trigger) return;
+        if(!plume) {
+          plume=smokeCloud(o.radius,false,true);
+          plume.name='RoseBloom';
+          g.add(plume);
+        }
+        const t=T.MathUtils.smoothstep(o.age,0,perfumeDelay);
+        const radius=.05+(o.radius-.05)*t;
+        plume.scale.setScalar(radius);
+        plume.position.y=.28+(centreHeight-.28)*t;
+        const mat=plume.material;
+        mat.uniforms.age.value=smokeDuration-perfumeDuration+o.age-perfumeDelay;
+        mat.uniforms.hostile.value=Number(!!eye && eye.team!==o.owner.team);
+        mat.uniforms.opacity.value=t*(.38+.62*t*t*t);
+        if(camera) smokeSide(plume,camera.position,o);
       };
+      g.userData.dispose=()=>plume?.material.dispose();
+      break;
+    }
+    case 'atomizer': {
+      const flower=roseDevice(o.kind);
+      g.add(flower);g.rotation.y=o.base;
+      g.userData.animate=()=>flower.userData.status(o);
+      g.userData.animate();
       break;
     }
     case 'oilJet': {
@@ -494,26 +406,25 @@ export function createDevice(o,createEcho,ground) {
       g.userData.animate=()=>g.position.copy(o);
       break;
     }
-    case 'warp': {
-      beamView(g,o,violet,.042);
-      for(let i=1;i<=8;i++) {
-        mesh(g,torus,i%2?violet:ice,0,-.22,-o.length*i/8,.13,.13,.12,true);
-      }
-      glow(g,violet,0,-.22,-o.length,.78);
-      g.userData.animate=()=>{g.scale.z=o.traveled/o.length;};
-      return g;
-    }
+    case 'warp': return warpFlight(o);
     case 'rift': {
-      const seam=o.seam,high=o.seamHeight;
-      const alongX=o.w>o.d;
-      const split=new T.Group();g.add(split);split.position.copy(seam).sub(pos(o));split.position.y=0;
-      if(alongX) split.rotation.y=Math.PI/2;
-      for(let i=0;i<8;i++) {
-        const dy=high/8;
-        const slit=mesh(split,cube,i%2?ice:violet,0,(i+.5)*dy,0,.044,dy*1.13,.025,true);
-        slit.rotation.z=(i%2?-1:1)*.31;
+      const high=o.seamHeight,alongX=o.w>o.d;
+      const split=new T.Group();g.add(split);
+      split.position.copy(o.seam).sub(pos(o));
+      split.position.y-=.15;
+      split.rotation.y=o.seamYaw;
+      const edges=[0,.045,-.015,.027,-.075,-.04,-.115,-.043,-.093,0];
+      function fissure(x,y,toX,toY,width,color) {
+        const length=Math.hypot(toX-x,toY-y);
+        const part=mesh(split,cube,color,(x+toX)/2,(y+toY)/2,0,width,length+.008,.012,true);
+        part.rotation.z=Math.atan2(x-toX,toY-y);
       }
-      glow(split,violet,0,high*.55,0,.97);
+      for(let i=1;i<edges.length;i++) {
+        const h=high/(edges.length-1),x=edges[i-1],y=(i-1)*h;
+        fissure(x,y,edges[i],y+h,.026,violet);
+        if(i%2===0) fissure(x,y,x+(i%4?.137:-.14),y+.64*h,.009,ice);
+      }
+      const glint=glow(split,violet,0,0,0,.5);
       const panel=new T.Group();g.add(panel);
       const w=Math.max(o.w,o.d);
       if(!alongX) panel.rotation.y=Math.PI/2;
@@ -527,6 +438,11 @@ export function createDevice(o,createEcho,ground) {
       }
       const sweep=mesh(panel,cube,violet,0,0,0,w,.019,.12,true);
       g.userData.animate=()=>{
+        const progress=o.barrier?1:T.MathUtils.smoothstep(o.age,0,.125);
+        split.visible=!o.barrier && progress>0;
+        split.position.y=o.seam.y-.15-o.y+high*(1-progress);
+        split.scale.y=progress;
+        glint.visible=progress<1;
         panel.visible=!!o.barrier;
         panel.scale.y=Math.min(1,o.age*6);
         sweep.position.y=(o.age*.7%1)*o.h;
@@ -576,18 +492,24 @@ export function createDevice(o,createEcho,ground) {
       break;
     }
     case 'smoke':g.add(smokeCloud(o.radius,o.sand,o.perfume));break;
-    case 'laser':beamView(g,o,0xff572a,.018);return g;
+    case 'laser':return laserEffect(o);
     case 'barrage':break;
     default:
       g.add(gadget(o.kind,c));
+      if(isSandTool(o.kind)) g.userData.dispose=g.children[0].userData.dispose;
       if(!o.flying && ['alarm','trap','lock'].includes(o.kind)) glow(g,o.kind==='trap'?ice:violet,0,o.kind==='lock'?1.1:.16,0,o.kind==='lock'?2:1);
   }
   g.position.copy(pos(o));return g;
 }
 
+export function placementProjector(world,ground,color=0x13ffca) {
+  return placementView(world,kind=>gadget(kind,ice),color,ground);
+}
+
 export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
   let insideStatic=false;
   const hud=document.getElementById('hud');
+  const warnLaser=laserWarning(hud);
   hud.insertAdjacentHTML('beforeend',`
     <div id="abilityStack">
       <div id="status"></div><div id="zones"></div><div id="kit" hidden></div>
@@ -601,26 +523,45 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   const updateBar=abilityBar(el('kit'));
   const warning=warningIcon();
   const updateEffects=effectBar(el('effects'));
-  const project=placementView(world,kind=>gadget(kind,ice));
-  const projectNear=placementView(world,kind=>gadget(kind,ice),0xd5baff);
+  const project=placementProjector(world,arena.ground);
+  const projectNear=placementProjector(world,arena.ground,0xd5baff);
   const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
   const ice='#8bf6ec';
   function effect(kind,o,r) {
+    if(kind==='depart'||kind==='arrive') {
+      const g=refraction(o,kind==='arrive');
+      world.add(g);effects.push({g,age:0,sparks:[]});
+      return;
+    }
+    if(kind==='alloyBreak') {
+      const g=alloyBreak(o);
+      world.add(g);effects.push({g,age:0,sparks:[]});
+      if(o===player && o.hp) hud.animate([
+        {boxShadow:'inset 0 0 65px #95dfff80'},
+        {boxShadow:'inset 0 0 28px #ffcb7680',offset:.16},
+        {boxShadow:'inset 0 0 0 transparent'}
+      ],{duration:360});
+      return;
+    }
     if(o.sweep || kind==='surge' || (kind==='break' && o.kind==='wall')) {
       const g=o.sweep?sphericalBlast(o):kind==='surge'?surgeImpact(o):wallBreak(o,arena.ground);
+      if(o.kind==='optic' && o.sweep) opticalBurst(g,o);
       world.add(g);effects.push({g,age:0,sparks:[]});
+      return;
+    }
+    if(kind==='laser') {
+      const g=laserEffect(o,true);
+      world.add(g);effects.push({g,age:0,sparks:[],laser:true});
       return;
     }
     const g=new T.Group(),sparks=[];
     let shock,flare,beam;
-    if(kind==='laser') {
-      beam=beamView(g,o,0xffebb4,.076);
-      for(let j=1;j<=8;j++) glow(g,0xff681d,0,-.22,-o.length*j/8,1.15);
-    } else {
+    {
       g.position.copy(pos(o));
-      const air=kind==='burst'||kind==='break'||kind==='flash';
+      const sonic=kind==='pulse' && o.kind==='aftershock';
+      const air=sonic||kind==='burst'||kind==='break'||kind==='flash';
       g.position.y=air?(o.y??0):arena.ground(o.x,o.z)+.075;
-      const color=kind==='shatter'||kind==='reflect'||kind==='anchor'?0x61ffbd:kind==='calm'?0xff719c:kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
+      const color=kind==='shatter'||kind==='reflect'||kind==='anchor'?0x61ffbd:kind==='calm'?0xff719c:kind==='pulse'?(sonic?0x56ffde:o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
       shock=circle(g,r,color);
       const impact=kind==='strike';
       const theta=(o.ticks||0)*2.4;
@@ -651,7 +592,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       if(air||impact||kind==='jump'||kind==='boost') {
         for(let j=0;j<24;j++) {
-          const a=j*2.4,speed=(3+j%7)*(kind==='break'?.4:1);
+          const a=j*2.4,speed=(3+j%7)*(sonic?.53:kind==='break'?.4:1);
           const v=new T.Vector3(Math.sin(a)*speed,1+j%9,Math.cos(a)*speed);
           const m=mesh(g,cube,j%3?color:0xfff6cd,x,.04,z,.024,.12+j%4*.08,.024,true);
           m.quaternion.setFromUnitVectors(up,v.clone().normalize());
@@ -668,12 +609,16 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     devices.clear();
     for(const e of effects) {world.remove(e.g);e.g.userData.dispose?.();}
     effects.length=0;
-    showFeed(null);
+    showFeed(null);warnLaser([],null);
   }
   function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
     insideStatic=false;
+    warnLaser(skills.objects,pov);
     for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying||o.kind!==g.userData.kind) {
-      world.remove(g);g.userData.dispose?.();devices.delete(o);
+      devices.delete(o);
+      if(zonesActive && (o.kind==='warp' && o.traveled>=o.length || o.expired && g.userData.sample)) {
+        effects.push({g,age:0,sparks:[]});
+      } else {world.remove(g);g.userData.dispose?.();}
     }
     for(const o of skills.objects) {
       if(o.kind==='staticField' && crossesStatic(camera.position,camera.position,o)) insideStatic=true;
@@ -686,7 +631,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         world.add(g);devices.set(o,g);
       }
       const g=devices.get(o);
-      g.userData.animate?.(dt,pov);
+      g.userData.animate?.(dt,pov,camera);
       if(o.disabled || g.userData.circuit) circuitIndicator(g,o);
       if(o.flying || o.kind==='drone'||o.kind==='camera') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
@@ -716,23 +661,21 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         if(o.kind==='lock') g.children[0].rotation.y=o.age*.68;
         g.userData.updateZone(pov,camera);
       }
-      if(o.trigger && !o.perfume) g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
+      if(o.trigger && !o.perfume && o.kind!=='perfume') g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
       if(o.kind==='smoke') {
         const mat=g.children[0].material;
         mat.uniforms.age.value=o.age+(smokeDuration-(o.duration??smokeDuration));
         mat.uniforms.hostile.value=Number(o.owner.team!==pov.team);
         mat.uniforms.opacity.value=smokeOpacity(o.age,o.duration);
         // Draw only one face so alpha is not applied twice on the fallback sphere.
-        const eye=camera.position;
-        const inside=Math.hypot(eye.x-o.x,eye.y-o.y-(o.sand?0:centreHeight),eye.z-o.z)<=o.radius;
-        const side=inside?T.BackSide:T.FrontSide;
-        if(mat.side!==side) {mat.side=side;mat.needsUpdate=true;}
+        smokeSide(g.children[0],camera.position,o);
       }
     }
     for(let i=effects.length-1;i>=0;i--) {
       const e=effects[i];e.age+=dt;
       const t=Math.min(1,e.age/(e.g.userData.duration||.46));
       e.g.userData.sample?.(e.age);
+      if(e.laser) e.g.userData.animate(dt,pov,e.age);
       if(e.shock) {
         e.shock.scale.setScalar((1-(1-t)**3)*e.shock.userData.radius);
         e.shock.visible=t<.82;
@@ -752,31 +695,14 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       p.lockIcon.visible=!!(p.kit.lockWarning && (p!==pov || p.model.scene.visible) &&
         (!p.group || p.group.visible) && !skills.blocked(camera.position,p));
       if(p.lockIcon.visible) p.lockIcon.position.set(p.x,(p.ground||0)+p.height+2.42-p.duck*.44,p.z);
-      for(const m of p.model.scene.userData.power) m.visible=p.kit.boost;
       if(!p.aura) {
         const halo=p.aura=new T.Group();world.add(halo);
-        const shell=mesh(halo,ball,palette[p.team],0,.98,0,.53,1.06,.53,true);
-        shell.material=shell.material.clone();
-        Object.assign(shell.material,{transparent:true,opacity:.19,depthWrite:false});
         for(const s of [-1,1]) circle(halo,.45,s<0?gold:0x74ffeb).position.y=s<0?.08:.17;
       }
-      if(p.kit.reflect && !p.facets) {
-        p.facets=new T.Group();p.aura.add(p.facets);
-        for(let i=0;i<9;i++) {
-          const a=i*2*Math.PI/9;
-          const piece=mesh(p.facets,prismShape,i%3?0x7cfcd6:gold,.46*Math.sin(a),1+.35*Math.cos(3*a),.46*Math.cos(a),.034,.122,.012,true);
-          piece.rotation.set(.16,a,.26);
-        }
-      }
-      if(p.facets) p.facets.visible=!!p.kit.reflect;
       p.aura.position.set(p.x,(p.ground||0)+p.height,p.z);
-      p.aura.visible=!!(p.hp && (p.kit.reflect || p.kit.armor || p.kit.haste || p.kit.flight) && (p!==player || p.model.scene.visible));
-      const shell=p.aura.children[0];
-      shell.visible=!!(p.kit.armor || p.kit.reflect);
-      shell.material.color.setHex(p.kit.reflect?0x43ecaf:palette[p.team]);
-      shell.material.opacity=p.kit.reflect?.09:.19;
+      p.aura.visible=!!(p.hp && (p.kit.haste || p.kit.flight) && (p!==player || p.model.scene.visible));
       p.aura.rotation.y+=dt*2;
-      p.aura.children[2].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
+      p.aura.children[1].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
     }
     faces(roster,pov,camera,dt,skills,buying);
     showFeed(remote);
@@ -785,7 +711,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     hud.classList.toggle('fast',!!((k.haste||k.dash)&&pov.hp));
     updateBar(pov,skills,active,remote);
     if(active?.release) active=null;
-    const placing=pov===player && player.hp && !remote && ['rift','wall','trap','alarm','camera','atomizer','perfume'].includes(active?.kind);
+    const placing=pov===player && player.hp && !remote && hasPlacement(active?.kind);
     const preview=placing?skills.preview(player,active.kind,player.lookYaw,player.lookPitch,buying,false,active.wallYaw):null;
     project(active?.kind,preview,dt);
     const near=placing && active.kind==='trap' && skills.preview(player,'trap',player.lookYaw,player.lookPitch,buying,true);
@@ -794,7 +720,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const labels=[];
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
-    if(active?.kind==='laser') labels.push(Math.ceil(active.time)+' s');
+    if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(8-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     updateEffects(pov);
     el('status').textContent=pov.hp?labels.join('　'):'';

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {metre} from './sand.js';
+import {aftershock,brace} from './coda-motion.js?v=sonic2';
 const mint=0x56ffde,orange=0xff8539,graphite=0x112335,metal=0x446074;
 const tau=Math.PI*2;
 
@@ -118,6 +118,22 @@ export function heldCoda(kind) {
     }
     const disc=puck();disc.scale.setScalar(.68);disc.position.y=.042;g.add(disc);
     const wave=strip(g,.05,.09,.002,mint);
+    const bars=Array.from({length:20},(_,i)=>{
+      const a=i*tau/20;
+      return tile(g,.006,.01,.007,i%5?mint:orange,.065*Math.sin(a),.063,.065*Math.cos(a),true);
+    });
+    g.userData.charge=state=>{
+      const {load,strike,beat}=brace(state);
+      const t=state.age;
+      disc.rotation.y=t*2+load*12;
+      wave.position.y=.089+.026*load;
+      wave.scale.setScalar(1+.16*Math.sin(t*9)+beat*.32+strike*1.15);
+      bars.forEach((m,i)=>{
+        const h=(.012+(.012+load*.069)*(.55+.45*Math.sin(3.77*i-t*(10+8*load)))+.017*beat)*(1-strike);
+        m.scale.y=h/.01;m.position.y=.057+h/2;
+        m.material.color.setHex(i/20<load?0xffb55d:mint);
+      });
+    };
     let time=0;
     g.userData.animate=dt=>{
       time+=dt;disc.rotation.y=time*2;
@@ -131,6 +147,23 @@ function dispose(g) {
   g.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
 }
 const up=new T.Vector3(0,1,0);
+// The simulation starts at the sight line. Lead the render by the palm's
+// reach and blend onto that same path before its first contact.
+function releasePose(g,o) {
+  const out=g.position.copy(o);
+  const cylinder=o.kind==='interrupter';
+  const impact=cylinder?o.path.hits[0]?.time:o.path.impact;
+  const end=Math.min(impact??Infinity,.09);
+  if(o.age>=end) {g.scale.setScalar(1);return;}
+  const fade=1-T.MathUtils.smoothstep(o.age,0,end);
+  if(cylinder) g.scale.set(1-.24*fade,1,1-.24*fade);
+  else g.scale.set(1-.38*fade,1-.47*fade,1-.38*fade);
+  const delta=o.path.sample(Math.min(impact??Infinity,.01)).position.clone().sub(o.path.sample(0).position);
+  const reach=Math.min(.52,delta.length()/.01*end*.7);
+  const side=cylinder?.164:0;
+  const offset=new T.Vector3(side,cylinder?-.087:-.148,0).applyAxisAngle(up,o.yaw);
+  out.addScaledVector(delta.normalize().multiplyScalar(reach).add(offset),fade);
+}
 export function codaView(o) {
   const g=new T.Group();
   g.userData.dispose=()=>dispose(g);
@@ -138,13 +171,13 @@ export function codaView(o) {
     const sensor=makeSensor();g.add(sensor.root);
     g.quaternion.setFromUnitVectors(up,o.path.normal);
     g.userData.animate=()=>{
-      g.position.copy(o);
+      releasePose(g,o);
       sensor.animate(o.state.age,o.state.arm,o.active);
     };
   } else if(o.kind==='interrupter') {
     const body=makeInterrupter();g.add(body.root);
     g.userData.animate=()=>{
-      g.position.copy(o);g.rotation.set(o.state.angle,o.yaw,o.state.angle*.4,'YXZ');
+      releasePose(g,o);g.rotation.set(o.state.angle,o.yaw,o.state.angle*.4,'YXZ');
       body.animate(o.age-o.path.fuseAt+.5);
     };
   } else if(o.kind==='footdisc') {
@@ -156,12 +189,27 @@ export function codaView(o) {
     track.computeLineDistances();g.add(track);
     g.userData.animate=(_,pov)=>{
       wheel.position.copy(o);
+      if(o.age<.15) {
+        const u=1-T.MathUtils.smoothstep(o.age,0,.15);
+        wheel.position.addScaledVector(o.dir,Math.min(.52,o.limit*.45)*u);
+        wheel.position.y+=(.94-.44*(o.owner.duck||0))*u;
+      }
+      disc.rotation.z=Math.PI/2*T.MathUtils.smoothstep(o.age,0,.15);
       wheel.rotation.set(-o.travel/.104,o.yaw,0,'YXZ');
       track.visible=pov?.team===o.owner.team;
       const start=Math.floor(o.travel/o.limit*(o.route.length-1));
       track.geometry.setDrawRange(start,o.route.length-start);
     };
   } else {
+    const fan=new T.Group();g.add(fan);
+    fan.position.copy(o.origin);fan.rotation.y=o.yaw;
+    for(const side of [-1,1]) {
+      const edge=new T.Group();fan.add(edge);edge.rotation.y=side*aftershock.halfAngle;
+      tile(edge,.036,.012,aftershock.range,mint,0,.036,-aftershock.range/2,true);
+    }
+    const rim=part(fan,new T.RingGeometry(aftershock.range-.085,aftershock.range,72,1,
+      Math.PI/2-aftershock.halfAngle,2*aftershock.halfAngle),mint,0,.04,0,true);
+    rim.rotation.x=-Math.PI/2;
     const rings=o.marks.map(at=>{
       const mark=new T.Group();g.add(mark);mark.position.copy(at);
       strip(mark,o.radius,.034,.033,orange);
@@ -170,15 +218,29 @@ export function codaView(o) {
         const a=i*tau/16;
         tile(mark,.037,.02,.24,orange,Math.sin(a)*(o.radius-.18),.045,Math.cos(a)*(o.radius-.18),true).rotation.y=a;
       }
-      return beat;
+      mark.name='CodaLock';
+      const fins=Array.from({length:12},(_,i)=>{
+        const a=i*tau/12;
+        const bar=tile(mark,.085,.1,.085,orange,Math.sin(a)*o.radius,.05,Math.cos(a)*o.radius,true);
+        bar.rotation.y=a;
+        return bar;
+      });
+      return {beat,fins};
     });
-    const sweep=part(g,new T.RingGeometry(.985,1,72,1,-35*Math.PI/180,70*Math.PI/180),mint,0,0,0,true);
+    const sweep=part(g,new T.RingGeometry(.985,1,72,1,-aftershock.halfAngle,2*aftershock.halfAngle),mint,0,0,0,true);
     sweep.position.copy(o.origin);sweep.position.y+=.045;
     sweep.rotation.set(-Math.PI/2,o.yaw,Math.PI/2,'YXZ');
     g.userData.animate=()=>{
       sweep.visible=o.age<.42;
-      sweep.scale.setScalar(o.age/.42*18*metre);
-      for(const ring of rings) ring.scale.setScalar(1-o.age%.75/.75);
+      sweep.scale.setScalar(o.age/.42*aftershock.range);
+      const phase=o.age/aftershock.delay;
+      for(const {beat,fins} of rings) {
+        beat.scale.setScalar(1-(phase*2)%1);
+        fins.forEach((m,i)=>{
+          const h=.05+(.18+.41*phase)*(.58+.42*Math.sin(phase*32+i*2.6));
+          m.position.y=.04+h/2;m.scale.y=h*10;
+        });
+      }
     };
   }
   return g;
