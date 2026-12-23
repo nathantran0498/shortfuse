@@ -478,3 +478,52 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
     }
   }
 });
+
+test('Ultimate previews follow the cast volume and disappear without changing charges or targets',async()=>{
+  const {placementProjector}=await import('../skill-view.js');
+  const {hasPlacement}=await import('../placement-view.js');
+  const {Group}=await import('../vendor/three.module.min.js');
+  const {drawCastRanges}=await import('../skill-radar.js');
+  const world=new Group(),show=placementProjector(world,()=>0);
+  for(const hero of ['Scout','Speare','Vitra','Dune','Amore']) {
+    const {a,k,s,sounds}=setup(hero,[[0,-6,20,.2,4]]);
+    const kind=kindOf(a,'X'),yaw=.41,pitch=.52;
+    a.duck=.5;
+    k.X=9;
+    assert(hasPlacement(kind));
+    const preview=s.preview(a,kind,yaw,pitch);
+    assert(preview.valid);
+    show(kind,preview,.016);
+    const calls=[];
+    const ctx=new Proxy({}, {get:(_,key)=>(...args)=>calls.push([key,...args])});
+    drawCastRanges(ctx,a,s.objects,s.blasts,1,false,undefined,preview);
+    assert(calls.some(c=>c[0]==='setLineDash' && c[1].length));
+    assert.equal(k.X,9);
+    assert.equal(s.objects.size,0);
+    assert.deepEqual(sounds,[]);
+    assert(s.cast(a,'X',yaw,pitch));
+    const cast=s.owned(a,kind);
+    if(kind==='laser'||kind==='surge') {
+      const [,left,top,width,length]=calls.find(c=>c[0]==='rect');
+      near(left,-width/2);near(top,-length);
+      near(calls.find(c=>c[0]==='rotate')[1],-yaw);
+      if(kind==='laser') {
+        const model=world.getObjectByName('Preview-laser');
+        near(model.localToWorld(new Vector3(0,0,-1)).distanceTo(cast.end),0);
+        near(width,cast.radius*2);
+        near(length,Math.hypot(cast.end.x-cast.start.x,cast.end.z-cast.start.z));
+      } else {
+        near(width,9*metre);near(length,20*metre);
+        near(cast.dir.x,-Math.sin(yaw));
+      }
+    } else if(kind==='wild') {
+      assert.deepEqual(preview.edges,cast.edges);
+      const points=calls.filter(c=>c[0]==='lineTo');
+      assert.equal(points.length,cast.edges.length);
+      for(const [i,[,x,z]] of points.entries()) near(Math.hypot(x,z),cast.edges[i]);
+      assert(cast.edges[384]<6);
+    } else near(calls.find(c=>c[0]==='arc')[3],cast.radius);
+    show();
+    assert(!world.getObjectByName('Placement').visible);
+  }
+});

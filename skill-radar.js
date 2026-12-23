@@ -8,21 +8,22 @@ const radial=new Set(['optic','trap','alarm','perfume','smoke','sandstorm','sand
 const seenByNobody=()=>false;
 
 // All coordinates are still in world units. The radar applies side rotation and clipping.
-export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenByNobody) {
-  function draw(o) {
+export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenByNobody,preview) {
+  function draw(o,aiming=false) {
     const ally=o.owner.team===player.team;
     if(!ally && (buying || (!o.disabled && !seen(o)))) return;
-    const color=o.disabled?'#ffad53':!ally?'#ff686d':o.owner===player?'#67ffe0':'#86cbff';
+    const color=aiming?(o.valid?'#45ffdb':'#ff515a'):o.disabled?'#ffad53':!ally?'#ff686d':o.owner===player?'#67ffe0':'#86cbff';
     const pending=!o.disabled && (o.flying || o.kind==='interrupter' && !o.sweep ||
       o.kind==='sensor' && !o.active || o.kind==='perfume' && !o.trigger);
     ctx.save();
     ctx.translate(o.x,o.z);
     ctx.lineJoin='round';
-    if(pending) ctx.setLineDash([.86*unit,.55*unit]);
+    if(aiming) ctx.setLineDash([1.35*unit,.68*unit]);
+    else if(pending) ctx.setLineDash([.86*unit,.55*unit]);
     function paint(fill=true) {
-      if(fill) {ctx.fillStyle=color+(pending?'12':'32');ctx.fill();}
+      if(fill) {ctx.fillStyle=color+(aiming?'26':pending?'12':'32');ctx.fill();}
       ctx.lineWidth=.68*unit;ctx.strokeStyle='#071b29a6';ctx.stroke();
-      ctx.lineWidth=.37*unit;ctx.strokeStyle=color;ctx.stroke();
+      ctx.lineWidth=(aiming?.53:.37)*unit;ctx.strokeStyle=color;ctx.stroke();
     }
     function disk(r,x=0,z=0) {
       ctx.beginPath();ctx.arc(x,z,r,0,tau);paint();
@@ -52,11 +53,14 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       });
       ctx.closePath();paint();
     } else if(o.kind==='surge'||o.kind==='laser'||o.kind==='warp') {
-      const ult=o.kind==='surge',width=ult?surge.width:o.radius*2;
-      const length=ult?surge.range:Math.hypot(o.end.x-o.start.x,o.end.z-o.start.z);
+      const ult=o.kind==='surge',width=aiming?o.width:ult?surge.width:o.radius*2;
+      const length=aiming?o.travel:ult?surge.range:Math.hypot(o.end.x-o.start.x,o.end.z-o.start.z);
       ctx.rotate(-o.yaw);
       ctx.beginPath();ctx.rect(-width/2,-length,width,length);paint();
-      if(ult) {
+      if(aiming) {
+        ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(-width/2,-length);ctx.lineTo(width/2,-length);paint(false);
+      } else if(ult) {
         const z=-length*Math.min(1,o.age/surge.delay);
         ctx.beginPath();ctx.moveTo(-width/2,z);ctx.lineTo(width/2,z);paint(false);
       }
@@ -88,4 +92,8 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
   }
   for(const o of objects) draw(o);
   for(const o of blasts) draw(o);
+  if(preview && player.hp && !buying) {
+    const {kind,at,edges,radius,width,travel,valid}=preview;
+    draw({...at,owner:player,kind,edges,reach:radius,radius,width,travel,valid},true);
+  }
 }

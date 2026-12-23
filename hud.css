@@ -231,6 +231,24 @@
   #hud:has(#announcer:not([hidden])) #task,#hud:is([data-phase=break],[data-phase=over]):has(#announcer:not([hidden])) #result{top:calc(var(--top) + 110px)}
 }
 
+/* A compact round strip stays under the clock only during preparation. */
+#hud[data-phase=buy] #announcer{
+  top:calc(var(--top) + 59px);min-width:clamp(200px,17vw,256px);width:max-content;max-width:94vw;
+  padding:4px 24px 5px;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,12px 100%);
+  background:linear-gradient(100deg,#091b29d9,#081620f0 50%,#091b29d9)}
+#hud[data-phase=buy] #announcer:before{left:7px;width:3px}
+#hud[data-phase=buy] #announcer:after{right:7px;width:3px}
+#hud[data-phase=buy] #announcer strong{font-size:clamp(16px,1.35vw,22px)}
+#hud[data-phase=buy] #announcer[data-call=last-round] strong{font-size:clamp(13px,1.08vw,17px)}
+#hud[data-phase=buy] #announcer span{font-size:clamp(10px,.78vw,12px);margin-top:1px;text-transform:uppercase}
+#hud[data-phase=buy]:has(#announcer:not([hidden])) #task{top:calc(var(--top) + clamp(107px,calc(78px + 3vw),117px))}
+@media(max-width:790px),(max-height:540px){
+  #hud[data-phase=buy] #announcer{top:calc(var(--top) + 47px);padding-block:2px 3px}
+  #hud[data-phase=buy] #announcer strong{font-size:15px}
+  #hud[data-phase=buy] #announcer span{font-size:10px}
+  #hud[data-phase=buy]:has(#announcer:not([hidden])) #task{top:calc(var(--top) + 88px)}
+}
+
 /* Personal combat report stays with the local player while spectating. */
 #combatReport{
   --out:#77eed2;--in:#ff938a;--row:clamp(35px,6.65vh,63px);

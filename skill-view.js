@@ -21,13 +21,13 @@ import {sutureRig,isSutureAction} from './suture-motion.js?v=warpTrail1';
 import {cameraOverlay} from './vision.js?v=spectate1';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=setup4';
 import {duration,effectBar} from './status-effects.js?v=sonic2';
-import {placementView,hasPlacement} from './placement-view.js?v=sonic2';
+import {placementView,hasPlacement} from './placement-view.js?v=xrange1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=sonic2';
 import {abilityBar} from './skill-icons.js?v=port3';
-import {droneTime} from './skills.js?v=port3';
+import {droneTime,metre} from './skills.js?v=xrange1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
 
@@ -721,6 +721,11 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const labels=[];
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
+    if(preview?.kind) {
+      const metres=d=>Number((d/metre).toFixed(2)).toString().replace('.',',')+' m';
+      if(preview.width) labels.push('Dài '+metres(preview.length??preview.travel)+' · Rộng '+metres(preview.width));
+      else labels.push((preview.edges?'Tối đa ':'Bán kính ')+metres(preview.radius));
+    }
     if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(droneTime-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     updateEffects(pov);
@@ -728,6 +733,8 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     el('glare').style.opacity=pov.hp?Math.min(1,k.flash*3):0;
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
+    // Share this frame's aim with the radar, including the wall-clipped mist.
+    return preview?.kind?preview:null;
   }
   function markUtilities(outlines,eye) {
     for(const [o,g] of devices) outlines.addUtility(o,g,eye);

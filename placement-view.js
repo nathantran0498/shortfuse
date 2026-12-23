@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {makeSensor} from './coda-devices.js?v=sonic2';
 
-const placements=new Set(['rift','wall','trap','alarm','camera','atomizer','perfume','wild',
+const placements=new Set(['rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
   'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm']);
 export const hasPlacement=kind=>placements.has(kind);
 const up=new T.Vector3(0,1,0);
@@ -16,16 +16,33 @@ function groundGuide(root,ink,ground) {
   geometry.setAttribute('position',vertices);
   const guide=new T.Mesh(geometry,ink);
   guide.name='PlacementFootprint';guide.frustumCulled=false;
-  root.add(guide);
-  return ({at,edges,radius,range,halfAngle,width,travel},time,resultFan)=>{
+  // A dim second pass keeps the boundary legible behind cover without
+  // sampling any opponents or revealing their positions.
+  const hiddenInk=ink.clone();
+  hiddenInk.depthFunc=T.GreaterDepth;
+  hiddenInk.opacity=.38;
+  const behind=new T.Mesh(geometry,hiddenInk);
+  behind.frustumCulled=false;
+  root.add(guide,behind);
+  return ({kind,at,edges,radius,range,halfAngle,width,travel},time,resultFan)=>{
     let count=0;
     const {x,z,yaw=0}=at;
-    function segment(ax,az,bx,bz,w=.025) {
+    function segment(ax,az,bx,bz,w=.025,rim=false) {
       const len=Math.hypot(bx-ax,bz-az);
       if(len<.0001) return;
       const dx=(bz-az)*w/len,dz=(ax-bx)*w/len;
       const y1=ground(ax,az)+.048,y2=ground(bx,bz)+.048;
       if(Math.abs(y1-y2)>.36) return;
+      // A floor-only ribbon can project to less than a pixel at the far edge.
+      if(rim) {
+        vertices.setXYZ(count++,ax,y1,az);
+        vertices.setXYZ(count++,ax,y1+.06,az);
+        vertices.setXYZ(count++,bx,y2+.06,bz);
+        vertices.setXYZ(count++,bx,y2+.06,bz);
+        vertices.setXYZ(count++,bx,y2,bz);
+        vertices.setXYZ(count++,ax,y1,az);
+        return;
+      }
       vertices.setXYZ(count++,ax-dx,y1,az-dz);
       vertices.setXYZ(count++,ax+dx,y1,az+dz);
       vertices.setXYZ(count++,bx+dx,y2,bz+dz);
@@ -33,16 +50,26 @@ function groundGuide(root,ink,ground) {
       vertices.setXYZ(count++,bx-dx,y2,bz-dz);
       vertices.setXYZ(count++,ax-dx,y1,az-dz);
     }
-    function arc(a,b,r1,r2,w){
-      segment(x+r1*Math.cos(a),z+r1*Math.sin(a),x+r2*Math.cos(b),z+r2*Math.sin(b),w);
+    function arc(a,b,r1,r2,w,rim=false){
+      segment(x+r1*Math.cos(a),z+r1*Math.sin(a),x+r2*Math.cos(b),z+r2*Math.sin(b),w,rim);
+    }
+    // Upright ticks show the rim at eye level even when the floor is foreshortened.
+    function tick(px,pz,dx,dz,height) {
+      const y=ground(px,pz)+.045;
+      vertices.setXYZ(count++,px-dx,y,pz-dz);
+      vertices.setXYZ(count++,px+dx,y,pz+dz);
+      vertices.setXYZ(count++,px,y+height,pz);
     }
     if(edges || radius) {
       const n=edges?.length||128;
       for(let i=0;i<n;i++) {
         const a=tau*i/n,b=tau*(i+1)/n;
         const r1=edges?edges[i]:radius,r2=edges?edges[(i+1)%n]:radius;
-        arc(a,b,r1,r2,.052);
-        if(i%(n/32)===0 && r1>.45) arc(a,a,r1-.32,r1,.032);
+        arc(a,b,r1,r2,.052,!!kind);
+        if(i%(n/32)===0 && r1>.45) {
+          arc(a,a,r1-.32,r1,.032);
+          if(kind) tick(x+r1*Math.cos(a),z+r1*Math.sin(a),.046*Math.sin(a),-.046*Math.cos(a),i%(n/8)? .45:1);
+        }
       }
       // The perimeter of a self-cast field can be hidden by nearby cover.
       const wave=1.2+(time*.65%1)*3.6;
@@ -65,13 +92,19 @@ function groundGuide(root,ink,ground) {
       for(const a of [start,start+2*halfAngle]) {
         for(let r=.45;r<range;r+=.54) arc(a,a,r,Math.min(range,r+.33));
       }
-    } else if(width) {
+    } else if(width && kind!=='laser') {
       const c=Math.cos(yaw),s=Math.sin(yaw);
-      const line=(a,d,b,e)=>segment(x+a*c-d*s,z-a*s-d*c,x+b*c-e*s,z-b*s-e*c,.042);
+      const line=(a,d,b,e)=>segment(x+a*c-d*s,z-a*s-d*c,x+b*c-e*s,z-b*s-e*c,.042,kind==='surge' && d===travel && e===travel);
       for(const d of [0,travel]) for(let i=0;i<32;i++) line(width*(i/32-.5),d,width*((i+1)/32-.5),d);
+      if(kind==='surge') for(let i=-4;i<=4;i++) {
+        const a=i*width/8;
+        tick(x+a*c-travel*s,z-a*s-travel*c,c*.065,-s*.065,i%4?.6:1.6);
+      }
       for(const a of [-width/2,0,width/2]) for(let d=0;d<travel;d+=.5) line(a,d,a,Math.min(travel,d+.28));
     }
     guide.visible=count>0;
+    behind.visible=guide.visible && !!kind;
+    hiddenInk.color.copy(ink.color);
     geometry.setDrawRange(0,count);
     if(count) vertices.needsUpdate=true;
   };
@@ -127,7 +160,24 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
     const model=new T.Group();
     model.name='Preview-'+kind;
     root.add(model);models.set(kind,model);
-    if(kind==='rift') {
+    if(kind==='laser') {
+      // Sight down the actual square beam. The far frame remains visible
+      // through cover because the shot itself penetrates walls.
+      const shape=new T.BoxGeometry(1,1,1).translate(0,0,-.5);
+      const rails=new T.LineSegments(new T.EdgesGeometry(shape),
+        new T.LineBasicMaterial({transparent:true,opacity:.44,depthTest:false,depthWrite:false}));
+      shape.dispose();
+      rails.material.color=ink.color;
+      rails.renderOrder=40;
+      model.add(rails);
+      const cap=ink.clone();
+      cap.color=ink.color;
+      cap.depthTest=false;
+      for(const side of [-.5,.5]) {
+        part(model,new T.PlaneGeometry(1,.043),cap,0,side,-1).renderOrder=41;
+        part(model,new T.PlaneGeometry(.043,1),cap,side,0,-1).renderOrder=41;
+      }
+    } else if(kind==='rift') {
       const shape=new T.BoxGeometry();
       const pane=part(model,shape,hologram,0,.5,0);
       pane.add(new T.LineSegments(new T.EdgesGeometry(shape),wire));
@@ -144,7 +194,7 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
         part(model,new T.BoxGeometry(width,.042,.012),ink,0,.032,sign*.175);
       }
     } else {
-      if(!['tether','sandstorm','sandwall','aftershock'].includes(kind)) {
+      if(!['tether','sandstorm','sandwall','aftershock','optic','surge'].includes(kind)) {
         const body=kind==='sensor'?makeSensor().root:makeGadget(kind);
         if(kind==='echo') body.position.y=.055;
         if(kind==='footdisc') {
@@ -180,7 +230,10 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
     for(const child of models.values()) child.visible=child===model;
     model.position.set(at.x,at.y,at.z);
     if(kind==='rift') model.scale.set(at.w,at.h,at.d);
-    if(result.normal) model.quaternion.setFromUnitVectors(up,result.normal);
+    if(kind==='laser') {
+      model.scale.set(result.width,result.width,result.length);
+      model.rotation.set(result.pitch,at.yaw,0,'YXZ');
+    } else if(result.normal) model.quaternion.setFromUnitVectors(up,result.normal);
     else model.rotation.y=at.yaw||0;
     uniforms.time.value+=dt;
     const tint=uniforms.tint.value.setHex(valid?color:0xff354c);

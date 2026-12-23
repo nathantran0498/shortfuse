@@ -294,9 +294,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         wildPreview={...at,radius:radii.wild*metre,h:2.75*metre};
         shapeWild(wildPreview,walls,arena);
       }
-      return {valid:true,at,edges:wildPreview.edges};
+      return {kind,valid:true,at,edges:wildPreview.edges,radius:wildPreview.radius};
     }
-    if(kind==='sandstorm') return {valid:true,at,radius:radii.sandstorm*metre};
+    if(kind==='sandstorm' || kind==='optic') {
+      if(kind==='optic') at.y=feet(p)+.035;
+      return {kind,valid:kind!=='optic' || !p.kit.pulling,at,radius:radii[kind]*metre};
+    }
     if(kind==='sandwall') {
       const dir=forward(yaw);
       at.x+=dir.x*.55;at.z+=dir.z*.55;at.y=ground(at.x,at.z);
@@ -308,7 +311,14 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   // The hologram and live projectile share the same integration and collisions.
   function preview(p,kind,yaw,pitch,buying=false,shortThrow=false,wallYaw) {
-    if(['wild','echo','tether','sandwall','sandstorm'].includes(kind)) return selfPreview(p,kind,yaw);
+    if(kind==='laser') {
+      const at={...eyes(p),yaw},length=beams.laser.range*metre;
+      return {kind,valid:!buying && !p.kit.pulling,at,pitch,length,
+        width:beams.laser.width*metre,travel:length*Math.cos(pitch)};
+    }
+    if(kind==='surge') return {kind,valid:!buying && !p.kit.pulling,
+      at:{x:p.x,y:feet(p)+.045,z:p.z,yaw},width:surge.width,travel:surge.range};
+    if(['wild','echo','tether','sandwall','sandstorm','optic'].includes(kind)) return selfPreview(p,kind,yaw);
     // Aim shows only the footprint, never the occupants behind cover.
     if(kind==='aftershock') return {valid:!buying && !p.kit.pulling,
       at:{x:p.x,y:feet(p),z:p.z,yaw},range:aftershock.range,halfAngle:aftershock.halfAngle};

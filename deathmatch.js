@@ -20,18 +20,18 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=port3';
-import {skillView,holdDevice} from './skill-view.js?v=port3';
-import {casting,remoteView,botCast} from './casting.js?v=port3';
+import {createSkills,metre,kindOf} from './skills.js?v=xrange1';
+import {skillView,holdDevice} from './skill-view.js?v=xrange1';
+import {casting,remoteView,botCast} from './casting.js?v=xrange1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
 import {chooseRoster,teamSize} from './draft.js?v=port3';
 import {dress,sleeves} from './uniforms.js?v=sonic2';
 import {audibility} from './acoustics.js?v=duneSand2';
-import {createRadar} from './radar.js?v=port3';
+import {createRadar} from './radar.js?v=xrange1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
-import {createAnnouncer} from './announcer.js?v=bombVO1';
+import {createAnnouncer} from './announcer.js?v=xrange1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
@@ -1020,6 +1020,7 @@ function advancePhase(dt) {
     arena.setGates(null);
     for(const p of roster) {p.plan=0;p.waypoint=null;p.endCast?.();}
     barriers.show(false,player,roster);
+    announcer.barrierDown();
     if(state==='shop') {
       shop.close();
       state='play';
@@ -1174,7 +1175,7 @@ function visibleCast(o) {
   return Math.max(Math.abs(castScreen.x),Math.abs(castScreen.y),Math.abs(castScreen.z))<=1 &&
     !skills.covered(camera.position,castPoint) && !skills.blocked(camera.position,castPoint,pov,o);
 }
-function hud() {
+function hud(preview) {
   board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
   if(!solo) {showAllies();showOpponents();}
@@ -1186,7 +1187,7 @@ function hud() {
     barriers.update(elapsed);
   } else showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
-  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast);
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast,preview);
   const points=t=>match?match.score[t]:defuse?alive(t).length:tdm.kills[t];
   $('#blue').textContent=points(player.team);
   $('#orange').textContent=points(1-player.team);
@@ -1270,9 +1271,9 @@ function frame(now) {
     if(lab) architecture.userData.animate(now/1000);
     sparks.update(Math.min(frameTime,.09));
     closeSparks.update(Math.min(frameTime,.09));
-    hud();
     const pov=following||player;
-    visual.update(skills,pov,camera,frameTime,caster.active,pov.remote,match?.buying,zonesActive());
+    const preview=visual.update(skills,pov,camera,frameTime,caster.active,pov.remote,match?.buying,zonesActive());
+    hud(preview);
   }
   for(const p of roster) {
     const body=p.model.scene.userData.deform;

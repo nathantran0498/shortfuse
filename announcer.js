@@ -1,7 +1,7 @@
 import {roundCall,switchRound} from './rounds.js?v=awards1';
 
 const titles={
-  'last-round':'LAST ROUND BEFORE THE SWITCH!', 'switching-side':'SWITCHING SIDE!',
+  'last-round':'LAST ROUND BEFORE SWITCH', 'switching-side':'SWITCHING SIDE!',
   'match-point':'MATCH POINT!', 'sudden-death':'SUDDEN DEATH!',
   'last-player-standing':'LAST PLAYER STANDING!', 'last-enemy-standing':'LAST ENEMY STANDING!',
   'bomb-defused':'BOMB DEFUSED!', 'bomb-detonated':'BOMB DETONATED!',
@@ -54,19 +54,23 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
   const title=document.createElement('strong'),detail=document.createElement('span');
   banner.append(title,detail);
   hud.append(banner);
-  let left=0,localTeam,clutch,standing,voice;
+  let left=0,localTeam,clutch,standing,voice,opening;
   const queue=[],seen=new Set();
-  function next() {
-    const entry=queue.shift();
-    standing=entry?.survivor;
-    if(!entry) {banner.hidden=true;left=0;return;}
-    const {id,team,name,round}=entry;
+  function display({id,team,name,round}) {
     const label=round?'ROUND '+round:'';
     title.textContent=titles[id]||label;
     detail.textContent=(name?name+' · ':id && label?label+' · ':'')+side(team);
     banner.dataset.team=team;
     banner.dataset.call=id||'round';
     banner.hidden=false;
+  }
+  function next() {
+    const entry=queue.shift();
+    standing=entry?.survivor;
+    if(!entry) {banner.hidden=!opening;left=0;return;}
+    const {id}=entry;
+    // Opening voice lines can finish well before the barrier falls.
+    if(!opening) display(entry);
     left=duration(entry);
     if(id) {
       voice=audio.announce(id);
@@ -88,8 +92,22 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     clutch=null;
     seen.clear();
     queue.length=0;
+    opening=match?.buying;
     next();
-    if(match) for(const id of openingCalls(match)) add({id,team,round:match.round});
+    if(!match) return;
+    const calls=openingCalls(match);
+    if(opening) {
+      // Side-switch audio may precede Match Point. Keep one stable caption.
+      const id=calls.find(call=>call!=='switching-side');
+      display({id,team,round:match.round});
+    }
+    for(const id of calls) add({id,team,round:match.round});
+  }
+  function barrierDown() {
+    if(!opening) return;
+    opening=false;
+    queue.length=0;
+    next();
   }
   function advance(dt) {
     if(left && (left-=dt)<=0) next();
@@ -137,6 +155,6 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     }
   }
   const matchPoint=team=>add({id:'match-point',team});
-  return {start,matchPoint,onDeath,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},
+  return {start,barrierDown,matchPoint,onDeath,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},
     get duration(){return left+queue.reduce((sum,entry)=>sum+duration(entry),0);}};
 }

@@ -330,3 +330,39 @@ test('Solo bomb outcomes play once and a planted elimination or timeout does not
     assert.deepEqual(heard,['bomb-detonated']);
   }
 });
+
+test('Opening banner stays with the barrier, independently of intro audio and the live queue',t=>{
+  const previous=globalThis.document;
+  t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
+  globalThis.document={createElement:()=>({dataset:{},append(...items){this.children=items;},setAttribute(){}})};
+  const hud=document.createElement('div'),audio=[];
+  const announcer=createAnnouncer(hud,{announce:id=>audio.push(id)});
+  const [banner]=hud.children;
+  for(const [round,score,title,events] of [
+    [1,[0,0],'ROUND 1',[]],
+    [2,[1,0],'ROUND 2',[]],
+    [4,[1,2],'LAST ROUND BEFORE SWITCH',['last-round']],
+    [5,[2,2],'ROUND 5',['switching-side']],
+    [5,[0,4],'MATCH POINT!',['switching-side','match-point']],
+    [9,[4,4],'SUDDEN DEATH!',['sudden-death']]
+  ]) {
+    const team=Number(round>=5);
+    announcer.start(team,{round,score,buying:true});
+    assert.equal(announcer.title,title);
+    assert(banner.children[1].textContent.endsWith(team?'Attacker Side':'Defender Side'));
+    for(let n=0;n<29;n++) announcer.advance(1);
+    assert.equal(announcer.title,title);
+    assert.equal(announcer.duration,0);
+    assert.deepEqual(audio.splice(0),events);
+    announcer.barrierDown();
+    assert.equal(announcer.title,'');
+  }
+  announcer.start(0,{round:5,score:[4,0],buying:true});
+  announcer.barrierDown();
+  announcer.advance(30);
+  assert.equal(announcer.title,'');
+  const roster=players();
+  roster[0].hp=0;
+  announcer.onDeath(roster,roster[0],{carrier:roster[0]});
+  assert.equal(announcer.title,'BOMB CARRIER KILLED!');
+});
