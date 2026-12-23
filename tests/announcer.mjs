@@ -196,3 +196,80 @@ test('Fifth kill waits for round resolution and the global ACE before the agent 
   voices.advance(.2);
   assert.deepEqual(heard.map(l=>l.name),['ace','combat/miro-ace-a']);
 });
+
+function fixture(t,localTeam=0) {
+  const previous=globalThis.document;
+  t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
+  globalThis.document={createElement:()=>({dataset:{},append(){},setAttribute(){}})};
+  const heard=[],roster=players();
+  const announcer=createAnnouncer(document.createElement('div'),{announce(id) {
+    heard.push(id);
+    return {pause(){}};
+  }});
+  function start(team) {
+    announcer.start(team,{round:1,score:[0,0]});
+    announcer.advance(3);
+  }
+  start(localTeam);
+  function death(i) {
+    roster[i].hp=0;
+    announcer.onDeath(roster,roster[i].team);
+  }
+  return {announcer,heard,death,roster,start};
+}
+
+test('Standing notifications follow the local side, queue in a 1v1 and reset on switch',t=>{
+  const {announcer,heard,death,roster,start}=fixture(t);
+  for(const name of ['last-player-standing','last-enemy-standing','clutch']) {
+    assert(readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url)).length>5000);
+  }
+  death(3);death(0);
+  assert.equal(announcer.title,'');
+  death(4);death(1);
+  assert.equal(announcer.title,'LAST PLAYER STANDING!');
+  announcer.advance(2);
+  assert.equal(announcer.title,'LAST ENEMY STANDING!');
+  announcer.onDeath(roster,1);
+  announcer.advance(2);
+  assert.deepEqual(heard,['last-player-standing','last-enemy-standing']);
+  start(1);
+  for(const p of roster) p.hp=100;
+  announcer.finishRound(roster,{winner:0},2);
+  assert.equal(announcer.title,'FLAWLESS!');
+  start(1);
+  death(3);death(4);
+  assert.equal(announcer.title,'LAST ENEMY STANDING!');
+  announcer.finishRound(roster,{winner:0},2);
+  assert.equal(announcer.title,'CLUTCH!');
+});
+
+test('Winning a 1v2 or 1v3 earns Clutch only after resolution, also for the other side',t=>{
+  for(const local of [0,1]) for(const count of [1,2,3]) {
+    const {announcer,heard,death,roster}=fixture(t,local);
+    for(let i=0;i<3-count;i++) death(i);
+    death(3);death(4);
+    for(let i=3-count;i<3;i++) death(i);
+    announcer.finishRound(roster,{winner:null},1);
+    assert(!heard.includes('clutch'));
+    announcer.finishRound(roster,{winner:0},1);
+    assert.equal(announcer.title,count>1?'CLUTCH!':'');
+    announcer.advance(4);
+    announcer.finishRound(roster,{winner:0},1);
+    assert.equal(heard.filter(id=>id==='clutch').length,count>1?1:0);
+  }
+});
+
+test('No Clutch for a loss or an ACE and no stale standing call after a fast trade',t=>{
+  for(const ace of [false,true]) {
+    const {announcer,heard,death,roster}=fixture(t);
+    death(3);death(4);death(0);death(1);
+    if(ace) {death(2);roster[5].kills=3;}
+    else death(5);
+    announcer.finishRound(roster,{winner:ace?0:1},2);
+    announcer.advance(5);
+    assert(!heard.includes('clutch'));
+    assert.equal(heard.includes('ace'),ace);
+    if(ace) assert(!heard.includes('last-enemy-standing'));
+    assert.equal(announcer.title,'');
+  }
+});

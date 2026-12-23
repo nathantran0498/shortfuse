@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as module from 'node:module';
 import {voiceLibrary,createAbilityVoices} from '../ability-voices.js';
+import {openingOptions} from '../round-voices.js';
 import {heroes,keys} from '../agents.js';
 
 test('The gallery lists each active voice take exactly once, including both ultimate calls',()=>{
@@ -10,6 +11,12 @@ test('The gallery lists each active voice take exactly once, including both ulti
   for(const hero of heroes) {
     const p={hero,team:0},live=['lock/'+hero.toLowerCase()];
     createAbilityVoices({preloadAnnouncement:name=>live.push(name)},p).preload([p,{hero,team:1}]);
+    // Opening clips are only fetched for the selected round. Exercise every
+    // map and both sides so gallery-only or unreachable files fail the audit.
+    const roster=[p,...heroes.flatMap(hero=>[0,1].map(team=>({hero,team})))];
+    for(const [round,map] of [[1,'quay'],[1,'bank'],[1,'temple'],[1,'lab'],[2,'bank']]) {
+      for(const line of openingOptions(roster,p.team,round,map)) if(line.p===p) live.push(line.name);
+    }
     const clips=voiceLibrary(hero).flatMap(group=>group.clips);
     assert.deepEqual(clips.sort(),live.sort());
     all.push(...clips.map(name=>name+'.mp3'));

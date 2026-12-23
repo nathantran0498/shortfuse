@@ -1,4 +1,4 @@
-import {createVoiceEffects} from './voice-effects.js?v=combat1';
+import {createVoiceEffects} from './voice-effects.js?v=roundVO1';
 import {noiseKind} from './acoustics.js?v=duneSand2';
 import {weaponClip} from './hand-motion.js?v=charge1';
 

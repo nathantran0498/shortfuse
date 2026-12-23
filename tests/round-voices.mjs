@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAbilityVoices} from '../ability-voices.js';
+import {openingOptions,roundLines} from '../round-voices.js';
+import {heroes} from '../agents.js';
+import {metre} from '../sand.js';
+
+const agent=(hero,team=0)=>({hero,team,hp:100,kills:0,x:0,z:0});
+const speakers=['Bastion','Miro','Myth','Scout','Suture'];
+function director(player) {
+  const heard=[],loaded=[];
+  const voices=createAbilityVoices({
+    preloadAnnouncement:name=>loaded.push(name),
+    announce(name,level,radio) {
+      const voice={name,level,radio,paused:false,pause(){this.paused=true;}};
+      heard.push(voice);
+      return voice;
+    }
+  },player);
+  return {voices,heard,loaded};
+}
+
+test('Only a friendly agent with an opening for the actual map can speak in round one',()=>{
+  const roster=heroes.flatMap(hero=>[agent(hero),agent(hero,1)]);
+  for(const [map,eligible] of Object.entries({
+    lab:['Amore','Miro','Scout','Vitra'],
+    temple:['Coda','Dune','Miro','Myth','Speare','Suture','Vitra'],
+    quay:['Amore','Bastion','Coda','Dune','Speare','Suture'],
+    bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture'],port:[]
+  })) {
+    const choices=openingOptions(roster,1,1,map);
+    assert(choices.every(({p,name})=>p.team===1 && name.endsWith('-map-'+map)));
+    assert.deepEqual(choices.map(o=>o.p.hero).sort(),eligible);
+  }
+  assert.deepEqual(openingOptions([agent('Coda'),agent('Scout',1)],0,1,'lab'),[]);
+});
+
+test('Only the correct team activates each interaction and a shared take counts once',()=>{
+  const lines=heroes.flatMap(roundLines);
+  assert.equal(lines.filter(x=>x.kind==='ally').length,42);
+  assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,50);
+  const bastion=agent('Bastion');
+  const options=(...actors)=>openingOptions([bastion,...actors],0,2,'lab')
+    .filter(o=>o.p===bastion).map(o=>o.name);
+  assert.deepEqual(options(agent('Coda')),['round/bastion-ally-coda']);
+  assert.deepEqual(options(agent('Coda',1),agent('Myth',1)),['round/bastion-enemy-coda-myth']);
+  assert.deepEqual(options(agent('Myth',1)),['round/bastion-enemy-coda-myth']);
+  assert.deepEqual(options(agent('Bastion',1)),['round/bastion-enemy-bastion']);
+  assert.deepEqual(options(agent('Myth'),agent('Dune',1)),[]);
+});
+
+test('One fresh line per round through a side switch and sudden death, even on duplicate start events',()=>{
+  const roster=speakers.flatMap(hero=>[agent(hero),agent(hero,1)]);
+  const {voices,heard,loaded}=director(roster[0]);
+  for(let round=1;round<=9;round++) {
+    voices.reset();
+    if(round===5) for(const p of roster) p.team=1-p.team;
+    voices.openRound(roster,round,'temple',round===5?6:3);
+    voices.openRound(roster,round,'temple');
+    voices.advance(round===5?6:3);
+    assert.equal(heard.length,round-1);
+    voices.advance(.3);voices.advance(15);
+    assert.equal(heard.length,round);
+    assert.equal(heard.at(-1).name.includes('-map-'),round===1);
+  }
+  assert.equal(new Set(loaded).size,9);
+  assert.deepEqual(loaded,heard.map(h=>h.name));
+});
+
+test('No eligible take means silence. A new match can use the recordings again',()=>{
+  const self=agent('Bastion'),scout=agent('Scout'),roster=[self,scout];
+  for(let match=0;match<2;match++) {
+    const {voices,heard}=director(self);
+    for(let round=1;round<6;round++) {
+      voices.reset();voices.openRound(roster,round,'temple');voices.advance(4);
+    }
+    assert.deepEqual(heard.map(h=>h.name).sort(),['round/bastion-ally-scout','round/scout-ally-bastion']);
+    const radio=heard.find(h=>h.radio).radio;
+    scout.x=9*metre;assert(radio());
+    scout.x=0;assert(!radio());
+  }
+});
+
+test('Opening waits for system speech and clears on reset',()=>{
+  const self=agent('Scout'),{voices,heard}=director(self);
+  const call={paused:false};
+  voices.onAnnouncement(call);
+  voices.openRound([self],1,'lab');
+  voices.advance(4);assert.equal(heard.length,0);
+  call.ended=true;voices.advance(.03);
+  assert.equal(heard[0].name,'round/scout-map-lab');
+  voices.reset();
+  voices.openRound([self,agent('Coda')],2,'lab');
+  voices.reset();voices.advance(10);
+  assert.equal(heard.length,1);
+});
+
+test('Mirror clips precede headshot and ability lines, never repeat, and leave ACE to the announcer',()=>{
+  for(const hero of heroes) {
+    const self=agent(hero),enemy=agent(hero,1),{voices,heard}=director(self);
+    const prefix='combat/'+hero.toLowerCase()+'-';
+    voices.elimination(enemy,'head',5,null,self);voices.advance(.2);
+    self.kills=5;
+    voices.elimination(self,'head',5,null,enemy);voices.advance(.2);
+    assert.equal(heard.length,0);
+    self.kills=1;
+    const takes=hero==='Dune'?['mirror-a','mirror-b','mirror-c']:['mirror-a','mirror-b'];
+    for(const type of [...takes.map(()=>'body'),'head']) {
+      voices.reset();
+      voices.elimination(self,type,5,type==='body'?'C':null,enemy);voices.advance(.2);
+    }
+    assert.deepEqual(heard.map(h=>h.name),[...takes,'headshot-a'].map(x=>prefix+x));
+  }
+  const self=agent('Dune'),{voices,heard}=director(self);
+  voices.elimination(self,'body',0,null,agent('Dune',1));voices.advance(.2);
+  assert.equal(heard[0].name,'combat/dune-mirror-a');
+});
+
+test('Coda addresses Scout, has two enemy Coda takes, and Amore shares a Bastion/Scout take',()=>{
+  const coda=agent('Coda'),amore=agent('Amore');
+  const options=(p,...actors)=>openingOptions([p,...actors],0,2,'lab')
+    .filter(o=>o.p===p).map(o=>o.name);
+  assert.deepEqual(options(coda),[]);
+  assert.deepEqual(options(coda,agent('Scout')),['round/coda-ally-scout']);
+  assert.deepEqual(options(coda,agent('Coda',1)),['round/coda-enemy-coda-a','round/coda-enemy-coda-b']);
+  for(const foes of [['Bastion'],['Scout'],['Bastion','Scout']]) {
+    assert.deepEqual(options(amore,...foes.map(hero=>agent(hero,1))),['round/amore-enemy-bastion-scout']);
+  }
+});
+
+test('A mirror response can wait for a last-enemy call before speaking',()=>{
+  const self=agent('Dune'),{voices,heard}=director(self);
+  const call={paused:false};
+  voices.onAnnouncement(call);
+  voices.elimination(self,'head',5,null,agent('Dune',1));
+  voices.advance(1.55);
+  assert.equal(heard.length,0);
+  call.ended=true;
+  voices.advance(.1);
+  assert.equal(heard[0].name,'combat/dune-mirror-a');
+});

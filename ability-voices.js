@@ -1,4 +1,5 @@
-import {ultimateVoice} from './weapon-audio.js?v=voices6';
+import {openingOptions,roundLines} from './round-voices.js';
+import {ultimateVoice} from './weapon-audio.js?v=roundVO1';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -10,7 +11,7 @@ const clip=(p,key,take)=>'abilities/'+p.hero.toLowerCase()+'-'+key.toLowerCase()
 const retryDelay=1600;
 // Only rotate the takes recorded for this agent. Use the same bank for
 // preloading and playback, including kills credited to a specific ability.
-const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',headshot:'abc',ace:'ab'};
+const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',mirror:'ab',headshot:'abc',ace:'ab'};
 const banks={
   Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab','x-first-detect':'a','x-destroyed':'a'},
   Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
@@ -19,7 +20,7 @@ const banks={
   Bastion:{...base,ace:'a',invalid:'a','x-kill':'ab'},
   Myth:{...base,invalid:'a'},
   Speare:{...base,invalid:'a'},
-  Dune:{...base,invalid:'','x-nearsighted-kill':'ab'},
+  Dune:{...base,mirror:'abc',invalid:'','x-nearsighted-kill':'ab'},
   Amore:{...base,invalid:'a',ace:'a','c-detect':'ab'},
   Coda:{...base,ace:'a','e-first-detect':'ab'}
 };
@@ -45,7 +46,7 @@ function recordings(p,includePrivate) {
 // Use the same bank as match playback, plus the draft and both ultimate calls.
 export function voiceLibrary(hero) {
   const p={hero,team:0};
-  return [{key:'lock',clips:['lock/'+hero.toLowerCase()]},...recordings(p,true),
+  return [{key:'lock',clips:['lock/'+hero.toLowerCase()]},...recordings(p,true),...roundLines(hero),
     {key:'ally',clips:[ultimateVoice(p,p)]},{key:'enemy',clips:[ultimateVoice(p,{team:1})]}];
 }
 const playing=voice=>voice?.paused===false && !voice.ended && !voice.error;
@@ -56,7 +57,32 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   // The echo disappears just .26 s after detection. Let each response finish.
   const echoReplies=[];
   let lastError=-Infinity;
-  let pending,current,announcement,ultimate;
+  let pending,current,announcement,ultimate,opening,aceReply;
+  // The voice director lives for one match. Side switches reset the round
+  // queue, never the history of map, interaction or mirror recordings.
+  const used=new Set();
+  let lastRound=0;
+  function openRound(roster,round,map,delay=0) {
+    if(round<=lastRound) return;
+    lastRound=round;
+    const options=openingOptions(roster,listener.team,round,map).filter(o=>!used.has(o.name));
+    if(!options.length) return;
+    const choice=options[Math.floor(Math.random()*options.length)];
+    opening={...choice,delay:delay+.25};
+    audio.preloadAnnouncement(choice.name);
+  }
+  function playOpening(dt) {
+    if(!opening) return;
+    opening.delay-=dt;
+    if(opening.delay>0) return;
+    const {p,name}=opening;
+    if(!p.hp || p.team!==listener.team) {opening=null;return;}
+    if(playing(announcement) || playing(ultimate) || playing(aceReply) || playing(current) || playing(channel(p).voice)) return;
+    opening=null;
+    used.add(name);
+    current=audio.announce(name,p===listener ? .85 : .64,distanceCheck(p));
+    channel(p).voice=current;
+  }
   function channel(p) {
     if(!speakers.has(p)) speakers.set(p,{next:{}});
     return speakers.get(p);
@@ -111,14 +137,16 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     const kit=victim?.kit;
     const storm=p.hero==='Dune' && kit?.nearsight>0 && kit.stormSource===p && kit.stormSight>0;
     const special=storm?'x-nearsighted-kill':skill && skill.toLowerCase()+'-kill';
-    const key=bank(p)[special]?special:bulletZone==='head'?'headshot':'kill';
-    const priority=(p===listener?2:0)+(key==='kill'?0:1);
-    if(!pending || priority>=pending.priority) pending={p,key,priority,age:0};
+    const mirror=victim?.hero===p.hero && victim.team!==p.team &&
+      [...(bank(p).mirror||'')].find(take=>!used.has(combatClip(p,'mirror',take)));
+    const key=mirror?'mirror':bank(p)[special]?special:bulletZone==='head'?'headshot':'kill';
+    const priority=(p===listener?3:0)+(mirror?2:key==='kill'?0:1);
+    if(!pending || priority>=pending.priority) pending={p,key,mirror,priority,age:0};
   }
   function onAnnouncement(voice,soloist) {
     announcement=voice;
     if(!soloist || soloist.team!==listener.team) return false;
-    pending={p:soloist,key:'ace',priority:4,age:0,call:voice};
+    pending={p:soloist,key:'ace',priority:6,age:0,call:voice};
     return true;
   }
   function advance(dt) {
@@ -131,8 +159,9 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
         sayAbility(reply.p,reply.key,speaker);
       }
     }
+    playOpening(dt);
     if(!pending) return;
-    const {p,key}=pending;
+    const {p,key,mirror}=pending;
     pending.age+=dt;
     const ace=key==='ace';
     // A stalled or paused announcer is not a completed call. Bind the reply
@@ -143,21 +172,25 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
       pending.age=0;
       return;
     }
-    if(!ace && pending.age>1.5) {pending=null;return;}
+    // A mirror kill can trigger the 1.5 s last-enemy call at the same time.
+    if(!ace && pending.age>(mirror?2.25:1.5)) {pending=null;return;}
     if(pending.age<.1) return;
     const speaker=channel(p);
     if(playing(announcement) || playing(ultimate) || playing(current) || playing(speaker.voice)) return;
     pending=null;
-    const take=nextTake(speaker,p,key);
+    const take=mirror||nextTake(speaker,p,key);
     const level=p===listener ? .8 : ace ? .68 : .42;
-    speaker.voice=audio.announce(combatClip(p,key,take),level,distanceCheck(p));
+    const name=combatClip(p,key,take);
+    if(key==='mirror') used.add(name);
+    speaker.voice=audio.announce(name,level,distanceCheck(p));
+    if(ace) aceReply=speaker.voice;
     // A long ACE reply may finish just beyond the five-second intermission.
     current=ace ? null : speaker.voice;
   }
   function reset() {
     echoReplies.length=0;
     current?.pause();
-    pending=current=announcement=ultimate=null;
+    opening=pending=current=announcement=ultimate=null;
   }
-  return {preload,speak,invalid,elimination,onAnnouncement,advance,reset};
+  return {preload,openRound,speak,invalid,elimination,onAnnouncement,advance,reset};
 }

@@ -51,7 +51,7 @@ export function createVoiceEffects(context,output) {
       source.connect(echo??=echoBus(context,output));
       return;
     }
-    if(!name.startsWith('abilities/') && !name.startsWith('combat/')) {
+    if(!name.startsWith('abilities/') && !name.startsWith('combat/') && !name.startsWith('round/')) {
       source.connect(output);
       return;
     }

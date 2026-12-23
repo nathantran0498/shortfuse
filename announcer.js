@@ -3,12 +3,15 @@ import {roundCall,switchRound} from './rounds.js?v=awards1';
 const titles={
   'last-round':'LAST ROUND BEFORE THE SWITCH!', 'switching-side':'SWITCHING SIDE!',
   'match-point':'MATCH POINT!', 'sudden-death':'SUDDEN DEATH!',
+  'last-player-standing':'LAST PLAYER STANDING!', 'last-enemy-standing':'LAST ENEMY STANDING!',
+  clutch:'CLUTCH!',
   ace:'ACE!', 'team-ace':'TEAM ACE!', flawless:'FLAWLESS!', thrifty:'THRIFTY!'
 };
+const duration=entry=>entry.round?3:entry.survivor?1.8:2.25;
 const side=team=>team?'Attacker Side':'Defender Side';
 
 // Compute all honors from the final roster, including kills before a defusal.
-export function roundHonors(roster,winner,round) {
+export function roundHonors(roster,winner,round,clutch) {
   const winners=roster.filter(p=>p.team===winner);
   const others=roster.filter(p=>p.team!==winner);
   if(winners.length<2 || others.length!==winners.length) return [];
@@ -17,6 +20,7 @@ export function roundHonors(roster,winner,round) {
     const solo=team.find(p=>p.kills===others.length);
     const flawless=team===winners && team.every(p=>p.hp>0);
     if(solo) awards.push({id:'ace',team:solo.team,name:solo.name});
+    else if(team===winners && winners.includes(clutch)) awards.push({id:'clutch',team:winner,name:clutch.name});
     else if(flawless) awards.push({id:'flawless',team:winner});
     else if(team.every(p=>p.kills===1)) awards.push({id:'team-ace',team:team[0].team});
   }
@@ -43,10 +47,11 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
   const title=document.createElement('strong'),detail=document.createElement('span');
   banner.append(title,detail);
   hud.append(banner);
-  let left=0;
+  let left=0,localTeam,clutch,standing,voice;
   const queue=[],seen=new Set();
   function next() {
     const entry=queue.shift();
+    standing=entry?.survivor;
     if(!entry) {banner.hidden=true;left=0;return;}
     const {id,team,name,round}=entry;
     const label=round?'ROUND '+round:'';
@@ -55,9 +60,9 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     banner.dataset.team=team;
     banner.dataset.call=id||'round';
     banner.hidden=false;
-    left=round?3:2.25;
+    left=duration(entry);
     if(id) {
-      const voice=audio.announce(id);
+      voice=audio.announce(id);
       // Leave room for the soloist's response after the global ACE call.
       if(onAnnouncement?.(voice,entry.soloist)) left=4;
     }
@@ -69,6 +74,8 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     if(!left) next();
   }
   function start(team,match) {
+    localTeam=team;
+    clutch=null;
     seen.clear();
     queue.length=0;
     next();
@@ -77,14 +84,38 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
   function advance(dt) {
     if(left && (left-=dt)<=0) next();
   }
+  // Drop stale tactical calls on a quick trade or when the round resolves.
+  function clearStanding(team) {
+    const stale=p=>p && (team===undefined || p.team===team);
+    for(let i=queue.length-1;i>=0;i--) {
+      if(stale(queue[i].survivor)) queue.splice(i,1);
+    }
+    if(stale(standing)) {
+      voice?.pause?.();
+      next();
+    }
+  }
+  function onDeath(roster,team) {
+    const alive=roster.filter(p=>p.team===team && p.hp>0);
+    if(!alive.length) clearStanding(team);
+    if(alive.length!==1) return;
+    const opponents=roster.filter(p=>p.team!==team && p.hp>0);
+    if(!opponents.length) return;
+    const survivor=alive[0];
+    if(opponents.length>=2) clutch=survivor;
+    const id=team===localTeam?'last-player-standing':'last-enemy-standing';
+    add({id,team,survivor});
+  }
   function finishRound(roster,objective,round) {
     // Eliminating the last attacker does not end a round with a live bomb.
     if(objective.winner===null) return;
-    for(const award of roundHonors(roster,objective.winner,round)) {
+    clearStanding();
+    for(const award of roundHonors(roster,objective.winner,round,clutch)) {
       if(award.id==='ace') award.soloist=roster.find(p=>p.team===award.team && p.kills===roster.length/2);
       add(award);
     }
   }
   const matchPoint=team=>add({id:'match-point',team});
-  return {start,matchPoint,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},get duration(){return left+queue.length*2.25;}};
+  return {start,matchPoint,onDeath,finishRound,advance,get title(){return banner.hidden?'':title.textContent;},
+    get duration(){return left+queue.reduce((sum,entry)=>sum+duration(entry),0);}};
 }

@@ -1,0 +1,40 @@
+// A shared recording counts once even when both potential subjects are present.
+const topics={
+  Bastion:{map:['quay','bank'],ally:['Coda','Dune','Miro','Scout'],enemy:['Bastion','Coda-Myth','Miro','Suture']},
+  Miro:{map:['temple','lab'],ally:['Amore','Bastion','Myth','Vitra'],enemy:['Dune','Miro','Speare','Suture']},
+  Myth:{map:['temple','bank'],ally:['Bastion','Dune','Speare','Suture'],enemy:['Amore','Coda','Miro','Myth','Vitra']},
+  Scout:{map:['lab'],ally:['Bastion','Coda','Speare','Suture'],enemy:['Amore','Dune','Scout','Vitra']},
+  Suture:{map:['quay','temple','bank'],ally:['Bastion','Myth','Scout','Vitra'],enemy:['Coda','Dune','Speare','Suture']},
+  Amore:{map:['quay','bank','lab'],ally:['Dune','Miro','Myth','Scout','Speare'],enemy:['Amore','Bastion-Scout','Coda','Suture','Vitra']},
+  Coda:{map:['quay','temple','bank'],ally:['Amore','Miro','Myth','Scout'],enemy:['Coda','Dune','Scout','Speare','Suture','Vitra']},
+  Dune:{map:['quay','temple','bank'],ally:['Amore','Bastion','Myth','Vitra'],enemy:['Bastion','Dune','Scout','Speare','Suture']},
+  Speare:{map:['quay','temple','bank'],ally:['Amore','Bastion','Coda','Myth'],enemy:['Amore','Bastion','Dune','Speare','Suture','Vitra']},
+  Vitra:{map:['temple','lab'],ally:['Amore','Bastion','Coda','Miro','Speare'],enemy:['Amore','Dune','Myth','Scout','Suture','Vitra']}
+};
+
+export function roundLines(hero) {
+  return Object.entries(topics[hero]??{}).flatMap(([kind,targets])=>targets.map(target=>{
+    const key=kind+'-'+target.toLowerCase();
+    const path='round/'+hero.toLowerCase()+'-'+key;
+    const clips=hero==='Coda' && key==='enemy-coda'?[path+'-a',path+'-b']:[path];
+    return {kind,target,key,clips};
+  }));
+}
+
+export function openingOptions(roster,team,round,map) {
+  const options=[];
+  for(const p of roster) {
+    if(p.team!==team) continue;
+    for(const {kind,target,clips} of roundLines(p.hero)) {
+      if(round===1) {
+        if(kind!=='map' || target!==map) continue;
+      } else {
+        if(kind==='map') continue;
+        const subjects=target.split('-');
+        if(!roster.some(q=>q!==p && (q.team===team)===(kind==='ally') && subjects.includes(q.hero))) continue;
+      }
+      for(const name of clips) options.push({p,name});
+    }
+  }
+  return options;
+}

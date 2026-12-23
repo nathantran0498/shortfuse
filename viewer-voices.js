@@ -1,19 +1,26 @@
-import {voiceLibrary} from './ability-voices.js?v=gallery1';
+import {voiceLibrary} from './ability-voices.js?v=roundVO1';
 import {agents} from './agents.js?v=vitra78';
 
 const groups=[
   ['Đặc vụ','lock','Q','C','E','invalid'],
   ['Chiêu cuối','ally','enemy'],
   ['Tình huống','c-detect','e-detect','e-first-detect','e-recast','x-first-detect','x-destroyed'],
-  ['Giao tranh','kill','headshot','c-kill','x-kill','x-nearsighted-kill','ace']
+  ['Giao tranh','kill','headshot','mirror','c-kill','x-kill','x-nearsighted-kill','ace']
 ];
 const labels={
   lock:'Khóa đặc vụ',ally:'X · Đồng minh',enemy:'X · Đối phương',invalid:'Đặt sai vị trí',
   'c-detect':'C · Phát hiện địch','e-detect':'E · Phát hiện địch','e-recast':'E · Tái kích hoạt',
   'e-first-detect':'E · Phát hiện đầu tiên','x-first-detect':'X · Phát hiện địch','x-destroyed':'X · Bản sao biến mất',
-  kill:'Hạ địch',headshot:'Headshot',ace:'ACE','c-kill':'Hạ địch bằng C','x-kill':'Hạ địch bằng X',
+  mirror:'Hạ đối thủ cùng đặc vụ',kill:'Hạ địch',headshot:'Headshot',ace:'ACE','c-kill':'Hạ địch bằng C','x-kill':'Hạ địch bằng X',
   'x-nearsighted-kill':'X · Hạ địch bị cận thị'
 };
+
+const mapNames={quay:'Khu Cảng Bỏ Hoang',bank:'Phi Vụ Thế Kỷ',lab:'Phòng Thí Nghiệm',temple:'Ngôi Đền Cổ'};
+const sections={map:'Mở đầu bản đồ',ally:'Về đồng minh',enemy:'Về đối phương'};
+function subject(kind,target) {
+  if(kind==='map') return mapNames[target];
+  return target.split('-').map(id=>agents[id].label||id).join(' hoặc ');
+}
 
 export function voicePlayer() {
   const $=id=>document.getElementById(id);
@@ -70,23 +77,26 @@ export function voicePlayer() {
     stop();hero=id;
     $('speaker').textContent=agents[id].label||id;
     tracks.length=0;list.replaceChildren();
-    const library=new Map(voiceLibrary(id).map(g=>[g.key,g.clips]));
-    for(const [heading,...keys] of groups) {
+    const lines=voiceLibrary(id);
+    const library=new Map(lines.map(g=>[g.key,g]));
+    const contextual=Object.entries(sections).map(([kind,heading])=>
+      [heading,...lines.filter(line=>line.kind===kind).map(line=>line.key)]);
+    for(const [heading,...keys] of [...groups,...contextual]) {
       if(!keys.some(k=>library.has(k))) continue;
       const head=document.createElement('div');
       head.className='section';
       const title=document.createElement('h2');
       title.textContent=heading;head.append(title);list.append(head);
       for(const key of keys) {
-        const clips=library.get(key);
-        if(!clips) continue;
+        if(!library.has(key)) continue;
+        const {clips,kind,target}=library.get(key);
         const row=document.createElement('div'),text=document.createElement('span');
         row.className='line';
-        text.textContent=labels[key]||key+' · '+agents[id][key].name;
+        text.textContent=kind?subject(kind,target):labels[key]||key+' · '+agents[id][key].name;
         row.append(text);list.append(row);
         clips.forEach((name,n)=>{
           const button=document.createElement('button'),i=tracks.length;
-          const title=text.textContent+(clips.length>1?' · '+(n+1):'');
+          const title=(kind?heading+' · ':'')+text.textContent+(clips.length>1?' · '+(n+1):'');
           button.title=title;button.setAttribute('aria-label',title);
           button.textContent=n+1;
           button.onclick=()=>play(i);
