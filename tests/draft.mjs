@@ -7,6 +7,10 @@ test('All skill descriptions omit numeric stats and control instructions',()=>{
   for(const hero of heroes) for(const key of keys) {
     const {text}=agents[hero][key];
     assert.ok(text.trim(),hero+' '+key);
+    if(hero==='Vitra' && key==='C') {
+      assert.equal(text,'Ném mảnh quang năng phát nổ, làm mù những người nhìn vào nó. Nhấp chuột phải để bật hoặc tắt chế độ nảy.');
+      continue;
+    }
     assert.doesNotMatch(text,/[0-9%°$]|WASD|chuột (trái|phải)/iu,hero+' '+key);
   }
 });

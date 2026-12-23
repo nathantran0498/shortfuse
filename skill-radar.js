@@ -3,7 +3,7 @@ import {interrupter,sensor} from './coda-motion.js?v=blast1';
 import {surge} from './speare.js';
 
 const tau=2*Math.PI;
-const radial=new Set(['trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
+const radial=new Set(['optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
   'scrambler','staticField','grenade','quicksand','sensor','interrupter']);
 const seenByNobody=()=>false;
 
@@ -32,6 +32,8 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       ctx.beginPath();
       for(const d of [-1,1]) {ctx.moveTo(-.65*unit,d*.65*unit);ctx.lineTo(.65*unit,-d*.65*unit);}
       paint(false);
+    } else if(o.kind==='anchor') {
+      disk(.9*unit);
     } else if(o.sweep) {
       ctx.globalAlpha=Math.min(1,(o.duration-o.age)/(o.duration-o.sweep));
       disk(o.radius*Math.min(1,Math.max(0,o.age/o.sweep)));

@@ -1,6 +1,6 @@
-import {bindNative} from './native-rig.js?v=scout78';
-import {buildAgentRig} from './agent-rig.js';
-import {fitSkeleton} from './locomotion.js?v=codaRig1';
+import {bindNative} from './native-rig.js?v=vitra78';
+import {buildAgentRig} from './agent-rig.js?v=vitra78';
+import {fitSkeleton} from './locomotion.js?v=vitra78';
 import * as T from './vendor/three.module.min.js';
 import {finishHem} from './miro.js?v=original1';
 import {finish} from './finishes.js';
@@ -53,7 +53,7 @@ export function dress(rig,outfits,hero) {
     const driver=rig.userData.controls??=base.skeleton;
     rig.userData.deform?.dispose();
     fitSkeleton(rig,driver,hero);
-    if(nativeScout || hero==='Coda' || ((hero==='Amore'||hero==='Speare'||hero==='Myth'||hero==='Suture'||hero==='Bastion'||hero==='Dune'||hero==='Miro') && outfits?.animations)) {
+    if(nativeScout || hero==='Vitra' || hero==='Coda' || ((hero==='Amore'||hero==='Speare'||hero==='Myth'||hero==='Suture'||hero==='Bastion'||hero==='Dune'||hero==='Miro') && outfits?.animations)) {
       rig.userData.cuffs?.forEach(m=>m.removeFromParent());
       rig.userData.cuffs=[];
       rig.userData.sleeve=null;
@@ -196,7 +196,7 @@ function fitForearm(rig,side,fore,wrist,hero) {
     if(!m.isSkinnedMesh || m.material.name!=='Skin') return;
     const base=m.userData.baseArmGeometry??=m.geometry;
     const bare=hero==='Amore'||hero==='Myth'||hero==='Scout'||hero==='Speare',cache=bare?slimArms:fitted;
-    if(!bare && hero!=='Coda' && hero!=='Suture' && hero!=='Bastion') {m.geometry=base;return;}
+    if(!bare && hero!=='Vitra' && hero!=='Coda' && hero!=='Suture' && hero!=='Bastion') {m.geometry=base;return;}
     if(!cache.has(base)) {
       const bind=bone=>new T.Vector3().setFromMatrixPosition(
         m.skeleton.boneInverses[m.skeleton.bones.indexOf(bone)].clone().invert()
@@ -270,7 +270,15 @@ export function sleeves(rig,hero) {
         m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
       }
       const band=(y,r,h,c)=>part(group,circle,c,0,y,0,r,h,r);
-      if(hero==='Coda') {
+      if(hero==='Vitra') {
+        part(group,tailored,0xe9dcc5,0,-.278,0,.069,.38,.069);
+        part(group,knit,0x0d4737,0,-.079,0,.052,.077,.052);
+        for(const y of [-.116,-.101,-.044]) band(y,.054,.004,0xd6a05b);
+        for(const sign of [-1,1]) {
+          part(group,box,0xe4b669,sign*.051,-.078,0,.006,.032,.032).rotation.x=.785;
+          part(group,box,0x138c69,sign*.055,-.078,0,.005,.023,.023).rotation.x=.785;
+        }
+      } else if(hero==='Coda') {
         const first=!rig.getObjectByName('UpperArm'+side);
         const ink=0x152033,orange=0xff770e;
         if(first) {
@@ -578,7 +586,7 @@ export function sleeves(rig,hero) {
       if(hero==='Bastion') m.color.setHex(m.name==='Skin'?0x9c5637:0xb87657);
     }
   }
-  const style=['Coda','Scout','Miro','Dune','Bastion','Speare','Amore'].includes(hero)?hero:null;
+  const style=['Vitra','Coda','Scout','Miro','Dune','Bastion','Speare','Amore'].includes(hero)?hero:null;
   if(style && rig.userData.gloved!==style) setGloves(rig,style);
   rig.userData.gloved=style;
 }
@@ -629,7 +637,13 @@ function setGloves(rig,style) {
         }
         let color=base.copy(m.material.color);
         if(geometry.attributes.color) color.multiply(vColor.fromBufferAttribute(geometry.attributes.color,i));
-        if(style==='Coda') {
+        if(style==='Vitra') {
+          const digit=/^(thumb|index|middle|ring|little)/.test(main);
+          color=base.setHex(d<-.054?0xf2e1c8:d<-.048||d>-.015&&d<-.01?0xe8b365:
+            digit && /0[23]/.test(main)?0xe2a27d:digit?0x132a25:0x07533e).multiplyScalar(.76+.24*weight);
+          v.fromBufferAttribute(position,i).addScaledVector(n.fromBufferAttribute(normal,i),digit?.0009:d<-.048?.003:.0015);
+          position.setXYZ(i,v.x,v.y,v.z);
+        } else if(style==='Coda') {
           const digit=/^(thumb|index|middle|ring|little)/.test(main);
           const tip=digit && /03/.test(main);
           color=base.setHex(tip?0xf97914:digit?0x1a2233:0x212e40);

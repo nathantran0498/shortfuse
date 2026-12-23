@@ -1,7 +1,7 @@
-import {skillIcon} from './skill-icons.js?v=codaRig1';
-import {agents} from './agents.js?v=codaRig1';
+import {skillIcon} from './skill-icons.js?v=vitra78';
+import {agents} from './agents.js?v=vitra78';
 import {avatar} from './avatars.js';
-import {currentGun,guns} from './loadout.js?v=armory1';
+import {currentGun,guns} from './loadout.js?v=vitra78';
 
 const el=id=>document.getElementById(id);
 function write(node,value) {

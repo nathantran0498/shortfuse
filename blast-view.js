@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {sensor} from './coda-motion.js?v=blast1';
 
-const colors={satchel:0x7acfff,shockorb:0xffac38,interrupter:0x39ffe2};
+const colors={optic:0x66ffbe,satchel:0x7acfff,shockorb:0xffac38,interrupter:0x39ffe2};
 const glow={transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false};
 
 // The simulation owns both the wavefront and the fade clock, including sub-frame fuses.

@@ -320,7 +320,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
   function preloadAnnouncement(name) {
     if(!context || disabled) return;
     if(!announcements.has(name)) {
-      const version=name.includes('/')?'?v=voices3':'';
+      const version=name.includes('/vitra')?'?v=voices4':name.includes('/')?'?v=voices3':'';
       const voice=new Audio('./audio/'+name+'.mp3'+version);
       voice.preload='auto';
       const setRadio=voices.connect(context.createMediaElementSource(voice),name);

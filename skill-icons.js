@@ -1,7 +1,7 @@
-import {agents,keys} from './agents.js?v=codaRig1';
-import {satchelFuse,satchelReady} from './skills.js?v=lab1';
+import {agents,keys} from './agents.js?v=vitra78';
+import {satchelFuse,satchelReady} from './skills.js?v=vitra78';
 
-import {skillIcon} from './agent-symbols.js';
+import {skillIcon} from './agent-symbols.js?v=vitra78';
 export {skillIcon};
 
 // The highlighted half of each mouse is the button to press.
@@ -14,6 +14,9 @@ const mouse=(x,right)=>`<g transform="translate(${x} 6)">
 // Mouse gestures are driven by the equipped action, never by a remote camera,
 // passive effect or the button used to detonate an already placed device.
 const actions={
+  throwPrism:['ném','M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18l2-3 2 3-2 3Z'],
+  bounce:['bật chế độ nảy','M2 6 10 18 21 4M14 5l7-1 1 7M3 21h18'],
+  bounceOn:['tắt chế độ nảy','M2 6 10 18 21 4M14 5l7-1 1 7M14 18l3 3 5-6'],
   toss:['ném xa','M3 18Q12 -8 22 13m-6-1 6 1 1-6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
   shortToss:['ném gần với 50% lực','M3 18Q9 3 15 16m-5-1 5 1 1-5M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 21h7'],
   place:['đặt','M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5'],
@@ -28,6 +31,7 @@ const actions={
   cancel:['huỷ','M5 5l14 14M19 5 5 19']
 };
 const clicks={
+  prism:'throwPrism',prismBounce:'throwPrism',optic:'fire',
   footdisc:'place',interrupter:'toss',sensor:'fire',aftershock:'fire',
   shockorb:'toss',scrambler:'toss',surge:'fire',
   atomizer:'mount',perfume:'place',wild:'fire',
@@ -40,7 +44,7 @@ const clicks={
 function mouseHint(kind) {
   const left=clicks[kind];
   if(!left) return '';
-  const right=kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
+  const right=kind==='prism'?'bounce':kind==='prismBounce'?'bounceOn':kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
   const label='Chuột trái '+actions[left][0]+(right?', chuột phải '+actions[right][0]:'');
   const width=right?126:64;
   const icon=(action,x,color)=>`<path data-action="${action}" transform="translate(${x} 5)"
@@ -48,7 +52,7 @@ function mouseHint(kind) {
   return hintBubble(width,label,`
       ${icon(left,7,'#86f8e1')}${mouse(37,false)}
       ${right?`<path d="M63 7v20" stroke="#667083"/>
-        ${icon(right,71,right==='cancel'?'#ff9c9c':'#d5baff')}${mouse(100,true)}`:''}`);
+        ${icon(right,71,right==='bounceOn'?'#64f5bc':right==='cancel'?'#ff9c9c':'#d5baff')}${mouse(100,true)}`:''}`);
 }
 
 function hintBubble(width,label,content,border='#c1afff') {
@@ -73,7 +77,7 @@ export function skillSlot(pov,key,selected,reactivate,equipped,satchel) {
   const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
-    key==='E' && (pov.hero==='Myth'||pov.hero==='Speare') && !n?k.kills+'/2':'';
+    key==='E' && agents[pov.hero].role==='Vanguard' && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
     ${satchel?.show?satchelHint(satchel.ready):selected && n?mouseHint(equipped):''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
@@ -95,9 +99,9 @@ export function abilityBar(kit) {
       ready:satchelReady(bag) && !k.suppressed && !k.stun && !active?.release
     };
     const diffuser=pov.hero==='Amore' && skills.owned(pov,'perfume');
-    const rearm=pov.hero==='Coda' && skills.owned(pov,'footdisc')?'Q':diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
+    const rearm=pov.hero==='Vitra' && skills.owned(pov,'anchor')?'E':pov.hero==='Coda' && skills.owned(pov,'footdisc')?'Q':diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
       pov.hero==='Miro' && skills.owned(pov,'camera') && !skills.owned(pov,'camera').disabled?'E':'';
-    const equipped=remote || active?.release?null:active?.kind;
+    const equipped=remote || active?.release?null:active?.bounce?'prismBounce':active?.kind;
     const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,
       satchel?.seconds,satchel?.show,satchel?.ready].join('|');
     if(state===last) return;

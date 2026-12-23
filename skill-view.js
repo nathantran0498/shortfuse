@@ -1,10 +1,10 @@
-import {sphericalBlast,circuitIndicator} from './blast-view.js';
+import {sphericalBlast,circuitIndicator} from './blast-view.js?v=vitra78';
 import {gripFor,heldCoda,codaView} from './coda-devices.js?v=blast1';
 import {wildMist} from './amore-view.js?v=blast1';
 import {faceEffects} from './face-effects.js?v=spectate1';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=blast1';
-import {tumble} from './throw-motion.js?v=codaRig1';
+import {tumble} from './throw-motion.js?v=vitra78';
 import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
 import {sandSurface,sandGather} from './sand-view.js?v=blast1';
@@ -12,13 +12,13 @@ import {duneRig,isSandTool} from './dune-motion.js?v=speare1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=speare1';
 import {cameraOverlay} from './vision.js?v=spectate1';
 import {centreHeight,smokeDuration,smokeOpacity,smokeShading} from './smoke.js?v=blast1';
-import {effectBar} from './status-effects.js?v=amore1';
+import {duration,effectBar} from './status-effects.js?v=vitra78';
 import {placementView} from './placement-view.js?v=codaRig1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=amore1';
-import {abilityBar} from './skill-icons.js?v=codaRig1';
+import {abilityBar} from './skill-icons.js?v=vitra78';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
 
@@ -67,7 +67,31 @@ const faceted=new T.CylinderGeometry(1,.93,1,8);
 const ice=0x80fff0,ivory=0xe3e5d6,violet=0xcd97ff,black=0x071323;
 let orbMaterial;
 const isGrenade=kind=>kind==='grenade'||kind==='flash';
+const prismShape=new T.OctahedronGeometry(1);
+function lightShard(large=false) {
+  const shard=new T.Group();
+  const core=mesh(shard,prismShape,0x15a67c,0,0,0,.046,.099,.042);
+  mesh(core,prismShape,0xa2ffda,0,.32,0,.73,.8,.86,true);
+  for(let i=0;i<3;i++) {
+    const arm=new T.Group();
+    arm.rotation.y=i*Math.PI*2/3;
+    mesh(arm,prismShape,0xfac275,.039,-.009,0,.014,.067,.026);
+    mesh(arm,prismShape,0x12372d,.049,-.01,0,.009,.044,.017);
+    shard.add(arm);
+  }
+  glow(shard,0x50ffbd,0,.065,0,.16);
+  if(large) {
+    shard.scale.setScalar(1.42);
+    for(let i=0;i<2;i++) {
+      const halo=circle(shard,.088+i*.016,i?gold:0x8bffdc);
+      halo.position.y=0;halo.rotation.x=.82+i*1.5;
+    }
+  }
+  shard.userData.animate=dt=>{shard.rotation.y+=dt*2.5;};
+  return shard;
+}
 function gadget(kind,c) {
+  if(kind==='prism'||kind==='optic') return lightShard(kind==='optic');
   if(gripFor[kind]) return heldCoda(kind);
   if(energyTool(kind)) return energyModel(kind,mesh,ball,torus);
   const g=new T.Group();
@@ -326,7 +350,7 @@ export function holdDevice(rig) {
       holder.clear();
       last=null;
     }
-    if(!kind) return;
+    if(!kind || full && (kind==='prism'||kind==='optic')) return;
     if(kind!==last) {
       holder.scale.setScalar(1);
       if(kind!=='smoke' && kind!=='barrage') {
@@ -352,7 +376,13 @@ export function holdDevice(rig) {
     holder.children[0]?.userData.animate?.(dt);
     if(isSandTool(kind)) dune.update(kind,pose);
     else if(isSutureAction(kind)) suture.update(kind,pose);
-    else binding.device(gripFor[kind]||kind,pose);
+    else if(kind==='prism'||kind==='optic') {
+      const gem=holder.children[0],ult=kind==='optic';
+      const charge=ult && pose.windTime>=0?Math.min(1,pose.windTime/duration.channel):0;
+      binding.device('flash',ult?{...pose,spent:false,drop:Math.max(pose.fold,T.MathUtils.smoothstep(charge,.92,1)),open:.64}:pose);
+      holder.scale.setScalar(ult?.82+.27*charge:.8);
+      gem.rotation.y+=dt*charge*8;
+    } else binding.device(gripFor[kind]||kind,pose);
     if(full) pose.blend?.(pose.raise,pose.drop);
   };
 }
@@ -415,6 +445,37 @@ export function createDevice(o,createEcho,ground) {
   const g=new T.Group(),c=palette[o.owner.team];
   if(!o.flying && ['sandwall','sandstorm','quicksand'].includes(o.kind)) return sandSurface(o,c);
   switch(o.kind) {
+    case 'prism': {
+      const shard=lightShard();
+      g.add(shard);
+      g.userData.animate=dt=>{
+        shard.userData.animate(dt);
+        if(o.fuse!==undefined) shard.scale.setScalar(1+.18*Math.sin(o.fuse*54));
+      };
+      break;
+    }
+    case 'anchor':case 'optic': {
+      const mark=o.kind==='anchor',radius=mark?.46:.78;
+      circle(g,radius,0x62ffcf);
+      circle(g,radius*.79,gold);
+      const jewel=lightShard(!mark);
+      jewel.visible=mark;
+      g.add(jewel);
+      const halo=glow(g,0x37ffc1,0,.2,0,1);
+      for(let i=0;i<6;i++) {
+        const a=Math.PI*i/3;
+        mesh(g,prismShape,i%2?gold:0x86ffd0,radius*Math.sin(a),.13,radius*Math.cos(a),.025,.1,.025,true);
+      }
+      g.userData.animate=dt=>{
+        const f=mark?0:Math.min(1,o.age/duration.channel);
+        jewel.position.y=.33+.05*Math.sin(5*o.age)+f;
+        halo.position.y=jewel.position.y;
+        halo.scale.setScalar(.78+1.4*f);
+        g.rotation.y+=dt*(1+5*f);
+        jewel.userData.animate(dt);
+      };
+      break;
+    }
     case 'atomizer': {
       g.add(gadget(o.kind,c));g.rotation.y=o.base;
       const eye=glow(g,0xff3366,0,.157,-.15,.22);
@@ -559,7 +620,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       g.position.copy(pos(o));
       const air=kind==='burst'||kind==='break'||kind==='flash';
       g.position.y=air?(o.y??0):arena.ground(o.x,o.z)+.075;
-      const color=kind==='calm'?0xff719c:kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
+      const color=kind==='shatter'||kind==='reflect'||kind==='anchor'?0x61ffbd:kind==='calm'?0xff719c:kind==='pulse'?(o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
       shock=circle(g,r,color);
       const impact=kind==='strike';
       const theta=(o.ticks||0)*2.4;
@@ -570,6 +631,15 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       const size=impact?6:air?Math.min(r*1.3,5):1.6;
       flare=glow(g,color,x,impact?.62:.15,z,size);
+      if(kind==='shatter') {
+        g.position.y+=1.22-.44*o.duck;
+        for(let j=0;j<18;j++) {
+          const a=j*2.4;
+          const m=mesh(g,prismShape,j%3?color:gold,.38*Math.sin(a),0,.38*Math.cos(a),.025,.11,.026,true);
+          m.rotation.z=a;
+          sparks.push({m,v:new T.Vector3(2*Math.sin(a),1+j%6,2*Math.cos(a))});
+        }
+      }
       if(kind==='calm') {
         g.position.y+=1.36-.44*o.duck;
         shock.userData.radius=.29;
@@ -690,11 +760,21 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         Object.assign(shell.material,{transparent:true,opacity:.19,depthWrite:false});
         for(const s of [-1,1]) circle(halo,.45,s<0?gold:0x74ffeb).position.y=s<0?.08:.17;
       }
+      if(p.kit.reflect && !p.facets) {
+        p.facets=new T.Group();p.aura.add(p.facets);
+        for(let i=0;i<9;i++) {
+          const a=i*2*Math.PI/9;
+          const piece=mesh(p.facets,prismShape,i%3?0x7cfcd6:gold,.46*Math.sin(a),1+.35*Math.cos(3*a),.46*Math.cos(a),.034,.122,.012,true);
+          piece.rotation.set(.16,a,.26);
+        }
+      }
+      if(p.facets) p.facets.visible=!!p.kit.reflect;
       p.aura.position.set(p.x,(p.ground||0)+p.height,p.z);
-      p.aura.visible=!!(p.hp && (p.kit.armor || p.kit.haste || p.kit.flight) && (p!==player || p.model.scene.visible));
+      p.aura.visible=!!(p.hp && (p.kit.reflect || p.kit.armor || p.kit.haste || p.kit.flight) && (p!==player || p.model.scene.visible));
       const shell=p.aura.children[0];
-      shell.visible=!!p.kit.armor;
-      shell.material.color.setHex(palette[p.team]);
+      shell.visible=!!(p.kit.armor || p.kit.reflect);
+      shell.material.color.setHex(p.kit.reflect?0x43ecaf:palette[p.team]);
+      shell.material.opacity=p.kit.reflect?.09:.19;
       p.aura.rotation.y+=dt*2;
       p.aura.children[2].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
     }

@@ -1,25 +1,25 @@
 import {coordinate,reportLoss} from './squad.js';
 import {inspectDevice,detourGoal,navigationMap} from './bot-perception.js';
 import {createCasings} from './casings.js';
-import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=codaRig1';
+import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
 import {createDashView} from './speare-dash.js';
 import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=coda78';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=vitra78';
 import {sand} from './sand.js';
 import {thermalPass,concussionPass} from './vision.js?v=spectate1';
-import {duration as effectDuration} from './status-effects.js?v=amore1';
+import {duration as effectDuration} from './status-effects.js?v=vitra78';
 import {createSmokePass} from './smoke.js?v=blast1';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=blast1';
-import {skillView,holdDevice} from './skill-view.js?v=spectate1';
-import {casting,remoteView,botCast} from './casting.js?v=spectate1';
-import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=codaRig1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=throw21';
-import {chooseRoster,teamSize} from './draft.js?v=lab1';
-import {dress,sleeves} from './uniforms.js?v=scout78';
+import {createSkills,metre,kindOf} from './skills.js?v=vitraVA';
+import {skillView,holdDevice} from './skill-view.js?v=vitra78';
+import {casting,remoteView,botCast} from './casting.js?v=vitra78';
+import {agents,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=vitra78';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
+import {chooseRoster,teamSize} from './draft.js?v=vitra78';
+import {dress,sleeves} from './uniforms.js?v=vitra78';
 import {audibility} from './acoustics.js?v=suture1';
-import {createRadar} from './radar.js?v=blast1';
+import {createRadar} from './radar.js?v=vitra78';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
 import {createAnnouncer} from './announcer.js?v=voices2';
@@ -27,31 +27,31 @@ import {plantSounds} from './case-motion.js?v=amore1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=lab1';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=codaRig1';
+import {showResults} from './results.js?v=vitra78';
+import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=vitra78';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=perches1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=codaRig1';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=vitra78';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
-import {createShop} from './shop.js?v=armory1';
+import {createShop} from './shop.js?v=vitra78';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=voices3';
-import {createAbilityVoices} from './ability-voices.js?v=lab1';
+import {createWeaponAudio} from './weapon-audio.js?v=voices4';
+import {createAbilityVoices} from './ability-voices.js?v=voices4';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
-import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=damage1';
+import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
 import {createDrops} from './drops.js?v=foley1';
-import {loadModel} from './game-assets.js?v=scout78';
+import {loadModel} from './game-assets.js?v=vitra78';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
-import {createScout,cloneRig} from './scout.js?v=coda78';
+import {createScout,cloneRig} from './scout.js?v=vitra78';
 import {createArena,distance,feet} from './arena.js?v=lab1';
 
 const $=selector=>document.querySelector(selector);
@@ -486,7 +486,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
 }
 
 function fire(p,repeat=false) {
-  if(!p.hp || p.kit.dash || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
+  if(!p.hp || p.kit.channel || p.kit.dash || p.remote || (p===player && caster.active) || !fireGun(p,repeat)) return false;
   p.shield=0;
   return true;
 }
@@ -641,14 +641,14 @@ function swayGrip(p,rig,amount) {
 
 function control(dt) {
   advanceJump(player,dt,audio);
-  const disabled=player.kit.stun>0 || player.kit.pulling || player.kit.dash;
+  const disabled=player.kit.channel || player.kit.stun>0 || player.kit.pulling || player.kit.dash;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
   const speed=gait(player,keys,dt,working)*pace(player);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   if(player.remote?.kind==='drone' && !disabled) skills.drive(player.remote,dt,dx,dz);
-  const length=working||player.kit.dash||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
+  const length=working||player.kit.channel||player.kit.dash||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
   if(length) {
     const d=dt*speed/length;
     arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
@@ -818,6 +818,7 @@ function bindBotCast(p) {
 // charge and voice happen at hand release, provided the bot is still able.
 function botSkills(skills) {
   return {...skills,cast(p,key,yaw,pitch,buying=false,target) {
+    if(p.hero==='Vitra' && key==='E' && skills.owned(p,'anchor')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.hero==='Amore' && key==='E' && skills.owned(p,'perfume')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.action || !p.kit[key] || p.kit.stun || p.kit.suppressed || (key==='X' && p.kit.X<full(p))) return false;
     const kind=kindOf(p,key);
@@ -838,7 +839,7 @@ function advanceCast(p,dt) {
   if(!p.action) return false;
   const {kind,gesture,key,yaw,pitch,target}=p.action;
   const lowering=gesture.lowering;
-  if(p.kit.suppressed || p.kit.stun ||
+  if((!p.kit.channel && (p.kit.suppressed || p.kit.stun)) ||
      !gesture.advance(dt,()=>skills.cast(p,key,yaw,pitch,match?.buying,target))) {
     p.endCast();
     return false;
@@ -938,7 +939,7 @@ function bot(p,dt) {
 }
 
 // Instant skills accent the current grip without delaying firing or changing aim.
-const accents={calm:[-.11,.16],dash:[.16,.12],armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
+const accents={reflect:[-.12,.16],anchor:[.14,-.14],calm:[-.11,.16],dash:[.16,.12],armor:[.12,-.18],boost:[.09,.19],jump:[-.16,.05],haste:[-.07,-.12]};
 function accent(p,node,direction) {
   if(!p.pulse) return;
   const {age,kind}=p.pulse,[dip,roll]=accents[kind];
@@ -1029,7 +1030,7 @@ function tick(dt) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{dash:null,jammed:false,deaf:0,calm:0,paranoia:0,intoxicated:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
+        Object.assign(p.kit,{channel:0,reflect:0,weak:0,dash:null,jammed:false,deaf:0,calm:0,paranoia:0,intoxicated:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         spawn(p);
       }
       continue;
@@ -1346,7 +1347,7 @@ window.onkeydown=e=>{
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(e.code==='Escape') {pause();return;}
-  if(!player.hp || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
+  if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
   const key=e.code.startsWith('Key')?e.code.slice(3):null;
   if(skillKeys.includes(key)) {
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
@@ -1480,7 +1481,7 @@ try {
     return loadModel(loader,renderer,name);
   }
   const models=['Outfits',map,'ScoutControl','Hands','Arsenal'];
-  for(const hero of ['Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout']) if(selection.picks.flat().includes(hero)) models.push(hero);
+  for(const hero of ['Vitra','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout']) if(selection.picks.flat().includes(hero)) models.push(hero);
   if(defuse) models.push('Case');
   let complete=0;
   selection.progress(8,'Đang tải bản đồ và trang bị');
@@ -1596,8 +1597,8 @@ try {
       for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
     },
     onDetect:voices.speak,
-    onCast(p,key) {
-      voices.speak(p,key);
+    onCast(p,key,voiceKey) {
+      voices.speak(p,voiceKey);
       const kind=kindOf(p,key);
       if(!usesDevice(kind)) p.pulse={kind,age:0};
     },onInvalidPlacement:voices.invalid,

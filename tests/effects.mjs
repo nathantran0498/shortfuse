@@ -58,6 +58,7 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
   const expected={
     Coda:['place cancel','toss shortToss','fire cancel','fire cancel'],
     Amore:['','mount cancel','place cancel','fire cancel'],
+    Vitra:['','throwPrism bounce','','fire cancel'],
     Speare:['toss shortToss','toss shortToss','','fire cancel'],
     Dune:['place cancel','toss shortToss','toss shortToss','place cancel'],
     Scout:['toss shortToss','drive cancel','toss shortToss','fire'],

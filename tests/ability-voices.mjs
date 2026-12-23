@@ -5,7 +5,7 @@ import {createAbilityVoices} from '../ability-voices.js';
 import {heroes,startKit} from '../agents.js';
 import {createSkills} from '../skills.js';
 
-function demo(hero) {
+function demo(hero,clear=()=>true) {
   const player={hero,team:0,x:0,z:0,height:0,duck:0,hp:100};
   startKit(player,true,true);
   const heard=[],loaded=[];
@@ -15,8 +15,8 @@ function demo(hero) {
   };
   const voices=createAbilityVoices(audio,player);
   const skills=createSkills({
-    roster:[player],arena:{clear:()=>true,open:()=>true},walls:[],sound(){},fx(){},
-    onCast:voices.speak,onInvalidPlacement:voices.invalid
+    roster:[player],arena:{clear,open:()=>true},walls:[],sound(){},fx(){},
+    onCast:(p,key,voiceKey)=>voices.speak(p,voiceKey),onInvalidPlacement:voices.invalid
   });
   return {player,kit:player.kit,voices,skills,heard,loaded};
 }
@@ -37,7 +37,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
           now+=1600;
           if(hero==='Dune') continue;
         } else voices.speak(player,key);
-        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore'].includes(hero);
+        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra'].includes(hero);
         const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
         expected.push(name);
         assert(loaded.includes(name));
@@ -48,7 +48,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,heroes.length*8-6);
+  assert.equal(recordings.size,heroes.length*8-7);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -167,8 +167,9 @@ test('Combat recordings rotate independently per agent and survive round resets'
     const {player,voices,heard,loaded}=demo(hero);
     voices.preload([player]);
     const kills=hero==='Scout'?'abcda':'abca';
+    const headshots=hero==='Vitra'?'abcda':'abca';
     const aces=['Miro','Bastion','Amore','Coda'].includes(hero)?'aaa':'aba';
-    for(const [kind,sequence] of [['kill',kills],['headshot','abca'],['ace',aces]]) {
+    for(const [kind,sequence] of [['kill',kills],['headshot',headshots],['ace',aces]]) {
       for(const letter of sequence) {
         if(kind==='ace') voices.onAnnouncement(null,player);
         else voices.elimination(player,kind==='kill'?null:'head',0);
@@ -182,9 +183,9 @@ test('Combat recordings rotate independently per agent and survive round resets'
         voices.reset();
       }
     }
-    assert.equal(heard.length,kills.length+4+aces.length);
+    assert.equal(heard.length,kills.length+headshots.length+aces.length);
   }
-  assert.equal(recordings.size,heroes.length*8+1-4);
+  assert.equal(recordings.size,heroes.length*8+2-4);
 });
 
 test('Combat lines stay on team radio, prefer local headshots, and do not award an ACE in TDM',()=>{
@@ -364,4 +365,34 @@ test('A long ACE recording finishes even when the next buy phase starts',()=>{
   voices.advance(.2);
   voices.reset();
   assert(!line.paused);
+});
+
+test('Vitra rotates anchor and return calls independently and keeps a blocked anchor',()=>{
+  let open=true;
+  const {player,kit,voices,skills,heard,loaded}=demo('Vitra',()=>open);
+  const cast=()=>skills.cast(player,'E',0,0);
+  voices.preload([player]);
+  assert(cast());
+  player.x=4;
+  open=false;
+  assert(!cast());
+  assert(skills.owned(player,'anchor'));
+  open=true;
+  assert(cast());
+  assert.equal(player.x,0);
+  kit.E=1;
+  assert(cast());
+  kit.E=1; // Recharged during the mark.
+  assert(cast());
+  assert(cast());
+  assert(cast());
+  assert(!cast());
+  assert.deepEqual(heard,['e-a','invalid-a','e-recast-a','e-b','e-recast-b','e-a','e-recast-a'].map(k=>'abilities/vitra-'+k));
+  assert(heard.every(name=>loaded.includes(name)));
+  const ally=demo('Scout');
+  ally.voices.preload([player]);
+  assert(ally.loaded.includes('abilities/vitra-e-recast-a'));
+  ally.voices.speak(player,'e-recast');
+  ally.voices.speak({...player,team:1},'e-recast');
+  assert.deepEqual(ally.heard,['abilities/vitra-e-recast-a']);
 });

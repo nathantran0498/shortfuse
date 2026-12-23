@@ -1,8 +1,8 @@
-import {rolePaths} from './agent-symbols.js';
+import {rolePaths} from './agent-symbols.js?v=vitra78';
 import {menuMusic} from './music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=codaRig1';
-import {skillIcon} from './skill-icons.js?v=codaRig1';
+import {agents,heroes,available,keys} from './agents.js?v=vitra78';
+import {skillIcon} from './skill-icons.js?v=vitra78';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];

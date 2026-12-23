@@ -397,6 +397,7 @@ test('Only a successful ultimate triggers a voice, once for players and bots',()
   for(const hero of heroes) {
     for(const bot of [false,true]) {
       const {a,b,k,s,ultimates,step}=match(hero);
+      if(hero==='Vitra') b.x=10*metre;
       assert(!s.cast(a,'X',0,0,false,b));
       k.X=full(a);
       assert(!s.cast(a,'X',0,0,true,b));

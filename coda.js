@@ -1,3 +1,4 @@
+import {reflected} from './vitra.js?v=vitra78';
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
@@ -152,7 +153,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
       if(t<1.5) return;
       for(const q of roster) {
         if(!q.hp||q.team===o.owner.team) continue;
-        if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=2*metre) && q.kit.stun<2.25)
+        if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=2*metre) && q.kit.stun<2.25 && !reflected(q,'stun'))
           q.kit.stun=q.kit.stunDuration=2.25;
       }
       for(const mark of o.marks) fx('pulse',mark,o.radius);

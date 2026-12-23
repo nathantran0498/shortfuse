@@ -31,7 +31,7 @@ export function footsteps(p,travel,running,audio,source=null) {
 const gravity=19, jumpHeight=1.4*metre;
 // Vertical motion never bypasses the arena's horizontal collision checks.
 export function jump(p,audio) {
-  if(p.height>0 || p.rise>0) return;
+  if(p.kit?.channel || p.height>0 || p.rise>0) return;
   p.rise=Math.sqrt(2*gravity*jumpHeight*(p.kit?.quicksand?sand.slowFactor:1));
   audio?.play('jump',0);
 }

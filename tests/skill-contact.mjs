@@ -24,8 +24,8 @@ function setup(hero,walls=[],options={}) {
   const step=n=>{for(let i=0;i<n;i++) s.tick(tick,false);};
   return {a,b,c,k:a.kit,s,boxes,arena,step,sounds,damage};
 }
-const throws=[['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
-const bouncing=['shockorb','scrambler','flash'],sticky=['satchel','sandorb'];
+const throws=[['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
+const bouncing=['shockorb','scrambler','flash'],sticky=['prism','satchel','sandorb'];
 test('Every throwable respects angled thin panels, for short and long throws at 30, 60 and 144 Hz',()=>{
   assert.deepEqual(throws.map(([hero,key])=>kindOf({hero},key)).sort(),Object.keys(throwRanges).sort());
   for(const [hero,key] of throws) for(const short of [false,true]) {

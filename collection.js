@@ -1,8 +1,8 @@
-import {agents,heroes,keys} from './agents.js?v=codaRig1';
+import {agents,heroes,keys} from './agents.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
-import {rolePaths,skillIcon} from './agent-symbols.js';
-import {origins} from './origins.js';
-import {guns} from './loadout.js?v=damage1';
+import {rolePaths,skillIcon} from './agent-symbols.js?v=vitra78';
+import {origins} from './origins.js?v=vitra78';
+import {guns} from './loadout.js?v=vitra78';
 
 const label=id=>agents[id].label||id;
 const weapons={...guns,dagger:{id:'dagger',name:'Dao găm',zone:'Melee'}};

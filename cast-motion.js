@@ -1,9 +1,12 @@
+import {duration} from './status-effects.js?v=vitra78';
 import {MathUtils,Quaternion} from './vendor/three.module.min.js';
 const smooth=MathUtils.smoothstep;
 
 // Seconds from equip to ready, commitment to release, and follow-through.
 // Players, full-body bots and spectating hands sample the same clock.
 const moves={
+  prism:    {ready:.31,wind:.13,recover:.26},
+  optic:    {ready:.41,wind:.14,recover:duration.channel},
   footdisc: {ready:.32,wind:.14,recover:.24},
   interrupter:{ready:.34,wind:.16,recover:.29},
   sensor:   {ready:.35,wind:.15,recover:.27},
@@ -73,7 +76,7 @@ export function castMotion(kind,actor) {
     holster=null;
   }
   const {ready,wind,recover}=moves[kind];
-  const tossing=['footdisc','interrupter','shockorb','scrambler','satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
+  const tossing=['prism','footdisc','interrupter','shockorb','scrambler','satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
   const lower=.105;
   let age=0,start=Infinity,abort=Infinity,miss=-Infinity,spent=false;
   return {

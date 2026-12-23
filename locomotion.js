@@ -8,6 +8,7 @@ const V=(...args)=>new Vector3(...args);
 // by knee/ankle half widths, left then right knee/ankle depths, then
 // neck and skull base depths. Both arms retain their weapon grip frame.
 const joints={
+  Vitra:   [116, -4,133,167,-12, 26,-12, 26,-48, -38],
   Coda:    [100, -3,127,156,-57,138,-57,138,-61,-82],
   Scout:   [113,  0,151,200,-126,-112,-34,141,-75,-106],
   Miro:    [104,  0,190,190,-105,-114,-22,140,-69, -87],
@@ -22,6 +23,7 @@ const joints={
 // bend, pelvic centre, femoral heads and knees. The belt is above the
 // femur socket, especially on the high-waisted outfits.
 const heights={
+  Vitra:  [1100,1021,970,566],
   Scout:  [1082, 987,950,507],
   Miro:   [1112,1016,973,519],
   Bastion:[1085, 992,952,510],
@@ -82,14 +84,16 @@ const stepLift=[[0,0,0],[.46,0,0],[.69,1,0],[.88,.58,-3],[1,0,0]];
 
 // Distance from ankle to the end of each boot and its effective contact
 // depth as the heel rises. Heels, trainers and long boots roll differently.
-const kneeDrop={Coda:.096,Amore:.077,Miro:.080,Scout:.058,Bastion:.083,Myth:.072,Dune:.048,Speare:.111,Suture:.071};
+const kneeDrop={Vitra:.114,Coda:.096,Amore:.077,Miro:.080,Scout:.058,Bastion:.083,Myth:.072,Dune:.048,Speare:.111,Suture:.071};
 // Lead foot, trailing toe and lateral spacing for each kneeling silhouette.
 const support={
+  Vitra:[-.304,.477,.042],
   Scout:[-.311,.480,.046],Bastion:[-.328,.492,.063],Myth:[-.312,.475,.044],
   Miro:[-.298,.466,.034],Suture:[-.309,.482,.039],Dune:[-.322,.484,.064],
   Speare:[-.321,.499,.043],Amore:[-.302,.469,.029],Coda:[-.319,.485,.047]
 };
 const soles={
+  Vitra:[.194,.095],
   Coda:[.181,.102],
   Amore:[.12,.106],Miro:[.174,.089],Scout:[.208,.094],Bastion:[.24,.095],
   Myth:[.229,.076],Dune:[.21,.067],Speare:[.212,.105],Suture:[.238,.068]

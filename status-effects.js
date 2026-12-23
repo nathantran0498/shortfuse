@@ -1,8 +1,11 @@
 // Each value is the interval that starts a full circle, in seconds.
 // Round-long effects have no timer.
 import {sand} from './sand.js';
-export const duration={calm:4,intoxicated:2.25,paranoia:2,deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
+export const duration={reflect:8,weak:4,channel:2.25,calm:4,intoxicated:2.25,paranoia:2,deaf:4.25,quicksand:sand.slowTime,nearsight:sand.nearTime,suppressed:4,tether:10,shield:1.25,armor:6,haste:6,flight:.33,slow:4,reveal:2,regen:2,stun:2.25,flash:2.25,glance:.65};
 const effects=[
+  ['reflect','Phản Quang',true,'M12 2 3 6l2 9 7 7 7-7 2-9ZM12 6l3 6-3 5-3-5Z'],
+  ['weak','Suy Yếu',false,'M9 3 3 6l2 10 6 6 1-8-3-2 6-9 6 3-2 10-3 3'],
+  ['channel','Vận sức',true,'M12 3 6 12l6 9 6-9ZM4 7q-4 5 0 10M20 7q4 5 0 10'],
   ['calm','An thần',true,'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 12h.1'],
   ['intoxicated','Ngây ngất',false,'M6 21C2 13 14 12 8 4M13 21C6 14 22 9 15 2M18 21q-3-4 3-9'],
   ['paranoia','Hoang tưởng',false,'M2 8q10-6 20 0l-3 9-7 4-7-4zM6 10l4 3m8-3-4 3M12 5l-2 5 4 5-2 6'],

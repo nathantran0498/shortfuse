@@ -11,6 +11,12 @@ const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
 const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
 const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
 const symbols={
+  Vitra:{
+    Q:solid('M24 2 43 9 39 29 24 46 9 29 5 9ZM24 7 10 12 14 27 24 39 34 27 38 12Z M24 10 28 20 35 22 28 25 24 35 20 25 13 22 20 20Z'),
+    C:solid('M4 26 42 6 26 44 21 27ZM17 23 26 24 27 32 35 14Z M5 40 17 28 19 33ZM3 34 10 28 13 29ZM15 44 21 35 22 39Z')+line('M10 5v10M5 10h10',2.8),
+    E:solid('M24 2 36 16 24 34 12 16ZM24 9 18 16 24 26 30 16Z')+line('M12 26 3 33 24 45 45 33 36 26 M14 34l10 5 10-5'),
+    X:solid('M24 9 33 24 24 39 15 24Z M24 18 21 24 24 30 27 24Z')+line('M11 15Q3 24 11 33 M37 15Q45 24 37 33 M8 8Q-4 24 8 40 M40 8Q52 24 40 40')
+  },
   Coda:{
     Q:`<path fill="#fff" d="M7 24c-1-4-4-9-1-14 2-5 10-5 12 0 3 5-1 9-1 13zm1 3 9-1 1 4c0 6-9 7-10 1zm19 5c0-8-3-12 3-17 4-3 10 0 10 5 1 4-3 9-4 14zm-1 3 9 2-1 3c-2 6-10 4-9-1z"/><path d="M24 6v6m6-9v7m6-5v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
     C:`<path stroke="#fff" stroke-linecap="round" stroke-width="3.5" fill="none" d="M8 24A16 16 0 0 1 32 10M40 24A16 16 0 0 1 16 38M8 40 40 8M17 25v-5m7-4v2m7 5v5m-7 2v2"/>`,

@@ -1,3 +1,4 @@
+import {reflected,fieldContact} from './vitra.js?v=vitra78';
 import {Box3,Ray,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet} from './arena.js?v=fort1';
@@ -53,7 +54,7 @@ export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,ar
        end.y>arena.ceiling(end.x,end.z)) {remove(o);return;}
     o.x=end.x;o.y=end.y;o.z=end.z;o.left-=step;
     if(victim) {
-      if(!(victim.kit.flash>2)) victim.kit.flash=victim.kit.flashDuration=2;
+      if(!(victim.kit.flash>2) && !reflected(victim,'flash')) victim.kit.flash=victim.kit.flashDuration=2;
       if(victim.team!==o.owner.team) {
         reveal(victim,2);
         // Staggered hits from a single volley share one detection call.
@@ -125,9 +126,10 @@ export function updateWild(o,dt,roster,remove) {
     if(o.opacity<=1e-8) {remove(o);return;}
   } else o.reach=o.radius*Math.min(1,o.age/4);
   for(const q of roster) {
-    if(!q.hp || q.team===o.owner.team || feet(q)+1.86-.44*q.duck<o.y ||
-      !inWild(o,q.x,Math.max(o.y,feet(q)),q.z)) continue;
-    if(q.kit.nearsight<=2) q.kit.nearsight=q.kit.nearsightDuration=2;
-    q.kit.paranoia=2;
+    const inside=q.hp && q.team!==o.owner.team && feet(q)+1.86-.44*q.duck>=o.y &&
+      inWild(o,q.x,Math.max(o.y,feet(q)),q.z);
+    if(fieldContact(o,q,'nearsight',inside) && q.kit.nearsight<=2)
+      q.kit.nearsight=q.kit.nearsightDuration=2;
+    if(fieldContact(o,q,'paranoia',inside)) q.kit.paranoia=2;
   }
 }

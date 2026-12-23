@@ -40,6 +40,11 @@ export const origins={
     description:'Nhà điều hương có thể xoa dịu chính mình và khiến đối thủ ngờ vực cả người đứng bên cạnh.',
     story:'Trong buổi dạ vũ ở Grasse, chiếc vòng cổ gia truyền của Amoré biến mất. Cô nhỏ một giọt hương hồng lên quạt lụa. Chưa hết điệu valse, hai tên trộm đã quay sang tố cáo nhau. Chiếc quạt ấy giờ được cất cùng công thức Nốt Hương Hoang Dại.'
   },
+  Vitra:{
+    country:'Ý',
+    description:'Tay đấu đến từ Milan dùng lăng kính để mở góc tấn công, rồi biến mất ngay khi đối thủ kịp ngắm trả.',
+    story:'Trong xưởng kính của mẹ ở Milan, Vitra có thói quen khắc một dấu tam giác lên từng mảnh kính thừa. Một đêm, khi mái vòm nhà ga đổ sập, cô chạy qua màn bụi để cứu một đứa trẻ. Vừa chạm tay vào mặt kính đeo bên mắt, cả hai đã đứng lại giữa xưởng, ngay trên dấu tam giác cuối cùng cô khắc.'
+  },
   Coda:{
     country:'Việt Nam',
     description:'Chuyên gia âm thanh biến tiếng bước chân thành manh mối và dùng tiếng vọng để đánh lừa đối thủ.',

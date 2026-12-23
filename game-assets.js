@@ -4,15 +4,16 @@ export function modelURL(name) {
   // Scout.glb is the shared weapon driver. The visible Scout is a separate skin.
   if(name==='ScoutControl') return './models/Scout.glb?v=finish3';
   if(name==='Scout') return './models/ScoutNative.glb?v=scout78';
-  const version=name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Outfits'?'stride1':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Outfits'?'stride1':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
 const weaponClips=['LeftDraw','LeftReload','BoltDraw','BoltReload','BoltFire','AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
-  if(name==='Amore'||name==='Coda'||name==='Speare'||name==='Myth'||name==='Suture'||name==='Bastion'||name==='Dune'||name==='Miro'||name==='Scout') {
+  if(name==='Vitra'||name==='Amore'||name==='Coda'||name==='Speare'||name==='Myth'||name==='Suture'||name==='Bastion'||name==='Dune'||name==='Miro'||name==='Scout') {
     const clips=new Set(asset.animations.map(c=>c.name));
-    const skills=name==='Scout'?['Q_Satchel','C_Drone','E_Trap','X_Laser']:
+    const skills=name==='Vitra'?['Q_Reflect','C_Prism','E_Return','X_Wave']:
+      name==='Scout'?['Q_Satchel','C_Drone','E_Trap','X_Laser']:
       name==='Miro'?['Q_Alarm','C_Grenade','E_Camera','X_Lock']:
       name==='Dune'?['Q_Sandwall','C_Quicksand','E_Sandorb','X_Sandstorm']:
       name==='Bastion'?['Q_Alloy','C_Fortify','E_Smoke','X_Barrage']:

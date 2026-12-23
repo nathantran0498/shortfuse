@@ -1,10 +1,11 @@
 import {Group,Matrix4,Quaternion,Vector3,MathUtils} from './vendor/three.module.min.js';
-import {cloneRig} from './scout.js?v=coda78';
+import {cloneRig} from './scout.js?v=vitra78';
 import {weaponClip} from './hand-motion.js?v=charge1';
-import {duration as effects} from './status-effects.js?v=amore1';
+import {duration as effects} from './status-effects.js?v=vitra78';
 
 const skillClips={
   Scout:{Q:'Q_Satchel',C:'C_Drone',E:'E_Trap',X:'X_Laser'},
+  Vitra:{Q:'Q_Reflect',C:'C_Prism',E:'E_Return',X:'X_Wave'},
   Coda:{Q:'Q_Footsteps',C:'C_Interrupter',E:'E_Sensor',X:'X_Aftershock'},
   Suture:{Q:'Q_Warp',C:'C_Rift',E:'E_Tether',X:'X_Echo'},
   Miro:{Q:'Q_Alarm',C:'C_Grenade',E:'E_Camera',X:'X_Lock'},
@@ -170,6 +171,8 @@ export function bindNative(rig,asset,hero) {
       const commit=(Math.ceil(.51*Math.ceil(duration*60))-1)*duration/Math.ceil(duration*60);
       if(hero==='Suture'||hero==='Dune') holdTime=Math.max(0,state.age-commit-Math.max(0,state.windTime));
       at=state.windTime>=0?commit+state.windTime:Math.min(state.age,commit);
+      if(hero==='Vitra' && cast.key==='X' && state.windTime>=0)
+        at=commit+(duration-commit)*Math.min(1,state.windTime/effects.channel);
     }
     // An instant cast cannot block gunplay or resume halfway through a spray.
     if(hero==='Amore') {
@@ -191,6 +194,10 @@ export function bindNative(rig,asset,hero) {
       if(powerAge<clips.get(skill.X).duration) impulse=[skill.X,powerAge];
       else if(sprint<clips.get(skill.Q).duration) impulse=[skill.Q,sprint];
       if(impulse && slot===2) [name,at]=impulse;
+    }
+    if(hero==='Vitra' && !dead && !cast && !motion.lowering && slot!==4 && (!active || active.endsWith('Hold'))) {
+      const key=kit?.lightKey,elapsed=kit?.lightAge;
+      if(key && elapsed<clips.get(skill[key]).duration) impulse=[skill[key],elapsed];
     }
     if(bastion) {
       // Alloy armor is instant. Brace the shoulders without taking away
@@ -252,7 +259,7 @@ export function bindNative(rig,asset,hero) {
           sample(base,t,bends,w);
         }
       }
-      if(impulse && slot!==2) {
+      if(impulse && (slot!==2 || hero==='Vitra')) {
         const action=clips.get(impulse[0]);
         sample(action,impulse[1],bends,.75*Math.sin(Math.PI*impulse[1]/action.duration));
       }

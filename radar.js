@@ -1,4 +1,4 @@
-import {drawCastRanges} from './skill-radar.js';
+import {drawCastRanges} from './skill-radar.js?v=vitra78';
 import {isZone,zoneState} from './zones.js?v=sphere1';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
 import {gates} from './rounds.js?v=setup1';

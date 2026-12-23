@@ -1,4 +1,4 @@
-import {ultimateVoice} from './weapon-audio.js?v=voices3';
+import {ultimateVoice} from './weapon-audio.js?v=voices4';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -12,6 +12,7 @@ const retryDelay=1600;
 // preloading and playback, including kills credited to a specific ability.
 const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',headshot:'abc',ace:'ab'};
 const banks={
+  Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
   Scout:{...base,kill:'abcd','e-detect':'ab','x-kill':'a'},
   Miro:{...base,ace:'a','c-kill':'ab'},
   Bastion:{...base,ace:'a',invalid:'a','x-kill':'ab'},
@@ -45,7 +46,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
       audio.preloadAnnouncement(ultimateVoice(p,listener));
       if(p.team!==listener.team) continue;
       for(const [key,variants] of Object.entries(bank(p))) {
-        const ability=key==='Q' || key==='C' || key==='E' || key.endsWith('-detect');
+        const ability=key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast');
         if(!ability && p!==listener) continue;
         const recording=ability || key==='invalid' ? clip : combatClip;
         for(const take of variants) audio.preloadAnnouncement(recording(p,key,take));

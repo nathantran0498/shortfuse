@@ -1,7 +1,7 @@
-import {agents,purchaseSkill,refundSkill} from './agents.js?v=codaRig1';
-import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=damage1';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=vitra78';
+import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=vitra78';
 import {agentIcon} from './avatars.js';
-import {skillIcon} from './skill-icons.js?v=codaRig1';
+import {skillIcon} from './skill-icons.js?v=vitra78';
 
 const marks={
   clock:'M12 8v5l3 2 M9 2h6 M12 5a8.5 8.5 0 1 0 .01 0',

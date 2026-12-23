@@ -1,4 +1,4 @@
-import {createLocomotion} from './locomotion.js?v=codaRig1';
+import {createLocomotion} from './locomotion.js?v=vitra78';
 import {createReaction} from './reactions.js?v=coda78';
 import {createHandMotion} from './hand-motion.js?v=charge1';
 

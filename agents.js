@@ -42,6 +42,11 @@ export const agents={
     C:ability('Máy Xịt Tinh Dầu',300,'Máy gắn tường tự nhắm bắn địch. Tinh dầu làm mù người trúng tia và làm lộ kẻ địch.'),
     E:ability('Khói Hương Quyến Rũ',0,'Đặt máy rồi kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),
     X:ability('Nốt Hương Hoang Dại',0,'Khói gây Cận Thị và Hoang Tưởng. Địch nhìn đồng đội thành đối thủ và có thể gây sát thương cho họ.',9)},
+  Vitra:{role:'Vanguard',color:'#64f5bc',
+    Q:ability('Phản Quang',275,'Tạo khiên vô hiệu hóa hiệu ứng bất lợi đầu tiên nhận phải, sau đó khiên vỡ.'),
+    C:ability('Quang Tiễn',275,'Ném mảnh quang năng phát nổ, làm mù những người nhìn vào nó. Nhấp chuột phải để bật hoặc tắt chế độ nảy.'),
+    E:ability('Quang Xạ',0,'Đặt dấu mốc tại vị trí hiện tại. Tái kích hoạt để dịch chuyển về dấu mốc. Hạ địch để hồi chiêu.'),
+    X:ability('Sóng Quang Học',0,'Vận sức rồi giải phóng sóng quang học, làm lộ vị trí kẻ địch và khiến chúng nhận thêm sát thương.',8)},
   Coda:{role:'Initiator',color:'#56ffde',
     Q:ability('Bước Chân Giả',200,'Thả đĩa phát tiếng chạy để đánh lạc hướng địch. Kích hoạt lại để dừng đĩa.',2),
     C:ability('Ngắt Mạch',300,'Ném bộ phát xung tạm vô hiệu hóa bẫy và thiết bị trinh sát của địch. Tường chắn được xung.'),
@@ -53,13 +58,13 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
   const k=p.kit;
   k.X=Math.min(full(p),k.X+1);
-  if(event==='kill' && (p.hero==='Myth'||p.hero==='Speare') && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
+  if(event==='kill' && agents[p.hero].role==='Vanguard' && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
 }
 export function purchaseSkill(p,key) {
   const item=agents[p.hero][key],k=p.kit;
@@ -95,7 +100,7 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  for(const key of ['calm','intoxicated','paranoia','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['weak','reflect','calm','intoxicated','paranoia','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);
@@ -105,5 +110,5 @@ export function tickKit(p,dt) {
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
-export const pace=p=>(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.quicksand?sand.slowFactor:1);
+export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.quicksand?sand.slowFactor:1);
 export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

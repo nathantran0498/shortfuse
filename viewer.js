@@ -1,12 +1,12 @@
 import {createCasings} from './casings.js';
 import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=charge1';
-import {createLocomotion} from './locomotion.js?v=codaRig1';
-import {agents,heroes} from './agents.js?v=codaRig1';
-import {dress,sleeves} from './uniforms.js?v=scout78';
+import {createLocomotion} from './locomotion.js?v=vitra78';
+import {agents,heroes} from './agents.js?v=vitra78';
+import {dress,sleeves} from './uniforms.js?v=vitra78';
 import {fitWeapon} from './armory-models.js?v=charge1';
-import {guns} from './loadout.js?v=armory1';
-import {loadModel,modelURL} from './game-assets.js?v=scout78';
+import {guns} from './loadout.js?v=vitra78';
+import {loadModel,modelURL} from './game-assets.js?v=vitra78';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -64,8 +64,8 @@ try {
   const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
   for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
   const initial=new URLSearchParams(location.search).get('hero');
-  const [Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout]=await Promise.all(['Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout'].map(name=>loadModel(loader,renderer,name)));
-  const nativeAssets={Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout};
+  const [Vitra,Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout]=await Promise.all(['Vitra','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout'].map(name=>loadModel(loader,renderer,name)));
+  const nativeAssets={Vitra,Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout};
   if(heroes.includes(initial)) hero.value=initial;
   function updateRigLink() {
     $('#file').href=modelURL(hands.scene.visible?'Hands':nativeAssets[hero.value]?hero.value:'Scout');

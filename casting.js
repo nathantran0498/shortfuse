@@ -1,9 +1,10 @@
 import {beams} from './beams.js?v=fort1';
-import {castMotion,usesDevice} from './cast-motion.js?v=coda78';
+import {castMotion,usesDevice} from './cast-motion.js?v=vitra78';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=codaRig1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=blast1';
-import {holdDevice} from './skill-view.js?v=spectate1';
+import {agents,full} from './agents.js?v=vitra78';
+import {optics} from './vitra.js?v=vitra78';
+import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=vitra78';
+import {holdDevice} from './skill-view.js?v=vitra78';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
@@ -38,7 +39,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   function update(dt,yaw,pitch) {
     if(!active) return;
     const {gesture,key,kind}=active;
-    if(player.kit.suppressed || player.kit.stun) {cancel();return;}
+    if(!player.kit.channel && (player.kit.suppressed || player.kit.stun)) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && !gesture.spent && (active.time-=dt)<=0) {
       player.kit.X=0;
@@ -66,6 +67,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
   }
   function press(key,yaw,pitch,keys) {
     const k=player.kit,kind=kindOf(player,key);
+    if(k.channel) return;
     if(k.suppressed) {notify('Đang bị áp chế');return;}
     if(player.remote) {
       if(player.remote.key===key) {
@@ -79,7 +81,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
     if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
-    if(kind==='perfume' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
+    if((kind==='anchor'||kind==='perfume') && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='footdisc' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='camera' && live) {
       if(live.disabled) notify('Thiết bị bị ngắt mạch');
@@ -135,12 +137,15 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
       release();
-    } else if(active.kind==='surge' && e.button===0) {
-      // Start the two-second telegraph at the click, even during the draw.
+    } else if((active.kind==='surge'||active.kind==='optic') && e.button===0) {
+      // Start the channel at the click, even during the draw.
       if(skills.cast(player,key,yaw,pitch,match?.buying)) {
         active.triggered=true;
         release();
       }
+    } else if(active.kind==='prism') {
+      if(e.button===2) active.bounce=!active.bounce;
+      else if(e.button===0) release({bounce:active.bounce});
     } else if(active.kind==='wall') {
       active.wallYaw??=yaw;
       if(e.button===0) release({wallYaw:active.wallYaw});
@@ -172,7 +177,7 @@ export function casting(player,skills,visual,arena,hands,notify,match) {
 // Bots spend the same charges and use only their own sight or squad contacts.
 export function botCast(p,skills,target,clue,dt,tactical=false) {
   const k=p.kit;
-  if(k.suppressed || k.pulling) return;
+  if(k.channel || k.suppressed || k.pulling) return;
   if(k.tether && p.hp<44 && skills.pull(p)) return;
   if(p.remote) {
     const o=p.remote;
@@ -198,9 +203,15 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
   const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
-  if(target && k.X===full(p) && (p.hero!=='Coda' || (d<=18*metre && Math.abs(dy)<=2*metre)) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
+  if(target && k.X===full(p) && (p.hero!=='Vitra'||range<=optics.range*metre) && (p.hero!=='Coda' || (d<=18*metre && Math.abs(dy)<=2*metre)) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
-  if(p.hero==='Coda') {
+  if(p.hero==='Vitra') {
+    const back=skills.owned(p,'anchor');
+    if(back && p.hp<48 && distance(p,back)>2*metre) use('E');
+    else if(target && k.Q) use('Q');
+    else if(!back && k.E && goal && !target) use('E');
+    else if(k.C && d>5*metre && canThrow) use('C',floorPitch);
+  } else if(p.hero==='Coda') {
     if(k.E && goal) use('E',floorPitch);
     else if(k.C && goal && canThrow) use('C',floorPitch);
     else if(k.Q && !target && !skills.owned(p,'footdisc')) use('Q');

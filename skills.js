@@ -1,16 +1,17 @@
-import {acousticKit,codaKinds} from './coda.js?v=blast1';
-import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=voices3';
+import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=vitra78';
+import {acousticKit,codaKinds} from './coda.js?v=vitra78';
+import {perfumeDevices,shapeWild,crossesWild,updateWild} from './amore.js?v=vitra78';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
-import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
+import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
 import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=fort1';
 import {cameraSees} from './spotting.js?v=speare1';
 import {normalFov} from './scope.js';
-import {duration} from './status-effects.js?v=amore1';
+import {duration} from './status-effects.js?v=vitra78';
 import {centreHeight,obscured,smokeDuration,smokeWarningAt} from './smoke.js?v=amore1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=codaRig1';
+import {agents,full,useSkill,tickKit} from './agents.js?v=vitra78';
 import {distance,feet} from './arena.js?v=fort1';
 import {gates} from './rounds.js?v=setup1';
 
@@ -25,6 +26,7 @@ export {metre,throwRange};
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=MathUtils.clamp;
 const type={
+  Vitra:{Q:'reflect',C:'prism',E:'anchor',X:'optic'},
   Coda:{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'},
   Amore:{Q:'calm',C:'atomizer',E:'perfume',X:'wild'},
   Speare:{Q:'shockorb',C:'scrambler',E:'dash',X:'surge'},
@@ -40,12 +42,13 @@ const strength={atomizer:80,wall:wallHealth,lock:lockHealth,drone:40,camera:30,t
 export const bastionRange=16;
 const deviceRange=6.5;
 export const throwRanges={
+  prism:throwRange,
   shockorb:throwRange,scrambler:throwRange,satchel:throwRange,flash:throwRange,
   grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
 };
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
 const smokeRadius=3.15;
-export const radii={perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
+export const radii={optic:optics.range,perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -90,6 +93,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   const blasts=new Set();
   const coda=acousticKit({roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const light=opticsKit({arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
   const scent=perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
   function rebuild() {
     const blocks=[...objects].filter(o=>o.kind==='wall' || o.barrier);
@@ -101,6 +105,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   function remove(o,refund=false) {
     if(!objects.delete(o)) return;
     const p=o.owner;
+    if(o.kind==='optic') o.kit.channel=0;
     if(p.remote===o) p.remote=null;
     if(o.kind==='wall' || o.barrier) rebuild();
     if(o.kind==='tether') {
@@ -114,7 +119,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
-    for(const o of objects) if(o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
+    for(const o of objects) if(o.kind==='anchor'||o.kind==='optic'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
     for(const p of roster) {
       if(p.kit.paranoia) p.kit.nearsight=0;
       p.kit.paranoia=0;
@@ -124,7 +129,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     for(const p of roster) {
       p.remote=null;
       endDash(p);
-      if(p.kit) Object.assign(p.kit,{tether:0,pulling:false,jammed:false,deaf:0});
+      if(p.kit) Object.assign(p.kit,{channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0});
     }
     coda.pings.clear();blasts.clear();
     objects.clear();
@@ -258,13 +263,25 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     for(const at of targets) {
       if(castOne(p,key,yaw,pitch,buying,at,shortThrow)) used=true;
     }
-    if(used) onCast?.(p,key);
+    if(used && p.hero==='Vitra' && (key==='Q'||key==='E')) {
+      p.kit.lightKey=key;p.kit.lightAge=0;
+    }
+    if(used) {
+      // A successful return consumes the anchor, even with a new E charge ready.
+      const returned=p.hero==='Vitra' && key==='E' && !owned(p,'anchor');
+      onCast?.(p,key,returned?'e-recast':key);
+    }
     return used;
   }
   function castOne(p,key,yaw,pitch,buying,target,shortThrow) {
     const k=p.kit,kind=kindOf(p,key);
     if(!type[p.hero][key] || (key==='X' && k.boost)) return false;
-    if(!p.hp || k.suppressed || k.dash || k.stun) return false;
+    if(!p.hp || k.suppressed || k.dash || k.stun || k.channel) return false;
+    if(k.pulling && (kind==='anchor'||kind==='optic')) return false;
+    if(kind==='anchor' && !buying) {
+      const mark=owned(p,kind);
+      if(mark) return light.recall(p,mark) || rejectPlacement(p);
+    }
     if(kind==='perfume') {
       const device=owned(p,kind);
       if(device) {
@@ -280,7 +297,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       startDash(p,yaw,target?.has?target:null);
       useSkill(p,key);fx('dash',p,1);sound('dash',p);return true;
     }
-    if(['calm','armor','haste','jump','boost'].includes(kind)) {
+    if(['reflect','calm','armor','haste','jump','boost'].includes(kind)) {
       if(kind==='boost') k.boost=true;
       else if(kind==='jump') k.flight=duration.flight;
       else k[kind]=duration[kind];
@@ -289,7 +306,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     const o={kind,key,owner:p,x:p.x,z:p.z,y:ground(p.x,p.z)+.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
       hp:strength[kind],w:.48,h:.34,d:.48};
     const start=eyes(p),dir=forward(yaw,pitch);
-    if(codaKinds.has(kind)) {
+    if(kind==='anchor'||kind==='optic') {
+      Object.assign(o,{y:feet(p)+.035,height:p.height,ground:p.ground||0,kit:k});
+      if(kind==='optic') k.channel=duration.channel;
+    } else if(codaKinds.has(kind)) {
       if(!coda.init(o,start,dir,pitch,shortThrow)) return rejectPlacement(p);
       if(buying && kind==='sensor' && !insideGate(p.team,o.path.mount.z)) return rejectPlacement(p);
     } else if(kind==='wild') {
@@ -326,7 +346,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return rejectPlacement(p);
       o.x=target.x;o.z=target.z;o.y=ground(o.x,o.z)+.03;o.ticks=0;
     } else if(throwable(kind)) {
-      Object.assign(o,launch(p,kind,yaw,pitch,shortThrow));
+      if(kind==='prism') o.bounce=!!target?.bounce;
+      Object.assign(o,launch(p,kind,yaw,pitch,kind!=='prism' && shortThrow));
     } else {
       const {valid,at}=placement(p,kind,yaw,pitch,buying,target?.wallYaw);
       if(!valid) return rejectPlacement(p);
@@ -346,6 +367,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     return true;
   }
   function reveal(q,seconds) {
+    if(reflected(q,'reveal')) return;
     if(!q.kit.reveal) sound('revealed',q);
     if(q.kit.reveal>seconds) return;
     q.kit.reveal=q.kit.revealDuration=seconds;
@@ -367,7 +389,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     const o=tetherFor(p);
     if(!o || !p.hp || p.kit.suppressed || !o.target.hp || !arena.clear(o.x,o.z)) return false;
     const q=o.target;
-    if(q.kit.dash) return false;
+    if(q.kit.dash || q.kit.channel) return false;
     objective?.interrupt(q);
     q.remote=null;q.kit.pulling=true;
     o.from=vec(q);o.age=0;o.progress=0;
@@ -438,11 +460,17 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(buying) sideLimit(pos,o.owner.team);
     const edge=Math.abs(pos.x)>layout.bounds[0]-.2||Math.abs(pos.z)>layout.bounds[1]-.2||side!==pos.z;
     const baseY=ground(pos.x,pos.z);
-    const bouncing=['flash','shockorb','scrambler'].includes(o.kind);
+    const bouncing=(o.kind==='prism' && o.bounce && !o.bounces) || ['flash','shockorb','scrambler'].includes(o.kind);
     if(hit || edge || pos.y<=baseY+(o.bounces ? .075 : .1)) {
       const floor=hit?.horizontal || (!hit && !edge && pos.y<=baseY+.1);
       const floorY=hit?.horizontal?hit.pos.y:baseY;
-      if(bouncing) {
+      if(o.kind==='prism' && !bouncing) {
+        if(hit) pos.copy(hit.pos).addScaledVector(dir,-.06);
+        else if(edge) pos.copy(start);
+        else pos.y=baseY+.08;
+        o.flying=false;o.fuse=optics.fuse;vel.set(0,0,0);
+        sound('confirm',pos);
+      } else if(bouncing) {
         const ceiling=hit?.ceiling;
         const normal=floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):ceiling?v(0,-1,0):hit?forward(hit.yaw):
           Math.abs(pos.x)>layout.bounds[0]-.2?v(-Math.sign(pos.x),0,0):v(0,0,-Math.sign(pos.z));
@@ -465,7 +493,9 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           o.remaining=Infinity;
         }
         // Arm once. No subsequent impact can restart a live fuse.
-        if(o.fuse===undefined && (floor || o.kind!=='scrambler')) {
+        if(o.kind==='prism') {
+          if(floor) vel.y=Math.max(1.4,vel.y);
+        } else if(o.fuse===undefined && (floor || o.kind!=='scrambler')) {
           o.fuse=o.kind==='flash'?.85:o.kind==='shockorb'?.4:interference.delay;
         }
         if(impact>1.5) sound('ricochet',pos);
@@ -513,7 +543,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   function burst(o) {
     o.flying=false;
-    const flash=o.kind==='flash';
+    const flash=o.kind==='flash'||o.kind==='prism';
     for(const p of roster) {
       if(!p.hp) continue;
       const to=vec(o).sub(eyes(p)),d=to.length();
@@ -525,9 +555,11 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       const k=p.kit;
       if(flash) {
         const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
+        if((o.kind==='prism' && !direct) || reflected(p,'flash')) continue;
         const time=direct?duration.flash:duration.glance;
         if(time>=k.flash) k.flash=k.flashDuration=time;
       } else {
+        if(reflected(p,'stun')) continue;
         if(k.stun<=duration.stun) k.stun=k.stunDuration=duration.stun;
         if(o.kind==='shockorb') continue;
         k.push=v(p.x-o.x,0,p.z-o.z).normalize().multiplyScalar(12);
@@ -555,8 +587,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     o.box=boxFor(o);
   }
   function updateField(o) {
-    for(const q of roster) if(q.hp && q.team!==o.owner.team && distance(q,o)<=o.radius &&
-      feet(q)+1.5>o.y && feet(q)<o.y+interference.height) q.kit.jammed=true;
+    for(const q of roster) if(fieldContact(o,q,'jammed',q.hp && q.team!==o.owner.team && distance(q,o)<=o.radius &&
+      feet(q)+1.5>o.y && feet(q)<o.y+interference.height)) q.kit.jammed=true;
   }
   function updatePerfume(o) {
     for(const q of roster) {
@@ -564,14 +596,17 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       const dy=o.y+centreHeight-clamp(o.y+centreHeight,feet(q),feet(q)+1.86-.44*q.duck);
       if(!q.hp || Math.hypot(distance(q,o),dy)>o.radius) o.inside.delete(q);
       else if(!o.inside.has(q)) {
-        q.kit.intoxicated=duration.intoxicated;
+        if(!reflected(q,'intoxicated')) q.kit.intoxicated=duration.intoxicated;
         o.inside.add(q);
       }
     }
   }
   function tick(dt,buying) {
-    coda.advance(dt);
     for(const p of roster) {
+      if(p.kit.lightKey) p.kit.lightAge+=dt;
+      if(p.kit.shattered) {
+        p.kit.shattered=false;fx('shatter',p,1);sound('ricochet',p);
+      }
       // Keep storm attribution separate from Amoré's renewable nearsight.
       if(p.kit.stormSight) {
         p.kit.stormSight=Math.max(0,p.kit.stormSight-dt);
@@ -584,17 +619,19 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       p.kit.jammed=false;
       if(p.kit.dash) advanceDash(p,arena,dt);
       if(!buying && p.hp) for(const o of objects) {
-        if(o.kind==='quicksand' && !o.flying && o.age+dt+1e-8<sand.slowTime && inSand(p,o))
+        if(o.kind==='quicksand' && !o.flying && o.age+dt+1e-8<sand.slowTime && fieldContact(o,p,'quicksand',inSand(p,o)))
           p.kit.quicksand=Math.max(p.kit.quicksand,sand.slowTime-o.age-dt);
       }
       if(!buying || p.kit.cooldown || p.kit.intoxicated) tickKit(p,dt);
       const force=p.kit.push;
       if(force && p.hp) {
-        arena.move(p,force.x*dt,force.z*dt);
+        if(!p.kit.channel) arena.move(p,force.x*dt,force.z*dt);
         force.multiplyScalar(Math.exp(-5*dt));
         if(force.length()<.05) p.kit.push=null;
       }
     }
+    light.advance(dt);
+    coda.advance(dt);
     for(const o of [...objects]) {
       if(!objects.has(o)) continue;
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
@@ -638,10 +675,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         if(airborne && !o.flying) {
           o.age=0;
           if(o.kind==='quicksand') {
-            for(const q of roster) if(q.hp && inSand(q,o)) q.kit.quicksand=sand.slowTime;
+            for(const q of roster) if(q.hp && fieldContact(o,q,'quicksand',inSand(q,o))) q.kit.quicksand=sand.slowTime;
           }
           if(o.kind==='trap') {o.h=.15;o.box=boxFor(o);}
-          sound('catch',o);
+          if(o.kind!=='prism') sound('catch',o);
         }
 
         continue;
@@ -649,6 +686,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(buying && o.kind!=='perfume' && !o.perfume) continue;
       const p=o.owner,t=o.age+1e-8;
       switch(o.kind) {
+        case 'anchor':case 'optic':light.update(o);break;
         case 'atomizer':
           if(t>=1) scent.scan(o);
           break;
@@ -668,7 +706,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         case 'surge':
           if(t>=surge.delay) {
             for(const q of roster) if(q.hp && inSurge(q,o)) {
-              q.kit.stun=q.kit.stunDuration=q.kit.deaf=surge.duration;
+              if(!reflected(q,'stun')) q.kit.stun=q.kit.stunDuration=surge.duration;
+              if(!reflected(q,'deaf')) q.kit.deaf=surge.duration;
             }
             fx('surge',o);
             sound('boom',o);remove(o);
@@ -692,6 +731,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
             const inside=distance(q,o)<=o.radius;
             if(inside===o.inside.has(q)) continue;
             if(inside) o.inside.add(q); else o.inside.delete(q);
+            if(reflected(q,'nearsight')) continue;
             q.kit.nearsight=q.kit.nearsightDuration=sand.nearTime;
             if(q.team!==p.team) {
               q.kit.stormSource=p;
@@ -711,8 +751,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           for(const q of roster) {
             if(q===p || !q.hp || o.hit.has(q) || !hitsAgent(o,q,o.traveled,to)) continue;
             o.hit.add(q);
-            q.kit.suppressed=duration.suppressed;
+            const resisted=reflected(q,'suppressed');
+            if(!resisted) q.kit.suppressed=duration.suppressed;
             if(q.team!==p.team) reveal(q,1);
+            if(resisted) continue;
             if(q.remote?.kind==='drone') remove(q.remote);
             q.remote=null;
           }
@@ -793,7 +835,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         }
         case 'lock':
           if(t>=lockDelay) {
-            for(const q of roster) if(q.hp && q.team!==p.team && zoneState(o,q).inside) q.kit.slow=duration.slow;
+            for(const q of roster) if(q.hp && q.team!==p.team && zoneState(o,q).inside && !reflected(q,'slow')) q.kit.slow=duration.slow;
             fx('pulse',o,o.radius);sound('boom',o);remove(o);
           }
           break;

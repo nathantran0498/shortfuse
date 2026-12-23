@@ -1,7 +1,7 @@
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=lab1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=throw21';
+import {inCastRange,metre,throwRanges} from './skills.js?v=vitra78';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);
@@ -46,7 +46,7 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     ).map(([x,z])=>point(x,z)):
     [point(0,-22),point(-3,-11),point(4,-1),point(-4,6)];
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Miro','Suture','Scout','Myth','Speare','Amore','Coda'];
+  const order=['Bastion','Dune','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero):-1;

@@ -129,6 +129,7 @@ export function pickup(p,drop,explicit=false) {
 }
 
 export function applyDamage(p,value) {
+  if(p.kit?.weak) value*=2;
   const absorbed=Math.min(p.armor,value*.66);
   p.armor=Math.round((p.armor-absorbed)*100)/100;
   p.hp=Math.max(0,Math.round((p.hp-value+absorbed)*100)/100);
