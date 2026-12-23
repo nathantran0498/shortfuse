@@ -318,7 +318,8 @@ function syncCamera() {
   scope.update(state==='play' && !handsBusy(player) && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
   eye.set(player.x,eyeHeight(player),player.z);
   camera.position.copy(eye);
-  if((player.hero==='Speare'||player.hero==='Coda') && player.kit.channel) camera.rotation.set(pitch,yaw,0,'YXZ');
+  // Defuse positions the camera once before the first round creates the kit.
+  if((player.hero==='Speare'||player.hero==='Coda') && player.kit?.channel) camera.rotation.set(pitch,yaw,0,'YXZ');
   else camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');
   const avatar=player.model.scene;
   avatar.position.set(player.x,feet(player),player.z);
