@@ -1,3 +1,4 @@
+import {agents} from './agents.js?v=port3';
 import {avatar} from './avatars.js';
 import {money} from './loadout.js?v=armory1';
 
@@ -61,7 +62,7 @@ export function visibleCash(viewer,p) {
   return viewer.team===p.team?p.cash:p.startCash;
 }
 
-export function createBoard(viewer,roster) {
+export function createBoard(viewer,roster,tdm=false) {
   const board=document.createElement('div');
   board.id='board';
   board.hidden=true;
@@ -77,7 +78,7 @@ export function createBoard(viewer,roster) {
       table.innerHTML=`<thead><tr>
         <th scope="col"><b></b>Đội ${names[team]}</th>
         <th scope="col">K</th><th scope="col">D</th><th scope="col">A</th>
-        <th scope="col">${team===viewer.team?'Tiền':'Tiền đầu ván'}</th>
+        <th scope="col">${tdm?'Chiêu cuối':team===viewer.team?'Tiền':'Tiền đầu ván'}</th>
       </tr></thead><tbody></tbody>`;
       const rows=new Map();
       for(const p of roster) if(p.team===team) {
@@ -108,7 +109,7 @@ export function createBoard(viewer,roster) {
         index++;
         row.classList.toggle('out',!p.hp);
         const {kills,deaths,assists}=p.stats;
-        [kills,deaths,assists,money(visibleCash(viewer,p))].forEach((value,i)=>{
+        [kills,deaths,assists,tdm?p.kit.X+'/'+agents[p.hero].X.max:money(visibleCash(viewer,p))].forEach((value,i)=>{
           const cell=row.cells[i+1];
           if(cell.textContent!==String(value)) cell.textContent=value;
         });

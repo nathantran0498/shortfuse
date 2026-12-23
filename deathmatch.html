@@ -15,15 +15,24 @@
 <link rel="stylesheet" href="agents.css?v=recast1">
 <link rel="stylesheet" href="draft.css?v=neutral1">
 <link rel="stylesheet" href="results.css?v=results1">
+<link rel="stylesheet" href="port.css?v=port3">
 <body data-mode="deathmatch" data-map="Cảng Đôi">
 <canvas></canvas>
 <div id="hud" hidden>
   <div id="damage"></div>
   <header>
     <div class="wing"><div class="members" id="blueMembers" role="img"><i></i><i></i><i></i></div><strong id="blue">0</strong></div>
-    <div class="clock"><time>03:00</time><small id="clockLabel">15 ĐIỂM</small></div>
+    <div class="clock"><time>PHASE 1</time><small id="clockLabel">ĐẾN 20 MẠNG</small></div>
     <div class="wing"><strong id="orange">0</strong><div class="members" id="redMembers" role="img"><i></i><i></i><i></i></div></div>
   </header>
+  <div id="portTotal"></div>
+  <div id="portSwap" hidden><kbd>B</kbd> Đổi súng trong nhà</div>
+  <section id="portPicker" aria-labelledby="portTitle" hidden>
+    <div class="portLine"><div><div id="portPhase"></div><h2 id="portTitle">Chọn vũ khí</h2></div><strong id="portArmor"></strong></div>
+    <div id="portGuns"></div>
+    <p>Nhấp vào súng hoặc bấm phím số để chọn. Bấm B để đổi khi còn trong nhà.</p>
+  </section>
+  <div id="portChange" role="status" hidden><div id="portTally"></div><strong id="portNext"></strong><div id="portGear"></div></div>
   <div id="feed"></div>
   <div id="cross"></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
@@ -43,9 +52,6 @@
       </div>
     </div>
     <div class="loadout">
-      <div class="wallet">
-        <span id="buyKey"><kbd>B</kbd> Mua</span><strong id="cash"></strong>
-      </div>
       <div id="score"></div>
     </div>
   </footer>
@@ -54,19 +60,19 @@
   <img src="shortfuse.png" alt="Shortfuse">
   <div class="label">TDM · 3 đấu 3</div>
   <h1>Cảng Đôi</h1>
-  <p id="message">Cùng hai đồng đội ghi 15 điểm trước đối phương, hoặc dẫn trước khi hết 3 phút. Bị hạ thì 2,5 giây sau bạn lại vào sân.</p>
+  <p id="message">Chơi đủ 3 phase. Đội đầu tiên có 20 mạng kết thúc phase. Đội có tổng số mạng cao hơn thắng trận.</p>
   <details><summary>Phím điều khiển</summary>
     WASD chạy · Giữ Shift để đi êm<br>
     Giữ Ctrl để ngồi<br>
-    Q, C, E, X dùng kỹ năng · F thu hồi khi mua đồ<br>
+    Q, C, E hồi sau 20 giây · X giữ điểm qua các phase<br>
     1 súng chính · 2 súng lục · 3 dao găm<br>
     Chuột trái bắn hoặc chém · Chuột phải đâm<br>
-    R nạp đạn · B mua · F nhặt · G vứt<br>
+    R nạp đạn · B đổi súng trong nhà<br>
     Phím mũi tên để ngắm · Space để nhảy<br>Giữ Tab để xem bảng điểm · Esc tạm dừng và chỉnh cài đặt
   </details>
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=spawnCamera1"></script>
+<script type="module" src="deathmatch.js?v=port3"></script>
 </body>
 </html>

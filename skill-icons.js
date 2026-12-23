@@ -1,5 +1,5 @@
-import {agents,keys} from './agents.js?v=vitra78';
-import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=recast1';
+import {agents,keys} from './agents.js?v=port3';
+import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=port3';
 import {optics} from './vitra.js?v=optics1';
 import {sand} from './sand.js';
 import {duration,effectFraction} from './status-effects.js?v=rose2';
@@ -108,10 +108,15 @@ function effectHint(meta,effect) {
     '#8dffbd','effect');
 }
 
+function refillLabel(k,key) {
+  const left=k.refills[key]?.[0];
+  return left>0?Math.ceil(left)+'s':'';
+}
+
 export function skillSlot(pov,key,selected,reactivate,equipped,satchel,repeat,effect) {
   const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
-  const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
+  const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':k.refills?refillLabel(k,key):key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
     key==='E' && agents[pov.hero].role==='Vanguard' && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
     ${satchel?.show?satchelHint(satchel.ready):repeat?repeatHint(repeat,key,!k.suppressed && !k.stun):selected && n?mouseHint(equipped):effect?effectHint(meta,effect):''}
@@ -178,7 +183,7 @@ export function abilityBar(kit) {
       effects[o.key]=o.kind;
       windows[o.kind]=window;
     }
-    const state=[effects.Q,effects.C,effects.E,effects.X,equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,repeat,
+    const state=[k.refills && keys.map(key=>refillLabel(k,key)).join(','),effects.Q,effects.C,effects.E,effects.X,equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,repeat,
       !!k.suppressed,!!k.stun,satchel?.seconds,satchel?.show,satchel?.ready].join('|');
     if(state!==last) {
       kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm,equipped,

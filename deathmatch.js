@@ -1,3 +1,6 @@
+import {TeamDeathmatch} from './tdm.js?v=port3';
+import {createPortHud} from './port-hud.js?v=port3';
+
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
@@ -17,28 +20,28 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=recast1';
-import {skillView,holdDevice} from './skill-view.js?v=recast1';
-import {casting,remoteView,botCast} from './casting.js?v=recast1';
-import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=rose3';
+import {createSkills,metre,kindOf} from './skills.js?v=port3';
+import {skillView,holdDevice} from './skill-view.js?v=port3';
+import {casting,remoteView,botCast} from './casting.js?v=port3';
+import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
-import {chooseRoster,teamSize} from './draft.js?v=neutral1';
+import {chooseRoster,teamSize} from './draft.js?v=port3';
 import {dress,sleeves} from './uniforms.js?v=sonic2';
 import {audibility} from './acoustics.js?v=duneSand2';
-import {createRadar} from './radar.js?v=sonic2';
+import {createRadar} from './radar.js?v=port3';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
 import {createAnnouncer} from './announcer.js?v=bombVO1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=vitra78';
+import {showResults} from './results.js?v=port3';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=vitra78';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=bombVO1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=bombVO1';
-import {createBarriers} from './barriers.js?v=bank1';
+import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=sonic2';
@@ -52,13 +55,13 @@ import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=optics1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
 import {createDrops} from './drops.js?v=foley1';
-import {loadModel,armModel} from './game-assets.js?v=duneSand2';
+import {loadModel,armModel} from './game-assets.js?v=port3';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
 import {createScout,cloneRig} from './scout.js?v=vitra78';
-import {createArena,distance,feet} from './arena.js?v=bodies1';
+import {createArena,distance,feet} from './arena.js?v=port3';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -83,8 +86,12 @@ const scope=createScope(camera,canvas);
 const recoil=new Recoil();
 const remoteLens=new T.PerspectiveCamera(68,16/9,.025,125);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
-const roster=[], score=[0,0], limit=15;
+
+const roster=[];
 const defuse=document.body.dataset.mode==='defuse';
+const tdm=defuse?null:new TeamDeathmatch();
+const score=tdm?.total??[0,0];
+let portHud;
 const size=teamSize(defuse);
 const mapKey=defuse && new URLSearchParams(location.search).get('map');
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
@@ -102,14 +109,14 @@ const voices=createAbilityVoices(audio,player,()=>following||player);
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
 const feed=createKillFeed($('#feed'),player);
-const board=createBoard(player,roster);
+const board=createBoard(player,roster,!!tdm);
 const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 
 solo=defuse && location.hash==='#solo';
 let outlines,selection,skills,visual,caster,smokePass,thermal,concussion;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
-const remaining=()=>objective?.site?objective.fuse:Math.max(0,(defuse?roundSeconds:180)-elapsed);
+const remaining=()=>objective?.site?objective.fuse:Math.max(0,roundSeconds-elapsed);
 const wallBoxes=[],spotting=createSpotting();
 function canSee(observer,target) {
   if(target.kit.reveal>0) return true;
@@ -149,7 +156,7 @@ function setupLights(map) {
 
 function setupMapSun(map) {
   if(!temple && !bank) world.background=new T.Color(0xb4def2);
-  if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,21,77);
+  if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,tdm?30:21,tdm?91:77);
   world.add(temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
@@ -171,9 +178,9 @@ function setupMapSun(map) {
     world.background=new T.Color(0x212b37);
   }
   sun.castShadow=true;
-  const extent=defuse?50:32;
-  if(defuse) sun.position.multiplyScalar(1.5);
-  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.5,far:defuse?125:85});
+  const extent=defuse?50:44;
+  sun.position.multiplyScalar(1.5);
+  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.5,far:125});
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.normalBias=.025;
   sun.shadow.bias=-.00016;
@@ -209,22 +216,23 @@ function addBot(asset,team,slot) {
 
 function spawn(p,respawning=false) {
   const side=p.team?-1:1;
-  const goal={x:side*[4.25,-14.85,14.85,9,-9][p.slot],z:-side*5};
+  const goal=tdm?{x:arena.spawn(p.team,p.slot).x,z:side*24}:{x:side*[4.25,-14.85,14.85,9,-9][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
     contributors:new Set(),hp:100,duck:0,duckTime:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.ground=arena.ground(p.x,p.z);
-  if(bank || lab) p.headroom=arena.ceiling(p.x,p.z)-p.ground-1.88;
+  if(bank || lab || tdm) p.headroom=arena.ceiling(p.x,p.z)-p.ground-1.88;
   if(respawning) arena.separate(p);
   p.chest.rotation.x=0;
   p.pulse=null;
   p.lightGesture=null;
   p.model.reaction.reset();
   p.motion.reset();
-  p.guns[2]??=freshGun('usp');
+  if(tdm) tdm.spawn(p);
+  else p.guns[2]??=freshGun('usp');
   p.motion.equip(p.guns[1]!==undefined?1:2,true);
   if(p===player) {
-    if(!defuse) report.clear();
+    if(tdm) {report.clear();openPortPicker();}
     following=null;
     bombCamera=null;
     radar.clear();
@@ -266,14 +274,14 @@ function reset() {
   spotting.clear();
   objective?.reset();
   if(solo) changeTeam(player,1);
-  score.fill(0);
+  if(solo) score.fill(0);
   elapsed=toastTime=0;
   drops.clear();
   marks.clear();
   brass.clear();closeBrass.clear();
   sparks.clear();
   ending=0;
-  round=match?match.round:round+1;
+  round=tdm?.phase??match?.round??round+1;
   if(match) {
     for(const p of roster) {
       const side=match.sideFor(p.startTeam);
@@ -284,15 +292,17 @@ function reset() {
     barriers.show(true,player,roster);
   }
   for(const p of roster) {
-    beginRound(p,!match || round===1);
-    startKit(p,!match || round===1 || round===5,defuse);
+    beginRound(p,solo || round===1);
+    if(defuse) startKit(p,!match || round===1 || round===5,defuse);
   }
-  const snapshots=roster.map(p=>({team:p.team,armed:p.startedWithPrimary,startCash:p.startCash}));
-  for(const p of roster) if(p!==player) restockBot(p,snapshots.filter(q=>q.team===p.team),match);
+  if(defuse) {
+    const snapshots=roster.map(p=>({team:p.team,armed:p.startedWithPrimary,startCash:p.startCash}));
+    for(const p of roster) if(p!==player) restockBot(p,snapshots.filter(q=>q.team===p.team),match);
+  }
   feed.clear();
   announcer.start(player.team,match);
   for(const p of roster) {
-    refillInventory(p);
+    if(defuse) refillInventory(p);
     spawn(p);
   }
   if(match) order=planRound(objective.layout,roster,arena);
@@ -341,17 +351,17 @@ function pause(end=false) {
   objective?.interrupt(player);
   drag=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
-  if(end && !match) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
+  if(end && solo) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
   if(end && !solo) {
     $('#hud').hidden=true;
-    showResults(player,roster,match?.score??score,match?.round??1,resume,audio);
+    showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio);
     return;
   }
   $('#menu h1').textContent=end?(score[0]?'Gỡ thành công!':'Hết giờ!'):'Tạm dừng';
   const scores=match?.score??score;
   const total='Đội bạn '+scores[player.team]+' – '+scores[1-player.team]+' Đối thủ';
   $('#message').textContent=solo?(objective.reason||document.body.dataset.map):
-    match?total+' · Ván '+round:total+'. Bạn hạ được '+player.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
+    match?total+' · Ván '+round:total+'. Bạn hạ được '+player.stats.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
   play.textContent=end?'Chơi ván tiếp':'Tiếp tục';
   $('dialog').open=true;
   $('#hud').hidden=true;
@@ -422,6 +432,7 @@ function deathCamera(dt=0,step=0) {
 
 function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(p.hp<=0||p.shield>0||match?.phase==='break') return;
+  if(tdm && (!tdm.live || arena.inBase(p) || arena.inBase(by))) return;
   p.kit.regen=effectDuration.regen;
   const durability=p.hp+p.armor;
   applyDamage(p,value*(p.kit.armor?.5:1));
@@ -484,22 +495,34 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(match?.phase==='live' && objective.winner===null) announcer.onDeath(roster,p,objective);
   objective?.drop(p);
   p.showCase?.(false);
-  drops.onDeath(p);
+  if(defuse) drops.onDeath(p);
   clearArmor(p);
-  const bonus=enemy?rewardKill(by):0;
-  if(enemy) voices.elimination(by,bulletZone,match?size:0,skill,p);
-  if(enemy && by===player) notify('Hạ đối thủ  +'+money(bonus));
-  if(enemy && !defuse) {
-    score[by.team]++;
-    if(score[by.team]===limit-1) announcer.matchPoint(by.team);
+  if(enemy) {
+    if(tdm) by.kills++;
+    else {
+      const bonus=rewardKill(by);
+      if(by===player) notify('Hạ đối thủ  +'+money(bonus));
+    }
+    voices.elimination(by,bulletZone,match?size:0,skill,p);
   }
   feed.add(by,p,zone,skill);
-  if(score[by.team]>=limit) {
-    report.show();
-    ending=1.35;
-    state='finishing';
+  if(enemy && tdm) {
+    tdm.kill(by.team);
+    if(tdm.live) return;
     held=drag=false;
     keys.clear();
+    board.hide();
+    portHud.close();
+    scope.update(false);
+    caster.cancel();
+    if(tdm.finished) {
+      report.show();
+      ending=1.35;
+      state='finishing';
+    } else {
+      report.clear();
+      audio.play('countdown');
+    }
   }
 }
 
@@ -603,7 +626,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   if(victim) {
     const value=damageAt(gun,origin.distanceTo(contact))[zone];
     damage(victim,shooter,value*(victim.team===shooter.team?.3:1),zone,contact);
-  } else if(surface) marks.place(surface,shooter.motion.slot,lens);
+  } else if(surface && surface.distance<=closest+.001) marks.place(surface,shooter.motion.slot,lens);
 }
 
 function aim(dx,dy) {
@@ -698,8 +721,8 @@ function destination(p,map) {
 }
 // TDM patrols continue through lanes and spawn approaches when no one is
 // visible or audible. A route never points at an unseen live actor.
-const patrol=[[-14.85,-5],[-7,-17],[4.25,-9],[14.85,-5],[14.85,5],[7,17],[-4.25,9],[-14.85,5]];
 function patrolPoint(p) {
+  const patrol=arena.patrol;
   const index=(p.brain.patrol+p.slot*3+4*p.team)%patrol.length;
   const [x,z]=patrol[index];
   if(Math.hypot(p.x-x,p.z-z)<.55) p.brain.patrol++;
@@ -943,7 +966,7 @@ function bot(p,dt) {
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
   const clue=bestClue(p,elapsed,map)||spotting.nearest(p);
   const casts=p.castSkills;
-  if(!p.kit.stun && (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
+  if(!p.kit.stun && !arena.inBase(p) && (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
     botCast(p,casts,target,clue,dt,!!match);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
@@ -1012,9 +1035,17 @@ function advancePhase(dt) {
   }
 }
 
+function advancePort(dt) {
+  const before=Math.ceil(tdm.seconds);
+  if(tdm.advance(dt)) {
+    reset();
+    audio.play('lock',0);
+  } else if(Math.ceil(tdm.seconds)<before) audio.play(tdm.seconds<=1?'countdownLast':'countdown');
+}
 function tick(dt) {
   announcer.advance(dt);
   voices.advance(dt);
+  if(tdm?.seconds) {advancePort(dt);return;}
   animateHits(dt);
   // Dead actors skip control and bot AI, but gravity must run even during
   // the end-of-round camera. Bot skeletons live inside a translated group.
@@ -1037,13 +1068,7 @@ function tick(dt) {
   if(!match?.buying && !intermission) elapsed+=dt;
   if(intermission) skills.tickHandActions(dt);
   else skills.tick(dt,match?.buying);
-  if(state==='finishing') return;
-  if(!defuse && !remaining()) {
-    report.show();
-    state='finishing';
-    ending=1.35;
-    return;
-  }
+  if(state==='finishing' || tdm?.seconds) return;
   const planted=objective?.site;
   const fuse=objective?.fuse;
   if(defuse && !objective.site) {
@@ -1063,8 +1088,6 @@ function tick(dt) {
     if(!p.hp) {
       p.dead-=dt;
       if(!defuse && p.dead<=0) {
-        if(p!==player) restockBot(p,[],null);
-        Object.assign(p.kit,{mythGesture:null,channel:0,reflect:0,weak:0,dash:null,jammed:false,deaf:0,calm:0,paranoia:0,intoxicated:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
         skills.onRespawn(p);
         spawn(p,true);
       }
@@ -1073,7 +1096,10 @@ function tick(dt) {
     p.cooldown=Math.max(0,p.cooldown)-dt*rate(p);
     p.motion.boltRate=p.model.motion.boltRate=rate(p);
     p.shield=Math.max(0,p.shield-dt);
-    if(p===player) control(dt);
+    if(p===player) {
+      if(portHud?.picking && !arena.inBase(p)) portHud.close();
+      if(!portHud?.picking) control(dt);
+    }
     else if(match?.buying && !p.team) deployDefender(p,dt);
     else if(match?.buying || intermission) {
       if(intermission) {
@@ -1088,7 +1114,7 @@ function tick(dt) {
     } else bot(p,dt);
 
     if(p.motion.slot===4) p.animateCase?.(dt);
-    if(state!=='play' && state!=='shop') return;
+    if(tdm?.seconds || (state!=='play' && state!=='shop')) return;
     if(defuse && !intermission && objective.winner!==null) break;
   }
   spotting.update(roster,canSee,dt,match?.buying);
@@ -1161,17 +1187,20 @@ function visibleCast(o) {
     !skills.covered(camera.position,castPoint) && !skills.blocked(camera.position,castPoint,pov,o);
 }
 function hud() {
-  board.update(match?.score || score,match?.round??1);
+  board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
   showMembers(player.team,$('#blueMembers'));
   showMembers(1-player.team,$('#redMembers'));
   const intermission=match?.phase==='break';
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
-  showClock(time,!!objective?.site && !intermission && state!=='finishing');
+  if(tdm) {
+    portHud.update(player.hp && arena.inBase(player));
+    barriers.update(elapsed);
+  } else showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
   radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast);
-  const points=t=>match?match.score[t]:defuse?alive(t).length:score[t];
+  const points=t=>match?match.score[t]:defuse?alive(t).length:tdm.kills[t];
   $('#blue').textContent=points(player.team);
   $('#orange').textContent=points(1-player.team);
   caseView?.update(solo);
@@ -1204,7 +1233,7 @@ function hud() {
     }
   }
   showVitals(pov);
-  if($('#cash').dataset.value!==String(pov.cash)) {
+  if(defuse && $('#cash').dataset.value!==String(pov.cash)) {
     $('#cash').dataset.value=pov.cash;
     $('#cash').textContent=money(pov.cash);
   }
@@ -1225,7 +1254,7 @@ function hud() {
   if(bombCamera) notice.textContent=objective.winner===null?'Đang xem bom · Rê chuột để xoay':'';
   else if(following) notice.textContent='Đang xem · '+following.name+
     (alive(player.team).length>1?'　LMB › Tiếp　RMB ‹ Trước':'');
-  else if(player.hp || state==='finishing') notice.textContent='';
+  else if(player.hp || tdm?.seconds || state==='finishing') notice.textContent='';
   else notice.textContent=defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
 }
 
@@ -1238,6 +1267,7 @@ function frame(now) {
   if(animating()) {
     const before=match?.buying?match.seconds:0;
     // Don't stretch the shop or break when rendering falls below 2 fps.
+    if(raw>frameTime && tdm?.seconds) advancePort(raw-frameTime);
     if(raw>frameTime && (match?.buying || match?.phase==='break')) advancePhase(raw-frameTime);
     while(delta>1e-8 && animating()) {
       const dt=Math.min(.033,delta);
@@ -1329,6 +1359,22 @@ function resize() {
   if(!animating()) frame(performance.now());
 }
 
+function openPortPicker() {
+  held=drag=false;
+  keys.clear();
+  scope.update(false);
+  clickToAim=true;
+  portHud.open();
+  if(document.pointerLockElement===canvas) document.exitPointerLock();
+}
+function choosePortGun(id) {
+  if(state!=='play' || !portHud.picking || !player.hp || !arena.inBase(player) || !tdm.equip(player,id)) return;
+  player.motion.reset();
+  restoreWeapon(player);
+  portHud.close();
+  audio.play('pickLock');
+  requestAim();
+}
 function resume() {
   if(state==='end') {location.reload();return;}
   audio.start();
@@ -1339,31 +1385,35 @@ function resume() {
   $('dialog').open=false;
   $('#hud').hidden=false;
   state='play';
-  clickToAim=false;
+  clickToAim=!!portHud?.picking;
   previous=performance.now();
   cancelAnimationFrame(frameId);
   frameId=requestAnimationFrame(frame);
+  if(!portHud?.picking && !tdm?.seconds) requestAim();
+}
+function requestAim() {
+  clickToAim=false;
   const prompt=()=>{clickToAim=true;notify('Nhấp vào sân để ngắm');};
   try{canvas.requestPointerLock()?.catch(prompt);}catch{prompt();}
 };
 document.addEventListener('pointerlockchange',()=>{
   // A lock requested on entry can arrive after B has already opened the shop.
-  if(state==='shop' && document.pointerLockElement===canvas) {
+  if((state==='shop' || portHud?.picking) && document.pointerLockElement===canvas) {
     document.exitPointerLock();
     return;
   }
   if(document.pointerLockElement===canvas) clickToAim=false;
-  else if(!clickToAim) pause();
+  else if(!clickToAim && !portHud?.picking && !tdm?.seconds) pause();
 });
 document.addEventListener('mousemove',e=>{
-  if(state!=='play') return;
+  if(state!=='play' || portHud?.picking || tdm?.seconds) return;
   const dx=e.movementX*mouseScale(),dy=e.movementY*mouseScale();
   if(caster.turn(dx,dy,e)) return;
   if(document.pointerLockElement===canvas||drag) aim(dx,dy);
 });
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onmousedown=e=>{
-  if(state!=='play') return;
+  if(state!=='play' || portHud?.picking || tdm?.seconds) return;
   audio.start();
   if(clickToAim) {
     clickToAim=false;
@@ -1385,13 +1435,21 @@ window.onmouseup=()=>drag=held=false;
 window.onkeydown=e=>{
   if(e.code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
     e.preventDefault();
-    if(!solo && !e.repeat) board.show(match?.score || score,match?.round??1);
+    if(!solo && !e.repeat) board.show(match?.score || score,match?.round??tdm?.phase??1);
     return;
   }
   if(state==='shop' && ['KeyB','Escape'].includes(e.code) && !e.repeat) {
     e.preventDefault(); closeShop();return;
   }
   if(state!=='play') return;
+  if(tdm?.seconds || portHud?.picking) {
+    if(e.repeat) return;
+    if(e.code==='Escape') {pause();return;}
+    if(tdm.seconds) return;
+    if(/^(Digit|Numpad)[123]$/.test(e.code)) choosePortGun(tdm.stage.weapons[Number(e.code.at(-1))-1]);
+    if(e.code==='KeyB' || e.code==='Enter') choosePortGun(player.guns[1]?.id??player.guns[2]?.id);
+    return;
+  }
   if(e.repeat && !keys.has(e.code)) return;
   keys.add(e.code);
   if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
@@ -1401,6 +1459,7 @@ window.onkeydown=e=>{
   if(handsBusy(player) && e.code!=='Space') return;
   const key=e.code.startsWith('Key')?e.code.slice(3):null;
   if(skillKeys.includes(key)) {
+    if(arena.inBase(player) && !player.remote) {notify('Ra khỏi nhà để dùng kỹ năng');return;}
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
     held=false;scope.update(false);
     caster.press(key,yaw,pitch,keys);
@@ -1438,22 +1497,25 @@ window.onkeydown=e=>{
   }
   if(objective?.worker===player) return;
   if(e.code==='KeyB') {
-    if(match && !match.buying) notify('Đã hết giờ mua đồ');
+    if(tdm) {
+      if(arena.inBase(player)) openPortPicker();
+      else notify('Về nhà để đổi súng');
+    } else if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }
   if(e.code==='KeyR') reload(player);
-  if(e.code==='KeyG') {
+  if(defuse && e.code==='KeyG') {
     if(player.motion.slot===4) {objective.drop(player);restoreWeapon(player);}
     else drops.discard(player,yaw);
   }
-  if(e.code==='KeyF') {
+  if(defuse && e.code==='KeyF') {
     const result=drops.collect(player,drops.hovered(player,camera),true,yaw);
     if(result) notify(result);
   }
   if(['Digit1','Digit2','Digit3'].includes(e.code)) {
     const slot=Number(e.code.at(-1));
     if(slot===3 || player.guns[slot]!==undefined) player.motion.equip(slot);
-    else notify('B  ·  Mua '+(slot===1?'súng chính':'Pistol'));
+    else if(defuse) notify('B  ·  Mua '+(slot===1?'súng chính':'Pistol'));
   }
 };
 window.onkeyup=e=>{
@@ -1464,7 +1526,7 @@ window.onkeyup=e=>{
 window.onblur=()=>{board.hide();pause();};
 document.onvisibilitychange=()=>{if(document.hidden) pause();};
 
-const shop=createShop(player,{
+const shop=defuse && createShop(player,{
   close:closeShop,
   canBuy:()=>state==='shop' && (!match || match.buying) && player.hp>0,
   onRefund(slot) {
@@ -1512,6 +1574,7 @@ try {
   // Paint the reveal before synchronous WebGL initialization.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   player.team=selection.team;
+  if(tdm) portHud=createPortHud(tdm,player,choosePortGun);
   if(defuse && !solo) match=new DefuseMatch();
   const context=canvas.getContext('webgl2',{antialias:true,stencil:true}) ||
     canvas.getContext('webgl2',{antialias:false,stencil:true}) || canvas.getContext('webgl',{stencil:true});
@@ -1553,8 +1616,20 @@ try {
   setupLights(architecture);
   marks=createMarks(world,grip.animations,architecture);
   const layout=port.scene.getObjectByName(map).userData;
+  if(tdm) layout.overhead=(x,z)=> {
+    let ceiling=Infinity;
+    for(const [cx,cz,w,d,,bottom] of layout.canopies)
+      if(Math.abs(x-cx)<w/2 && Math.abs(z-cz)<d/2) ceiling=Math.min(ceiling,bottom);
+    return ceiling;
+  };
   arena=createArena(layout,roster);
   radar=createRadar(layout);
+  if(tdm) {
+    const lines=[layout.baseLine,-layout.baseLine],width=layout.bounds[0];
+    barriers=createBarriers(world,width,null,lines);
+    barriers.show(true,player);
+    wallBoxes.push(...barriers.cover());
+  }
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
@@ -1599,7 +1674,7 @@ try {
   for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)
     if(!solo && (team!==player.team || slot!==0)) addBot(scout,team,slot);
   for(const p of roster) {
-    Object.assign(p,newAccount());
+    Object.assign(p,tdm?{cash:0,guns:{}}:newAccount());
     const enemy=Number(p.team!==player.team);
     p.startTeam=p.team;
     p.hero=selection.picks[enemy][p.slot];

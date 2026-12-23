@@ -26,8 +26,8 @@ import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=sonic2';
-import {abilityBar} from './skill-icons.js?v=recast1';
-import {droneTime} from './skills.js?v=recast1';
+import {abilityBar} from './skill-icons.js?v=port3';
+import {droneTime} from './skills.js?v=port3';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
 

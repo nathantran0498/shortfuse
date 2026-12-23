@@ -20,7 +20,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   const root=document.createElement('main');
   root.id='results';
   root.className=outcome;
-  root.style.setProperty('--map','url(models/'+(document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp)');
+  root.style.setProperty('--map','url(models/'+(document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp?v=port3)');
   root.style.setProperty('--hero',agents[p.hero].color);
   root.innerHTML=`
     <div class="resultMap"></div>
@@ -57,8 +57,8 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
       </table>
     </div>
     <div class="resultFoot"><a href="./#modes">← &nbsp; Về sảnh</a>
-      <div class="rules" hidden><b>ACS</b> = Tổng điểm ÷ ${rounds} ván · 1 điểm mỗi sát thương · Hạ +5 · Hỗ trợ +3${bomb?' · Đặt hoặc gỡ +10':''}
-        <br>Hạ 2 / 3 / 4 / 5 địch trong một ván được thưởng 10 / 20 / 35 / 50 điểm theo mốc cao nhất.</div>
+      <div class="rules" hidden><b>ACS</b> = Tổng điểm ÷ ${rounds} ${bomb?'ván':'phase'} · 1 điểm mỗi sát thương · Hạ +5 · Hỗ trợ +3${bomb?' · Đặt hoặc gỡ +10':''}
+        <br>Hạ 2 / 3 / 4 / 5 địch trong một ${bomb?'ván':'phase'} được thưởng 10 / 20 / 35 / 50 điểm theo mốc cao nhất.</div>
       <button type="button"></button>
     </div>`;
   const el=s=>root.querySelector(s);

@@ -22,9 +22,11 @@ const icons={
 function icon(key) {
   return `<svg class="draftIcon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${icons[key]||icons.grid}"/></svg>`;
 }
-function skill(hero,key) {
+function skill(hero,key,defuse) {
   const a=agents[hero][key];
-  return `<div class="skillCopy"><b>${a.name}</b><p>${a.text}</p></div>`;
+  const text=!defuse && key==='E' && agents[hero].role==='Vanguard'?
+    a.text.replace(' Hạ địch để hồi chiêu.',''):a.text;
+  return `<div class="skillCopy"><b>${a.name}</b><p>${text}</p></div>`;
 }
 export const teamSize=defuse=>defuse?5:3;
 
@@ -93,7 +95,7 @@ export function chooseRoster(name,defuse,solo,audio) {
   const mode=solo?'Tập một mình':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';
-  view.style.setProperty('--map-art','url("models/'+background+'.webp")');
+  view.style.setProperty('--map-art','url("models/'+background+'.webp?v=port3")');
   document.body.append(view);
   const names=[name,...(solo?[]:nextBots(name,2*size-1))];
   const picks=[[],[]];
@@ -170,7 +172,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     el('.choice b').textContent=label(hero);
     el('.choice span').textContent=info.role;
     el('.skillKeys').innerHTML=keys.map(key=>`<button aria-label="${key} · ${info[key].name}">
-      ${skillIcon(hero,key)}<kbd>${key}</kbd>${skill(hero,key)}</button>`).join('');
+      ${skillIcon(hero,key)}<kbd>${key}</kbd>${skill(hero,key,defuse)}</button>`).join('');
     el('#lock').disabled=false;
     el('#lock span').textContent='Khóa '+label(hero);
     updateTeams();
@@ -187,7 +189,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       <div class="portrait"><img src="${agentCard(selected)}" alt="${label(selected)}"></div>
       <div class="kitInfo"><small>${icon(info.role)}${info.role}</small><h1>${label(selected)}</h1>
         <div class="abilities" tabindex="0">${keys.map(k=>`<article>
-          <div>${skillIcon(selected,k)}<kbd>${k}</kbd></div>${skill(selected,k)}</article>`).join('')}</div>
+          <div>${skillIcon(selected,k)}<kbd>${k}</kbd></div>${skill(selected,k,defuse)}</article>`).join('')}</div>
       </div></div>
       <div class="lockStatus">${icon('check')} Đã khóa ${label(selected)}</div>`;
     el('.pickHeading small').textContent='Chờ các đội khóa';

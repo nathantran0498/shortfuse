@@ -3,11 +3,11 @@ import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
 import {castMotion,usesDevice} from './cast-motion.js?v=sonic2';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=vitra78';
+import {agents,full} from './agents.js?v=port3';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=recast1';
-import {holdDevice} from './skill-view.js?v=recast1';
-import {distance} from './arena.js?v=fort1';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=port3';
+import {holdDevice} from './skill-view.js?v=port3';
+import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {
   camera.position.set(o.x,o.y+(o.kind==='camera'?.15:.36),o.z);
@@ -100,7 +100,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       return;
     }
     if(!k[key] || (key==='X' && k.X<full(player))) {
-      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
+      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':k.refills?'Hồi sau '+Math.ceil(k.refills[key][0])+' giây':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
       return;
     }
     if(match?.buying && !canUseDuringBuy(kind)) {

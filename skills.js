@@ -13,7 +13,7 @@ import {duration} from './status-effects.js?v=rose2';
 import {centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=setup4';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {agents,full,useSkill,tickKit} from './agents.js?v=vitra78';
+import {agents,full,useSkill,tickKit} from './agents.js?v=port3';
 import {distance,feet} from './arena.js?v=fort1';
 import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js?v=sandFloor2';
 import {gates} from './rounds.js?v=setup1';
@@ -138,7 +138,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     }
     if(o.reserved) p.kit.placed[o.key]--;
     if(refund) p.kit[o.key]=Math.min(agents[p.hero][o.key].max,p.kit[o.key]+1);
-    else if(o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume) p.kit.cooldown=45;
+    else if(!p.kit.refills && (o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume)) p.kit.cooldown=45;
     if(o.hp!==undefined && !refund) fx('break',o,.48);
   }
   // Death is a permanent outage for this placement. A device still in flight
@@ -163,8 +163,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     for(const o of objects) if(o.owner===p && setupSkills.has(o.kind)) disableSetup(o);
   }
   function onRespawn(p) {
-    // TDM keeps the kit. Retire old devices so a new life cannot use them.
-    for(const o of objects) if(o.owner===p && setupSkills.has(o.kind)) remove(o);
+    // Retire old devices before equipping the new life.
+    for(const o of objects) if(o.owner===p && (p.kit.refills || setupSkills.has(o.kind))) remove(o);
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
@@ -341,6 +341,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   // One confirmation can spend both smoke charges. Speak once, after success.
   function cast(p,key,yaw,pitch,buying=false,target,shortThrow=false) {
+    if(arena.inBase?.(p)) return false;
     if(p.hero==='Coda' && key==='Q') {
       const disc=owned(p,'footdisc');
       if(disc) {

@@ -8,7 +8,7 @@ Khi khóa, bạn nghe câu thoại riêng của đặc vụ mình chọn. Sau kh
 
 Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,1 giây. Nhấn **Next** để xem bảng xếp hạng cả hai đội. **Chơi tiếp** đưa bạn về chọn đặc vụ cho trận mới trên cùng bản đồ.
 
-- ACS (Average Combat Score) là tổng điểm chia cho số ván đã chơi, tính cả trước và sau khi đổi phe. TDM tính là một ván.
+- ACS (Average Combat Score) là tổng điểm chia cho số ván đã chơi, tính cả trước và sau khi đổi phe. Trong TDM, mỗi phase tính là một ván.
 - Mỗi điểm máu hoặc giáp thực sự lấy đi của đối thủ được 1 điểm. Hạ gục được 5 điểm, hỗ trợ 3 điểm, đặt hoặc gỡ bom thành công 10 điểm mỗi lần.
 - Hạ 2, 3, 4 hoặc từ 5 địch trở lên trong một ván được thưởng tương ứng 10, 20, 35 hoặc 50 điểm. Chỉ lấy mốc cao nhất của ván đó.
 - MVP là người đứng đầu đội theo ACS. Khi bằng điểm, ưu tiên số mạng hạ gục cao hơn, rồi số hỗ trợ cao hơn, rồi số lần chết ít hơn.
@@ -40,15 +40,17 @@ Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đ
 
 Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải. Chính giữa là hình vũ khí hoặc biểu tượng của kỹ năng gây đòn kết liễu. Khi cùng một người hạ đối thủ thứ 3, 4 hoặc 5 trong ván, huy hiệu tương ứng hiện ở mép trái thông báo.
 
-Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và tiền của từng người. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
+Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và điểm chiêu cuối trong TDM hoặc tiền trong Đặt Bom. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Trong Đặt Bom, tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
-K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
+K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Trong Đặt Bom, tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
 
 ## Chọn nhân vật và kỹ năng
 
 Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse](docs/agent-design.md) cho chân dung, mô tả kỹ năng, icon, thanh kỹ năng và bong bóng thao tác. Khi dựng mới hoặc chỉnh sửa model 3D, thực hiện các bước kiểm tra mỹ thuật ở mục 5 của quy chuẩn này. Khi quay chuyển động và kỹ năng, dùng [quy cách video 1P và 3P theo mẫu Scout](docs/agent-demo.md).
 
 Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Màn chọn luôn mở với ô của bạn để trống, kể cả khi chơi lại. Khi hết giờ, game khoá lựa chọn hiện tại hoặc chọn ngẫu nhiên một đặc vụ còn trống nếu bạn chưa chọn ai. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy trạng thái khoá của đối thủ. Sau khi mọi người đã khoá và đếm ngược hết 5 giây, game chia phe ngẫu nhiên và hiện đội hình hai bên trên màn hình tải sân. Đội mình luôn ở bên trái bảng điểm.
+
+Giá mua và cách hồi chiêu theo mạng hạ gục hoặc sau 45 giây dưới đây áp dụng cho Đặt Bom. Ở Cảng Đôi, **Q**, **C**, **E** miễn phí và từng lượt hồi sau 20 giây.
 
 | Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
 | --- | --- | --- | --- | --- |
@@ -109,7 +111,7 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. Bấm c
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Amoré, Bastion, Myth, Speare, Suture và Vitra dùng một câu báo lỗi riêng. Dune không có thoại đặt sai trong bộ giọng mới. Các đặc vụ còn lại luân phiên hai câu. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại chiêu cuối có tiếng vang riêng, bỏ qua bộ đàm và phát toàn bản đồ. Thoại V2 phát một lần khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay, Miro hay Suture đặt thiết bị thành công hoặc Dune dựng màn bão cát.
 - Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](audio/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](audio/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
-- Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
+- Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm và giữ số điểm chưa dùng qua các lần hồi sinh và chuyển phase. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
 ## Thiết kế bản đồ
 
@@ -176,17 +178,27 @@ Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc l
 
 AK-47 để lại lỗ lớn có mép sứt, USP có vết nhỏ hơn. Khi đứng sát tường hoặc cúi nhìn sàn, chém nhẹ tạo vết xước theo đường mũi dao, đâm mạnh tạo vết ngắn. Mỗi sân giữ tối đa 96 vết gần nhất và xóa khi bắt đầu lượt mới.
 
-Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Hiệu ứng được tổng hợp trong trình duyệt. Giọng thông báo dùng bản thu tổng hợp bằng Piper (en_US-lessac-medium) trong `audio/planted.mp3`. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Trong Cảng Đôi, tiếng bot và súng rơi thay đổi theo hướng và khoảng cách. Vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
+Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Hiệu ứng được tổng hợp trong trình duyệt. Giọng thông báo dùng bản thu tổng hợp bằng Piper (en_US-lessac-medium) trong `audio/planted.mp3`. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Tiếng bot thay đổi theo hướng và khoảng cách. Trong Đặt Bom, vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
 
 ## Sinh tử đội trên web
 
-Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu với ba bot đội cam. Mỗi lần hạ đối thủ được một điểm. Đội đầu tiên đạt 15 điểm hoặc dẫn trước khi hết 3 phút sẽ thắng. Đội đạt 14 điểm sẽ kích hoạt thông báo “Match point!”. Hồi sinh sau 2,5 giây. Chế độ này chạy cục bộ trong trình duyệt, chưa hỗ trợ đấu mạng.
+Vào [Cảng Đôi](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi phase kết thúc ngay khi một đội hạ đủ **20 mạng**. Sau **5 giây**, hai đội về nhà, đổi trang bị và bắt đầu phase kế tiếp từ 0–0. Đội có **tổng số mạng cao hơn sau ba phase** thắng trận. Nếu tổng bằng nhau thì hòa.
+
+| Phase | Chọn một súng | Giáp miễn phí |
+| --- | --- | --- |
+| 1 | USP-Silencer, P228, Desert Eagle | Không giáp |
+| 2 | MP5, M1A, M700 | Nhẹ, 25 điểm |
+| 3 | AK-47, Remington ACR | Nặng, 50 điểm |
+
+Hai nhà kho ở hai đầu cảng đều có ba cửa. Rào chắn đạn cả hai chiều và chỉ cho đội chủ nhà đi qua. Bạn hồi sinh sau 2,5 giây với 100 máu, giáp của phase và đầy lượt Q, C, E. Ra khỏi nhà để dùng kỹ năng. Mỗi lượt đã dùng hồi độc lập sau **20 giây**. Điểm **X** tích lũy xuyên suốt trận đến khi dùng chiêu cuối.
+
+Cảng Đôi không dùng tiền. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
 
 - **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng ở cả ba sân. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
 - Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
-- **B** mở cửa hàng, tạm dừng trận với bot. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh. Thẻ xám báo thiếu tiền hoặc không thể đổi. Súng mới thay súng cùng ô, súng cũ rơi xuống đất. Nhấn **B** hoặc **Esc** để trở lại trận.
-- **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
+- Trong **Đặt Bom**, nhấn **B** ở giai đoạn mua đồ để mở cửa hàng. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh.
+- Trong **Đặt Bom**, **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
 - **Esc** tạm dừng và chỉnh độ nhạy chuột hoặc âm lượng. Trình duyệt lưu mức đã chọn cho cả hai chế độ.
 - Với dao, nhấn chuột trái để chém nhẹ, chuột phải để đâm mạnh. Mỗi lần nhấn thực hiện một đòn. Phải hướng về mục tiêu khi đòn chạm.
 - TDM và Đặt Bom dùng góc nhìn thứ nhất. Khi bị hạ trong Đặt Bom, nhấn chuột trái hoặc phải để chuyển giữa các đồng đội còn sống.
@@ -198,9 +210,9 @@ Vào [Cảng Đôi](./deathmatch.html). Bạn và hai đồng đội máy đấu
 | Chém nhẹ | 35 | 0,14 s | 0,45 s | 1,78 m |
 | Đâm mạnh | 80 | 0,30 s | 0,90 s | 2,03 m |
 
-## Cửa hàng và thưởng round
+## Cửa hàng và thưởng ván đấu trong Đặt Bom
 
-Mỗi trận Cảng Đôi là một round. Bắt đầu với 800$, USP miễn phí và dao. Khi bị hạ, người chơi mất giáp và đánh rơi các súng đang có. Hồi sinh với USP và dao. Giáp mới thay giáp cũ và hấp thụ 66% sát thương cho tới khi hết điểm giáp. Giáp nhẹ giá 450$ có 25 điểm, giáp nặng giá 1.000$ có 50 điểm.
+Bạn bắt đầu với 800$, USP miễn phí và dao. Khi bị hạ, người chơi mất giáp và đánh rơi các súng đang có. Giáp mới thay giáp cũ và hấp thụ 66% sát thương cho tới khi hết điểm giáp. Giáp nhẹ giá 450$ có 25 điểm, giáp nặng giá 1.000$ có 50 điểm.
 
 Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau, trừ khi đổi phe. Giáp nhẹ còn đủ 25/25 nâng lên giáp nặng chỉ cần bù 550$. Đổi giáp nặng vừa mua về giáp nhẹ trong cùng ván được hoàn 550$. Giáp đã mất dù chỉ một điểm vẫn dùng được, nhưng mua lại hoặc đổi sang loại khác sẽ tính đủ giá. Giáp nặng còn 25/50 vẫn là giáp đã mất điểm.
 
@@ -215,7 +227,7 @@ Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau
 | Rifle | AK-47 | 2.900$ | 25 / 50 | 160 | 40 | 33 | 9,25 |
 | Sniper Rifle | M700 | 900$ | 5 / 10 | 185 | 101 | 48 | 1,5 |
 
-Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Trong TDM, chọn **Chơi ván tiếp** để giữ tiền, chuỗi thua và trang bị còn lại. Trong Đặt Bom, ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
+Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
 
 ## Dùng lại bản đồ và mẫu Scout
 
@@ -240,7 +252,7 @@ Trong [Thoại](./scout.html?hero=Suture#voices), chọn số cạnh mỗi tình
 - `DeathFront`, `DeathBack`, `DeathLeft`, `DeathRight` đặt tên theo hướng đạn đến so với hướng nhìn của Scout. Ví dụ, `DeathFront` là trúng đạn từ phía trước và ngã ngửa. Mỗi đoạn dài 1,23 giây, giữ tư thế cuối cho đến khi hồi sinh.
 - `Hold` tạo chuyển động thở, `Walk` điều khiển hông và chân. Có thể phát hai lớp này cùng chuyển động tay. Tư thế mặc định cầm USP. Phát `KnifeHold` lặp lại khi cầm dao.
 - Hai góc nhìn dùng chung tên và thời lượng hoạt ảnh vũ khí. AK-47 có `AKHold`, `AKDraw`, `AKFire`, `AKReload`. USP có `Draw`, `Fire`, `Reload`. Dao có `KnifeDraw`, `KnifeHold`, `Slash`, `Stab`. Giữ cả cây đối tượng khi nhập để chuyển động tay, vũ khí và băng đạn khớp nhau.
-- `models/Port.glb` có dữ liệu va chạm trên nút `Port`. Trong `extras`, mỗi phần tử `walls` gồm tọa độ tâm X, Z, chiều rộng, chiều sâu và chiều cao tính bằng mét. `bounds` chứa nửa kích thước sân. `spawns` chứa ba điểm xuất phát. Xoay 180° quanh tâm để có vị trí đội đối diện.
+- `models/Port.glb` có dữ liệu va chạm trên nút `Port`. Trong `extras`, mỗi phần tử `walls` gồm tọa độ tâm X, Z, chiều rộng, chiều sâu và chiều cao tính bằng mét. `bounds` chứa nửa kích thước sân. `spawns` chứa ba điểm xuất phát. Xoay 180° quanh tâm để có vị trí đội đối diện. `baseLine` là khoảng cách từ tâm sân đến rào hai nhà. `patrol` chứa các điểm tuần tra của bot. Dựng lại sân bằng `python tools/build_port.py` với NumPy và Pillow.
 - Chạy `node --test tests/*.mjs` với Node 22.7 trở lên để kiểm tra các sân, luật ván đấu, âm thanh, độ giật, khung xương và hoạt ảnh.
 - Phông chữ Be Vietnam được lưu cùng giấy phép SIL OFL trong `vendor/be-vietnam/`.
 

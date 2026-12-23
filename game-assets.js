@@ -2,6 +2,7 @@ import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export const armModel=hero=>({Scout:'ScoutArms',Bastion:'BastionArms',Myth:'MythArms',Miro:'MiroArms',Suture:'SutureArms',Speare:'SpeareArms',Dune:'DuneArms',Amore:'AmoreArms',Coda:'CodaArms',Vitra:'VitraArms'})[hero];
 export function modelURL(name) {
+  if(name==='Port') return './models/Port.glb?v=port3';
   if(name==='VitraArms') return './models/VitraArms.glb?v=prism1';
   if(name==='CodaArms') return './models/CodaArms.glb?v=sonar1';
   if(name==='AmoreArms') return './models/AmoreArms.glb?v=rose1';

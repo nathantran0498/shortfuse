@@ -1,14 +1,14 @@
-import * as T from 'three';
+import * as T from './vendor/three.module.min.js';
 import {gates} from './rounds.js?v=setup1';
 
 // A light curtain viewed from spawn, a solid privacy screen viewed from the lane.
-export function createBarriers(world,halfWidth,ground) {
+export function createBarriers(world,halfWidth,ground,lines=gates) {
   const group=new T.Group();
   const height=5.5, width=2*halfWidth;
 
   const back=new T.MeshBasicMaterial({side:T.BackSide,color:0x1a3447});
   const pulse={value:0};
-  gates.forEach((z,team)=>{
+  lines.forEach((z,team)=>{
     const geometry=new T.PlaneGeometry(width,height,ground?128:1);
     const pos=geometry.attributes.position;
     for(let i=0;ground && i<pos.count;i++) pos.setY(i,pos.getY(i)+ground(pos.getX(i),z));
@@ -48,7 +48,10 @@ export function createBarriers(world,halfWidth,ground) {
   world.add(group);
   group.visible=false;
   return {
-    show(enabled,player,roster) {
+    // Permanent, flat spawn curtains use the same planes for fire and sight.
+    cover:()=>lines.map(z=>new T.Box3(
+      new T.Vector3(-halfWidth,0,z-.035),new T.Vector3(halfWidth,height,z+.035))),
+    show(enabled,player,roster=[]) {
       group.visible=enabled;
       for(const p of roster) if(p.group) p.group.visible=!enabled || p.team===player.team;
     },

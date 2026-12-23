@@ -99,6 +99,12 @@ export function createRadar(layout) {
     map.fillRect(i*extent/4,-cy/scale,.12,canvas.height/scale);
     map.fillRect(-extent,i*extent/4,2*extent,.12);
   }
+  if(layout.baseLine) for(const side of [1,-1]) {
+    map.fillStyle=side>0?'#35cef73b':'#ff88433b';
+    map.fillRect(-w,side*layout.baseLine,2*w,side*(h-layout.baseLine));
+    map.fillStyle=side>0?'#66e3ff':'#ff985c';
+    map.fillRect(-w,side*layout.baseLine-.16,2*w,.32);
+  }
   for(const [x,z,width,depth,,kind] of layout.walls) {
     if(kind==='edge') continue;
     map.fillStyle=layout.outline && kind==='perch'?'#bb8c48':'#637e8b';

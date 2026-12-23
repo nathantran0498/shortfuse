@@ -3,7 +3,14 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
 export const feet=p=>(p.ground||0)+p.height;
-function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead},roster=[]) {
+function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=>0,roof,overhead},roster=[]) {
+  const inBase=p=>!!baseLine && (p.team?-p.z:p.z)>=baseLine;
+  // Only the owning team may cross the threshold, even while airborne.
+  function respectsBase(p,z) {
+    if(!baseLine) return true;
+    const team=p.team??p.owner?.team;
+    return team===undefined || (team?z:-z)<=baseLine-radius;
+  }
   function ceiling(x,z) {
     if(overhead) return overhead(x,z);
     return roof && Math.abs(x-roof[0])<roof[2]/2 && Math.abs(z-roof[1])<roof[3]/2?roof[5]:Infinity;
@@ -150,7 +157,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     for(let r=gap;r<=diameter*3;r+=radius/2) for(let i=0;i<16;i++) {
       const a=angle+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8;
       const x=p.x+r*Math.cos(a),z=p.z+r*Math.sin(a);
-      if(!clear(x,z,y) || blocker(p,x,z,y) || !open(p,{x,z}) ||
+      if(!respectsBase(p,z) || !clear(x,z,y) || blocker(p,x,z,y) || !open(p,{x,z}) ||
           limits?.some(line=>(p.z-line)*(z-line)<=0) || y>ceiling(x,z)-1.88) continue;
       moveTerrain(p,x-p.x,z-p.z);
       return;
@@ -185,7 +192,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     const y=(p.ground||0)+(p.height||0);
     const before=perchAt(p.x,p.z);
     if(clear(p.x+dx,p.z,y) && (!overhead || y<=ceiling(p.x+dx,p.z)-1.88)) p.x+=dx;
-    if(!limits?.some(line=>(p.z-line)*(p.z+dz-line)<=0) &&
+    if(respectsBase(p,p.z+dz) && !limits?.some(line=>(p.z-line)*(p.z+dz-line)<=0) &&
        clear(p.x,p.z+dz,y) && !(y>ceiling(p.x,p.z+dz)-1.88)) p.z+=dz;
     const after=perchAt(p.x,p.z);
     p.ground=after?.height??ground(p.x,p.z);
@@ -199,7 +206,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,setGates,perchAt,dropPoint};
+  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,inBase,patrol,setGates,perchAt,dropPoint};
 }
 
 // Rebuild the visibility graph only when a temporary wall appears or falls.

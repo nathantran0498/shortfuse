@@ -64,7 +64,7 @@ export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
   const k=p.kit;
   k.X=Math.min(full(p),k.X+1);
-  if(event==='kill' && agents[p.hero].role==='Vanguard' && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
+  if(!k.refills && event==='kill' && agents[p.hero].role==='Vanguard' && !k.E && ++k.kills>=2) {k.E=1;k.kills=0;}
 }
 export function purchaseSkill(p,key) {
   const item=agents[p.hero][key],k=p.kit;
@@ -91,6 +91,10 @@ export function useSkill(p,key) {
     // A recall restores the charge, never the right to sell it.
     if(k.refundable[key]) k.refundable[key]--;
     k[key]--;
+    if(k.refills) {
+      k.refills[key].push(20);
+      return;
+    }
     if(key==='E' && p.hero==='Suture') k.cooldown=45;
     if(key==='E' && agents[p.hero].E.max===2) {
       if(k.extra) k.extra=false;
@@ -100,6 +104,14 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
+  if(k.refills && p.hp) for(const key of ['Q','C','E']) {
+    const queue=k.refills[key];
+    for(let i=0;i<queue.length;i++) queue[i]-=dt;
+    while(queue.length && queue[0]<=1e-8) {
+      queue.shift();
+      k[key]=Math.min(k[key]+1,agents[p.hero][key].max);
+    }
+  }
   for(const key of ['weak','reflect','calm','intoxicated','paranoia','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;

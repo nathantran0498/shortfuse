@@ -44,10 +44,10 @@
       <h1>Chơi kiểu nào?</h1>
       <div class="options">
         <a href="#tdm" class="card">
-          <img src="models/port.webp" alt="Cảng Đôi">
+          <img src="models/port.webp?v=port3" alt="Cảng Đôi">
           <svg class="symbol" viewBox="0 0 32 32"><path d="m5 24 14-14 6-2 2-6-6 2-2 6M4 20l8 8M2 30l6-6M6 11 4 3l8 2 4 4-6 6Zm14 8 6 6m-6 3 8-8m-4 4 6 6"/></svg>
           <span class="tag">3v3</span>
-          <div class="copy"><h2>TDM</h2><p>Mỗi lần hạ đối thủ được một điểm. Đội nào lên 15 trước là thắng.</p></div>
+          <div class="copy"><h2>TDM</h2><p>Mỗi phase đấu đến 20 mạng. Tổng số mạng sau 3 phase quyết định đội thắng.</p></div>
           <div class="bottom">Cảng Đôi <span>→</span></div>
         </a>
         <a href="#defuse" class="card">
@@ -163,7 +163,7 @@
       map.querySelector('h2').textContent=preview.alt;
       map.querySelector('p').textContent=defuse?
         'Băng qua đường ray tới A, luồn dưới mái nhà kho tới B hoặc đánh từ Mid qua trạm điều hành.':
-        'Hai nửa cảng giống hệt nhau. Coi chừng đối thủ vòng ra sau dãy container.';
+        'Chọn súng miễn phí trong nhà hồi sinh. Qua rào chắn, dùng các dãy container để áp sát đối thủ.';
       maps.querySelector('h1').focus({preventScroll:true});
     }
     window.addEventListener('hashchange',selectMode);
