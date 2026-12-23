@@ -64,6 +64,7 @@ export function menuMusic(parent,name) {
   document.addEventListener('visibilitychange',sync,options);
   settings();
   return {
+    settings,
     lock(quote) {
       if(!quote) return;
       voice=quote;

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="lobby.css?v=lab1">
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="collection.css">
+  <link rel="stylesheet" href="results.css?v=results1">
+  <link rel="stylesheet" href="history.css?v=save1">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -20,9 +22,13 @@
         <a href="#modes" data-page="play">Chơi ngay</a>
         <a href="#agents" data-page="agents">Đặc vụ</a>
         <a href="#inventory" data-page="inventory">Kho đồ</a>
+        <a href="#history" data-page="history">Lịch sử</a>
       </div>
       <a class="rangeLink" href="range.html" aria-label="Trường tập bắn" title="Trường tập bắn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg><span>Trường tập bắn</span></a>
       <button id="profile" title="Đổi tên"></button>
+      <button id="downloadSave" type="button" aria-label="Tải save" title="Tải save">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      </button>
     </nav>
   </header>
   <main>
@@ -37,6 +43,12 @@
         <button id="enter" type="submit">Vào sảnh</button>
         <button id="edit" type="button" hidden>Đổi tên</button>
       </div>
+      <input id="saveFile" type="file" accept=".json,application/json" hidden>
+      <button type="button" id="uploadSave">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
+        Nhập save <small>.JSON</small>
+      </button>
+      <p id="importError" role="alert" hidden></p>
     </form>
     <div id="choices" hidden>
     <div id="modes">
@@ -91,10 +103,22 @@
     </div>
     </div>
     <section id="collection" hidden></section>
+    <section id="matchHistory" hidden></section>
   </main>
+  <dialog id="restore" aria-labelledby="restoreTitle">
+    <div class="eyebrow">Nhập save</div>
+    <h2 id="restoreTitle"></h2>
+    <p id="restoreInfo"></p>
+    <p id="replaceNote">Save này sẽ thay thế hồ sơ, cài đặt và lịch sử trên trình duyệt này.</p>
+    <button type="button" id="backup">Tải save hiện tại</button>
+    <div class="actions"><button id="useSave">Dùng save này</button><button id="cancelSave">Hủy</button></div>
+    <p id="restoreError" role="alert" hidden></p>
+  </dialog>
+  <div id="saveMessage" role="status" hidden></div>
   <script type="module">
     import {showCollection} from './collection.js?v=rose3';
-    import {menuMusic} from './music.js';
+    import {menuMusic} from './music.js?v=save1';
+    import {setupSaves,showHistory} from './history.js?v=save1';
     import {nameField,savedName} from './profile.js?v=names1';
     const el=id=>document.getElementById(id);
     const input=el('nickname'),confirm=nameField(input);
@@ -103,7 +127,8 @@
     function welcome(edit=false) {
       const name=savedName();
       const returning=!!name && !edit;
-      nav.hidden=el('choices').hidden=el('collection').hidden=true;
+      nav.hidden=el('choices').hidden=el('collection').hidden=el('matchHistory').hidden=true;
+      el('importError').hidden=true;
       document.body.removeAttribute('data-page');
       document.title='Shortfuse · Hồ sơ người chơi';
       el('welcome').hidden=false;
@@ -117,13 +142,23 @@
       else {input.value=name;input.select();}
     }
     function enter(name) {
-      music??=menuMusic(nav,'lobby');
+      if(!music) {
+        music=menuMusic(nav,'lobby');
+        nav.append(el('downloadSave'));
+      }
       el('profile').textContent=name;
       el('profile').setAttribute('aria-label','Đổi tên '+name);
       nav.hidden=false;
       el('welcome').hidden=true;
       selectMode();
     }
+    setupSaves(name=>{
+      music?.settings();
+      input.value=name;
+      input.setCustomValidity('');
+      history.replaceState(null,'','#modes');
+      enter(name);
+    });
     el('edit').onclick=el('profile').onclick=()=>welcome(true);
     el('welcome').onsubmit=event=>{
       event.preventDefault();
@@ -136,14 +171,19 @@
       if(nav.hidden) return;
       const key=location.hash.slice(1);
       const [section,id]=key.split('/');
-      const page=['agents','inventory'].includes(section)?section:'play';
+      const page=['agents','inventory','history'].includes(section)?section:'play';
       document.body.dataset.page=page;
       for(const link of nav.querySelectorAll('[data-page]')) {
         if(link.dataset.page===page) link.setAttribute('aria-current','page');
         else link.removeAttribute('aria-current');
       }
       el('choices').hidden=page!=='play';
-      el('collection').hidden=page==='play';
+      el('collection').hidden=page!=='agents' && page!=='inventory';
+      el('matchHistory').hidden=page!=='history';
+      if(page==='history') {
+        showHistory(el('matchHistory'),id);
+        return;
+      }
       if(page!=='play') {
         showCollection(el('collection'),page,id);
         return;

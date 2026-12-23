@@ -1,0 +1,102 @@
+import {cleanName,savedName} from './profile.js?v=names1';
+import {heroes} from './agents.js?v=port3';
+
+const historyKey='shortfuse.history',limit=10;
+export const maps={
+  port:'Cảng Đôi',quay:'Khu Cảng Bỏ Hoang',temple:'Ngôi Đền Cổ',bank:'Phi Vụ Thế Kỷ',lab:'Phòng Thí Nghiệm'
+};
+
+function check(value) {
+  if(!value) throw new Error('Dữ liệu save không hợp lệ.');
+}
+function integer(value,min=0,max=1000000) {
+  check(Number.isSafeInteger(value) && value>=min && value<=max);
+  return value;
+}
+function nameOf(value) {
+  check(typeof value==='string' && value && cleanName(value)===value);
+  return value;
+}
+
+// Keep only the scoreboard data. Live players also hold rigs, AI and circular references.
+function playerRow({hero,name,team,stats,combat}) {
+  check(heroes.includes(hero));
+  const {damage,hits,heads,bonus,plants,defuses}=combat;
+  check(Number.isFinite(damage) && damage>=0 && damage<=1e8);
+  return {
+    hero,name:nameOf(name),team:integer(team,0,1),
+    stats:{kills:integer(stats.kills),deaths:integer(stats.deaths),assists:integer(stats.assists)},
+    combat:{damage,hits:integer(hits),heads:integer(heads,0,hits),bonus:integer(bonus),
+      plants:integer(plants),defuses:integer(defuses)}
+  };
+}
+
+function matchRecord({time,map,rounds,scores,viewer,roster}) {
+  check(typeof map==='string' && Object.hasOwn(maps,map));
+  const tdm=map==='port',size=tdm?3:5;
+  check(Array.isArray(roster) && roster.length===size*2);
+  const players=roster.map(playerRow);
+  check(players.filter(p=>p.team===0).length===size);
+  check(Array.isArray(scores) && scores.length===2);
+  return {time:integer(time,1,8640000000000000),map,rounds:integer(rounds,1,tdm?3:9),
+    scores:scores.map(n=>integer(n,0,tdm?60:5)),viewer:integer(viewer,0,players.length-1),roster:players};
+}
+function validateHistory(list) {
+  check(Array.isArray(list) && list.length<=limit);
+  const matches=list.map(matchRecord);
+  check(new Set(matches.map(m=>m.time)).size===matches.length);
+  return matches.sort((a,b)=>b.time-a.time);
+}
+export function recentMatches() {
+  return validateHistory(JSON.parse(localStorage.getItem(historyKey)??'[]'));
+}
+
+// Called once on entry to the final results, never while browsing archived boards.
+export function recordMatch(viewer,roster,scores,rounds,map) {
+  const history=recentMatches();
+  let time=Date.now();
+  while(history.some(m=>m.time===time)) time++;
+  const match=matchRecord({time,map,rounds,scores,viewer:roster.indexOf(viewer),roster});
+  history.unshift(match);
+  localStorage.setItem(historyKey,JSON.stringify(history.slice(0,limit)));
+}
+
+export function exportSave() {
+  const settings={
+    volume:Number(localStorage.getItem('shortfuse.volume')??65),
+    mouse:Number(localStorage.getItem('shortfuse.mouse')??100),
+    music:localStorage.getItem('shortfuse.music')!=='off'
+  };
+  return JSON.stringify({game:'Shortfuse',version:1,name:nameOf(savedName()),settings,history:recentMatches()});
+}
+export function parseSave(text) {
+  const data=JSON.parse(text);
+  check(data?.game==='Shortfuse' && data.version===1);
+  const {mouse,volume,music}=data.settings;
+  check(typeof music==='boolean' && mouse%5===0);
+  return {name:nameOf(data.name),history:validateHistory(data.history),
+    settings:{mouse:integer(mouse,10,300),volume:integer(volume,0,100),music}};
+}
+export function restoreSave({name,history,settings}) {
+  const entries=[
+    [historyKey,JSON.stringify(history)],['shortfuse.mouse',String(settings.mouse)],
+    ['shortfuse.volume',String(settings.volume)],['shortfuse.music',settings.music?'on':'off'],
+    ['shortfuse.name',name]
+  ];
+  const old=entries.map(([key])=>localStorage.getItem(key));
+  let written=0;
+  try {
+    for(const [key,value] of entries) {
+      localStorage.setItem(key,value);
+      written++;
+    }
+  } catch(error) {
+    // A browser quota failure must not leave half of a different profile installed.
+    while(written>0) {
+      const i=--written,key=entries[i][0];
+      if(old[i]===null) localStorage.removeItem(key);
+      else localStorage.setItem(key,old[i]);
+    }
+    throw error;
+  }
+}

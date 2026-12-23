@@ -2,6 +2,12 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM và Đặt Bom. Chọn chế độ rồi chọn ảnh bản đồ trong sảnh. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
+## Save và lịch sử đấu
+
+Trong sảnh, bấm **Tải save** ở góc trên bên phải để lưu tệp JSON gồm tên người chơi, độ nhạy chuột, âm lượng, tùy chọn nhạc nền và lịch sử đấu. Trên màn hình đăng nhập, chọn **Tiếp tục** để dùng hồ sơ có sẵn hoặc **Nhập save** để chọn tệp. Bạn có thể tải bản sao hồ sơ hiện tại trước khi xác nhận **Dùng save này**. Hồ sơ trong tệp sẽ thay thế dữ liệu hiện tại của Shortfuse trên trình duyệt.
+
+Mục **Lịch sử** giữ 10 trận TDM 3v3 và Đặt Bom 5v5 hoàn thành gần nhất, tính từ khi có tính năng này. Trận mới nhất nằm trên cùng. Bấm vào một trận để xem lại bảng điểm cả hai đội. Khi bạn đứng đầu đội mình, thẻ trận có ribbon vàng **MVP** hoặc ribbon bạc **MVP đội thua** nếu đội bạn thua. Các buổi tập và trận rời giữa chừng không được ghi lại.
+
 ## Tổng kết trận đấu
 
 Khi khóa, bạn nghe câu thoại riêng của đặc vụ mình chọn. Sau khi cả hai đội khóa xong, mỗi giây trong 5 giây đếm ngược có một âm báo.

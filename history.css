@@ -1,0 +1,153 @@
+/* Profile transfer */
+#uploadSave,#downloadSave,.returnHistory,.emptyMatches a{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+#uploadSave{margin-top:22px;padding:10px 14px;border:1px solid #9fbece69;border-radius:7px;
+  background:#061421b8;color:#e5f0f2;font-size:15px}
+#uploadSave small{font-size:10px;letter-spacing:.08em;color:#aec5cf;border-left:1px solid #bed8ee52;padding-left:10px}
+#downloadSave{flex:none;padding:0;width:40px;aspect-ratio:1;border:1px solid #dae7e742;border-radius:6px;
+  background:#0a1926b8;color:#d4e3e7}
+#downloadSave svg{display:block}
+#uploadSave:hover,#downloadSave:hover,.returnHistory:hover{border-color:#ffab74;color:#ffab74}
+#restore{width:min(430px,92vw);background:linear-gradient(130deg,#192f3c,#06141f);color:var(--cream);
+  border:1px solid #769cb066;border-top:3px solid var(--accent);border-radius:8px;padding:28px}
+#restore::backdrop{background:#030d16bf;backdrop-filter:blur(5px)}
+#restore h2{margin-top:8px;overflow-wrap:anywhere}
+#restore p{font-size:14px;min-height:0;margin-bottom:0}
+#restore .actions{margin-top:23px;gap:14px}
+#restore .actions button{font-size:15px}
+#backup{color:#ffb477;font-size:14px;padding:0;margin-top:8px;text-decoration:underline}
+#useSave,.emptyMatches a{padding:12px 18px;border-radius:6px;background:#ff9855;color:#081823;font-weight:800}
+#useSave:hover,.emptyMatches a:hover{background:#ffb076}
+#restore #restoreError,#welcome #importError,#saveMessage{color:#ffb3a7}
+#saveMessage{position:fixed;right:3vw;top:100px;background:#151c29;padding:14px;max-width:94vw}
+@media(max-width:1350px){
+  .sections a{padding-inline:1.2vw}
+  .sections{gap:0}
+}
+@media(max-width:1000px){
+  .sections a{padding-inline:8px;font-size:14px}
+}
+@media(max-width:800px){
+  [data-page] header{position:relative;padding-bottom:50px}
+  .sections{height:50px;position:absolute;bottom:0;left:0;width:100%;justify-content:center}
+  .sections a{flex:1}
+  [data-page] #profile{max-width:25vw}
+}
+@media(max-width:520px){
+  [data-page] header img{width:27vw}
+  [data-page] .musicToggle,#downloadSave,.rangeLink{width:32px;height:32px;padding:0;justify-content:center}
+  #downloadSave svg,.rangeLink svg{width:17px}
+  .sections a{padding-inline:3px;font-size:clamp(11px,3.3vw,14px)}
+  #welcome .actions{gap:10px;flex-wrap:wrap}
+  #enter{gap:20px}
+}
+
+/* Recent matches */
+[data-page=history] .art img{display:none}
+[data-page=history] .art:after{background:linear-gradient(110deg,#05131bf7,#0e2235ce 52%,#061521f7)}
+[data-page=history] main{width:min(100%,1470px);padding:clamp(26px,5vh,64px) var(--gutter) 48px;margin:0 auto}
+#matchHistory{font-variant-numeric:tabular-nums;--line:#b6d9ee38}
+#matchHistory h1{margin:5px 0 0;font-size:clamp(35px,3.6vw,62px)}
+.historyHeading,.totals,.matchAgent,.matchAgent .mvpRibbon{display:flex;align-items:center}
+.historyHeading{justify-content:space-between;margin-bottom:clamp(20px,3.2vh,38px)}
+.totals{color:#ffcf77;font-size:clamp(13px,1.12vw,17px);font-weight:700}
+.totals span{display:flex;align-items:center;gap:.45em;padding:0 1.4em;color:var(--tone);border-right:1px solid var(--line)}
+.totals span:last-child{border:0;padding-right:0}
+.totals b{font:italic 800 1.9em/1.2 var(--ui)}
+#matchHistory .win{--tone:#69ecd0}
+#matchHistory .loss{--tone:#ff837a}
+#matchHistory .draw{--tone:#d6deea}
+.matchCardRow{
+  display:grid;grid-template-columns:24% 13% 22% 15% 10% 12% 4%;align-items:center;
+  min-height:clamp(86px,7.3vw,110px);margin-bottom:10px;overflow:hidden;
+  border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:6px;
+  background:linear-gradient(105deg,color-mix(in srgb,var(--tone) 13%,#0b1b26),#0d202e 57%,#0b1a27);
+  color:#f5f6ed;text-align:center;font-size:clamp(14px,1.13vw,18px)
+}
+a.matchCardRow:hover,a.matchCardRow:focus-visible{border-color:var(--tone);background-color:#234053;filter:brightness(1.12)}
+.matchCardRow>svg{color:#c1d4db}
+.matchCardRow:hover>svg{color:var(--tone);transform:translateX(2px)}
+.matchCardRow small{display:block;font-size:.73em;color:#b2c7d3;letter-spacing:.09em;font-weight:750;text-transform:uppercase;margin-bottom:4px}
+.matchCardRow b{font-weight:800}
+.matchMap{align-self:stretch;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:10px 6%;
+  background:linear-gradient(90deg,#061725ed,#07172566 75%,#09192599),var(--arena) center/cover;
+  clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+.matchMap small{color:#d5e7ea}
+.matchMap b{font:italic 800 1.18em/1.25 var(--ui);text-shadow:0 1px 4px #0009}
+.matchScore small,.matchScore b{color:var(--tone)}
+.matchScore b{font:italic 800 1.62em/1.16 var(--ui)}
+.matchCardRow i{color:#85a1ae;font-weight:500;font-style:normal}
+.matchAgent{gap:.75em;text-align:left;padding-left:7%;border-left:1px solid var(--line)}
+.matchAgent img{width:3.6em;height:3.8em;object-fit:contain;filter:drop-shadow(0 3px 5px #05101a69)}
+.matchAgent .mvpRibbon{width:max-content;margin-top:4px;padding:3px 1em 3px .5em;
+  background:linear-gradient(100deg,#ffe7a5,#ffb448);color:#432405;gap:.38em;
+  clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%);
+  font:italic 800 .71em var(--ui);text-transform:uppercase}
+.loss .mvpRibbon{background:linear-gradient(100deg,#f3f8ff,#a9c7dc);color:#163148}
+#matchHistory svg[fill=currentColor]{fill:currentColor;stroke:none}
+.mvpRibbon svg{width:1.25em}
+.matchKda i{margin-inline:.13em}
+.matchAcs b{color:#ffda8c}
+.matchCardRow time{font-size:.85em;font-weight:650;color:#d2e2e7}
+.matchCardRow time small{margin:4px 0 0;font-size:.9em}
+.emptyMatches{background:linear-gradient(90deg,#091a29f5,#091a2977),url(models/quay.webp) center/cover;
+  border:1px solid var(--line);border-radius:10px;padding:clamp(26px,5vw,74px)}
+.emptyMatches h2{font-size:clamp(26px,2.4vw,40px)}
+.emptyMatches p{margin-bottom:22px}
+.returnHistory{font-weight:750;color:#ffb477;margin-bottom:18px}
+.returnHistory svg{transform:rotate(180deg)}
+
+/* The archive uses the same rows, team colors and ranking as the live results. */
+#matchHistory #results{position:relative;inset:auto;z-index:auto;overflow:visible;background:none;margin-top:28px;
+  font-size:clamp(13px,1.05vw,17px)}
+#matchHistory .matchCardRow:has(+ #results){grid-template-columns:24% 13% 22% 15% 10% 16%}
+#matchHistory #results .standings{width:100%;position:static;transform:none;container-type:inline-size}
+#matchHistory #results .standings:after{display:none}
+#matchHistory #results .boardHead h2{font-size:clamp(20px,2vw,34px)}
+#matchHistory #results .boardHead{gap:1em}
+.scrollScores{overflow-x:auto}
+.scrollHint{display:none}
+@container (width < 760px){
+  .scrollHint{display:block;margin-bottom:10px;color:#c4d6df;font-size:12px;font-weight:500}
+}
+#matchHistory #results table{min-width:760px}
+#matchHistory #results th{height:40px}
+#matchHistory #results td{height:clamp(43px,5.5vh,62px)}
+#matchHistory #results td img{width:2.6em;flex:none}
+#matchHistory #results td:nth-child(2){gap:.5em}
+@media(max-width:1000px){
+  .matchCardRow{font-size:13px}
+  .matchAgent img{width:3.15em}
+  .matchAgent{gap:.55em;padding-left:5%}
+}
+@media(max-width:800px){
+  .historyHeading{align-items:start;flex-direction:column;gap:12px}
+  .totals span{padding-inline:.84em}
+  .totals span:first-child{padding-left:0}
+  .totals b{font-size:1.36em}
+  .matchCardRow,#matchHistory .matchCardRow:has(+ #results){
+    grid-template-columns:1fr 24% 19% 26px;grid-template-rows:auto auto;
+    grid-template-areas:"map score score arrow" "hero kda acs time";gap:0;padding-bottom:6px}
+  .matchMap{grid-area:map;min-height:68px}
+  .matchMap b{font-size:1.07em}
+  .matchScore{grid-area:score}
+  .matchAgent{grid-area:hero;border:0}
+  .matchAgent img{height:3.5em;width:2.8em}
+  .matchKda{grid-area:kda}
+  .matchAcs{grid-area:acs}
+  .matchCardRow>svg{grid-area:arrow}
+  .matchCardRow time{grid-area:map;justify-self:end;margin-right:26px;z-index:1;font-size:11px}
+  .matchMap{padding-right:108px}
+}
+@media(max-width:590px){
+  .matchCardRow,#matchHistory .matchCardRow:has(+ #results){
+    grid-template-columns:44% 21% 13% 22%;
+    grid-template-areas:"map map score score" "hero kda acs time";font-size:12px}
+  .matchMap{padding-right:24px}
+  .matchCardRow time{grid-area:time;margin:0;justify-self:center;font-size:10px}
+  .matchCardRow>svg{grid-area:score;justify-self:end;width:14px;margin-right:6px}
+  .matchScore{padding-right:12px}
+  .matchAgent{padding-left:4%;gap:4px}
+  .matchAgent .mvpRibbon{font-size:8px}
+  .matchKda i{margin:0}
+  #matchHistory #results .boardHead{font-size:11px}
+}

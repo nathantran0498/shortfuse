@@ -1,17 +1,53 @@
-import {rankMatch,formatDamage} from './scoreboard.js?v=menu2';
+import {recordMatch} from './player-save.js?v=save1';
+import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
-import {agents} from './agents.js?v=vitra78';
+import {agents} from './agents.js?v=port3';
 
 const number=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
 const fmt=n=>number.format(n);
 const accuracy=row=>row.p.combat.hits?fmt(row.hs)+'%':'—';
 const arrow='<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M0 10H29M20 1L29 10L20 19" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
-const medal=`<svg viewBox="0 0 64 56" aria-hidden="true" fill="currentColor">
+export const medal=`<svg viewBox="0 0 64 56" aria-hidden="true" fill="currentColor">
   <path d="M0 10L15 14L25 32L9 25ZM64 10L49 14L39 32L55 25ZM32 0L46 14L32 39L18 14ZM11 32L32 45L53 32L49 43L32 55L15 43Z"/></svg>`;
+
+export function createStandings(viewer,ranked,bomb) {
+  const board=document.createElement('div');
+  board.className='standings';
+  board.innerHTML=`
+      <div class="boardHead"><h2>Bảng điểm</h2><span>Đội bạn</span><span>Đối thủ</span></div>
+      <table aria-label="Xếp hạng cả trận">
+        <thead><tr><th>#</th><th>Người chơi</th><th aria-sort="descending">ACS ↓</th>
+          <th>Hạ</th><th>Chết</th><th>Hỗ trợ</th><th title="Số viên trúng đầu chia cho số viên trúng địch">HS%</th>
+          <th>Sát thương</th>${bomb?'<th>Đặt</th><th>Gỡ</th>':''}</tr></thead>
+        <tbody></tbody>
+      </table>`;
+  const body=board.querySelector('tbody');
+  const mvp=ranked.find(row=>row.p.team===viewer.team);
+  const bestEnemy=ranked.find(row=>row.p.team!==viewer.team);
+  ranked.forEach((row,index)=>{
+    const {p,acs}=row,{kills,deaths,assists}=p.stats;
+    const tr=body.insertRow();
+    tr.style.setProperty('--order',index);
+    tr.className=p.team===viewer.team?'friendly':'opponent';
+    if(p===viewer) tr.classList.add('you');
+    tr.insertCell().textContent=index+1;
+    const identity=tr.insertCell(),name=document.createElement('b');
+    name.textContent=p.name;
+    identity.append(avatar(p.hero),name);
+    if(p===viewer) identity.insertAdjacentHTML('beforeend','<em>Bạn</em>');
+    if(row===mvp || row===bestEnemy) identity.insertAdjacentHTML('beforeend','<span title="MVP đội">'+medal+'</span>');
+    const data=[fmt(acs),kills,deaths,assists,accuracy(row),formatDamage(p.combat.damage)];
+    if(bomb) data.push(p.combat.plants,p.combat.defuses);
+    for(const value of data) tr.insertCell().textContent=value;
+    tr.cells[6].title=p.combat.heads+' viên trúng đầu / '+p.combat.hits+' viên trúng địch';
+  });
+  return board;
+}
 
 export function showResults(viewer,roster,scores,rounds,play,audio) {
   const {mode,map,temple,bank}=document.body.dataset;
   const bomb=mode==='defuse';
+  const mapId=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port';
   const ranked=rankMatch(roster,rounds);
   const team=ranked.filter(row=>row.p.team===viewer.team);
   const mvp=team[0],p=mvp.p;
@@ -20,7 +56,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   const root=document.createElement('main');
   root.id='results';
   root.className=outcome;
-  root.style.setProperty('--map','url(models/'+(document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port')+'.webp?v=port3)');
+  root.style.setProperty('--map','url(models/'+mapId+'.webp?v=port3)');
   root.style.setProperty('--hero',agents[p.hero].color);
   root.innerHTML=`
     <div class="resultMap"></div>
@@ -47,15 +83,6 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
         <div class="squad"></div>
       </div>
     </div>
-    <div class="standings" hidden>
-      <div class="boardHead"><h2>Bảng điểm</h2><span>Đội bạn</span><span>Đối thủ</span></div>
-      <table aria-label="Xếp hạng cả trận">
-        <thead><tr><th>#</th><th>Người chơi</th><th aria-sort="descending">ACS ↓</th>
-          <th>Hạ</th><th>Chết</th><th>Hỗ trợ</th><th title="Số viên trúng đầu chia cho số viên trúng địch">HS%</th>
-          <th>Sát thương</th>${bomb?'<th>Đặt</th><th>Gỡ</th>':''}</tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
     <div class="resultFoot"><a href="./#modes">← &nbsp; Về sảnh</a>
       <div class="rules" hidden><b>ACS</b> = Tổng điểm ÷ ${rounds} ${bomb?'ván':'phase'} · 1 điểm mỗi sát thương · Hạ +5 · Hỗ trợ +3${bomb?' · Đặt hoặc gỡ +10':''}
         <br>Hạ 2 / 3 / 4 / 5 địch trong một ${bomb?'ván':'phase'} được thưởng 10 / 20 / 35 / 50 điểm theo mốc cao nhất.</div>
@@ -70,24 +97,16 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
     img.title=row.p.name+' · '+(agents[row.p.hero].label||row.p.hero);
     el('.squad').append(img);
   }
-  const bestEnemy=ranked.find(row=>row.p.team!==viewer.team);
-  ranked.forEach((row,index)=>{
-    const {p,acs}=row,{kills,deaths,assists}=p.stats;
-    const tr=el('tbody').insertRow();
-    tr.style.setProperty('--order',index);
-    tr.className=p.team===viewer.team?'friendly':'opponent';
-    if(p===viewer) tr.classList.add('you');
-    tr.insertCell().textContent=index+1;
-    const identity=tr.insertCell(),name=document.createElement('b');
-    name.textContent=p.name;
-    identity.append(avatar(p.hero),name);
-    if(p===viewer) identity.insertAdjacentHTML('beforeend','<em>Bạn</em>');
-    if(row===mvp || row===bestEnemy) identity.insertAdjacentHTML('beforeend','<span title="MVP đội">'+medal+'</span>');
-    const data=[fmt(acs),kills,deaths,assists,accuracy(row),formatDamage(p.combat.damage)];
-    if(bomb) data.push(p.combat.plants,p.combat.defuses);
-    for(const value of data) tr.insertCell().textContent=value;
-    tr.cells[6].title=p.combat.heads+' viên trúng đầu / '+p.combat.hits+' viên trúng địch';
-  });
+  const standings=createStandings(viewer,ranked,bomb);
+  standings.hidden=true;
+  root.append(standings);
+  try {
+    recordMatch(viewer,roster,scores,rounds,mapId);
+  } catch {
+    const note=document.createElement('div');
+    note.textContent='Không thể lưu trận này vào lịch sử trên trình duyệt.';
+    el('.rules').prepend(note);
+  }
   const button=el('button');
   function action(label,fn) {
     button.innerHTML=label+arrow;
