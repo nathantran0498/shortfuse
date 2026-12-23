@@ -65,7 +65,7 @@
 
 /* Effects follow the vitals of the viewed character, including spectators. */
 .vitalStack{position:relative}
-#effects{position:absolute;bottom:calc(100% + 8px);left:0;display:flex;gap:5px;flex-wrap:wrap-reverse;width:max-content;max-width:26vw}
+#effects{display:flex;flex:none;gap:5px;flex-wrap:wrap-reverse;width:max-content;max-width:26vw}
 #effects>div{display:grid;justify-items:center;gap:2px;min-width:4.9em;padding:.42em .42em .32em;
   font-size:clamp(10px,.78vw,14px);line-height:1.35;white-space:nowrap;
   color:var(--effect);border:1px solid currentColor;border-radius:6px;box-shadow:0 2px 6px #01131d60}
@@ -77,7 +77,7 @@
 #effects svg path{stroke-width:2.1}
 #effects span{color:#fff;font-weight:700}
 #hud:has(#board:not([hidden])) #effects{visibility:hidden}
-@media(max-height:540px){#effects{bottom:calc(86% + 6px)}}
+#effects:not(:has(>div:not([hidden]))){display:none}
 
 /* Optical feed sits behind the game HUD so score and map stay sharp. */
 #remoteFeed{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#adffec;background:radial-gradient(ellipse,#0449540a 38%,#05111e8c 105%),repeating-linear-gradient(transparent 0 3px,#00151526 3px 4px)}
@@ -113,3 +113,9 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 #laserWarning[hidden]{display:none}
 #laserWarning svg{width:18px;height:18px;fill:none;stroke:#ffad6c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #laserWarning i{position:absolute;inset:auto 0 0;height:3px;background:#ff6545;transform:scaleX(var(--charge));transform-origin:left}
+#kit:has(.recastFill,.effectFill){padding-top:4.65em}
+#kit:has(.skillHint:not(.single)):has(.effectFill){padding-top:8.9em}
+#kit:has(.skillHint:not(.single)) .skillHint:has(.effectFill){bottom:calc(100% + 4.65em)}
+#abilityStack>#pickup.tetherWindow{position:relative;bottom:auto;left:auto;overflow:hidden}
+#pickup.tetherWindow:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:#bfa1ff;
+  transform-origin:left;transform:scaleX(var(--remaining))}

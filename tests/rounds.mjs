@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createArena} from '../arena.js';
 import {newAccount} from '../loadout.js';
-import {DefuseMatch,gates} from '../rounds.js';
+import {DefuseMatch,gates,barrierCue} from '../rounds.js';
 import {fusePulse} from '../objective.js';
 
 const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
@@ -68,3 +68,16 @@ for(const step of [.033,1/60,.02]) {
   assert.deepEqual(heard,expected);
 }
 console.log('Checked port obstacles, gate collision, 5–4 and 5–0 matches, 99 fuse pulses');
+
+for(const step of [1/144,1/60,.033,.24,.63]) {
+  const calls=[],m=new DefuseMatch();
+  while(m.buying) {
+    const before=m.seconds;
+    m.advance(step);
+    const cue=barrierCue(before,m.seconds);
+    if(cue) calls.push(cue);
+  }
+  assert.deepEqual(calls,['countdown','countdown','countdownLast']);
+}
+assert.equal(barrierCue(3.5,.8),'countdownLast');
+assert.equal(barrierCue(2,0),undefined);

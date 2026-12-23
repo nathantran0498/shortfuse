@@ -97,7 +97,7 @@ export function chooseRoster(name,defuse,solo,audio) {
   document.body.append(view);
   const names=[name,...(solo?[]:nextBots(name,2*size-1))];
   const picks=[[],[]];
-  let selected=heroes[0],locked=false;
+  let selected=null,locked=false;
   const start=performance.now();
   const times=names.map((_,i)=>i?2+i*1.2+Math.random()*3:60);
   const roles=['',...new Set(heroes.map(h=>agents[h].role))];
@@ -123,9 +123,9 @@ export function chooseRoster(name,defuse,solo,audio) {
             <i></i></button>`).join('')}
         </div>
         <div class="pickDock">
-          <div class="choice"><b></b><span></span></div>
+          <div class="choice"><b>Chưa chọn</b><span></span></div>
           <div class="skillKeys"></div>
-          <button id="lock">${icon('lock')}<span></span></button>
+          <button id="lock" disabled>${icon('lock')}<span>Khóa</span></button>
         </div>
       </div>
       ${solo?'':lineup(1)}
@@ -171,11 +171,12 @@ export function chooseRoster(name,defuse,solo,audio) {
     el('.choice span').textContent=info.role;
     el('.skillKeys').innerHTML=keys.map(key=>`<button aria-label="${key} · ${info[key].name}">
       ${skillIcon(hero,key)}<kbd>${key}</kbd>${skill(hero,key)}</button>`).join('');
+    el('#lock').disabled=false;
     el('#lock span').textContent='Khóa '+label(hero);
     updateTeams();
   }
   function lockPlayer() {
-    if(locked) return;
+    if(locked || !selected) return;
     locked=true;
     picks[0][0]=selected;
     audio.start();
@@ -205,7 +206,9 @@ export function chooseRoster(name,defuse,solo,audio) {
     for(const card of buttons) card.hidden=!!role && agents[card.dataset.hero].role!==role;
     el('.cards').scrollTop=0;
   };
-  choose(selected);
+  // A replay can leave the pointer resting over a card as the page reloads.
+  view.addEventListener('pointermove',()=>view.classList.add('pointerMoved'),{once:true});
+  updateTeams();
   return new Promise(resolve=>{
     let end=0,lastCount=0;
     function update() {
@@ -215,7 +218,10 @@ export function chooseRoster(name,defuse,solo,audio) {
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
           if(i) picks[t][slot]=random(available(picks,t).filter(h=>t || h!==selected));
-          else lockPlayer();
+          else {
+            selected??=random(available(picks,0));
+            lockPlayer();
+          }
           changed=true;
         }
       }

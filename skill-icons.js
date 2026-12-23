@@ -1,5 +1,8 @@
 import {agents,keys} from './agents.js?v=vitra78';
-import {satchelFuse,satchelReady} from './skills.js?v=vitra78';
+import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=recast1';
+import {optics} from './vitra.js?v=optics1';
+import {sand} from './sand.js';
+import {duration,effectFraction} from './status-effects.js?v=rose2';
 
 import {skillIcon} from './agent-symbols.js?v=vitra78';
 export {skillIcon};
@@ -52,14 +55,18 @@ function mouseHint(kind) {
   return hintBubble(width,label,`
       ${icon(left,7,'#86f8e1')}${mouse(37,false)}
       ${right?`<path d="M63 7v20" stroke="#667083"/>
-        ${icon(right,71,right==='bounceOn'?'#64f5bc':right==='cancel'?'#ff9c9c':'#d5baff')}${mouse(100,true)}`:''}`);
+        ${icon(right,71,right==='bounceOn'?'#64f5bc':right==='cancel'?'#ff9c9c':'#d5baff')}${mouse(100,true)}`:''}`,undefined,kind==='laser');
 }
 
-function hintBubble(width,label,content,border='#c1afff') {
-  return `<svg class="skillHint${width===64?' single':''}" viewBox="0 0 ${width} 43" role="img" aria-label="${label}" fill="none">
-    <path d="M9 1H${width-9}q8 0 8 8v17q0 8-8 8H${width/2+7}l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
+function hintBubble(width,label,content,border='#c1afff',timed=false) {
+  const track=timed?`<g transform="translate(7 32)">
+    <rect width="${width-14}" height="4" rx="2" fill="#445069"/>
+    <rect class="${timed==='effect'?'effectFill':'recastFill'}" width="${width-14}" height="4" rx="2" fill="#79f7da"/>
+  </g>`:'';
+  return `<svg class="skillHint${width===64?' single':''}" viewBox="0 0 ${width} ${timed?50:43}" role="img" aria-label="${label}" fill="none">
+    <path d="M9 1H${width-9}q8 0 8 8v${timed?24:17}q0 8-8 8H${width/2+7}l-7 7-7-7H9q-8 0-8-8V9q0-8 8-8Z"
       fill="#101929" fill-opacity=".96" stroke="${border}" stroke-width="1.4"/>
-    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">${content}</g>
+    <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">${content}</g>${track}
   </svg>`;
 }
 
@@ -70,16 +77,44 @@ function satchelHint(ready) {
       <rect x="7" y="7" width="21" height="21" rx="4"/>
       <circle cx="17" cy="17" r="5"/><path d="M19 19l4 4"/>
       <path d="M46 5l2 8 8-4-4 8 6 4-9 1-2 7-4-7-9 1 6-6-5-7 8 3Z" fill="${color}" fill-opacity=".24"/>
-    </g>`,color);
+    </g>`,color,true);
 }
 
-export function skillSlot(pov,key,selected,reactivate,equipped,satchel) {
+const repeatActions={
+  footdisc:['Bấm Q để dừng đĩa','M6 6h12v12H6z'],
+  sandwall:['Bấm Q để dừng tường cát','M8 5v14m8-14v14'],
+  anchor:['Bấm E để trở về dấu mốc','M9 5l-6 6 6 6M3 11h12a6 6 0 0 1 0 12'],
+  tether:['Bấm F để kéo về neo','M12 3l3 3-3 3-3-3zM12 9v12M3 13q9 15 18 0'],
+  drone:['Bấm C để thoát drone','M10 3H4v18h6m-2-9h13m-6-6 6 6-6 6']
+};
+const keyPaths={Q:'M15 20l6 5M4 14a8 9 0 1 0 16 0 8 9 0 1 0-16 0',
+  E:'M18 5H6v18h12M6 14h10',F:'M18 5H6v18M6 14h10',C:'M19 7a9 10 0 1 0 0 14'};
+function repeatHint(kind,key,ready) {
+  const [label,path]=repeatActions[kind];
+  const color=ready?'#86f8e1':'#8591a3';
+  return hintBubble(64,label,`<g data-action="${kind}" stroke="${color}" stroke-width="2">
+    <rect x="7" y="6" width="22" height="22" rx="4"/>
+    <path transform="translate(10 7) scale(.68)" stroke-width="3" d="${keyPaths[kind==='tether'?'F':key]}"/>
+    <path transform="translate(34 5)" d="${path}"/></g>`,color,true);
+}
+
+const buffs={Bastion:'armor',Vitra:'reflect',Amore:'calm',Myth:'haste'};
+function effectHint(meta,effect) {
+  return hintBubble(64,meta.name+' đang có hiệu lực',`
+    <g data-buff="${effect}" stroke="#8dffbd" stroke-width="2.1">
+      <circle cx="15" cy="17" r="9"/><path d="M15 11v6l4 2"/>
+    </g>
+    <text x="43" y="22" text-anchor="middle" font-size="14" font-weight="800" fill="white" stroke="none"></text>`,
+    '#8dffbd','effect');
+}
+
+export function skillSlot(pov,key,selected,reactivate,equipped,satchel,repeat,effect) {
   const meta=agents[pov.hero][key],k=pov.kit,n=k[key],ultimate=key==='X';
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
     key==='E' && agents[pov.hero].role==='Vanguard' && !n?k.kills+'/2':'';
   return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
-    ${satchel?.show?satchelHint(satchel.ready):selected && n?mouseHint(equipped):''}
+    ${satchel?.show?satchelHint(satchel.ready):repeat?repeatHint(repeat,key,!k.suppressed && !k.stun):selected && n?mouseHint(equipped):effect?effectHint(meta,effect):''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
     <div class="${ultimate?'ultPoints':'charges'}">${cells}</div>
     <kbd>${key}</kbd>
@@ -87,7 +122,12 @@ export function skillSlot(pov,key,selected,reactivate,equipped,satchel) {
 }
 
 export function abilityBar(kit) {
-  let last='';
+  let last='',fill,timers=[];
+  function progress(bar,value) {
+    const left=Math.max(0,Math.min(1,value));
+    bar.setAttribute('transform','scale('+left+' 1)');
+    bar.setAttribute('fill',left<=.2?'#ff916f':'#79f7da');
+  }
   return (pov,skills,active,remote)=>{
     kit.hidden=!pov.hp;
     if(kit.hidden) return;
@@ -98,14 +138,64 @@ export function abilityBar(kit) {
       show:!remote && (!active || active.kind==='satchel'),
       ready:satchelReady(bag) && !k.suppressed && !k.stun && !active?.release
     };
-    const diffuser=pov.hero==='Amore' && skills.owned(pov,'perfume');
-    const rearm=pov.hero==='Vitra' && skills.owned(pov,'anchor')?'E':pov.hero==='Coda' && skills.owned(pov,'footdisc')?'Q':diffuser && !diffuser.trigger?'E':pov.hero==='Dune' && skills.owned(pov,'sandwall')?.moving?'Q':
-      pov.hero==='Miro' && skills.owned(pov,'camera') && !skills.owned(pov,'camera').disabled?'E':'';
+    let rearm='',repeat='',fraction=1;
+    const owned=kind=>skills.owned(pov,kind);
+    if(pov.hero==='Scout') {
+      if(remote?.kind==='drone') {
+        rearm='C';repeat='drone';fraction=1-remote.age/droneTime;
+      } else if(active?.kind==='laser' && !active.release) fraction=active.time/laserTime;
+      else if(bag && !bag.flying) fraction=1-bag.age/satchelFuse;
+    } else if(pov.hero==='Vitra') {
+      const mark=owned('anchor');
+      if(mark) {rearm='E';repeat='anchor';fraction=1-mark.age/optics.mark;}
+    } else if(pov.hero==='Suture') {
+      const tether=skills.tetherFor?.(pov);
+      if(tether && tether.owner===pov) {rearm='E';repeat='tether';fraction=1-tether.age/duration.tether;}
+    } else if(pov.hero==='Coda') {
+      const disc=owned('footdisc');
+      if(disc) {rearm='Q';repeat='footdisc';fraction=1-disc.travel/disc.limit;}
+    } else if(pov.hero==='Dune') {
+      const wall=owned('sandwall');
+      if(wall?.moving) {rearm='Q';repeat='sandwall';fraction=1-wall.traveled/sand.wallTravel;}
+    } else if(pov.hero==='Amore') {
+      const device=owned('perfume');
+      if(device && !device.trigger) rearm='E';
+    } else if(pov.hero==='Miro') {
+      const camera=owned('camera');
+      if(camera && !camera.disabled) rearm='E';
+    }
     const equipped=remote || active?.release?null:active?.bounce?'prismBounce':active?.kind;
-    const state=[equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,
-      satchel?.seconds,satchel?.show,satchel?.ready].join('|');
-    if(state===last) return;
-    kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm,equipped,key==='Q' && satchel)).join('');
-    last=state;
+    // Adjacent mouse hints are wider than one slot. Keep the equipped action legible.
+    if(equipped || (remote && repeat!=='drone')) repeat='';
+    const buff=buffs[pov.hero];
+    const effects={Q:buff && k[buff]>0?buff:null,E:k.flight>0?'flight':null,X:k.channel>0?'channel':null};
+    // Multiple charges can share one slot. Show the next effect to expire.
+    const windows={};
+    for(const o of skills.objects||[]) {
+      if(o.owner!==pov) continue;
+      const window=effectWindow(o);
+      if(!window || window.seconds>=windows[o.kind]?.seconds) continue;
+      effects[o.key]=o.kind;
+      windows[o.kind]=window;
+    }
+    const state=[effects.Q,effects.C,effects.E,effects.X,equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,repeat,
+      !!k.suppressed,!!k.stun,satchel?.seconds,satchel?.show,satchel?.ready].join('|');
+    if(state!==last) {
+      kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm,equipped,
+        key==='Q' && satchel,key===rearm && repeat,effects[key])).join('');
+      fill=kit.querySelector?.('.recastFill');
+      timers=Array.from(kit.querySelectorAll?.('[data-buff]')||[],node=>{
+        const bubble=node.ownerSVGElement;
+        return {effect:node.dataset.buff,bar:bubble.querySelector('.effectFill'),label:bubble.querySelector('text')};
+      });
+      last=state;
+    }
+    if(fill) progress(fill,fraction);
+    for(const {effect,bar,label} of timers) {
+      progress(bar,windows[effect]?.fraction??effectFraction(pov,effect));
+      const seconds=windows[effect]?.seconds??k[effect];
+      const text=(seconds<1?(Math.ceil(seconds*10)/10).toFixed(1):Math.ceil(seconds-1e-8))+'s';
+      if(label.textContent!==text) label.textContent=text;
+    }
   };
 }

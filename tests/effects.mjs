@@ -1,3 +1,4 @@
+import {sand} from '../sand.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startKit,tickKit,heroes,keys,agents} from '../agents.js';
@@ -72,7 +73,7 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
     const html=skillSlot(p,key,true,false,kind);
     const actions=[...html.matchAll(/data-action="(\w+)"/g)].map(m=>m[1]);
     assert.equal(actions.join(' '),expected[hero][i],hero+key);
-    assert.equal((html.match(/<rect /g)||[]).length,actions.length);
+    assert.equal((html.match(/<rect /g)||[]).length,actions.length+(kind==='laser'?2:0));
     if(actions.length) {
       assert.match(html,/class="skillHint[^"]*"[^>]+aria-label="Chuột trái /);
       assert.equal(html.includes('chuột phải'),actions.length===2);
@@ -114,4 +115,108 @@ test('A spent Scout Q shows a waiting bubble, then a detonation key and countdow
   assert.match(render(),/<small>1s<\/small>/);
   bag=null;
   assert(!render().includes('detonate'));
+});
+
+test('Timed recast bars follow actual disc travel, wall travel, anchor and tether clocks',()=>{
+  for(const [hero,kind,initial,half] of [
+    ['Coda','footdisc',{limit:4,travel:0},{travel:2}],
+    ['Dune','sandwall',{moving:true,traveled:0},{traveled:sand.wallTravel/2}],
+    ['Vitra','anchor',{age:0},{age:5}],
+    ['Suture','tether',{age:0},{age:duration.tether/2}],
+    ['Scout','satchel',{age:0,flying:false},{age:2.5}]
+  ]) {
+    const p={hero,hp:100};
+    startKit(p,true,true);
+    let live={owner:p,...initial};
+    const skills={owned:(_,name)=>name===kind && live,tetherFor:()=>live};
+    const fill={setAttribute(k,v){this[k]=v;}};
+    const kit={querySelector(){return this.innerHTML.includes('recastFill')?fill:null;}};
+    const render=abilityBar(kit);
+    render(p,skills);
+    assert.match(kit.innerHTML,/recastFill/,hero);
+    assert.equal(fill.transform,'scale(1 1)');
+    Object.assign(live,half);
+    render(p,skills);
+    assert.equal(fill.transform,'scale(0.5 1)');
+    live=null;
+    render(p,skills);
+    assert(!kit.innerHTML.includes('recastFill'));
+  }
+});
+
+test('Scout drone and laser bars clear on exit or firing, persistent devices have no deadline',()=>{
+  const p={hp:100,hero:'Scout'},kit={};
+  const render=abilityBar(kit),skills={owned:()=>null};
+  startKit(p,true,true);
+  render(p,skills,null,{kind:'drone',key:'C',age:2});
+  assert.match(kit.innerHTML,/recastFill/);
+  render(p,skills);
+  assert(!kit.innerHTML.includes('recastFill'));
+  const laser={kind:'laser',key:'X',time:8};
+  render(p,skills,laser);
+  assert.match(kit.innerHTML,/recastFill/);
+  laser.release=true;
+  render(p,skills,laser);
+  assert(!kit.innerHTML.includes('recastFill'));
+  for(const hero of ['Miro','Amore']) {
+    p.hero=hero;
+    render(p,{owned:()=>({})});
+    assert(kit.innerHTML.includes('↻') && !kit.innerHTML.includes('recastFill'));
+  }
+});
+
+test('Personal effect bubbles follow the same clock as status badges and disappear on early breaks',()=>{
+  for(const [hero,effect] of [['Vitra','reflect'],['Bastion','armor'],['Myth','haste'],['Amore','calm'],
+      ['Myth','flight'],['Coda','channel']]) {
+    const p={hero,hp:100},skills={owned:()=>null};
+    startKit(p,true,true);
+    const total=effect==='channel'?(p.kit.channelDuration=1.5):duration[effect];
+    const bar={setAttribute(k,v){this[k]=v;}},label={};
+    const node={dataset:{buff:effect},ownerSVGElement:{querySelector:s=>s==='text'?label:bar}};
+    const kit={querySelectorAll(){return this.innerHTML.includes('effectFill')?[node]:[];}};
+    const render=abilityBar(kit);
+    p.kit[effect]=total;
+    render(p,skills);
+    assert(kit.innerHTML.includes('data-buff="'+effect+'"'));
+    assert.equal(bar.transform,'scale(1 1)');
+    p.kit[effect]=total/2;
+    render(p,skills);
+    assert.equal(bar.transform,'scale(0.5 1)');
+    assert(label.textContent.endsWith('s'));
+    p.kit[effect]=0;
+    render(p,skills);
+    assert(!kit.innerHTML.includes('effectFill'));
+  }
+});
+
+test('Vitra can see her shield and anchor windows together',()=>{
+  const p={hero:'Vitra',hp:100},kit={},skills={owned:()=>({age:4})};
+  startKit(p,true,true);
+  p.kit.reflect=3.8;
+  const render=abilityBar(kit);
+  render(p,skills);
+  assert(kit.innerHTML.includes('effectFill') && kit.innerHTML.includes('recastFill'));
+  p.kit.reflect=0;
+  render(p,skills);
+  assert(!kit.innerHTML.includes('effectFill') && kit.innerHTML.includes('recastFill'));
+});
+
+test('Deployed effect timers ignore flight, outages and untriggered seams and use the nearest smoke expiry',()=>{
+  const p={hero:'Bastion',hp:100};
+  startKit(p,true,true);
+  const bar={setAttribute(k,v){this[k]=v;}},label={};
+  const node={dataset:{buff:'smoke'},ownerSVGElement:{querySelector:s=>s==='text'?label:bar}};
+  const kit={querySelectorAll(){return this.innerHTML.includes('effectFill')?[node]:[];}};
+  const render=abilityBar(kit);
+  const smoke={owner:p,key:'E',kind:'smoke',age:8};
+  const objects=new Set([smoke,{...smoke,age:14},{...smoke,owner:{},age:15},
+    {...smoke,kind:'grenade',key:'C',age:1,flying:true},{...smoke,kind:'rift',age:0},
+    {...smoke,kind:'wall',disabled:2,key:'C'}]);
+  render(p,{objects});
+  assert.equal(label.textContent,'2s');
+  assert.equal(bar.transform,'scale(0.125 1)');
+  assert.equal((kit.innerHTML.match(/effectFill/g)||[]).length,1);
+  render(p,{objects:[smoke]});
+  assert.equal(label.textContent,'8s');
+  assert.equal(bar.transform,'scale(0.5 1)');
 });

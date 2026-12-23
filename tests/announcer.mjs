@@ -145,12 +145,17 @@ test('Round text and audio wait for a completed defuse or explosion after the th
     else objective.advance(40,roster,0,false);
     assert.equal(objective.winner,defuse?0:1);
     finish();
+    const result=defuse?'bomb-defused':'bomb-detonated';
+    assert.equal(announcer.title,defuse?'BOMB DEFUSED!':'BOMB DETONATED!');
+    assert.deepEqual(audio,[result]);
+    assert(readFileSync(new URL('../audio/'+result+'.mp3',import.meta.url)).length>5000);
+    announcer.advance(1.5);
     assert.equal(announcer.title,'ACE!');
-    assert.deepEqual(audio,['ace']);
+    assert.deepEqual(audio,[result,'ace']);
     announcer.advance(3);
     finish();
     assert.equal(announcer.title,'');
-    assert.deepEqual(audio,['ace']);
+    assert.deepEqual(audio,[result,'ace']);
   }
 });
 
@@ -184,17 +189,20 @@ test('Fifth kill waits for round resolution and the global ACE before the agent 
   objective.hold(player,.01);
   assert.equal(objective.winner,0);
   announcer.finishRound(roster,objective,1);
-  voices.advance(.6);
-  assert.deepEqual(heard.map(l=>l.name),['ace']);
-  heard[0].paused=true;
-  voices.advance(.5);
-  assert.equal(heard.length,1);
+  assert.equal(heard[0].name,'bomb-defused');
   heard[0].ended=true;
+  announcer.advance(1.5);
+  voices.advance(.6);
+  assert.deepEqual(heard.map(l=>l.name),['bomb-defused','ace']);
+  heard[1].paused=true;
+  voices.advance(.5);
+  assert.equal(heard.length,2);
+  heard[1].ended=true;
   voices.advance(.1);
-  assert.equal(heard.length,1);
+  assert.equal(heard.length,2);
   announcer.finishRound(roster,{winner:0},1);
   voices.advance(.2);
-  assert.deepEqual(heard.map(l=>l.name),['ace','combat/miro-ace-a']);
+  assert.deepEqual(heard.map(l=>l.name),['bomb-defused','ace','combat/miro-ace-a']);
 });
 
 function fixture(t,localTeam=0) {
@@ -300,5 +308,25 @@ test('No carrier call for voluntary drops, non-carriers or a completed plant',t=
     if(action==='plant') assert.equal(objective.hold(carrier,4),'planted');
     death(action==='other'?1:0);
     assert.deepEqual(heard,[]);
+  }
+});
+
+test('Solo bomb outcomes play once and a planted elimination or timeout does not announce detonation',t=>{
+  const {objective,roster,announcer,heard,start}=fixture(t);
+  objective.site={name:'B'};
+  objective.advance(40,roster,0,true);
+  announcer.finishRound(roster,objective);
+  announcer.finishRound(roster,objective);
+  assert.deepEqual(heard,['bomb-detonated']);
+  for(const planted of [true,false]) {
+    start(1);
+    objective.reset();
+    if(planted) objective.site={name:'A'};
+    for(const p of roster) if(!p.team) p.hp=0;
+    objective.advance(.5,roster,0,false);
+    assert.equal(objective.winner,planted?1:0);
+    announcer.finishRound(roster,objective);
+    assert.equal(announcer.title,'');
+    assert.deepEqual(heard,['bomb-detonated']);
   }
 });

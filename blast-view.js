@@ -74,6 +74,10 @@ export function circuitIndicator(g,o) {
     const sprite=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,toneMapped:false}));
     sprite.scale.setScalar(.62);
     sprite.position.y=o.kind==='sensor'?.32:o.kind==='trap'?.26:.41;
+    if(o.kind==='rift') {
+      sprite.position.copy(o.seam).sub(g.position);
+      sprite.position.y+=o.seamHeight*.5;
+    }
     const dispose=g.userData.dispose;
     g.userData.dispose=()=>{g.remove(sprite);sprite.material.dispose();map.dispose();dispose?.();};
     g.add(sprite);
@@ -85,7 +89,8 @@ export function circuitIndicator(g,o) {
   sprite.material.depthTest=!o.disabled;
   sprite.renderOrder=o.disabled?10:0;
   if(!sprite.visible) return;
-  const frame=o.disabled?-Math.ceil(o.disabled*24):Math.floor(arm*24);
+  const frame=o.disabled===Infinity?-Math.floor(performance.now()*.024):
+    o.disabled?-Math.ceil(o.disabled*24):Math.floor(arm*24);
   if(frame===circuit.frame) return;
   circuit.frame=frame;
   ctx.clearRect(0,0,128,128);

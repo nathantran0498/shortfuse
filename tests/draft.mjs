@@ -19,6 +19,7 @@ for(const defuse of [false,true]) {
   const size=teamSize(defuse);
   test(`Blind pick ${size}v${size} keeps locked opponent identities private through countdown`,()=>{
     const picks=[[],[]];
+    assert.deepEqual(draftSlot(picks,0,0,null),{hero:null,locked:false});
     const selected=heroes[0];
     assert.deepEqual(draftSlot(picks,0,0,selected),{hero:selected,locked:false});
     assert.deepEqual(draftSlot(picks,0,1,selected),{hero:null,locked:false});

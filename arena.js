@@ -3,7 +3,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
 export const feet=p=>(p.ground||0)+p.height;
-function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead}) {
+function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead},roster=[]) {
   function ceiling(x,z) {
     if(overhead) return overhead(x,z);
     return roof && Math.abs(x-roof[0])<roof[2]/2 && Math.abs(z-roof[1])<roof[3]/2?roof[5]:Infinity;
@@ -128,7 +128,60 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     });
     return goal;
   }
+  // Live bodies block travel, not line of sight, projectiles or the route graph.
+  const diameter=2*radius;
+  function blocker(p,x,z,y) {
+    for(const q of roster) {
+      if(q===p || !q.hp || q.kit?.pulling) continue;
+      const dx=x-q.x,dz=z-q.z;
+      if(dx*dx+dz*dz>=diameter*diameter-1e-9) continue;
+      const bottom=(q.ground||0)+(q.height||0);
+      if(y<bottom+1.82-.44*(q.duck||0) && bottom<y+1.82-.44*(p.duck||0)) return q;
+    }
+  }
+  // Respawns, landings and returns to an anchor may start inside another body.
+  // Find a free point on this side of walls and gates without pushing the other actor.
+  function separate(p) {
+    if(!p.hp || p.kit?.pulling) return;
+    const y=(p.ground||0)+(p.height||0),q=blocker(p,p.x,p.z,y);
+    if(!q) return;
+    const angle=Math.atan2(p.z-q.z,p.x-q.x);
+    const gap=diameter-distance(p,q);
+    for(let r=gap;r<=diameter*3;r+=radius/2) for(let i=0;i<16;i++) {
+      const a=angle+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8;
+      const x=p.x+r*Math.cos(a),z=p.z+r*Math.sin(a);
+      if(!clear(x,z,y) || blocker(p,x,z,y) || !open(p,{x,z}) ||
+          limits?.some(line=>(p.z-line)*(z-line)<=0) || y>ceiling(x,z)-1.88) continue;
+      moveTerrain(p,x-p.x,z-p.z);
+      return;
+    }
+  }
   function move(p,dx,dz) {
+    if(!roster.includes(p) || !p.hp) return moveTerrain(p,dx,dz);
+    // Short steps also cover dashes and knockback. Project contact onto the
+    // outside of the blocking circle so oblique movement slides past it.
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.16));
+    dx/=steps;dz/=steps;
+    for(let i=0;i<steps;i++) {
+      const x=p.x,z=p.z,height=p.height,groundY=p.ground,y=(groundY||0)+(height||0);
+      let nx=x+dx,nz=z+dz;
+      const q=blocker(p,nx,nz,y);
+      if(q) {
+        const d=Math.hypot(nx-q.x,nz-q.z);
+        if(d<1e-8) break;
+        nx=q.x+(nx-q.x)*diameter/d;
+        nz=q.z+(nz-q.z)*diameter/d;
+      }
+      moveTerrain(p,nx-x,nz-z);
+      if(blocker(p,p.x,p.z,(p.ground||0)+(p.height||0))) {
+        // The wall may have rejected one axis of the slide.
+        p.x=x;p.z=z;p.height=height;p.ground=groundY;
+        if(roof || overhead) p.headroom=ceiling(x,z)-(groundY||0)-1.88;
+        break;
+      }
+    }
+  }
+  function moveTerrain(p,dx,dz) {
     const y=(p.ground||0)+(p.height||0);
     const before=perchAt(p.x,p.z);
     if(clear(p.x+dx,p.z,y) && (!overhead || y<=ceiling(p.x+dx,p.z)-1.88)) p.x+=dx;
@@ -146,14 +199,14 @@ function buildArena({bounds,walls,spawns,attackSpawns,ground=()=>0,roof,overhead
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {ground,ceiling,boxes,clear,open,next,move,spawn,setGates,perchAt,dropPoint};
+  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,setGates,perchAt,dropPoint};
 }
 
 // Rebuild the visibility graph only when a temporary wall appears or falls.
 // Keep the public object stable for bots, the bomb, camera and dropped items.
-export function createArena(layout) {
+export function createArena(layout,roster=[]) {
   let gates=null;
-  const base=buildArena(layout);
+  const base=buildArena(layout,roster);
   const arena={...base};
   function use(graph) {
     graph.setGates(gates);
@@ -172,7 +225,7 @@ export function createArena(layout) {
   };
   arena.setWalls=extra=>{
     panels=extra;paths.clear();
-    use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)}):base);
+    use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)},roster):base);
   };
   use(base);
   return arena;

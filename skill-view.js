@@ -5,7 +5,7 @@ import {warpOrb,riftLights} from './suture-light.js';
 import {alloyBreak} from './alloy-view.js';
 import {laserEffect,laserWarning} from './laser-view.js';
 import {laserHands,laserGun} from './scout-gear.js';
-import {sphericalBlast,circuitIndicator} from './blast-view.js?v=optics1';
+import {sphericalBlast,circuitIndicator} from './blast-view.js?v=offline1';
 import {gripFor,heldCoda,codaView} from './coda-devices.js?v=sonic2';
 import {wildMist} from './amore-view.js?v=setup4';
 import {faceEffects} from './face-effects.js?v=spectate1';
@@ -26,7 +26,8 @@ import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=sonic2';
-import {abilityBar} from './skill-icons.js?v=vitra78';
+import {abilityBar} from './skill-icons.js?v=recast1';
+import {droneTime} from './skills.js?v=recast1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
 
@@ -372,7 +373,7 @@ export function createDevice(o,createEcho,ground) {
       g.add(device);
       let plume;
       g.userData.animate=(_,eye,camera)=>{
-        if(!o.trigger) return;
+        if(!o.trigger) {if(plume) plume.visible=false;return;}
         if(!plume) {
           plume=smokeCloud(o.radius,false,true);
           plume.name='RoseBloom';
@@ -438,7 +439,7 @@ export function createDevice(o,createEcho,ground) {
       }
       const sweep=mesh(panel,cube,violet,0,0,0,w,.019,.12,true);
       g.userData.animate=()=>{
-        const progress=o.barrier?1:T.MathUtils.smoothstep(o.age,0,.125);
+        const progress=o.barrier || o.disabled?1:T.MathUtils.smoothstep(o.age,0,.125);
         split.visible=!o.barrier && progress>0;
         split.position.y=o.seam.y-.15-o.y+high*(1-progress);
         split.scale.y=progress;
@@ -721,7 +722,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
     if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
-    if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(8-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
+    if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(droneTime-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     updateEffects(pov);
     el('status').textContent=pov.hp?labels.join('　'):'';
     el('glare').style.opacity=pov.hp?Math.min(1,k.flash*3):0;

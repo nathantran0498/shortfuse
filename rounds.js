@@ -1,6 +1,13 @@
 import {settleRound,clearArmor,newAccount} from './loadout.js?v=shop2';
 
 export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5, suddenDeathCash=5000;
+// Only play the current second if several thresholds passed in a stalled frame.
+export function barrierCue(before,after) {
+  const second=Math.ceil(after-1e-8);
+  if(second<1 || second>3 || before<=second+1e-8) return;
+  return second===1?'countdownLast':'countdown';
+}
+
 export function roundCall(scores) {
   if(scores.every(score=>score===winTarget-1)) return 'sudden-death';
   if(scores.includes(winTarget-1)) return 'match-point';

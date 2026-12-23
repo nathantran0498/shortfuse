@@ -13,7 +13,7 @@ export class Objective {
   reset() {
     const [x,z]=this.layout.bomb;
     Object.assign(this,{position:{x,z},carrier:null,site:null,worker:null,progress:0,
-      half:false,fuse:fuseTime,winner:null,reason:'',excluded:null});
+      half:false,fuse:fuseTime,winner:null,bombResult:null,reason:'',excluded:null});
   }
   siteAt(p) {
     return this.layout.sites.find(s=>Math.abs(p.x-s.x)<=3 && Math.abs(p.z-s.z)<=3);
@@ -72,13 +72,14 @@ export class Objective {
       if(this.progress+epsilon>=checkpoint) this.half=true;
       if(this.progress+epsilon>=defuseTime) {
         this.progress=defuseTime;
-        this.finish(0,'Đã gỡ bom ở '+this.site.name);
+        this.finish(0,'Đã gỡ bom ở '+this.site.name,'bomb-defused');
         return 'defused';
       }
     }
     return action;
   }
-  finish(team,reason) {
+  finish(team,reason,bombResult=null) {
+    this.bombResult=bombResult;
     this.winner=team;
     this.reason=reason;
     this.worker=null;
@@ -86,7 +87,7 @@ export class Objective {
   advance(dt,roster,remaining,solo) {
     if(this.winner!==null) return;
     if(this.site) this.fuse=Math.max(0,this.fuse-dt);
-    if(this.site && this.fuse<=epsilon) this.finish(1,'Bom đã nổ tại '+this.site.name);
+    if(this.site && this.fuse<=epsilon) this.finish(1,'Bom đã nổ tại '+this.site.name,'bomb-detonated');
     else if(!this.site && remaining<=0) this.finish(0,'Đã hết giờ đặt bom');
     else if(!solo) {
       const alive=team=>roster.some(p=>p.hp && p.team===team);

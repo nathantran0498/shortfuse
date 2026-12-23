@@ -286,3 +286,34 @@
   #shop:has(>#combatReport:not([hidden])){--gap:8px;padding-inline:10px}
   #shop:has(>#combatReport:not([hidden]))>:not(#combatReport){zoom:.82}
 }
+
+/* Grow upward from health and active status badges, stopping below the radar. */
+.hudLeft{position:absolute;left:var(--edge);top:var(--top);bottom:calc(var(--base) + 81px);
+  display:flex;flex-direction:column;align-items:start;gap:9px}
+.hudLeft .map{position:static;flex:none}
+#comms{flex:1;display:flex;flex-direction:column-reverse;container-type:size;width:clamp(128px,min(12vw,21vh),178px)}
+.commRow{flex:none;--signal:var(--blue);display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:55% 45%;
+  height:min(44px,5.5vh,calc(20cqh - 4px));margin-top:4px;align-items:center;
+  column-gap:5%;text-shadow:0 1px 2px #000,0 0 4px #071421;
+  font-size:clamp(11px,1.55vh,15px);animation:commIn .13s ease-out}
+.commRow[data-side=self]{--signal:var(--gold)}
+.commRow[data-side=enemy]{--signal:var(--rival)}
+.commRow .agentIcon{grid-row:1/3;width:auto;height:100%;aspect-ratio:1/1;object-fit:contain;object-position:center bottom;
+  margin:0;filter:drop-shadow(0 1px 2px #06121caa)}
+.commRow strong{text-transform:uppercase;font-weight:800;letter-spacing:.04em;align-self:end}
+.commRow span{font-size:.72em;color:var(--signal);align-self:end;padding-bottom:.15em}
+.commRow canvas{grid-column:2/4;width:88%;height:68%;align-self:start;margin-top:1px;filter:drop-shadow(0 1px 1px #06121c)}
+@keyframes commIn{from{opacity:0;transform:translateX(-9px)}}
+#hud:has(#board:not([hidden]),#tablet:not([hidden])) #comms{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.commRow{animation:none}}
+@media(max-width:790px),(max-height:540px){.hudLeft{bottom:calc(var(--base) + 70px)}}
+@media(max-width:555px){.hudLeft{top:calc(var(--top) + 103px);bottom:calc(var(--base) + 64px)}#comms{width:120px}.commRow{font-size:10px}}
+@media(max-height:540px){.hudLeft{gap:4px}#comms{width:118px}}
+@media(max-height:490px){.hudLeft{bottom:76px}}
+@container (max-height:146px){
+  .commRow{grid-template-rows:100%;grid-template-columns:auto auto 1fr;font-size:9px;margin-top:2px;height:calc(20cqh - 2px)}
+  .commRow .agentIcon{grid-row:1}
+  .commRow span{display:none}
+  .commRow strong,.commRow canvas{align-self:center}
+  .commRow canvas{grid-column:3}
+}

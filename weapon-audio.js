@@ -1,4 +1,4 @@
-import {createVoiceEffects} from './voice-effects.js?v=roundVO1';
+import {createVoiceEffects} from './voice-effects.js?v=vicinity1';
 import {noiseKind} from './acoustics.js?v=duneSand2';
 import {weaponClip} from './hand-motion.js?v=charge1';
 
@@ -247,7 +247,7 @@ export function ultimateVoice(caster,listener) {
   return 'ultimate-v2/'+caster.hero.toLowerCase()+'-'+side;
 }
 
-export function createWeaponAudio(menu,camera,worldSound) {
+export function createWeaponAudio(menu,camera,worldSound,listener) {
   let context,output,voices,disabled=false;
   const announcements=new Map();
   const buffers=new Map();
@@ -287,7 +287,7 @@ export function createWeaponAudio(menu,camera,worldSound) {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
-        voices=createVoiceEffects(context,output);
+        voices=createVoiceEffects(context,output,camera,listener);
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
@@ -354,20 +354,20 @@ export function createWeaponAudio(menu,camera,worldSound) {
       const version=name.includes('/suture')?'?v=voices6':name.includes('/vitra')?'?v=voices5':name.includes('/')?'?v=voices3':'';
       const voice=new Audio('./audio/'+name+'.mp3'+version);
       voice.preload='auto';
-      const setRadio=voices.connect(context.createMediaElementSource(voice),name);
-      announcements.set(name,{voice,setRadio});
+      announcements.set(name,{voice});
     }
     return announcements.get(name).voice;
   }
-  function announce(name,level=1,isDistant) {
-    if(!input.valueAsNumber) return;
+  function announce(name,level=1,isDistant,speaker) {
+    if(speaker?.hp<=0 || !input.valueAsNumber) return;
     const voice=preloadAnnouncement(name);
     if(!voice) return;
-    voices.start(voice,announcements.get(name).setRadio,isDistant);
+    voices.start(announcements.get(name),name,isDistant,speaker);
     voice.volume=level;
     voice.currentTime=0;
     voice.play().catch(()=>{});
     return voice;
   }
-  return {start,play,bind,announce,preloadAnnouncement,hearing};
+  return {start,play,bind,announce,preloadAnnouncement,hearing,silence:p=>voices?.silence(p),
+    get calls(){return input.valueAsNumber?voices?.active:null;}};
 }

@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="sensitivity.css">
 <link rel="stylesheet" href="shop.css?v=armory1">
 <link rel="stylesheet" href="briefing.css?v=names1">
-<link rel="stylesheet" href="hud.css?v=shots2">
+<link rel="stylesheet" href="hud.css?v=comm1">
 <link rel="stylesheet" href="music.css">
-<link rel="stylesheet" href="agents.css?v=vitraArms1">
-<link rel="stylesheet" href="draft.css?v=brief1">
+<link rel="stylesheet" href="agents.css?v=recast1">
+<link rel="stylesheet" href="draft.css?v=neutral1">
 <link rel="stylesheet" href="results.css?v=results1">
 <body data-mode="deathmatch" data-map="Cảng Đôi">
 <canvas></canvas>
@@ -27,13 +27,16 @@
   <div id="feed"></div>
   <div id="cross"></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
-  <div class="map">
-    <canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas>
-    <div class="mapInfo"><span id="side"></span><span id="noise" aria-label="Bán kính âm thanh"></span></div>
+  <div class="hudLeft">
+    <div class="map">
+      <canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas>
+      <div class="mapInfo"><span id="side"></span><span id="noise" aria-label="Bán kính âm thanh"></span></div>
+    </div>
+    <div id="comms" aria-label="Đặc vụ đang nói"></div>
+    <div id="effects" aria-label="Hiệu ứng đang có"></div>
   </div>
   <footer>
     <div class="vitalStack">
-      <div id="effects" aria-label="Hiệu ứng đang có"></div>
       <div class="vitals">
         <div class="health" aria-label="Máu"><svg viewBox="0 0 24 24"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/></svg><b id="hp"></b><div class="bar"></div></div>
         <div class="protection" aria-label="Giáp"><svg viewBox="0 0 24 24"><path d="M12 1 22 5v6q0 7-10 12Q2 18 2 11V5zM12 5v14q6-3 6-8V8z" fill-rule="evenodd"/></svg><b id="armor"></b><div class="bar"></div></div>
@@ -64,6 +67,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=roundVO2"></script>
+<script type="module" src="deathmatch.js?v=vicinity1"></script>
 </body>
 </html>

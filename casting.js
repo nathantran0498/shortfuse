@@ -5,8 +5,8 @@ import {castMotion,usesDevice} from './cast-motion.js?v=sonic2';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=vitra78';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=sonic2';
-import {holdDevice} from './skill-view.js?v=sonic2';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=recast1';
+import {holdDevice} from './skill-view.js?v=recast1';
 import {distance} from './arena.js?v=fort1';
 
 export function remoteView(o,camera) {
@@ -109,7 +109,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(!usesDevice(kind)) {
       skills.cast(player,key,yaw,pitch,match?.buying,kind==='dash'?keys:null);return;
     }
-    active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?10:0};
+    active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?laserTime:0};
     active.gesture=castMotion(kind,player);
     if(active.map) visual.beginMap(active);
   }

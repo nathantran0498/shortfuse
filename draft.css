@@ -72,8 +72,8 @@
 }
 #draft [data-hero]{isolation:isolate;min-height:0;min-width:0;overflow:hidden;background:#0b1c29;border:1px solid #b3c4cc6e;border-radius:4px;transition:border-color .15s}
 #draft [data-hero] img{height:100%;object-fit:cover;object-position:50% 21%;transition:transform .24s,filter .2s}
-#draft [data-hero]:hover:enabled img{transform:scale(1.06)}
-#draft [data-hero]:hover:enabled{border-color:var(--color)}
+#draft.pointerMoved [data-hero]:hover:enabled img{transform:scale(1.06)}
+#draft.pointerMoved [data-hero]:hover:enabled{border-color:var(--color)}
 #draft [data-hero] span{display:flex;align-items:center;justify-content:space-between;position:absolute;inset:auto 0 0;padding:30% .68em .65em;background:linear-gradient(transparent,#071321e8 77%);text-shadow:0 2px 6px #07121d;font:italic 800 1.25em var(--ui);text-transform:uppercase}
 #draft [data-hero] span svg{color:var(--color);width:1em}
 #draft [data-hero][aria-pressed=true]{border-color:#141c23;outline:3px solid var(--gold)}
@@ -95,8 +95,9 @@
 .skillKeys button:is(:hover,:focus-visible) .skillCopy{display:block}
 .skillCopy p{margin:.33em 0 0;font-weight:400;color:#d6e2eb;line-height:1.48}
 #draft #lock,.lockStatus{justify-content:center;background:var(--gold);color:#101a23;min-width:32%;padding:.97em 1.2em;font:800 1.16em var(--ui);clip-path:polygon(.85em 0,100% 0,100% calc(100% - .85em),calc(100% - .85em) 100%,0 100%,0 .85em)}
-#draft #lock:hover{background:#ffca91}
-#draft #lock:active{transform:translateY(2px)}
+#draft #lock:disabled{opacity:.48}
+#draft #lock:enabled:hover{background:#ffca91}
+#draft #lock:enabled:active{transform:translateY(2px)}
 .heroScene{display:grid;grid-template-columns:41% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:1.6em;flex:1;min-height:0;align-items:center;animation:draftIn .33s ease-out}
 .portrait{position:relative;display:grid;grid-template-rows:minmax(0,1fr);align-items:center;min-height:0;height:100%}
 .portrait::before{content:"";position:absolute;inset:1% 8%;transform:skew(-9deg);background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 26%,transparent));border-inline:1px solid color-mix(in srgb,var(--accent) 48%,transparent)}

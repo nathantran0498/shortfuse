@@ -4,10 +4,17 @@ const titles={
   'last-round':'LAST ROUND BEFORE THE SWITCH!', 'switching-side':'SWITCHING SIDE!',
   'match-point':'MATCH POINT!', 'sudden-death':'SUDDEN DEATH!',
   'last-player-standing':'LAST PLAYER STANDING!', 'last-enemy-standing':'LAST ENEMY STANDING!',
+  'bomb-defused':'BOMB DEFUSED!', 'bomb-detonated':'BOMB DETONATED!',
   'bomb-carrier-killed':'BOMB CARRIER KILLED!', clutch:'CLUTCH!',
   ace:'ACE!', 'team-ace':'TEAM ACE!', flawless:'FLAWLESS!', thrifty:'THRIFTY!'
 };
-const duration=entry=>entry.round?3:entry.id==='bomb-carrier-killed'?1.55:entry.survivor?1.8:2.25;
+function duration(entry) {
+  if(entry.round) return 3;
+  if(entry.soloist?.hp>0 && entry.friendly) return 4;
+  if(entry.id==='bomb-carrier-killed') return 1.55;
+  if(entry.id==='bomb-defused' || entry.id==='bomb-detonated') return 1.5;
+  return entry.survivor?1.8:2.25;
+}
 const side=team=>team?'Attacker Side':'Defender Side';
 
 // Compute all honors from the final roster, including kills before a defusal.
@@ -115,8 +122,17 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     // Eliminating the last attacker does not end a round with a live bomb.
     if(objective.winner===null) return;
     clearStanding();
-    for(const award of roundHonors(roster,objective.winner,round,clutch)) {
-      if(award.id==='ace') award.soloist=roster.find(p=>p.team===award.team && p.kills===roster.length/2);
+    if(objective.bombResult) add({id:objective.bombResult,team:objective.winner});
+    if(!round) return; // Solo practice has no team honors.
+    const awards=roundHonors(roster,objective.winner,round,clutch);
+    // With a bomb call, put the ACE response last so it can finish across the
+    // five-second break without delaying another honor past the next round.
+    if(objective.bombResult && awards[0]?.id==='ace') awards.push(awards.shift());
+    for(const award of awards) {
+      if(award.id==='ace') {
+        award.soloist=roster.find(p=>p.team===award.team && p.kills===roster.length/2);
+        award.friendly=award.team===localTeam;
+      }
       add(award);
     }
   }

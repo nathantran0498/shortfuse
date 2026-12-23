@@ -1,3 +1,4 @@
+import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {alloyAge} from './bastion-motion.js';
@@ -16,18 +17,18 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=sonic2';
-import {skillView,holdDevice} from './skill-view.js?v=sonic2';
-import {casting,remoteView,botCast} from './casting.js?v=sonic2';
+import {createSkills,metre,kindOf} from './skills.js?v=recast1';
+import {skillView,holdDevice} from './skill-view.js?v=recast1';
+import {casting,remoteView,botCast} from './casting.js?v=recast1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=rose3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
-import {chooseRoster,teamSize} from './draft.js?v=rose3';
+import {chooseRoster,teamSize} from './draft.js?v=neutral1';
 import {dress,sleeves} from './uniforms.js?v=sonic2';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=sonic2';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
-import {createAnnouncer} from './announcer.js?v=carrier1';
+import {createAnnouncer} from './announcer.js?v=bombVO1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=liveacs1';
@@ -35,8 +36,8 @@ import {createCombatReport} from './combat-report.js?v=damage1';
 import {showResults} from './results.js?v=vitra78';
 import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=vitra78';
 import {Recoil} from './recoil.js?v=amore1';
-import {Objective,fusePulse} from './objective.js?v=perches1';
-import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash} from './rounds.js?v=setup1';
+import {Objective,fusePulse} from './objective.js?v=bombVO1';
+import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=bombVO1';
 import {createBarriers} from './barriers.js?v=bank1';
 import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
@@ -45,8 +46,8 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=rose3';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=roundVO2';
-import {createAbilityVoices} from './ability-voices.js?v=roundVO2';
+import {createWeaponAudio} from './weapon-audio.js?v=vicinity1';
+import {createAbilityVoices} from './ability-voices.js?v=vicinity1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=optics1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
@@ -57,7 +58,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
 import {createScout,cloneRig} from './scout.js?v=vitra78';
-import {createArena,distance,feet} from './arena.js?v=lab1';
+import {createArena,distance,feet} from './arena.js?v=bodies1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -80,7 +81,6 @@ let flinch=0,tilt=0,ending=0;
 const camera=new T.PerspectiveCamera(normalFov,1,.025,125);
 const scope=createScope(camera,canvas);
 const recoil=new Recoil();
-const audio=createWeaponAudio($('#menu'),camera,worldSound);
 const remoteLens=new T.PerspectiveCamera(68,16/9,.025,125);
 const viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const roster=[], score=[0,0], limit=15;
@@ -96,6 +96,8 @@ if(temple || bank || lab) {
 }
 const staticFog=new T.Fog(0x194c46,.08,.86);
 const player={name:'',team:defuse?1:0,slot:0};
+const audio=createWeaponAudio($('#menu'),camera,worldSound,player);
+const showComms=createComms($('#comms'),player);
 const voices=createAbilityVoices(audio,player,()=>following||player);
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
@@ -205,13 +207,15 @@ function addBot(asset,team,slot) {
   roster.push(bot);
 }
 
-function spawn(p) {
+function spawn(p,respawning=false) {
   const side=p.team?-1:1;
   const goal={x:side*[4.25,-14.85,14.85,9,-9][p.slot],z:-side*5};
   Object.assign(p,arena.spawn(p.team,p.slot),{
     contributors:new Set(),hp:100,duck:0,duckTime:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
-  if(bank || lab) p.headroom=arena.ceiling(p.x,p.z)-1.88;
+  p.ground=arena.ground(p.x,p.z);
+  if(bank || lab) p.headroom=arena.ceiling(p.x,p.z)-p.ground-1.88;
+  if(respawning) arena.separate(p);
   p.chest.rotation.x=0;
   p.pulse=null;
   p.lightGesture=null;
@@ -454,6 +458,8 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   }
   if(by===player) hit=.19;
   if(p.hp>0) return;
+  voices.onDeath(p);
+  skills.onDeath(p);
   skills.breakAlloy(p);
   p.endCast?.();
   p.dead=2.5;
@@ -655,6 +661,7 @@ function swayGrip(p,rig,amount) {
 
 function control(dt) {
   advanceJump(player,dt,audio);
+  arena.separate(player);
   const disabled=player.kit.channel || player.kit.stun>0 || player.kit.pulling || player.kit.dash;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
@@ -902,7 +909,8 @@ function deployDefender(p,dt) {
 }
 function bot(p,dt) {
   advanceJump(p,dt,audio,p);
-  p.group.position.y=feet(p);
+  arena.separate(p);
+  p.group.position.set(p.x,feet(p),p.z);
   if(advanceCast(p,dt)) return;
   if(p.kit.stun || p.kit.pulling) objective?.interrupt(p);
   if(p.kit.pulling || p.kit.dash) {
@@ -1056,7 +1064,8 @@ function tick(dt) {
       if(!defuse && p.dead<=0) {
         if(p!==player) restockBot(p,[],null);
         Object.assign(p.kit,{mythGesture:null,channel:0,reflect:0,weak:0,dash:null,jammed:false,deaf:0,calm:0,paranoia:0,intoxicated:0,quicksand:0,nearsight:0,armor:0,haste:0,suppressed:0,tether:0,pulling:false,stun:0,flash:0,reveal:0,slow:0,flight:0,push:null});
-        spawn(p);
+        skills.onRespawn(p);
+        spawn(p,true);
       }
       continue;
     }
@@ -1100,13 +1109,13 @@ function tick(dt) {
   objective.advance(planted?dt:0,roster,remaining(),solo);
   if(planted && objective.winner===null && fusePulse(fuse,objective.fuse)) audio.play('beep',0,objective.position);
   if(objective.winner!==null) {
-    if(objective.fuse<1e-8) {audio.play('boom',0,objective.position);hurt=1;}
+    if(objective.bombResult==='bomb-detonated') {audio.play('boom',0,objective.position);hurt=1;}
     skills.endRound();
     if(match) {
       report.show(match.round);
       match.award(objective.winner,roster,player,objective);
-      announcer.finishRound(roster,objective,match.round);
     } else score[objective.winner]=1;
+    announcer.finishRound(roster,objective,match?.round);
     if(match?.phase==='break') {
       caster.cancel();
       for(const p of roster) {
@@ -1201,6 +1210,8 @@ function hud() {
   const item=player.hp && objective?.worker!==player && drops.hovered(player,camera);
   const retrieve=player.hp && match?.buying && skills.recallable(player,camera,item);
   const tether=player.hp && skills.tetherFor(player);
+  $('#pickup').classList.toggle('tetherWindow',!!tether);
+  if(tether) $('#pickup').style.setProperty('--remaining',Math.max(0,1-tether.age/effectDuration.tether));
   $('#pickup').textContent=tether?'[F] Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?'[F] Thu hồi '+agents[player.hero][retrieve.key].name:item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
   $('#toast').textContent=toastTime>0?toast:'';
   showWeapon(pov);
@@ -1224,12 +1235,17 @@ function frame(now) {
   let delta=frameTime;
   previous=now;
   if(animating()) {
+    const before=match?.buying?match.seconds:0;
     // Don't stretch the shop or break when rendering falls below 2 fps.
     if(raw>frameTime && (match?.buying || match?.phase==='break')) advancePhase(raw-frameTime);
     while(delta>1e-8 && animating()) {
       const dt=Math.min(.033,delta);
       tick(dt);
       delta-=dt;
+    }
+    if(match?.buying) {
+      const cue=barrierCue(before,match.seconds);
+      if(cue) audio.play(cue);
     }
     if(!player.hp) deathCamera(frameTime);
     // Keep a visible impact frame even when several simulation ticks are due.
@@ -1279,6 +1295,7 @@ function frame(now) {
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   audio.hearing(eye.hp && eye.kit?.deaf,eye.hp && eye.kit?.jammed && state==='play',limit>0);
+  showComms(audio.calls);
   if(!eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     updateGloves(following?observer.hands:hands,eye.kit);
     const sliding=!!eye.kit?.dash && !!dashView;
@@ -1535,7 +1552,7 @@ try {
   setupLights(architecture);
   marks=createMarks(world,grip.animations,architecture);
   const layout=port.scene.getObjectByName(map).userData;
-  arena=createArena(layout);
+  arena=createArena(layout,roster);
   radar=createRadar(layout);
   if(defuse) {
     // Static texture labels only get painted once.

@@ -434,3 +434,37 @@ test('Suture echo replies wait for each other and the ultimate, stay team-only a
   voices.advance(.1);
   assert.equal(calls.length,3);
 });
+
+test('Death stops only this agent, silences queued and late events and allows fresh calls after respawning',()=>{
+  const self={hero:'Suture',hp:100,team:0},ally={hero:'Coda',hp:100,team:0};
+  const heard=[];
+  const voices=createAbilityVoices({
+    preloadAnnouncement(){},
+    announce(name,level,radio,p) {
+      const voice={name,p,paused:false,pause(){this.paused=true;}};
+      heard.push(voice);
+      return voice;
+    }
+  },self);
+  voices.speak(self,'X');
+  voices.speak(self,'Q');
+  voices.speak(ally,'X');
+  voices.speak(self,'x-destroyed');
+  voices.elimination(self,'head',0);
+  self.hp=0;
+  voices.onDeath(self);
+  assert.deepEqual(heard.map(v=>v.paused),[true,true,false]);
+  assert.equal(heard[0].p,self);
+  assert.equal(heard[2].p,ally);
+  heard[2].ended=true;
+  voices.speak(self,'C');
+  voices.elimination(self,'head',0);
+  assert(!voices.onAnnouncement(null,self));
+  voices.advance(.3);
+  assert.equal(heard.length,3);
+  self.hp=100;
+  voices.advance(.3);
+  assert.equal(heard.length,3);
+  voices.speak(self,'Q');
+  assert.equal(heard.at(-1).name,'abilities/suture-q-b');
+});

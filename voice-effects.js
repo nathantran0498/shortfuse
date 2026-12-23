@@ -1,5 +1,7 @@
-// One shared radio bus and one echo bus. Each active teammate controls only
-// their own send, so simultaneous calls can be heard at different distances.
+import {metre} from './sand.js';
+
+// Radio filtering is shared. Each ultimate has a separate echo return so a
+// death can cut its delayed repeats without silencing another character.
 function filter(context,type,frequency,q) {
   const node=context.createBiquadFilter();
   node.type=type;
@@ -43,12 +45,46 @@ function echoBus(context,output) {
   return input;
 }
 
-export function createVoiceEffects(context,output) {
-  let radio,echo;
+// The Web Audio listener stays at the origin facing -Z. Project each voice
+// onto the camera's right, up and back axes, including spectator camera turns.
+function spatialVoice(context,source,camera) {
+  const panner=context.createPanner();
+  panner.panningModel='HRTF';
+  panner.distanceModel='linear';
+  panner.refDistance=1;
+  panner.maxDistance=30;
+  panner.rolloffFactor=.32; // Keep far radio calls intelligible across the map.
+  source.connect(panner);
+  function position(p,immediate) {
+    const dx=p.x-camera.position.x,dz=p.z-camera.position.z;
+    const dy=(p.ground??0)+(p.height??0)+1.63-.44*(p.duck??0)-camera.position.y;
+    const m=camera.matrixWorld.elements;
+    const centered=dx*dx+dy*dy+dz*dz<.01;
+    const now=context.currentTime;
+    function axis(param,i) {
+      const value=centered?(i===8?-1:0):(dx*m[i]+dy*m[i+1]+dz*m[i+2])/metre;
+      if(immediate) {
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(value,now);
+      } else param.setTargetAtTime(value,now,.015);
+    }
+    axis(panner.positionX,0);
+    axis(panner.positionY,4);
+    axis(panner.positionZ,8);
+  }
+  return {panner,position};
+}
+
+export function createVoiceEffects(context,output,camera,listener) {
+  let radio;
+  const echoes=new WeakMap();
   const active=new Map();
-  function connect(source,name) {
-    if(name.startsWith('ultimate-v2/')) {
-      source.connect(echo??=echoBus(context,output));
+  function connect(source,name,speaker) {
+    if(speaker && name.startsWith('ultimate-v2/')) {
+      const echo=gain(context,1);
+      echoes.set(speaker,echo);
+      echo.connect(output);
+      source.connect(echoBus(context,echo));
       return;
     }
     if(!name.startsWith('abilities/') && !name.startsWith('combat/') && !name.startsWith('round/')) {
@@ -71,17 +107,45 @@ export function createVoiceEffects(context,output) {
       }
     };
   }
-  function start(voice,setRadio,isDistant) {
-    if(!setRadio) return;
-    setRadio(isDistant?.()??false,true);
-    if(isDistant) active.set(voice,{setRadio,isDistant});
-    else active.delete(voice);
+  function start(entry,name,isDistant,speaker) {
+    const {voice}=entry;
+    // A clip belongs to a single actor and side for the match. Build its
+    // graph on first play, before the shared radio and echo sends.
+    if(!entry.source) {
+      entry.source=context.createMediaElementSource(voice);
+      if(speaker) {
+        entry.analyser=context.createAnalyser();
+        entry.analyser.fftSize=512;
+        entry.analyser.maxDecibels=-28;
+        entry.analyser.minDecibels=-85;
+        entry.analyser.smoothingTimeConstant=.65;
+        entry.source.connect(entry.analyser);
+      }
+      const spatial=speaker && speaker!==listener && camera && context.createPanner &&
+        spatialVoice(context,entry.source,camera);
+      entry.position=spatial?.position;
+      entry.setRadio=connect(spatial?.panner??entry.source,name,speaker);
+    }
+    if(name.startsWith('ultimate-v2/') && speaker) echoes.get(speaker).gain.value=1;
+    entry.position?.(speaker,true);
+    entry.setRadio?.(isDistant?.()??false,true);
+    if(speaker) active.set(voice,{entry,speaker,isDistant});
   }
-  function update() {
-    for(const [voice,call] of active) {
-      if(voice.paused || voice.ended) active.delete(voice);
-      else call.setRadio(call.isDistant(),false);
+  function silence(speaker) {
+    const echo=echoes.get(speaker);
+    if(echo) echo.gain.value=0;
+    for(const [voice,call] of active) if(call.speaker===speaker) {
+      voice.pause();
+      active.delete(voice);
     }
   }
-  return {connect,start,update};
+  function update() {
+    for(const [voice,{entry,speaker,isDistant}] of active) {
+      if(speaker.hp<=0) {silence(speaker);continue;}
+      if(voice.paused || voice.ended || voice.error) {active.delete(voice);continue;}
+      entry.position?.(speaker,false);
+      entry.setRadio?.(isDistant?.()??false,false);
+    }
+  }
+  return {start,update,active,silence};
 }

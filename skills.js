@@ -1,7 +1,7 @@
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
-import {aftershock} from './coda-motion.js?v=sonic2';
-import {acousticKit,codaKinds} from './coda.js?v=sonic2';
+import {aftershock,sensor} from './coda-motion.js?v=sonic2';
+import {acousticKit,codaKinds} from './coda.js?v=offline1';
 import {perfumeDevices,shapeWild,crossesWild,updateWild,atomizerRange,atomizerHalfAngle} from './amore.js?v=setup4';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
@@ -15,15 +15,32 @@ import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zon
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill,tickKit} from './agents.js?v=vitra78';
 import {distance,feet} from './arena.js?v=fort1';
+import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js?v=sandFloor2';
 import {gates} from './rounds.js?v=setup1';
 
 const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume','sensor']);
-export const satchelFuse=5;
+export const satchelFuse=5,droneTime=8,laserTime=10;
+const lifetimes={
+  wall:45,rift:6,grenade:5,lock:lockDelay,barrage:barrageDelay+barrageDuration,
+  sensor:sensor.lifetime,staticField:interference.duration,smoke:smokeDuration,
+  sandwall:sand.wallTime,sandstorm:sand.stormTime,quicksand:sand.slowTime
+};
+// A travelling wall first shows the stop window. Once stopped, its original
+// cast clock still determines when the curtain disappears.
+export function effectWindow(o) {
+  if(o.disabled || o.flying || o.moving || (o.kind==='rift' && !o.barrier) ||
+      (o.kind==='sensor' && !o.active)) return;
+  const total=lifetimes[o.kind];
+  if(!total) return;
+  const duration=o.duration??total;
+  const elapsed=o.kind==='sensor'?o.age-o.path.ready+(o.listened||0):o.age;
+  const seconds=duration-elapsed;
+  if(seconds>0) return {seconds,fraction:seconds/duration};
+}
 export const satchelReady=o=>!o.flying && o.age+1e-8>=.5 && o.age<satchelFuse;
 export const canUseDuringBuy=kind=>setupSkills.has(kind);
 const insideGate=(team,z)=>team?z<gates[team]:z>gates[team];
 
-import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js?v=sandFloor2';
 export {metre,throwRange};
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=MathUtils.clamp;
@@ -121,8 +138,33 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     }
     if(o.reserved) p.kit.placed[o.key]--;
     if(refund) p.kit[o.key]=Math.min(agents[p.hero][o.key].max,p.kit[o.key]+1);
-    else if(o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.perfume) p.kit.cooldown=45;
+    else if(o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume) p.kit.cooldown=45;
     if(o.hp!==undefined && !refund) fx('break',o,.48);
+  }
+  // Death is a permanent outage for this placement. A device still in flight
+  // finishes travelling before its circuit becomes visible at the landing point.
+  function disableSetup(o) {
+    if(o.flying || (o.kind==='sensor' && !o.box) || o.disabled===Infinity) return;
+    o.disabled=Infinity;
+    o.active=false;
+    o.trigger=false;
+    o.locks?.clear();
+    if(o.owner.remote===o) o.owner.remote=null;
+    if(o.kind==='sensor') {
+      o.age=o.path.impact;
+      o.state=o.path.sample(o.age);
+    }
+    if(o.barrier) {
+      o.barrier=null;
+      rebuild();
+    }
+  }
+  function onDeath(p) {
+    for(const o of objects) if(o.owner===p && setupSkills.has(o.kind)) disableSetup(o);
+  }
+  function onRespawn(p) {
+    // TDM keeps the kit. Retire old devices so a new life cannot use them.
+    for(const o of objects) if(o.owner===p && setupSkills.has(o.kind)) remove(o);
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
@@ -334,7 +376,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(kind==='perfume') {
       const device=owned(p,kind);
       if(device) {
-        if(device.trigger) return false;
+        if(device.disabled || device.trigger) return false;
         device.trigger=true;device.age=0;sound('confirm',device);
         return true;
       }
@@ -635,7 +677,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     sound('boom',o);remove(o);
   }
   function detectable(o,team,eye) {
-    if(o.owner.team===team) return true;
+    if(o.owner.team===team || o.disabled) return true;
     if(o.kind==='rift') {
       // Measure against the crack on the wall, never the centre of its trip line.
       if(o.barrier) return true;
@@ -644,7 +686,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       const vertical=y-clamp(y,base,base+o.seamHeight);
       return Math.hypot(eye.x-o.seam.x,vertical,eye.z-o.seam.z)<=2.25*metre+1e-8;
     }
-    if(o.disabled || o.age+1e-8<1.25 || o.trigger) return true;
+    if(o.age+1e-8<1.25 || o.trigger) return true;
     const range=o.kind==='trap'?4.5:o.kind==='alarm'?5.25:0;
     return !range || within(o,eye,range);
   }
@@ -725,6 +767,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       if(!objects.has(o)) continue;
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
       if(o.kind==='interrupter') continue; // already advanced with the other waves
+      if(setupSkills.has(o.kind) && o.owner.hp<=0) disableSetup(o);
+      if(o.disabled===Infinity) continue;
       let elapsed=dt;
       if(o.disabled) {
         elapsed=Math.max(0,dt-o.disabled);
@@ -734,7 +778,11 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       // A pre-placed sensor can fly and arm now. Keep its full listening window for live play.
       if(buying && o.kind==='sensor') o.age=Math.min(o.path.ready,o.age+elapsed);
       else if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume','rift'].includes(o.kind)) o.age+=elapsed;
-      if(codaKinds.has(o.kind)) {coda.tick(o);continue;}
+      if(codaKinds.has(o.kind)) {
+        coda.tick(o);
+        if(o.kind==='sensor' && !o.owner.hp) disableSetup(o);
+        continue;
+      }
       if(o.flying || o.fuse!==undefined) {
         o.pending+=dt;
         const airborne=o.flying;
@@ -766,7 +814,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           if(o.kind==='quicksand') {
             for(const q of roster) if(q.hp && fieldContact(o,q,'quicksand',inSand(q,o,ground))) q.kit.quicksand=sand.slowTime;
           }
-          if(o.kind==='trap') {o.h=.15;o.box=boxFor(o);}
+          if(o.kind==='trap') {
+            o.h=.15;o.box=boxFor(o);
+            if(!o.owner.hp) disableSetup(o);
+          }
           if(o.kind!=='prism') sound('catch',o);
         }
 
@@ -863,7 +914,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         }
         case 'rift':
           if(o.barrier) {
-            if(t>=6) remove(o);
+            if(t>=lifetimes.rift) remove(o);
           } else if(roster.some(q=>q.hp && q.team!==p.team && Math.abs(q.x-o.x)<o.w/2+.33 &&
             Math.abs(q.z-o.z)<o.d/2+.33 && feet(q)<o.y+o.h && feet(q)+1.82>o.y)) raiseRift(o);
           break;
@@ -891,8 +942,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           }
           else if(t>=1.5) {o.active=true;scanEcho(o);}
           break;
-        case 'drone': if(t>=8 || !p.hp) remove(o);break;
-        case 'wall': if(t>=45) remove(o);break;
+        case 'drone': if(t>=droneTime || !p.hp) remove(o);break;
+        case 'wall': if(t>=lifetimes.wall) remove(o);break;
         case 'smoke':
           if(o.perfume && t<o.duration) updatePerfume(o);
           if(t>=(o.duration??smokeDuration)) remove(o);
@@ -915,7 +966,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
             o.allyTicks++;
             area(o,0,1,false,0);
           }
-          if(t>=5) remove(o);
+          if(t>=lifetimes.grenade) remove(o);
           break;
         case 'trap':
         case 'alarm': {
@@ -971,5 +1022,5 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     sound('catch',wall);
     return true;
   }
-  return {breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

@@ -1,5 +1,5 @@
 import {openingOptions,roundLines} from './round-voices.js?v=roundVO2';
-import {ultimateVoice} from './weapon-audio.js?v=roundVO2';
+import {ultimateVoice} from './weapon-audio.js?v=vicinity1';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -80,7 +80,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     if(playing(announcement) || playing(ultimate) || playing(aceReply) || playing(current) || playing(channel(p).voice)) return;
     opening=null;
     used.add(name);
-    current=audio.announce(name,p===listener ? .85 : .64,distanceCheck(p));
+    current=audio.announce(name,p===listener ? .85 : .64,distanceCheck(p),p);
     channel(p).voice=current;
   }
   function channel(p) {
@@ -98,6 +98,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     }
   }
   function speak(p,key) {
+    if(p.hp<=0) return;
     if(key!=='X' && (p.team!==listener.team || !bank(p)[key])) return;
     if(key==='x-first-detect' || key==='x-destroyed') {
       echoReplies.push({p,key,age:0});
@@ -108,7 +109,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     speaker.voice?.pause();
     if(key==='X') {
       speaker.voice=null;
-      ultimate=audio.announce(ultimateVoice(p,listener),1);
+      speaker.ultimate=ultimate=audio.announce(ultimateVoice(p,listener),1,undefined,p);
       return;
     }
     sayAbility(p,key,speaker);
@@ -116,10 +117,10 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   function sayAbility(p,key,speaker) {
     const take=nextTake(speaker,p,key);
     const self=p===listener;
-    speaker.voice=audio.announce(clip(p,key,take),self ? .85 : .48,distanceCheck(p));
+    speaker.voice=audio.announce(clip(p,key,take),self ? .85 : .48,distanceCheck(p),p);
   }
   function invalid(p) {
-    if(p!==listener || !bank(p).invalid) return;
+    if(p.hp<=0 || p!==listener || !bank(p).invalid) return;
     const now=performance.now();
     if(now-lastError<retryDelay) return;
     lastError=now;
@@ -128,7 +129,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   // One short-lived slot coalesces rapid kills without queuing stale chatter.
   // Counters advance only when a line actually gets a turn.
   function elimination(p,bulletZone,roundSize,skill=null,victim=null) {
-    if(p.team!==listener.team) return;
+    if(p.hp<=0 || p.team!==listener.team) return;
     if(roundSize && p.kills===roundSize) {
       pending=null; // Wait for roundHonors, even if the bomb is still ticking.
       return;
@@ -145,7 +146,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   }
   function onAnnouncement(voice,soloist) {
     announcement=voice;
-    if(!soloist || soloist.team!==listener.team) return false;
+    if(!soloist || soloist.hp<=0 || soloist.team!==listener.team) return false;
     pending={p:soloist,key:'ace',priority:6,age:0,call:voice};
     return true;
   }
@@ -153,7 +154,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     if(echoReplies.length) {
       const reply=echoReplies[0],speaker=channel(reply.p);
       reply.age+=dt;
-      if(reply.p.team!==listener.team || reply.age>4) echoReplies.shift();
+      if(reply.p.hp<=0 || reply.p.team!==listener.team || reply.age>4) echoReplies.shift();
       else if(!playing(ultimate) && !playing(announcement) && !playing(speaker.voice)) {
         echoReplies.shift();
         sayAbility(reply.p,reply.key,speaker);
@@ -162,6 +163,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     playOpening(dt);
     if(!pending) return;
     const {p,key,mirror}=pending;
+    if(p.hp<=0) {pending=null;return;}
     pending.age+=dt;
     const ace=key==='ace';
     // A stalled or paused announcer is not a completed call. Bind the reply
@@ -182,15 +184,28 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     const level=p===listener ? .8 : ace ? .68 : .42;
     const name=combatClip(p,key,take);
     if(key==='mirror') used.add(name);
-    speaker.voice=audio.announce(name,level,distanceCheck(p));
+    speaker.voice=audio.announce(name,level,distanceCheck(p),p);
     if(ace) aceReply=speaker.voice;
     // A long ACE reply may finish just beyond the five-second intermission.
     current=ace ? null : speaker.voice;
+  }
+  function onDeath(p) {
+    const speaker=speakers.get(p);
+    if(audio.silence) audio.silence(p);
+    else {
+      speaker?.voice?.pause();
+      speaker?.ultimate?.pause();
+    }
+    if(opening?.p===p) opening=null;
+    if(pending?.p===p) pending=null;
+    for(let i=echoReplies.length-1;i>=0;i--) {
+      if(echoReplies[i].p===p) echoReplies.splice(i,1);
+    }
   }
   function reset() {
     echoReplies.length=0;
     current?.pause();
     opening=pending=current=announcement=ultimate=null;
   }
-  return {preload,openRound,speak,invalid,elimination,onAnnouncement,advance,reset};
+  return {preload,openRound,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
 }

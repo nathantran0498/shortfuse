@@ -20,7 +20,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
     const at=feetAt(p),source=at.clone();
     if(kind==='shot'||kind==='suppressed') source.y+=1.45-.44*p.duck;
     for(const o of objects) {
-      if(o.kind!=='sensor'||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range) continue;
+      if(o.kind!=='sensor'||!o.owner.hp||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range) continue;
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
       pings.add(ping);onPing?.(ping);
@@ -47,7 +47,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
   function sweep(wave,before) {
     const from=pos(wave);
     for(const e of objects) {
-      if(!electronics.has(e.kind)||e.owner.team===wave.owner.team||e.trigger||e.flying||!e.box||wave.seen.has(e)) continue;
+      if(!electronics.has(e.kind)||!e.owner.hp||e.owner.team===wave.owner.team||e.trigger||e.flying||!e.box||wave.seen.has(e)) continue;
       const at=e.box.getCenter(new Vector3());
       const arrival=from.distanceTo(at)*interrupter.sweep/interrupter.radius;
       if(arrival>interrupter.sweep+1e-8 || arrival<before-1e-8 || arrival>wave.age+1e-8) continue;

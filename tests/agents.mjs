@@ -1108,3 +1108,47 @@ test('Suture conceals the crack immediately by distance from the seam, until the
   Object.assign(b,{x:o.x,z:o.z});step(.02);
   assert(o.barrier && s.detectable(o,b.team,eye));
 });
+
+test('Death exposes and disables all seven setup devices until round cleanup or a fresh TDM life',()=>{
+  for(const [hero,key,kind] of [['Miro','Q','alarm'],['Miro','E','camera'],['Scout','E','trap'],
+      ['Suture','C','rift'],['Amore','C','atomizer'],['Amore','E','perfume'],['Coda','E','sensor']]) {
+    const {a,b,s,step,cast,alerts,events}=match(hero,[[0,-10,9,.6,5]]);
+    if(key!=='E') assert(purchaseSkill(a,key));
+    const device=cast(key,kind==='trap'?-.7:0);
+    step(3);
+    assert.equal(device.kind,kind);
+    if(kind==='camera') a.remote=device;
+    if(kind==='sensor') assert(device.active);
+    if(kind==='atomizer') device.locks.set(b,{aim:b});
+    if(kind==='alarm' || kind==='trap') device.trigger=device.age+.1;
+    if(kind==='perfume') assert(s.cast(a,'E',0,0));
+    a.hp=0;
+    s.onDeath(a);
+    assert(device.disabled && !device.active && !device.trigger,kind);
+    assert(!device.locks?.size && !a.remote);
+    assert(s.detectable(device,b.team,{x:35,z:35,y:2}));
+    Object.assign(b,{x:device.x,z:device.z});
+    step(6);
+    s.listen('step',b);
+    assert(s.objects.has(device) && device.disabled && !device.barrier,kind);
+    assert.equal(device.kind,kind);
+    assert(!s.pings.size && !b.kit.reveal && !events.length && !alerts.length);
+    s.onRespawn(a);
+    assert(!s.objects.has(device));
+    if(key==='E') assert(a.kit.cooldown>0);
+  }
+});
+
+test('Airborne traps and sensors land disabled if their owner dies during flight',()=>{
+  for(const hero of ['Scout','Coda']) {
+    const {a,s,step,cast}=match(hero);
+    const o=cast('E',-.55);
+    a.hp=0;
+    s.onDeath(a);
+    assert(!o.disabled && !o.box);
+    step(2);
+    assert(o.box && !o.flying && o.disabled && !o.active);
+    s.hitObject(o,100);
+    assert(!s.objects.has(o));
+  }
+});
