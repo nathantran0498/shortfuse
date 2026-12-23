@@ -52,7 +52,7 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       const b=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
     };
-    const [control,asset]=await Promise.all(['Scout',hero==='Scout'?'ScoutNative':hero].map(load));
+    const [control,asset]=await Promise.all(['WeaponDriver',hero].map(load));
     const actors=[0,1].map(team=>{
       const actor=createScout(control,team);
       dress(actor.scene,asset,hero,team);

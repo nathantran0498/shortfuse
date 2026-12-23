@@ -212,8 +212,6 @@ export function createLocomotion(scene) {
     }
     left(hips.position,phase,move,run,low,x,z,walkLength,kneel,rearLeft);
     right(hips.position,phase,move,run,low,x,z,walkLength,kneel,!rearLeft);
-    scene.userData.train?.update(low,move,cycle,run);
-    scene.userData.hem?.(low,move,cycle);
     return cycle;
   };
 }

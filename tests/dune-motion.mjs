@@ -22,7 +22,7 @@ function rig(name) {
   return scene;
 }
 function demo(hero='Dune',notify=assert.fail,match){
-  const hands=rig('Hands'),scene=rig('Scout'),calls=[];
+  const hands=rig('Hands'),scene=rig('WeaponDriver'),calls=[];
   const motion={slot:1,onEquip(){},reset(){this.slot=2;},equip(slot){this.slot=slot;}};
   const player={hero,team:0,x:0,z:0,kit:{Q:1,C:2,E:2,X:8},model:{scene},motion};
   const skills={owned(){},stopWall(){},cast(p,key,yaw,pitch){calls.push({key,yaw,pitch});return true;}};
@@ -98,7 +98,7 @@ test('The four wind-ups have distinct release times independent of simulation st
 });
 
 test('The full body blends from the current grip into the selected weapon draw pose',()=>{
-  const body=rig('Scout');
+  const body=rig('WeaponDriver');
   const elbow=body.getObjectByName('forearmR').quaternion;
   const tracks=[{name:'forearmR.quaternion',values:[0,1,0,0]}];
   const bind=gripTransition(body,[{name:'AKDraw',tracks}]);

@@ -28,8 +28,8 @@ assert.match(requests[0],/Hands\.glb\?v=.+/);
 assert.notEqual(requests[0],requests[1]);
 
 test('Scout body and shared weapon driver resolve to different assets',()=>{
-  assert.match(modelURL('Scout'),/ScoutNative\.glb\?v=.+/);
-  assert.match(modelURL('ScoutControl'),/Scout\.glb\?v=.+/);
+  assert.match(modelURL('Scout'),/Scout\.glb\?v=.+/);
+  assert.match(modelURL('WeaponDriver'),/WeaponDriver\.glb\?v=.+/);
 });
 
 let attempts=0;
@@ -43,10 +43,10 @@ console.log('Hand visibility, stale animation and missing model checks passed');
 
 test('Every agent has a full portrait, a transparent head icon and a rigged body',()=>{
   const asset=path=>readFileSync(new URL('../'+path,import.meta.url));
-  const body=asset('models/Outfits.glb');
-  const outfits=JSON.parse(body.toString('utf8',20,20+body.readUInt32LE(12)));
   for(const hero of heroes) {
-    if(!['Scout','Coda','Vitra'].includes(hero)) assert(outfits.nodes.some(n=>n.name===hero && outfits.skins[n.skin]?.joints.length===(hero==='Amore'?67:61)),hero);
+    const bytes=asset(modelURL(hero).split('?')[0]);
+    const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+    assert(gltf.nodes.some(n=>n.name===hero && gltf.skins[n.skin]?.joints.length),hero);
     const card=asset(agentCard(hero)),icon=asset(agentIcon(hero));
     assert.equal(card.toString('ascii',8,12),'WEBP');
     assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
@@ -56,7 +56,7 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
 });
 
 for(const hero of heroes) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
-  const bytes=readFileSync(new URL('../models/'+(hero==='Scout'?'ScoutNative':hero)+'.glb',import.meta.url));
+  const bytes=readFileSync(new URL('../models/'+hero+'.glb',import.meta.url));
   const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const body=gltf.nodes.find(n=>n.name===hero);
   assert.equal(gltf.skins[body.skin].joints.length,['Dune','Miro'].includes(hero)?84:hero==='Amore'?85:78);
@@ -73,22 +73,31 @@ for(const hero of heroes) test(hero+' uses embedded textures and skinned UV char
 });
 
 test('Speare facial and hair triangles have non-collapsed UVs',()=>{
-  const data=readFileSync(new URL('../models/Outfits.glb',import.meta.url));
+  const data=readFileSync(new URL('../models/Speare.glb',import.meta.url));
   const end=20+data.readUInt32LE(12);
   const doc=JSON.parse(data.toString('utf8',20,end));
   const mesh=doc.meshes[doc.nodes.find(n=>n.name==='Speare').mesh];
-  const face=mesh.primitives.find(p=>doc.materials[p.material].name==='Speare Visage');
-  assert(face);
+  // Native Speare uses one full-body atlas with interleaved attributes.
   function values(id,components) {
     const a=doc.accessors[id],view=doc.bufferViews[a.bufferView];
-    const Type=({5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType];
+    const Type=({5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType];
     const start=data.byteOffset+end+8+(view.byteOffset??0)+(a.byteOffset??0);
-    return new Type(data.buffer,start,a.count*components);
+    const stride=view.byteStride?view.byteStride/Type.BYTES_PER_ELEMENT:components;
+    const buffer=new Type(data.buffer,start,(a.count-1)*stride+components);
+    return (i,k=0)=>buffer[i*stride+k];
   }
-  const uv=values(face.attributes.TEXCOORD_0,2),idx=values(face.indices,1);
-  for(let i=0;i<idx.length;i+=3) {
-    const a=2*idx[i],b=2*idx[i+1],c=2*idx[i+2];
-    const area=(uv[b]-uv[a])*(uv[c+1]-uv[a+1])-(uv[b+1]-uv[a+1])*(uv[c]-uv[a]);
-    assert(Math.abs(area)>1e-10,'No usable texture area on face triangle '+i/3);
+  let checked=0;
+  for(const {attributes,indices} of mesh.primitives) {
+    const pos=values(attributes.POSITION,3),uv=values(attributes.TEXCOORD_0,2),idx=values(indices,1);
+    const {max,min}=doc.accessors[attributes.POSITION];
+    const neck=max[1]-.17*(max[1]-min[1]);
+    for(let i=0;i<doc.accessors[indices].count;i+=3) {
+      const a=idx(i),b=idx(i+1),c=idx(i+2);
+      if(Math.max(pos(a,1),pos(b,1),pos(c,1))<neck) continue;
+      const area=(uv(b)-uv(a))*(uv(c,1)-uv(a,1))-(uv(b,1)-uv(a,1))*(uv(c)-uv(a));
+      assert(Math.abs(area)>1e-10,'No usable texture area on face triangle '+i/3);
+      checked++;
+    }
   }
+  assert(checked>0);
 });

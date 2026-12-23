@@ -8,7 +8,7 @@ import {fitSkeleton,createLocomotion,localTravel,strideCycle,swayWeapon,swayStre
 import {posture} from '../movement.js';
 
 
-const bytes=readFileSync(new URL('../models/Scout.glb',import.meta.url));
+const bytes=readFileSync(new URL('../models/WeaponDriver.glb',import.meta.url));
 const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 const joints=doc.skins[0].joints;
 function actor(hero) {

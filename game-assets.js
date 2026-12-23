@@ -1,10 +1,9 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
 export function modelURL(name) {
-  // Scout.glb is the shared weapon driver. The visible Scout is a separate skin.
-  if(name==='ScoutControl') return './models/Scout.glb?v=finish3';
-  if(name==='Scout') return './models/ScoutNative.glb?v=scout78';
-  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Outfits'?'stride1':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  if(name==='WeaponDriver') return './models/WeaponDriver.glb?v=finish3';
+  if(name==='Scout') return './models/Scout.glb?v=scout78';
+  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
@@ -27,8 +26,8 @@ function validateModel(name,asset) {
     if(asset.scene.getObjectByName(name)?.skeleton?.bones.length!==(name==='Amore'?85:['Dune','Miro'].includes(name)?84:78) ||
        !required.every(k=>clips.has(k))) throw new Error('Thiếu khung xương hoặc hoạt ảnh '+name);
   }
-  if(name==='Hands'||name==='ScoutControl') {
-    const required=name==='ScoutControl'?[...weaponClips,'Walk','Hold','Crouch','CrouchWalk','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;
+  if(name==='Hands'||name==='WeaponDriver') {
+    const required=name==='WeaponDriver'?[...weaponClips,'Walk','Hold','Crouch','CrouchWalk','HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:weaponClips;
     const missing=required.filter(key=>!asset.animations.some(clip=>clip.name===key));
     if(missing.length) throw new Error('Thiếu hoạt ảnh '+missing.join(', '));
   }
@@ -77,7 +76,7 @@ export async function loadModel(loader,renderer,name) {
         });
       }
       if(!renderer.capabilities.isWebGL2) asset.scene.traverse(adaptSkinning);
-      if(['Arsenal','ScoutControl','Hands','Hands-Base','Outfits'].includes(name)) asset.scene.traverse(m=>finish(m.material));
+      if(['Arsenal','WeaponDriver','Hands','Hands-Base'].includes(name)) asset.scene.traverse(m=>finish(m.material));
       return asset;
     } catch(error) {
       if(attempt) {

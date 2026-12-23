@@ -2,7 +2,6 @@ import {bindNative} from './native-rig.js?v=vitra78';
 import {buildAgentRig} from './agent-rig.js?v=vitra78';
 import {fitSkeleton} from './locomotion.js?v=vitra78';
 import * as T from './vendor/three.module.min.js';
-import {finishHem} from './miro.js?v=original1';
 import {finish} from './finishes.js';
 
 // Rebalance existing pairs only. A rigid buckle, a coat panel or the other
@@ -38,14 +37,11 @@ function fitLegWeights(mesh) {
 
 // The control rig owns the original weapon tracks. Rebuild the deform rig
 // on each character change, including when returning to Scout.
-export function dress(rig,outfits,hero) {
+export function dress(rig,asset,hero) {
   const torso=rig.getObjectByName('ScoutControl')??rig.getObjectByName('Scout');
   if(torso) {
-    rig.userData.train?.dispose();
-    delete rig.userData.train;
-    delete rig.userData.hem;
     rig.userData.outfit?.removeFromParent();
-    const nativeScout=hero==='Scout' && !!outfits?.animations?.length;
+    const nativeScout=hero==='Scout' && !!asset;
     torso.name=nativeScout?'ScoutControl':'Scout';
     torso.visible=hero==='Scout' && !nativeScout;
     let base;
@@ -53,97 +49,21 @@ export function dress(rig,outfits,hero) {
     const driver=rig.userData.controls??=base.skeleton;
     rig.userData.deform?.dispose();
     fitSkeleton(rig,driver,hero);
-    if(nativeScout || hero==='Vitra' || hero==='Coda' || ((hero==='Amore'||hero==='Speare'||hero==='Myth'||hero==='Suture'||hero==='Bastion'||hero==='Dune'||hero==='Miro') && outfits?.animations)) {
+    if(asset) {
       rig.userData.cuffs?.forEach(m=>m.removeFromParent());
       rig.userData.cuffs=[];
       rig.userData.sleeve=null;
       rig.userData.power=[];
-      rig.userData.deform=bindNative(rig,outfits,hero);
+      rig.userData.deform=bindNative(rig,asset,hero);
       if(hero==='Myth') sleeves(rig,hero);
       return;
     }
+    // The rig inspector can switch back to the bare Scout control skeleton.
+    if(hero!=='Scout') throw new Error('Thiếu mô hình '+hero);
     const deform=rig.userData.deform=buildAgentRig(rig,driver,hero);
-    if(torso.visible) torso.traverse(m=>{if(m.isSkinnedMesh) {fitLegWeights(m);m.bind(deform.skeleton,base.bindMatrix);}});
-    else {
-      const body=outfits.getObjectByName(hero).clone();
-      body.traverse(m=>{
-        if(!m.isSkinnedMesh) return;
-        fitLegWeights(m);
-        if(hero==='Amore' && !rig.userData.train) rig.userData.train=coatTrain(deform.skeleton,m.skeleton,rig.userData.pelvisOffset);
-        m.bind(rig.userData.train?.skeleton||deform.skeleton,base.bindMatrix);
-        m.frustumCulled=false;
-        if(hero==='Miro' && m.material.map) {
-          const original=m.material;
-          m.material=original.clone();
-          m.material.onBeforeCompile=original.onBeforeCompile;
-          m.material.customProgramCacheKey=original.customProgramCacheKey;
-          finishHem(m.material);
-        }
-      });
-      if(hero==='Dune'||hero==='Miro') rig.userData.hem=fitHem(body);
-      rig.userData.outfit=body;
-      rig.add(body);
-    }
+    torso.traverse(m=>{if(m.isSkinnedMesh) {fitLegWeights(m);m.bind(deform.skeleton,base.bindMatrix);}});
   }
   sleeves(rig,hero);
-}
-
-// The long coats on these scans use hip weights down to the hem. Give
-// just that panel clearance over the trailing leg and the floor.
-const hems=new WeakMap();
-function fitHem(body) {
-  const panels=[];
-  body.traverse(mesh=>{
-    if(!mesh.isSkinnedMesh) return;
-    const geo=mesh.geometry;
-    if(!hems.has(geo)) {
-      const {position,skinIndex,skinWeight}=geo.attributes;
-      const delta=new T.BufferAttribute(new Float32Array(position.count*3),3);
-      for(let i=0;i<position.count;i++){
-        const y=position.getY(i);
-        if(y>.87) continue;
-        let amount=0;
-        for(let k=0;k<4;k++) if(component(skinIndex,i,k)===1) amount+=component(skinWeight,i,k);
-        const bend=amount*(1-T.MathUtils.smoothstep(y,.37,.87));
-        delta.setXYZ(i,position.getX(i)*.18*bend,.157*bend,.178*bend);
-      }
-      const fitted=geo.clone();
-      fitted.morphTargetsRelative=true;
-      fitted.morphAttributes.position=[delta];
-      hems.set(geo,fitted);
-    }
-    mesh.geometry=hems.get(geo);
-    mesh.updateMorphTargets();
-    panels.push(mesh);
-  });
-  return (low,move,cycle)=>{
-    for(const panel of panels) panel.morphTargetInfluences[0]=low*.98+move*(.21+.046*Math.sin(2*cycle))*(1-low);
-  };
-}
-
-// Both coat tails have their own three-joint chain. Share the body bones
-// with the weapon rig but keep the cloth and its inverse binds per actor.
-function coatTrain(body,source,offset) {
-  const joints=source.bones.slice(body.bones.length).map(b=>b.clone(false));
-  for(const root of [joints[0],joints[3]]) root.position.y-=offset;
-  const rest=joints.map(b=>b.position.clone());
-  joints.forEach((joint,i)=>(i%3?joints[i-1]:body.bones[1]).add(joint));
-  const skeleton=new T.Skeleton([...body.bones,...joints],[...body.boneInverses,...source.boneInverses.slice(body.bones.length)]);
-  const lift=[.014,.047,.043],back=[.016,.018,.006],bend=[-6,1,1],low=[-47,-7,17];
-  return {skeleton,update(duck,moving,phase,run) {
-    joints.forEach((joint,i)=>{
-      const j=i%3,side=i<3?-1:1;
-      const sway=Math.sin(phase-.46*j)*side;
-      joint.position.copy(rest[i]);
-      joint.position.y+=duck*lift[j];
-      joint.position.z+=duck*back[j];
-      const wind=j===0?moving*(8+13*run)*(1-duck):0;
-      joint.rotation.x=T.MathUtils.degToRad(bend[j]+(low[j]-bend[j])*duck-wind+sway*(.65+moving*(3.6-2*duck)));
-      joint.rotation.z=T.MathUtils.degToRad(side*(6*duck+sway*(.4+moving*2.7)));
-    });
-  },dispose() {
-    joints[0].removeFromParent();joints[3].removeFromParent();skeleton.dispose();
-  }};
 }
 
 const steel=0xbbd2e0,dark=0x172637;

@@ -13,7 +13,7 @@ const layout=model('Quay').nodes.find(n=>n.name==='Quay').extras;
 const arena=createArena(layout);
 const o=new Objective(layout,arena);
 assert(model('Case').materials.some(m=>m.name==='Lamp'));
-for(const name of ['Crouch','CrouchWalk']) assert(model('Scout').animations.some(c=>c.name===name));
+for(const name of ['Crouch','CrouchWalk']) assert(model('WeaponDriver').animations.some(c=>c.name===name));
 function path(from,to) {
   let length=0;
   for(let i=0;i<40;i++) {

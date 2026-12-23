@@ -2,7 +2,7 @@ import {sphericalBlast} from './blast-view.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './game-assets.js';
-import {sleeves} from './uniforms.js';
+import {sleeves} from './uniforms.js?v=native1';
 import {bindCase} from './case-motion.js';
 import {castMotion} from './cast-motion.js';
 import {synthesize} from './weapon-audio.js';

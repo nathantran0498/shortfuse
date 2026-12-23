@@ -301,15 +301,18 @@ test('16 m placement, 3.15 m smoke sight boundary and unchanged 5.25 m barrage',
     }
   }
 });
-test('The base, FPS and full body retain finger joints, sculpted vertex colours and matching outfit joint order',()=>{
+test('The base, FPS and full body retain finger joints, sculpted vertex colours and the shared weapon skeleton',()=>{
   function model(name) {
     const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
     return JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   }
   const joints=m=>m.skins[0].joints.map(j=>m.nodes[j].name);
-  const outfits=model('Outfits');
-  assert.deepEqual(joints(outfits),joints(model('Scout')));
-  for(const name of ['Hands-Base','Hands','Scout']) {
+  const driver=joints(model('WeaponDriver'));
+  const hands=model('Hands');
+  for(const hand of hands.skins) {
+    assert(hand.joints.every(i=>driver.includes(hands.nodes[i].name)));
+  }
+  for(const name of ['Hands-Base','Hands','WeaponDriver']) {
     const glb=model(name);
     for(const side of ['L','R']) {
       for(const finger of ['thumb','index','middle','ring','little']) {

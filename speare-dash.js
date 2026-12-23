@@ -1,6 +1,6 @@
 import {Euler,Quaternion,Vector3} from './vendor/three.module.min.js';
 import {bindArm} from './case-motion.js?v=amore1';
-import {sleeves} from './uniforms.js?v=speare78';
+import {sleeves} from './uniforms.js?v=native1';
 
 // The view rig is shared by the local camera and the spectator. Leave the
 // current weapon's mixer untouched so a collision can end the dash early.

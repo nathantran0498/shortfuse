@@ -14,7 +14,7 @@ for(const yaw of [0,.68,-Math.PI/2,Math.PI]) {
 }
 
 // Read just the animation channels from the shipped GLB, without a WebGL context.
-const bytes=readFileSync(new URL('../models/Scout.glb',import.meta.url));
+const bytes=readFileSync(new URL('../models/WeaponDriver.glb',import.meta.url));
 const end=20+bytes.readUInt32LE(12);
 const gltf=JSON.parse(bytes.toString('utf8',20,end));
 function floats(index) {

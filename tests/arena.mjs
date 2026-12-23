@@ -35,7 +35,7 @@ for(let i=0;i<3;i++) {
   }
 }
 
-const body=metadata('Scout'),hands=metadata('Hands');
+const body=metadata('WeaponDriver'),hands=metadata('Hands');
 assert.equal(body.skins[0].joints.length,61);
 for(const asset of [body,hands]) {
   for(const weapon of ['AK47','AKMagazine','USP','Dagger']) assert(asset.nodes.some(n=>n.name===weapon));
@@ -59,4 +59,4 @@ for(const asset of [body,hands]) {
     if(clip==='Stab') assert(Math.abs(duration-.90)<1e-5);
   }
 }
-console.log('Port symmetry, navigation, Scout skeleton and weapon clips passed');
+console.log('Port symmetry, navigation, weapon driver and weapon clips passed');

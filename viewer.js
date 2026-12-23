@@ -3,10 +3,10 @@ import {weaponClip} from './hand-motion.js?v=charge1';
 import {boltEjection} from './inventory.js?v=charge1';
 import {createLocomotion} from './locomotion.js?v=vitra78';
 import {agents,heroes} from './agents.js?v=vitra78';
-import {dress,sleeves} from './uniforms.js?v=vitra78';
+import {dress,sleeves} from './uniforms.js?v=native1';
 import {fitWeapon} from './armory-models.js?v=charge1';
 import {guns} from './loadout.js?v=vitra78';
-import {loadModel,modelURL} from './game-assets.js?v=vitra78';
+import {loadModel,modelURL} from './game-assets.js?v=native1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -21,7 +21,7 @@ try {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
-  const [body,hands,outfits,arsenal]=await Promise.all(['ScoutControl','Hands','Outfits','Arsenal'].map(name=>loadModel(loader,renderer,name)));
+  const [body,hands,arsenal]=await Promise.all(['WeaponDriver','Hands','Arsenal'].map(name=>loadModel(loader,renderer,name)));
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
@@ -64,16 +64,16 @@ try {
   const hero=$('#hero'),variant=$('#variant'),equipped={1:'ak',2:'usp'};
   for(const h of heroes) hero.add(new Option(agents[h].label||h,h));
   const initial=new URLSearchParams(location.search).get('hero');
-  const [Vitra,Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout]=await Promise.all(['Vitra','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro','Scout'].map(name=>loadModel(loader,renderer,name)));
-  const nativeAssets={Vitra,Coda,Amore,Speare,Myth,Suture,Bastion,Dune,Miro,Scout};
+  const nativeAssets=Object.fromEntries(await Promise.all(heroes.map(async hero=>
+    [hero,await loadModel(loader,renderer,hero)])));
   if(heroes.includes(initial)) hero.value=initial;
   function updateRigLink() {
-    $('#file').href=modelURL(hands.scene.visible?'Hands':nativeAssets[hero.value]?hero.value:'Scout');
+    $('#file').href=modelURL(hands.scene.visible?'Hands':hero.value);
   }
   function showHero() {
     $('#codaLab').hidden=hero.value!=='Coda';
     hero.style.setProperty('--accent',agents[hero.value]?.color??'#6cf1d2');
-    dress(model,nativeAssets[hero.value]??outfits.scene,hero.value);
+    dress(model,nativeAssets[hero.value],hero.value);
     showSkeleton();
     sleeves(hands.scene,hero.value);
     updateRigLink();

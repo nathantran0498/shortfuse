@@ -39,7 +39,7 @@ function rig(model) {
 }
 
 test('Paired equip, spectator and knife contact share a clock at uneven frame times',()=>{
-  const bodyRig=rig('Scout'),handsRig=rig('Hands');
+  const bodyRig=rig('WeaponDriver'),handsRig=rig('Hands');
   const body=createHandMotion(bodyRig),hands=createHandMotion(handsRig,body);
   const observer=createHandMotion(rig('Hands'));
   const wrist=bodyRig.scene.getObjectByName('wristR');
@@ -86,7 +86,7 @@ test('Paired equip, spectator and knife contact share a clock at uneven frame ti
 });
 
 test('Pistol reload seats the magazine, racks with the support hand, then returns to battery',()=>{
-  const rigs=[rig('Hands'),rig('Scout')];
+  const rigs=[rig('Hands'),rig('WeaponDriver')];
   const body=createHandMotion(rigs[1]),hands=createHandMotion(rigs[0],body);
   const markers=[];
   hands.onInterval=(clip,from,to)=>{
@@ -124,7 +124,7 @@ test('Pistol reload seats the magazine, racks with the support hand, then return
 });
 
 function pairedWeapon(id) {
-  const rigs=[rig('Hands'),rig('Scout')],third=createHandMotion(rigs[1]);
+  const rigs=[rig('Hands'),rig('WeaponDriver')],third=createHandMotion(rigs[1]);
   const motion=createHandMotion(rigs[0],third);
   const item=freshGun(id),cases=[];
   const p={motion,cooldown:0,guns:{[item.slot]:item},onEject:key=>cases.push(key)};
