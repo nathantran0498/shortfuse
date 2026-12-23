@@ -1,4 +1,4 @@
-import {ultimateVoice} from './weapon-audio.js?v=voices4';
+import {ultimateVoice} from './weapon-audio.js?v=voices5';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
