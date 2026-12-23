@@ -37,7 +37,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
           now+=1600;
           if(hero==='Dune') continue;
         } else voices.speak(player,key);
-        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra'].includes(hero);
+        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra','Suture'].includes(hero);
         const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
         expected.push(name);
         assert(loaded.includes(name));
@@ -48,7 +48,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,heroes.length*8-7);
+  assert.equal(recordings.size,heroes.length*8-8);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -168,7 +168,7 @@ test('Combat recordings rotate independently per agent and survive round resets'
     voices.preload([player]);
     const kills=hero==='Scout'?'abcda':'abca';
     const headshots=hero==='Vitra'?'abcda':'abca';
-    const aces=['Miro','Bastion','Amore','Coda'].includes(hero)?'aaa':'aba';
+    const aces=['Miro','Bastion','Amore','Coda','Suture'].includes(hero)?'aaa':'aba';
     for(const [kind,sequence] of [['kill',kills],['headshot',headshots],['ace',aces]]) {
       for(const letter of sequence) {
         if(kind==='ace') voices.onAnnouncement(null,player);
@@ -185,7 +185,7 @@ test('Combat recordings rotate independently per agent and survive round resets'
     }
     assert.equal(heard.length,kills.length+headshots.length+aces.length);
   }
-  assert.equal(recordings.size,heroes.length*8+2-4);
+  assert.equal(recordings.size,heroes.length*8+2-5);
 });
 
 test('Combat lines stay on team radio, prefer local headshots, and do not award an ACE in TDM',()=>{
@@ -322,8 +322,8 @@ test('Scout laser multikill waits for the ultimate line and leaves normal kills 
     'combat/scout-kill-a','combat/scout-ace-a']);
 });
 
-test('Amoré and Coda detection takes rotate independently of their cast, stay on team radio and survive reset',()=>{
-  for(const [hero,cast,detect] of [['Amore','C','c-detect'],['Coda','E','e-first-detect']]) {
+test('Device alerts and tether returns rotate independently of their cast, stay on team radio and survive reset',()=>{
+  for(const [hero,cast,detect] of [['Amore','C','c-detect'],['Coda','E','e-first-detect'],['Suture','C','c-detect'],['Suture','E','e-recast']]) {
     const ally={hero,team:0,x:14,z:0},listener={hero:'Dune',team:0,x:0,z:0};
     const calls=[],loaded=[];
     const voices=createAbilityVoices({preloadAnnouncement:id=>loaded.push(id),announce(id,level,far){
@@ -395,4 +395,42 @@ test('Vitra rotates anchor and return calls independently and keeps a blocked an
   ally.voices.speak(player,'e-recast');
   ally.voices.speak({...player,team:1},'e-recast');
   assert.deepEqual(ally.heard,['abilities/vitra-e-recast-a']);
+});
+
+test('Suture echo replies wait for each other and the ultimate, stay team-only and expire on reset',()=>{
+  const self={hero:'Scout',team:0,x:0,z:0};
+  const ally={hero:'Suture',team:0,x:20,z:0},enemy={...ally,team:1};
+  const loaded=[],calls=[];
+  const voices=createAbilityVoices({
+    preloadAnnouncement:name=>loaded.push(name),
+    announce(name,level,far){
+      const voice={name,far,paused:false,pause(){this.paused=true;}};
+      calls.push(voice);
+      return voice;
+    }
+  },self);
+  voices.preload([ally,enemy]);
+  voices.speak(ally,'X');
+  for(const p of [enemy,ally]) {
+    voices.speak(p,'x-first-detect');
+    voices.speak(p,'x-destroyed');
+  }
+  voices.advance(.26);
+  assert.equal(calls.length,1);
+  calls[0].ended=true;
+  voices.advance(.1);
+  voices.advance(.26);
+  assert.equal(calls.length,2);
+  assert(!calls[1].paused);
+  calls[1].ended=true;
+  voices.advance(.1);
+  assert.deepEqual(calls.map(v=>v.name),['ultimate-v2/suture-ally','abilities/suture-x-first-detect-a','abilities/suture-x-destroyed-a']);
+  assert(calls.every(v=>loaded.includes(v.name)));
+  assert(calls[1].far() && calls[2].far());
+  calls[2].ended=true;
+  voices.advance(.1);
+  voices.speak(ally,'x-first-detect');
+  voices.reset();
+  voices.advance(.1);
+  assert.equal(calls.length,3);
 });

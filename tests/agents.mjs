@@ -21,7 +21,7 @@ function match(hero='Scout',walls=[],sound=()=>{},onDetect) {
   });
   const [a,b,c]=roster,events=[],alerts=[],ultimates=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,0,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,arena,layout,walls:boxes,onDetect,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
+  const s=createSkills({roster,arena,layout,walls:boxes,onDetect,onFollowUp:onDetect,onCast:(p,key)=>{if(key==='X') ultimates.push(p);},damage:(p,o,n)=>events.push([p,n]),alert:t=>alerts.push(t),sound,fx:()=>{}});
   function step(t,buy=false) {
     while(t>1e-8) {const dt=Math.min(.02,t);s.tick(dt,buy);t-=dt;}
   }
@@ -450,35 +450,39 @@ test('Warp pierces cover, suppresses both teams and only reveals enemies, ending
 });
 
 test('Rift waits for an opponent, is indestructible and releases the route after 6 s',()=>{
-  const {a,b,c,s,cast,alerts,arena,step}=match('Suture',[[0,-5,8,.5,5]]);
+  const calls=[];
+  const {a,b,c,s,cast,alerts,arena,step}=match('Suture',[[0,-5,8,.5,5]],undefined,(...args)=>calls.push(args));
   assert(purchaseSkill(a,'C'));assert.equal(a.cash,500);
   assert(!s.cast(a,'C',Math.PI,0));
   const o=cast('C');
   assert(o.d<=7*metre && o.seam);
   Object.assign(c,{x:o.x,z:o.z});step(2);
-  assert(!alerts.length);assert(!o.barrier);
+  assert(!alerts.length);assert(!o.barrier);assert(!calls.length);
   Object.assign(b,{x:o.x,z:o.z});step(.02);
   assert.deepEqual(alerts,[a.team]);assert(o.barrier.transparent);
   assert(arena.clear(b.x,b.z));assert(!arena.open({x:-2,z:o.z},{x:2,z:o.z}));
   s.hitObject(o,5000);step(5.99);assert(s.objects.has(o));
   step(.01);assert(!s.objects.has(o));assert(arena.clear(o.x,o.z));
+  assert.deepEqual(calls,[[a,'c-detect']]);
 });
 
 test('Reality tether respects aim, cover, range, cooldown, expiry and either endpoint pulling',()=>{
   for(const who of ['caster','ally','self']) {
-    const {a,b,c,k,s,step}=match('Suture');
+    const calls=[];
+    const {a,b,c,k,s,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
     Object.assign(c,{x:0,z:-5.1*metre});
     assert(!s.cast(a,'E',0,0));
     c.z=-5*metre;assert(!s.cast(a,'E',.5,0));assert.equal(k.E,1);
     const q=who==='self'?a:c;
     assert(s.cast(a,'E',0,0,false,q));
     assert.equal(k.cooldown,45);assert.equal(q.kit.tether,10);
-    q.x=3;step(9.6);assert(!s.pull(b));
+    q.x=3;step(9.6);assert(!s.pull(b));assert(!calls.length);
     assert(s.pull(who==='ally'?c:a));
     step(.16);assert(q.x<3 && q.x>0);
     step(.16);assert.equal(q.x,0);assert.equal(q.z,0);assert(!q.kit.tether);
     step(35.08);assert.equal(k.E,1);
     assert(s.cast(a,'E',0,0,false,a));step(10);assert(!s.pull(a));
+    assert.deepEqual(calls,[[a,'e-recast']]);
   }
   const {a,c,s}=match('Suture',[[0,-2,5,.35,5]]);
   Object.assign(c,{x:0,z:-4});assert(!s.cast(a,'E',0,0,false,c));
@@ -486,7 +490,8 @@ test('Reality tether respects aim, cover, range, cooldown, expiry and either end
 
 test('Echo locks the best gun and facing at placement and fires once with no actual damage',()=>{
   const sounds=[];
-  const {a,b,k,s,events,cast,step}=match('Suture',[[0,-3,1,.5,5]],(...args)=>sounds.push(args));
+  const calls=[];
+  const {a,b,k,s,events,cast,step}=match('Suture',[[0,-3,1,.5,5]],(...args)=>sounds.push(args),(...args)=>calls.push(args));
   k.X=8;a.guns={1:{id:'acr'},2:{id:'usp'}};
   const o=cast('X');a.guns={};a.x=9;
   Object.assign(b,{x:0,z:-6});
@@ -495,7 +500,9 @@ test('Echo locks the best gun and facing at placement and fires once with no act
   b.x=8;b.z=-25*metre;step(.1);assert(!o.fired);
   b.x=3;b.z=-6;step(.01);
   assert(o.fired);assert.equal(b.kit.reveal,2);assert(!events.length);
+  assert.deepEqual(calls,[[a,'x-first-detect']]);
   step(.27);assert(!s.objects.has(o));
+  assert.deepEqual(calls,[[a,'x-first-detect'],[a,'x-destroyed']]);
   assert.deepEqual(sounds.filter(([n])=>n==='rifle').map(([n,p,id])=>[p.x,p.z,id]),[[0,0,'acr']]);
 });
 

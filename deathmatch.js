@@ -11,7 +11,7 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=vitra78';
 import {createSmokePass} from './smoke.js?v=blast1';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=vitraVA';
+import {createSkills,metre,kindOf} from './skills.js?v=sutureVA1';
 import {skillView,holdDevice} from './skill-view.js?v=vitra78';
 import {casting,remoteView,botCast} from './casting.js?v=vitra78';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=vitra78';
@@ -40,8 +40,8 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=charge1';
 import {createShop} from './shop.js?v=vitra78';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=voices5';
-import {createAbilityVoices} from './ability-voices.js?v=voices5';
+import {createWeaponAudio} from './weapon-audio.js?v=voices6';
+import {createAbilityVoices} from './ability-voices.js?v=voices6';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=charge1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
@@ -1596,7 +1596,7 @@ try {
     onPing(ping) {
       for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
     },
-    onDetect:voices.speak,
+    onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {
       voices.speak(p,voiceKey);
       const kind=kindOf(p,key);

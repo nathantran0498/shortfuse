@@ -66,7 +66,7 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onDetect,onInvalidPlacement,onPing,onDisabled}) {
+export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
   const ground=arena.ground||(()=>0);
   const objects=new Set(),base=walls.length;
   const owned=(p,kind)=>[...objects].find(o=>o.owner===p && o.kind===kind);
@@ -394,6 +394,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     q.remote=null;q.kit.pulling=true;
     o.from=vec(q);o.age=0;o.progress=0;
     sound('warp',q);
+    onFollowUp?.(o.owner,'e-recast');
     return true;
   }
   function raiseRift(o) {
@@ -412,6 +413,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       }
     }
     alert(o.owner.team,'Vết rách phát hiện địch',o);
+    onDetect?.(o.owner,'c-detect');
     sound('beep',o);
   }
   function scanEcho(o) {
@@ -424,6 +426,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     }
     if(!target) return;
     o.fired=o.age;
+    onDetect?.(o.owner,'x-first-detect');
     o.yaw=Math.atan2(o.x-target.x,o.z-target.z);
     o.pitch=Math.atan2(eyes(target).y-o.lens.position.y,range);
     reveal(target,2);
@@ -784,7 +787,12 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
           break;
         }
         case 'echo':
-          if(o.fired) {if(t>=o.fired+.26) remove(o);}
+          if(o.fired) {
+            if(t>=o.fired+.26) {
+              remove(o);
+              onFollowUp?.(p,'x-destroyed');
+            }
+          }
           else if(t>=1.5) {o.active=true;scanEcho(o);}
           break;
         case 'drone': if(t>=8 || !p.hp) remove(o);break;

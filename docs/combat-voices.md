@@ -19,9 +19,9 @@ Mỗi hàng phát lần lượt từ trái sang phải rồi trở lại câu đ
 | Miro | Headshot | [Quite the close-up.](../audio/combat/miro-headshot-a.mp3) | [Smile for the camera!](../audio/combat/miro-headshot-b.mp3) | [Spot on.](../audio/combat/miro-headshot-c.mp3) | — |
 | Miro | Hạ địch bằng C | [Told you to look out!](../audio/combat/miro-c-kill-a.mp3) | [The floor is lava!](../audio/combat/miro-c-kill-b.mp3) | — | — |
 | Miro | ACE | [That one's going in the highlights!](../audio/combat/miro-ace-a.mp3) | — | — | — |
-| Suture | Kill | [Thread cut.](../audio/combat/suture-kill-a.mp3) | [Unravelled.](../audio/combat/suture-kill-b.mp3) | [Out of phase.](../audio/combat/suture-kill-c.mp3) | — |
+| Suture | Kill | [Their threads are torn.](../audio/combat/suture-kill-a.mp3) | [Unravelled.](../audio/combat/suture-kill-b.mp3) | [Out of phase.](../audio/combat/suture-kill-c.mp3) | — |
 | Suture | Headshot | [Through the eye of a needle.](../audio/combat/suture-headshot-a.mp3) | [Mind the rift.](../audio/combat/suture-headshot-b.mp3) | [A perfect stitch.](../audio/combat/suture-headshot-c.mp3) | — |
-| Suture | ACE | [Five loose ends, all tied up.](../audio/combat/suture-ace-a.mp3) | [I erased their entire timeline.](../audio/combat/suture-ace-b.mp3) | — | — |
+| Suture | ACE | [I erased their entire timeline.](../audio/combat/suture-ace-a.mp3) | — | — | — |
 | Speare | Kill | [Outclassed.](../audio/combat/speare-kill-a.mp3) | [Oops! Pardon me.](../audio/combat/speare-kill-b.mp3) | [Take a seat.](../audio/combat/speare-kill-c.mp3) | — |
 | Speare | Headshot | [Hats off!](../audio/combat/speare-headshot-a.mp3) | [Watch the hair!](../audio/combat/speare-headshot-b.mp3) | [A clean finish.](../audio/combat/speare-headshot-c.mp3) | — |
 | Speare | ACE | [Five down, and not a crease.](../audio/combat/speare-ace-a.mp3) | [Now that's how you make an entrance!](../audio/combat/speare-ace-b.mp3) | — | — |

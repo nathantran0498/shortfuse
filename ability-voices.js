@@ -1,4 +1,4 @@
-import {ultimateVoice} from './weapon-audio.js?v=voices5';
+import {ultimateVoice} from './weapon-audio.js?v=voices6';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -12,6 +12,7 @@ const retryDelay=1600;
 // preloading and playback, including kills credited to a specific ability.
 const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',headshot:'abc',ace:'ab'};
 const banks={
+  Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab','x-first-detect':'a','x-destroyed':'a'},
   Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
   Scout:{...base,kill:'abcd','e-detect':'ab','x-kill':'a'},
   Miro:{...base,ace:'a','c-kill':'ab'},
@@ -34,6 +35,8 @@ const playing=voice=>voice?.paused===false && !voice.ended && !voice.error;
 export function createAbilityVoices(audio,listener,pov=()=>listener) {
   // A mirror pick and a side switch must not share or reset anyone's sequence.
   const speakers=new WeakMap();
+  // The echo disappears just .26 s after detection. Let each response finish.
+  const echoReplies=[];
   let lastError=-Infinity;
   let pending,current,announcement,ultimate;
   function channel(p) {
@@ -46,7 +49,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
       audio.preloadAnnouncement(ultimateVoice(p,listener));
       if(p.team!==listener.team) continue;
       for(const [key,variants] of Object.entries(bank(p))) {
-        const ability=key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast');
+        const ability=key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
         if(!ability && p!==listener) continue;
         const recording=ability || key==='invalid' ? clip : combatClip;
         for(const take of variants) audio.preloadAnnouncement(recording(p,key,take));
@@ -55,6 +58,10 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   }
   function speak(p,key) {
     if(key!=='X' && (p.team!==listener.team || !bank(p)[key])) return;
+    if(key==='x-first-detect' || key==='x-destroyed') {
+      echoReplies.push({p,key,age:0});
+      return;
+    }
     const speaker=channel(p);
     // An ultimate takes priority and cannot be cut short by the next call.
     speaker.voice?.pause();
@@ -63,6 +70,9 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
       ultimate=audio.announce(ultimateVoice(p,listener),1);
       return;
     }
+    sayAbility(p,key,speaker);
+  }
+  function sayAbility(p,key,speaker) {
     const take=nextTake(speaker,p,key);
     const self=p===listener;
     speaker.voice=audio.announce(clip(p,key,take),self ? .85 : .48,distanceCheck(p));
@@ -97,6 +107,15 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     return true;
   }
   function advance(dt) {
+    if(echoReplies.length) {
+      const reply=echoReplies[0],speaker=channel(reply.p);
+      reply.age+=dt;
+      if(reply.p.team!==listener.team || reply.age>4) echoReplies.shift();
+      else if(!playing(ultimate) && !playing(announcement) && !playing(speaker.voice)) {
+        echoReplies.shift();
+        sayAbility(reply.p,reply.key,speaker);
+      }
+    }
     if(!pending) return;
     const {p,key}=pending;
     pending.age+=dt;
@@ -121,6 +140,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     current=ace ? null : speaker.voice;
   }
   function reset() {
+    echoReplies.length=0;
     current?.pause();
     pending=current=announcement=ultimate=null;
   }
