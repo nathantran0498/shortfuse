@@ -6,7 +6,7 @@ import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=port3';
 import {optics} from './vitra.js?v=optics1';
 import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=xrange1';
-import {holdDevice} from './skill-view.js?v=xrange1';
+import {holdDevice} from './skill-view.js?v=aim2';
 import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {

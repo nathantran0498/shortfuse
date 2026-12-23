@@ -27,7 +27,7 @@ import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=sonic2';
 import {abilityBar} from './skill-icons.js?v=port3';
-import {droneTime,metre} from './skills.js?v=xrange1';
+import {droneTime} from './skills.js?v=xrange1';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=lab1';
 
@@ -721,11 +721,6 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const labels=[];
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
-    if(preview?.kind) {
-      const metres=d=>Number((d/metre).toFixed(2)).toString().replace('.',',')+' m';
-      if(preview.width) labels.push('Dài '+metres(preview.length??preview.travel)+' · Rộng '+metres(preview.width));
-      else labels.push((preview.edges?'Tối đa ':'Bán kính ')+metres(preview.radius));
-    }
     if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(droneTime-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     updateEffects(pov);
