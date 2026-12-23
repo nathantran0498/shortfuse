@@ -37,7 +37,7 @@ import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
 import {showResults} from './results.js?v=port3';
-import {createKillFeed,createWeaponPanel,showClock,showVitals} from './hud.js?v=vitra78';
+import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=faces1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=bombVO1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=bombVO1';
@@ -91,7 +91,7 @@ const roster=[];
 const defuse=document.body.dataset.mode==='defuse';
 const tdm=defuse?null:new TeamDeathmatch();
 const score=tdm?.total??[0,0];
-let portHud;
+let portHud,showAllies,showOpponents;
 const size=teamSize(defuse);
 const mapKey=defuse && new URLSearchParams(location.search).get('map');
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
@@ -1161,18 +1161,6 @@ function tick(dt) {
   }
 }
 
-function showMembers(team,element) {
-  element.hidden=solo;
-  if(solo) return;
-  const count=alive(team).length;
-  if(element.dataset.count===String(count) && element.dataset.team===String(team)) return;
-  element.dataset.team=team;
-  element.dataset.count=count;
-  const name=team?'Đội đỏ':'Đội xanh';
-  element.setAttribute('aria-label',name+' còn '+count+' trên '+size+' người');
-  for(const [i,dot] of [...element.children].entries()) dot.classList.toggle('lit',i<count);
-}
-
 const zonesActive=()=>match?.phase!=='break' && state!=='finishing' && state!=='end';
 const castPoint=new T.Vector3(),castScreen=new T.Vector3();
 function visibleCast(o) {
@@ -1189,8 +1177,7 @@ function visibleCast(o) {
 function hud() {
   board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
-  showMembers(player.team,$('#blueMembers'));
-  showMembers(1-player.team,$('#redMembers'));
+  if(!solo) {showAllies();showOpponents();}
   const intermission=match?.phase==='break';
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
@@ -1688,6 +1675,11 @@ try {
       else caseView.attach(p,p.model.scene);
       spawn(p);
     }
+  }
+  if(!solo) {
+    // Both squads change sides together. Keep each portrait in its original slot.
+    showAllies=createTeamPortraits($('#blueMembers'),roster.filter(p=>p.team===player.team));
+    showOpponents=createTeamPortraits($('#redMembers'),roster.filter(p=>p.team!==player.team));
   }
   smokePass=createSmokePass(renderer);
   outlines=enemyMask(!!smokePass);

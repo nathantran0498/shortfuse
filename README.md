@@ -40,6 +40,8 @@ Khi bạn gây tiếng động, vòng xanh ngọc và số mét dưới bản đ
 
 Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nền xuất hiện trong đội hình, bảng điểm và hai đầu thông báo hạ gục. Người hạ ở bên trái, người bị hạ ở bên phải. Chính giữa là hình vũ khí hoặc biểu tượng của kỹ năng gây đòn kết liễu. Khi cùng một người hạ đối thủ thứ 3, 4 hoặc 5 trong ván, huy hiệu tương ứng hiện ở mép trái thông báo.
 
+Trong TDM và Đặt Bom 5v5, chân dung hai đội quay về phía tỉ số ở giữa. Chân dung người bị hạ mờ đi và sáng lại khi hồi sinh hoặc bắt đầu ván mới.
+
 Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và điểm chiêu cuối trong TDM hoặc tiền trong Đặt Bom. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Trong Đặt Bom, tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
 K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Trong Đặt Bom, tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
@@ -135,7 +137,7 @@ Myth có thể dùng Phi Bộ để lên 10 bệ đá cao 2,52–2,70 m, trong �
 
 Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy và Pillow. Hình học sân, đường biên, vật cản và các điểm cao dùng chung dữ liệu trong file này.
 
-- Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ. Năm chấm cạnh tỉ số mỗi đội cho biết số người còn sống.
+- Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ.
 - Mỗi ván có 30 giây chuẩn bị. Bạn sẽ nghe ba tiếng báo khi còn 3, 2 và 1 giây trước lúc rào mở. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Đội công có thể nhặt bom tại khu xuất phát. Rào đội thủ nằm trước mép site A và B khoảng 2 m về phía đường dài. Khi rào còn đóng, bạn có thể đặt Bẫy Ảnh của Scout, Robot Báo Động và Máy Quay Trộm của Miro, Bức Tường Vô Định của Suture, hai máy xịt của Amoré và Dò Âm (E) của Coda trong phần sân đội mình. Cảm biến Dò Âm cần 1,25 giây để khởi động sau khi bám vào bề mặt. Nếu đã sẵn sàng, cảm biến sẽ bắt đầu nghe đủ 8 giây từ lúc rào mở. Ngắm vào thiết bị trong 8 m và nhấn **F** để thu hồi. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
 - Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Không cộng thưởng vào ván đổi phe hoặc Sudden Death.
 - Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Hai đội giữ tỉ số và K/D/A. Mọi người bỏ súng cũ và bắt đầu lượt mua đồ với 800$, 0 giáp, USP-Silencer đầy đạn và dao. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.

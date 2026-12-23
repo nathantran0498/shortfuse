@@ -8,6 +8,30 @@ function write(node,value) {
   if(node.textContent!==String(value)) node.textContent=value;
 }
 
+export function createTeamPortraits(element,players) {
+  const faces=players.map(p=>avatar(p.hero));
+  element.replaceChildren(...faces);
+  element.hidden=false;
+  let lastTeam;
+  const living=[];
+  return ()=>{
+    const team=players[0].team;
+    let changed=team!==lastTeam;
+    for(let i=0;i<players.length;i++) {
+      const alive=players[i].hp>0;
+      if(living[i]===alive) continue;
+      living[i]=alive;
+      faces[i].classList.toggle('out',!alive);
+      changed=true;
+    }
+    if(!changed) return;
+    lastTeam=team;
+    const names=players.filter((p,i)=>living[i]).map(p=>agents[p.hero].label||p.hero);
+    const side=team?'Đội đỏ':'Đội xanh';
+    element.setAttribute('aria-label',side+' còn '+names.length+' trên '+players.length+' người. '+names.join(', '));
+  };
+}
+
 export function showClock(time,planted) {
   const clock=document.querySelector('#hud time');
   write(clock,String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0'));

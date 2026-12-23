@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="sensitivity.css">
 <link rel="stylesheet" href="shop.css?v=armory1">
 <link rel="stylesheet" href="briefing.css?v=names1">
-<link rel="stylesheet" href="hud.css?v=comm1">
+<link rel="stylesheet" href="hud.css?v=faces1">
 <link rel="stylesheet" href="music.css">
 <link rel="stylesheet" href="agents.css?v=recast1">
 <link rel="stylesheet" href="draft.css?v=neutral1">
@@ -21,9 +21,9 @@
 <div id="hud" hidden>
   <div id="damage"></div>
   <header>
-    <div class="wing"><div class="members" id="blueMembers" role="img"><i></i><i></i><i></i></div><strong id="blue">0</strong></div>
+    <div class="wing"><div class="members" id="blueMembers" role="img" hidden></div><strong id="blue">0</strong></div>
     <div class="clock"><time>PHASE 1</time><small id="clockLabel">ĐẾN 20 MẠNG</small></div>
-    <div class="wing"><strong id="orange">0</strong><div class="members" id="redMembers" role="img"><i></i><i></i><i></i></div></div>
+    <div class="wing"><strong id="orange">0</strong><div class="members" id="redMembers" role="img" hidden></div></div>
   </header>
   <div id="portTotal"></div>
   <div id="portSwap" hidden><kbd>B</kbd> Đổi súng trong nhà</div>
@@ -73,6 +73,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=port3"></script>
+<script type="module" src="deathmatch.js?v=faces1"></script>
 </body>
 </html>
