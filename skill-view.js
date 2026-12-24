@@ -1,3 +1,4 @@
+import {viewKit} from './remote-effects.js';
 import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
 import {roseDevice} from './amore-gear.js';
 import {warpFlight} from './suture-flight.js';
@@ -15,7 +16,7 @@ import {tumble} from './throw-motion.js?v=throwNow1';
 import {wallWear,wallBreak} from './fortification.js?v=speare1';
 import {grenadeField} from './grenade-view.js';
 import {sandForm} from './sand-forms.js';
-import {sandSurface} from './sand-view.js?v=sandFloor2';
+import {sandSurface} from './sand-view.js?v=pressure1';
 import {duneRig,isSandTool} from './dune-motion.js?v=throwNow1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=warpTrail1';
 import {cameraOverlay} from './vision.js?v=spectate1';
@@ -223,19 +224,29 @@ function gadget(kind,c) {
   }
   return g;
 }
+import {isWeather,weatherRig} from './bruma-motion.js';
+import {stormView,mistView,pressureView} from './bruma-view.js';
 export function holdDevice(rig,animations) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   const full=!!rig.getObjectByName('WeaponMount');
-  let last,suture,dune,laser;
+  let last,suture,dune,laser,weather;
   return (kind,team,dt,pose)=>{
     if(last && last!==kind) {
-      if(isSandTool(last)) dune.hide();
+      if(isWeather(last)) weather?.hide();
+      else if(isSandTool(last)) dune.hide();
       else if(isSutureAction(last)) suture.show(false);
       else binding.show(false);
       if(last==='optic') holder.getObjectByName('OpticCharge')?.userData.dispose();
       if(gripFor[last] || isSandTool(last) || last==='wild') holder.children[0]?.userData.dispose?.();
       holder.clear();
       last=null;
+    }
+    if(isWeather(kind)) {
+      if(!full) {
+        weather??=weatherRig(rig,true);
+        weather.update(kind,pose);last=kind;
+      }
+      return;
     }
     if(!kind || full && ((gripFor[kind] && rig.userData.deform) || ((energyTool(kind)||isSutureAction(kind)) && rig.userData.deform) || kind==='prism'||kind==='optic'||(kind==='laser' && rig.userData.deform))) return;
     if(kind!==last) {
@@ -277,7 +288,7 @@ export function holdDevice(rig,animations) {
 }
 
 // Fallback for older WebGL 1 devices without depth textures.
-function smokeCloud(radius,sand,perfume) {
+function smokeCloud(radius,sand,perfume,cold) {
   const mat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{age:{value:0},opacity:{value:1},hostile:{value:0}},
@@ -297,7 +308,7 @@ function smokeCloud(radius,sand,perfume) {
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim),vLocal,age,rim)':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
+        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim),vLocal,age,rim)':cold?'coldColor(smokeColor(vLocal,age,rim),rim)':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
         gl_FragColor=vec4(${perfume?'roseRim':'smokeRim'}(tint,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
@@ -332,6 +343,9 @@ function smokeSide(cloud,eye,o) {
 }
 
 export function createDevice(o,createEcho,ground) {
+  if(o.kind==='mistJet') return mistView(o);
+  if(o.kind==='cyclone') return stormView(o);
+  if(o.kind==='pressure') return pressureView(o,ground);
   if(gripFor[o.kind]) return codaView(o);
   if(o.kind==='wild') return wildMist(o);
   if(o.kind==='staticField') return staticField(o);
@@ -492,7 +506,7 @@ export function createDevice(o,createEcho,ground) {
       wallWear(g,o,rails,c);
       break;
     }
-    case 'smoke':g.add(smokeCloud(o.radius,o.sand,o.perfume));break;
+    case 'smoke':g.add(smokeCloud(o.radius,o.sand,o.perfume,o.cold));break;
     case 'laser':return laserEffect(o);
     case 'barrage':break;
     default:
@@ -723,9 +737,10 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
     if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(droneTime-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
-    updateEffects(pov);
+    const feedKit=viewKit(pov);
+    updateEffects(remote?{hp:pov.hp,shield:pov.shield,kit:feedKit}:pov);
     el('status').textContent=pov.hp?labels.join('　'):'';
-    el('glare').style.opacity=pov.hp?Math.min(1,k.flash*3):0;
+    el('glare').style.opacity=pov.hp?Math.min(1,feedKit.flash*3):0;
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
     // Share this frame's aim with the radar, including the wall-clipped mist.

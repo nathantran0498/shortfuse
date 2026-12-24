@@ -1,3 +1,4 @@
+import {lensY} from './remote-effects.js';
 import {aftershock} from './coda-motion.js?v=sonic2';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
@@ -10,7 +11,7 @@ import {holdDevice} from './skill-view.js?v=throwNow1';
 import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {
-  camera.position.set(o.x,o.y+(o.kind==='camera'?.15:.36),o.z);
+  camera.position.set(o.x,lensY(o),o.z);
   camera.rotation.set(o.pitch,o.yaw,0,'YXZ');
   camera.updateMatrixWorld();
 }
@@ -104,7 +105,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(!usesDevice(kind)) {
       skills.cast(player,key,yaw,pitch,match?.buying,kind==='dash'?keys:null);return;
     }
-    active={key,kind,slot:player.motion.slot,map:kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?laserTime:0};
+    active={key,kind,slot:player.motion.slot,map:kind==='coldSmoke'||kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?laserTime:0};
     active.gesture=castMotion(kind,player);
     if(active.map) visual.beginMap(active);
   }
@@ -138,7 +139,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
         active.targets=targets.filter(t=>arena.clear(t.x,t.z));invalidPoint('Điểm đã bị chắn');return;
       }
       release();
-    } else if((active.kind==='aftershock'||active.kind==='surge'||active.kind==='optic'||active.kind==='laser') && e.button===0) {
+    } else if((active.kind==='cyclone'||active.kind==='mistJet'||active.kind==='aftershock'||active.kind==='surge'||active.kind==='optic'||active.kind==='laser') && e.button===0) {
       // Start the channel at the click, even during the draw.
       if(skills.cast(player,key,yaw,pitch,match?.buying)) {
         active.triggered=true;
@@ -146,7 +147,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       }
     } else if(active.gesture.tossing) {
       if(e.button===2 && active.kind==='prism') {active.bounce=!active.bounce;return;}
-      if(e.button===2 && active.kind==='footdisc') {retract();return;}
+      if(e.button===2 && ['pressure','footdisc'].includes(active.kind)) {retract();return;}
       const short=e.button===2;
       const target=active.kind==='prism'?{bounce:active.bounce}:null;
       // Resolve aim, charge and launch together, before another mousemove
@@ -174,9 +175,11 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     const o=player.remote;
     if(active?.map) {visual.cursor(active,dx,dy,e);return true;}
     if(!o) return false;
-    o.yaw-=dx*.003;
+    if(o.kit?.suppressed) return true;
+    const speed=o.kit?.stun ? .0015 : .003;
+    o.yaw-=dx*speed;
     if(o.kind==='camera') o.yaw=MathUtils.clamp(o.yaw,o.base-Math.PI/4,o.base+Math.PI/4);
-    o.pitch=MathUtils.clamp(o.pitch-dy*.003,-1.15,.87);
+    o.pitch=MathUtils.clamp(o.pitch-dy*speed,-1.15,.87);
     return true;
   }
   return {press,cancel,click,turn,update,get active(){return active;}};
@@ -189,12 +192,15 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   if(k.tether && p.hp<44 && skills.pull(p)) return;
   if(p.remote) {
     const o=p.remote;
+    if(o.kit?.suppressed) return;
+    const speed=o.kit?.stun ? .5 : 1;
     if(o.kind==='camera') {
-      o.yaw=o.base+Math.sin(o.age*2)*Math.PI/4;
+      o.pan=(o.pan??o.age*2)+dt*2*speed;
+      o.yaw=o.base+Math.sin(o.pan)*Math.PI/4;
       if(target || (o.scan-=dt)<=0) p.remote=null;
       return;
     }
-    o.yaw+=Math.sin(o.age*2)*dt;
+    o.yaw+=Math.sin(o.age*2)*dt*speed;
     skills.drive(o,dt,0,-1);
     if(target || o.age>3) skills.remove(o);
     return;
@@ -237,6 +243,10 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     if(target && k.Q && d>6*metre && canThrow) use('Q',floorPitch);
     else if(clue && !target && k.C && d>5 && canThrow) use('C',floorPitch);
     else if(target && k.E && d>10 && d<18 && p.hp>45) use('E');
+  } else if(p.hero==='Bruma') {
+    if(target && k.Q && range<=12*metre) use('Q',Math.atan2(dy,d));
+    else if(goal && k.C && d>4*metre && canThrow) use('C',floorPitch);
+    else if(!tactical && !target && clue && k.E && d<=bastionRange*metre && !skills.owned(p,'smoke')) use('E');
   } else if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);

@@ -1,23 +1,25 @@
+import {weatherMap} from './bruma-preview.js';
+import {weatherPlayer} from './bruma-audio.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {mythTimes} from './hand-actions.js?v=optics1';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
 import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
-import {voicePlayer} from './viewer-voices.js?v=roundVO2';
+import {voicePlayer} from './viewer-voices.js?v=brumaVO1';
 import {createCasings} from './casings.js';
 import {weaponAnimation,actionRate} from './hand-motion.js?v=grip2';
 import {boltEjection} from './inventory.js?v=grip2';
-import {createLocomotion} from './locomotion.js?v=vitra78';
+import {createLocomotion} from './locomotion.js?v=bruma1';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=vitra78';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=throwNow1';
-import {agents,heroes,keys} from './agents.js?v=rose3';
-import {dress,sleeves} from './uniforms.js?v=throwNow1';
+import {agents,heroes,keys} from './agents.js?v=brumaVO1';
+import {dress,sleeves} from './uniforms.js?v=bruma1';
 import {fitWeapon} from './armory-models.js?v=grip2';
 import {guns} from './loadout.js?v=vitra78';
-import {loadModel,modelURL,armModel} from './game-assets.js?v=duneSand2';
+import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -66,7 +68,7 @@ function profile() {
   $('#back').href='./#agents/'+hero;
   $('#name').textContent=label(hero);
   $('#role').innerHTML='<svg viewBox="0 0 24 24"><path d="'+rolePaths[info.role]+'"/></svg>'+info.role;
-  $('#country').textContent=origins[hero].country;
+  $('#country').textContent=info.country??origins[hero].country;
   $('#art').src=agentCard(hero);
   $('#count').textContent=String(heroes.indexOf(hero)+1).padStart(2,'0')+' / '+heroes.length;
   for(const b of $('#roster').children) pressed(b,b.dataset.hero===hero);
@@ -139,16 +141,18 @@ try {
   let team=0,close=false;
   const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
   const backdrop=new T.Color(0x263c49);
+  const sfx=weatherPlayer(),projectMap=weatherMap(canvas,hands.scene,fpCamera);
   const stage=skillStage(scene,model,hands.scene,hands.animations);
   const variant=$('#variant'),equipped={1:'ak',2:'usp'};
   const assets=new Map([[hero,Promise.resolve(initialAsset)]]);
   let request=0;
   function updateRigLink() {
     $('#file').href=modelURL(first?(armModel(hero)||'Hands'):hero);
+    $('#file').download=(first?armModel(hero):hero)+'.glb';
     $('#file').hidden=false;
   }
   function showHero({body:asset,arms}) {
-    stage.clear();
+    stage.clear();sfx.clear();
     mixers.forEach(m=>m.stopAllAction());
     reaction.reset();
     dress(model,asset,hero);
@@ -185,7 +189,7 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=action && ['sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
     fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
@@ -240,7 +244,7 @@ try {
     $('#pause').textContent=paused?'Tiếp tục':'Tạm dừng';
   }
   function select(name) {
-    stage.clear();
+    stage.clear();sfx.clear();
     brass.clear();sparks.clear();reaction.reset();
     mixers.forEach(m=>m.stopAllAction());
     duck=age=rest=previewTime=0;
@@ -439,7 +443,14 @@ try {
         }
       }
     }
+    projectMap(action,first);
+    sfx.update(action,Number($('#speed').value),paused||splash.open);
     camera.position.setFromSpherical(orbit);
+    if(!first && action?.kind==='cyclone' && action.weatherAge) {
+      const zoom=T.MathUtils.smoothstep(action.weatherAge,.15,1.5);
+      camera.position.multiplyScalar(1+.64*zoom);
+      camera.position.y+=zoom*1.93;
+    }
     if(camera.aspect<.72 && !close) camera.position.multiplyScalar(Math.min(1.8,.72/camera.aspect));
     camera.position.add(focus);
     camera.position.y+=lift.position.y*.82;

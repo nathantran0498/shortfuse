@@ -32,6 +32,11 @@ export const agents={
     C:ability('Nhiễu Loạn',250,'Ném khối năng lượng tạo vùng che tầm nhìn. Kẻ địch bên trong nghe thấy tiếng nhiễu.'),
     E:ability('Tụ Hành',0,'Cất súng và lướt theo hướng di chuyển. Hạ địch để hồi chiêu.'),
     X:ability('Năng Lượng Tích Tụ',0,'Tích năng lượng rồi phóng sóng xung kích về phía trước, gây choáng và ù tai.',8)},
+  Bruma:{role:'Controller',color:'#61e1ed',
+    Q:ability('Sương Sớm',275,'Tung sương theo đường thẳng. Người trúng chiêu bị Cận Thị và giảm thính giác.'),
+    C:ability('Áp Thấp',275,'Ném khí nén tạo vùng làm chậm. Sau một thoáng, hút người còn trong vùng về tâm và tiếp tục làm chậm họ.'),
+    E:ability('Hạ Nhiệt',250,'Chọn điểm trên bản đồ để thả khói. Kẻ địch đi vào hoặc ra khỏi khói bị làm chậm.',2),
+    X:ability('Mắt Bão',0,'Dựng vành bão quanh Bruma. Vành bão cách âm, che tầm nhìn, chặn đạn và vật phóng hai chiều. Đứng trong vành bão bị Cận Thị.',9)},
   Dune:{role:'Controller',color:'#f3c477',
     Q:ability('Tường Cát',300,'Đẩy tường cát về phía trước để che tầm nhìn. Tường dừng ở cuối đường hoặc khi tái kích hoạt.'),
     C:ability('Cát Lún',200,'Ném cầu cát tạo vùng cát lún làm chậm và hạn chế lướt, bật nhảy.',2),
@@ -58,7 +63,7 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,pressure:0,chill:0,cyclone:0,mistSight:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -112,7 +117,7 @@ export function tickKit(p,dt) {
       k[key]=Math.min(k[key]+1,agents[p.hero][key].max);
     }
   }
-  for(const key of ['weak','reflect','calm','intoxicated','paranoia','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['weak','reflect','calm','intoxicated','paranoia','chill','mistSight','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);
@@ -122,5 +127,5 @@ export function tickKit(p,dt) {
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
-export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.quicksand?sand.slowFactor:1);
+export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.chill || p.kit?.pressure ? .5 : 1)*(p.kit?.quicksand?sand.slowFactor:1);
 export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

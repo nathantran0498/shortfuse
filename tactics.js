@@ -46,7 +46,7 @@ export function planRound(layout,roster,arena,style=plans[Math.floor(Math.random
     ).map(([x,z])=>point(x,z)):
     [point(0,-22),point(-3,-11),point(4,-1),point(-4,6)];
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
+  const order=['Bastion','Dune','Bruma','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero):-1;
@@ -216,7 +216,7 @@ export function prepareDefense(p,task,skills,dt) {
 }
 
 export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
-  if(!['Bastion','Dune'].includes(p.hero)||!p.kit.E||p.kit.suppressed||p.kit.stun||p.remote) return false;
+  if(!['Bastion','Dune','Bruma'].includes(p.hero)||!p.kit.E||p.kit.suppressed||p.kit.stun||p.remote) return false;
   const task=order.assignments.get(p);
   if(elapsed<(task.nextSmoke||0)) return false;
   const threat=clue && objective.layout.sites.find(t=>Math.sign(clue.x)===sign(t));
@@ -232,7 +232,7 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
     if(!clue || distance(clue,site)>19) return false;
     target=openPoint(arena,Math.abs(clue.x)<14?s*14:site.x+s*2,site.z-7);
   }
-  if(!target || (p.hero==='Bastion' && !inCastRange(p,target)) || !arena.clear(target.x,target.z) ||
+  if(!target || (p.hero!=='Dune' && !inCastRange(p,target)) || !arena.clear(target.x,target.z) ||
       [...skills.objects].some(o=>o.kind==='smoke' && o.owner?.team===p.team && distance(o,target)<o.radius)) return false;
   if(p.hero==='Dune') {
     const d=distance(p,target);

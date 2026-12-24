@@ -22,6 +22,7 @@ const effects=[
   ['deaf','Giảm thính giác',false,'M3 3l18 18 M6 10a6 6 0 1 1 12 0 M15 14l-3 5a3 3 0 0 1-6-1 M10 11l2 3'],
   ['stun','Choáng',false,'M12 2l2.8 6.3L22 9l-5.4 4.7 1.5 7.1-6.1-3.6-6.1 3.6 1.5-7.1L2 9l7.2-.7Z'],
   ['lockWarning','Sắp bị khoá',false,'M12 2 1 21h22Z M12 9v5 M12 17v.2'],
+  ['chill','Làm chậm',false,'M2 8h13a3 3 0 1 0-3-3M3 12h16a2 2 0 1 1-2 2M5 16h6a3 3 0 1 1-3 3'],
   ['slow','Khoá chân',false,'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'],
   ['reveal','Bị lộ',false,'M2 12Q12-3 22 12 12 27 2 12Z M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0'],
   ['regen','Ngắt hồi',false,'M2 2l20 20 M9 4V2h6v7h7v6h-3 M15 19v3H9v-7H2V9h3']
@@ -30,6 +31,8 @@ const effects=[
 export function effectFraction(p,key) {
   if(!p.hp) return 0;
   const k=p.kit;
+  if(key==='nearsight' && k.cyclone) return 1;
+  if(key==='chill' && k.pressure) return Math.max(k.pressure/.8,k.chill?k.chill/k.chillDuration:0);
   if(key==='lockWarning') return k.lockWarning||0;
   if(key==='boost') return Number(k.boost);
   if(key==='regen' && !k.boost) return 0;

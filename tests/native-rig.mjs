@@ -37,7 +37,7 @@ test('Only live opponents are marked, including the observer’s paranoia and si
   }
 });
 
-for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro']) test(hero+' uses an independent native skeleton, one live weapon, and no extra hands',
+for(const hero of ['Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro']) test(hero+' uses an independent native skeleton, one live weapon, and no extra hands',
   {skip:!module.registerHooks && 'Node 22.15+ required for the Three.js import map'},async t=>{
     const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
     const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
@@ -83,6 +83,7 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
         for(const j of used) assert(/^(Pelvis|[LR]_Train[0-2])$/.test(mesh.skeleton.bones[j].name));
       }
     }
+    if(hero==='Bruma') checkArmIsolation(asset,hero,{waist:.61,below:.395});
     if(hero==='Vitra') checkArmIsolation(asset,hero,{waist:.61,below:.395});
     if(hero==='Scout') {
       checkArmIsolation(asset,hero,{waist:.60,below:.37});
@@ -384,7 +385,7 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       d.pose(.1,motion);verify();
       assert(!p.kit.dash && mount.visible);
     }
-    const skills=hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'echo'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
+    const skills=hero==='Bruma'?{}:hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'echo'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
     for(const [key,kind] of Object.entries(skills)) {
       const gesture=castMotion(kind);
       for(let i=0;i<60;i++) {

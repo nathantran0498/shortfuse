@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {smokeShading} from './smoke.js?v=blast1';
-import {sand,poolRings,poolStep} from './sand.js?v=sandFloor2';
+import {sand,poolRings,poolStep} from './sand.js?v=pressure1';
 
 // The last grains are cosmetic. Once the clock expires there is no opaque
 // surface, minimap footprint, or residual collision behind the falling dust.
@@ -75,21 +75,24 @@ function fitWall(geometry,o,ground) {
   geometry.computeBoundingSphere();
 }
 
+// Clear the raised stair trim on Bank, including its downhill edge.
+export const poolLift=.042;
+
 // Build once on landing. Keep the UVs in the horizontal plane so slopes
 // preserve the cast radius and the animated outer ring stays circular.
-function poolGeometry(o,ground) {
-  const sectors=192,stride=sectors+1,lift=.042;
+export function poolGeometry(o,ground) {
+  const sectors=192,stride=sectors+1;
   const geometry=new T.RingGeometry(0,o.radius,sectors,poolRings);
   const pos=geometry.attributes.position,indices=geometry.index.array;
   const valid=new Uint8Array(pos.count);
   for(let i=0;i<pos.count;i++){
     // Each ray reuses the preceding ring instead of resampling its full path.
     if(i>=stride && !valid[i-stride]) continue;
-    const previous=i>=stride?pos.getZ(i-stride)+o.y-lift:undefined;
+    const previous=i>=stride?pos.getZ(i-stride)+o.y-poolLift:undefined;
     const y=poolStep(o,o.x+pos.getX(i),o.z-pos.getY(i),ground,previous);
     if(y===null) continue;
     valid[i]=1;
-    pos.setZ(i,y-o.y+lift);
+    pos.setZ(i,y-o.y+poolLift);
   }
   let count=0;
   for(let i=0;i<indices.length;i+=3){

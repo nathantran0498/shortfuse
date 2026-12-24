@@ -61,6 +61,7 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
     Amore:['','mount cancel','place cancel','fire cancel'],
     Vitra:['','throwPrism bounce','','fire cancel'],
     Speare:['toss shortToss','toss shortToss','','fire cancel'],
+    Bruma:['fire cancel','toss cancel','pin confirm','place cancel'],
     Dune:['place cancel','toss shortToss','toss shortToss','place cancel'],
     Scout:['toss shortToss','drive cancel','toss shortToss','fire'],
     Bastion:['','place rotate','pin confirm','pin confirm'],

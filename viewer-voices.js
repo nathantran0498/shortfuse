@@ -1,5 +1,5 @@
-import {voiceLibrary} from './ability-voices.js?v=roundVO2';
-import {agents} from './agents.js?v=vitra78';
+import {voiceLibrary} from './ability-voices.js?v=brumaVO1';
+import {agents} from './agents.js?v=brumaVO1';
 
 const groups=[
   ['Đặc vụ','lock','Q','C','E','invalid'],

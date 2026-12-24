@@ -23,9 +23,9 @@ function director(player) {
 test('Only a friendly agent with an opening for the actual map can speak in round one',()=>{
   const roster=heroes.flatMap(hero=>[agent(hero),agent(hero,1)]);
   for(const [map,eligible] of Object.entries({
-    lab:['Amore','Miro','Scout','Vitra'],
-    temple:['Coda','Dune','Miro','Myth','Speare','Suture','Vitra'],
-    quay:['Amore','Bastion','Coda','Dune','Speare','Suture'],
+    lab:['Amore','Bruma','Miro','Scout','Vitra'],
+    temple:['Bruma','Coda','Dune','Miro','Myth','Speare','Suture','Vitra'],
+    quay:['Amore','Bastion','Bruma','Coda','Dune','Speare','Suture'],
     bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture']
   })) {
     const choices=openingOptions(roster,1,1,map);
@@ -37,8 +37,8 @@ test('Only a friendly agent with an opening for the actual map can speak in roun
 
 test('Only the correct team activates each interaction and a shared take counts once',()=>{
   const lines=heroes.flatMap(roundLines);
-  assert.equal(lines.filter(x=>x.kind==='ally').length,42);
-  assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,50);
+  assert.equal(lines.filter(x=>x.kind==='ally').length,48);
+  assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,60);
   const bastion=agent('Bastion');
   const options=(...actors)=>openingOptions([bastion,...actors],0,2,'lab')
     .filter(o=>o.p===bastion).map(o=>o.name);
@@ -152,4 +152,28 @@ test('Missing map dialogue falls back to one eligible interaction and spends it 
   }
   assert.deepEqual(heard.map(h=>h.name),['round/coda-enemy-scout']);
   assert.deepEqual(openingOptions(roster,0,1,'bank').map(o=>o.name),['round/coda-map-bank']);
+});
+
+test('Bruma group lines count once, mirror takes rotate and Bank falls back to interactions',()=>{
+  const bruma=agent('Bruma');
+  const options=(...others)=>openingOptions([bruma,...others],0,2,'bank')
+    .filter(o=>o.p===bruma).map(o=>o.name);
+  assert.deepEqual(options(agent('Miro'),agent('Coda'),agent('Scout')),['round/bruma-ally-miro-coda-scout']);
+  assert.deepEqual(options(agent('Scout',1),agent('Miro',1)),['round/bruma-enemy-miro-scout']);
+  const {voices,heard}=director(bruma);
+  for(let round=1;round<=3;round++) {
+    voices.reset();voices.openRound([bruma,agent('Bruma',1)],round,'bank');voices.advance(1);
+  }
+  assert.deepEqual(heard.map(o=>o.name).sort(),['round/bruma-enemy-bruma-a','round/bruma-enemy-bruma-b']);
+});
+
+test('Coda, Scout, Dune and Amoré refer to Bruma on the correct side only',()=>{
+  for(const [hero,sides] of [['Coda',['ally','enemy']],['Scout',['ally']],['Dune',['enemy']],['Amore',['enemy']]]) {
+    const p=agent(hero);
+    for(const team of [0,1]) {
+      const side=team?'enemy':'ally';
+      const names=openingOptions([p,agent('Bruma',team)],0,2,'quay').filter(o=>o.p===p).map(o=>o.name);
+      assert.deepEqual(names,sides.includes(side)?['round/'+hero.toLowerCase()+'-'+side+'-bruma']:[]);
+    }
+  }
 });

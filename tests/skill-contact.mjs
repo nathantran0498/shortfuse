@@ -1,6 +1,8 @@
+import {lensY,viewKit,limitedSight} from '../remote-effects.js';
+import {remoteView} from '../casting.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3} from '../vendor/three.module.min.js';
+import {Box3,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {createArena} from '../arena.js';
 import {startKit,pointFor,purchaseSkill} from '../agents.js';
 import {createSkills,metre,kindOf,throwRanges} from '../skills.js';
@@ -25,7 +27,7 @@ function setup(hero,walls=[],options={}) {
   const step=n=>{for(let i=0;i<n;i++) s.tick(tick,false);};
   return {a,b,c,k:a.kit,s,boxes,arena,step,sounds,damage};
 }
-const throws=[['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
+const throws=[['Bruma','C'],['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
 const bouncing=['shockorb','scrambler','flash'],sticky=['prism','satchel','sandorb'];
 test('Scout trap clears the owner camera on release and rejoins the simulated flight',()=>{
   for(const short of [true,false]) for(const yaw of [0,Math.PI/2]) {
@@ -547,5 +549,134 @@ test('Ultimate previews follow the cast volume and disappear without changing ch
     } else near(calls.find(c=>c[0]==='arc')[3],cast.radius);
     show();
     assert(!world.getObjectByName('Placement').visible);
+  }
+});
+
+test('Bruma C follows both sides of a slope for the visible field, slow and pull',()=>{
+  for(const [ground,x,z,dx,dz] of [
+    [bankGround,14,7.6,3,0], [bankGround,-14,7.6,3,0],
+    [templeLayout().ground,2,-16,0,2.8]
+  ]) {
+    const {a,b,c,k,s,step}=setup('Bruma',[],{ground});
+    const stand=(p,x,z)=>Object.assign(p,{x,z,ground:ground(x,z)});
+    stand(a,x,z);
+    k.C=1;assert(s.cast(a,'C',Math.PI,-.58));
+    const o=s.owned(a,'pressure');
+    for(let i=0;i<240 && o.flying;i++) step(1);
+    assert(!o.flying);
+    const g=createDevice(o,null,ground);
+    g.userData.animate(0,a);g.updateMatrixWorld();
+    const mesh=g.children[0],geo=mesh.geometry,point=new Vector3();
+    assert(geo.drawRange.count>1000);
+    for(let i=0;i<geo.drawRange.count;i+=13){
+      point.fromBufferAttribute(geo.attributes.position,geo.index.getX(i)).applyMatrix4(mesh.matrixWorld);
+      const lift=point.y-ground(point.x,point.z);
+      assert(lift>.04 && lift<.05);
+      if(dz) assert(point.x>=1 && point.x<=8);
+    }
+    stand(b,o.x-dx,o.z-dz);stand(c,o.x+dx,o.z+dz);
+    step(95);
+    assert(b.kit.pressure && c.kit.pressure && !o.pulled);
+    step(1);
+    for(const p of [b,c]) {
+      near(Math.hypot(p.x-o.x,p.z-o.z),Math.hypot(dx,dz)-.65*metre);
+      near(p.kit.chill,2);
+    }
+    g.userData.dispose();
+  }
+});
+
+test('Bruma C lands on cover and stops at its edge even on a low step',()=>{
+  const {a,b,c,k,s,step,arena,boxes}=setup('Bruma',[[0,-5,4,8,.4,'perch']]);
+  Object.assign(a,{ground:.4,z:-2});
+  k.C=1;assert(s.cast(a,'C',0,-.7));
+  const o=s.owned(a,'pressure');
+  for(let i=0;i<240 && o.flying;i++) step(1);
+  assert.equal(o.support,boxes[0]);
+  const g=createDevice(o,null,arena.ground);
+  g.userData.animate(0,a);g.updateMatrixWorld();
+  const mesh=g.children[0],geo=mesh.geometry,point=new Vector3();
+  assert(geo.drawRange.count>1000);
+  for(let i=0;i<geo.drawRange.count;i+=7) {
+    point.fromBufferAttribute(geo.attributes.position,geo.index.getX(i)).applyMatrix4(mesh.matrixWorld);
+    assert(point.y>.4 && point.y<.45);
+    assert(Math.abs(point.x)<=2.00001 && Math.abs(point.z+5)<=4.00001);
+  }
+  Object.assign(b,{x:1,z:o.z,ground:.4});
+  Object.assign(c,{x:2.5,z:o.z,ground:0});
+  step(1);
+  assert(b.kit.pressure && !c.kit.pressure);
+  step(95);
+  assert(b.kit.chill && !c.kit.chill);
+  near(c.x,2.5);
+  g.userData.dispose();
+});
+
+function remoteCase(hero) {
+  const scout=hero==='Scout';
+  const game=setup(hero,scout?[]:[[0,-6,5,.2,4,'wall']]);
+  const {a,k,s}=game;
+  k.C=1;
+  assert(s.cast(a,scout?'C':'E',0,0));
+  const d=s.owned(a,scout?'drone':'camera');
+  if(scout) s.drive(d,.5,0,-1);
+  a.remote=d;
+  a.x=10;
+  return {...game,d};
+}
+
+for(const hero of ['Scout','Miro']) {
+  test(hero+' feed checks flash direction at the lens, keeps separate timers and clears on exit',()=>{
+    const {a,b,d,k,s,step}=remoteCase(hero);
+    const lens=new PerspectiveCamera();
+    remoteView(d,lens);
+    near(lens.position.y,lensY(d));
+    const dir=lens.getWorldDirection(new Vector3());
+    const flash=sign=>s.burst({kind:'prism',owner:b,...lens.position.clone().addScaledVector(dir,sign)});
+    flash(-1);assert(!d.kit.flash);
+    flash(1);assert.equal(d.kit.flash,2.25);assert(!k.flash);
+    near(viewKit(a).flash,2.25);
+    a.remote=null;step(60);
+    assert(!viewKit(a).flash);near(d.kit.flash,1.75);
+    k.flash=.25;a.remote=d;near(viewKit(a).flash,1.75);near(k.flash,.25);
+    step(210);assert(!viewKit(a).flash);
+    s.hitObject(d,100);assert(!a.remote);
+  });
+  test(hero+' feed takes mist independently of the pilot, then restores sight and hearing',()=>{
+    const {a,b,d,s,step}=remoteCase(hero);
+    b.x=-3;b.z=d.z;b.hero='Bruma';b.kit.Q=1;
+    assert(s.cast(b,'Q',-Math.PI/2,hero==='Scout'?-.38:0));
+    step(24);
+    assert(d.kit.mistSight && d.kit.deaf && limitedSight(a));
+    assert(viewKit(a).deaf && !a.kit.nearsight && !a.kit.deaf);
+    const origin=new Vector3(d.x,lensY(d),d.z),far=origin.clone().add(new Vector3(0,0,15));
+    assert(s.blocked(origin,far,a));a.remote=null;
+    assert(!limitedSight(a) && !viewKit(a).deaf);
+    a.remote=d;step(300);
+    assert(!limitedSight(a) && !viewKit(a).deaf);
+  });
+  test(hero+' feed takes stun and hearing loss from Speare while its pilot is outside the wave',()=>{
+    const {a,b,d,s,step}=remoteCase(hero);
+    b.hero='Speare';b.kit.X=8;b.x=0;b.z=1;
+    assert(s.cast(b,'X',0,0));step(240);
+    near(d.kit.stun,4.25);near(viewKit(a).deaf,4.25);
+    assert(!a.kit.deaf && !a.kit.stun);
+    if(hero==='Scout') {
+      const z=d.z;s.drive(d,.2,0,-1);near(z-d.z,.8);
+    }
+    step(510);assert(!d.kit.stun && !d.kit.deaf);
+  });
+}
+
+test('Pressure pulls and slows the drone, updates its hitbox and leaves the wall camera mounted',()=>{
+  for(const hero of ['Scout','Miro']) {
+    const {b,d,s,step}=remoteCase(hero);
+    const x=d.x;
+    s.objects.add({kind:'pressure',x:x+1,y:.08,z:d.z,radius:3.6*metre,age:0,owner:b});
+    step(96);
+    if(hero==='Miro') {near(d.x,x);assert(!d.kit.chill);continue;}
+    near(d.x,x+.65*metre);near(d.box.getCenter(new Vector3()).x,d.x);
+    const z=d.z;s.drive(d,.2,0,-1);near(z-d.z,.8);
+    step(240);assert(!d.kit.chill);
   }
 });

@@ -13,14 +13,14 @@ const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
 const cone=Math.cos(aftershock.halfAngle);
 
-export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
+export function acousticKit({separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
     if(!noises.has(kind) || !roster.includes(p) || !p.hp) return;
     const at=feetAt(p),source=at.clone();
     if(kind==='shot'||kind==='suppressed') source.y+=1.45-.44*p.duck;
     for(const o of objects) {
-      if(o.kind!=='sensor'||!o.owner.hp||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range) continue;
+      if(o.kind!=='sensor'||!o.owner.hp||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range||separated?.(source,o)) continue;
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
       pings.add(ping);onPing?.(ping);
@@ -106,7 +106,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
         o.kit=p.kit;
         o.kit.channel=o.kit.channelDuration=aftershock.delay;
         o.radius=aftershock.radius;o.marks=[];
-        for(const q of roster) {
+        for(const q of targets()) {
           if(!q.hp || q.team===p.team) continue;
           const d=distance(o,q),at=feetAt(q);
           if(d<=aftershock.range && Math.abs(at.y-o.y)<=aftershock.height &&
@@ -122,12 +122,14 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
     if(o.kind==='footdisc') {
       const next=Math.min(o.limit,t*rollSpeed);
       const at=discPoint(o,next);
-      if(covered(pos(o),at)) return remove(o);
+      if(separated?.(o,at) || covered(pos(o),at)) return remove(o);
       o.box.translate(at.clone().sub(o));move(o,at);o.travel=next;
       if(t>=o.nextStep) {sound('step',o);o.nextStep+=1.66/rollSpeed;}
       if(next>=o.limit) remove(o);
     } else if(o.kind==='interrupter') {
-      o.state=o.path.sample(t);move(o,o.state.position);
+      o.state=o.path.sample(t);
+      if(separated?.(o,o.state.position)) return remove(o);
+      move(o,o.state.position);
       while(o.path.hits[o.bounces]?.time<=t) {
         const hit=o.path.hits[o.bounces++];
         if(hit.impact>1) sound('tap',hit.position);
@@ -140,6 +142,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
       }
     } else if(o.kind==='sensor') {
       const state=o.state=o.path.sample(t);
+      if(!o.box && separated?.(o,state.position)) return remove(o);
       move(o,state.position);
       if(state.expired || t+(o.listened||0)>=o.path.ready+sensor.lifetime) return remove(o);
       if(state.age>=0 && !o.box) {
@@ -155,7 +158,7 @@ export function acousticKit({objects,blasts,roster,walls,arena,ground,covered,la
       o.kit.channel=Math.max(0,aftershock.delay-o.age);
       if(t>=aftershock.delay/2 && !o.beat) {o.beat=true;sound('beep',o);}
       if(t<aftershock.delay) return;
-      for(const q of roster) {
+      for(const q of targets()) {
         if(!q.hp||q.team===o.owner.team) continue;
         if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=aftershock.height) && q.kit.stun<2.25 && !reflected(q,'stun'))
           q.kit.stun=q.kit.stunDuration=2.25;

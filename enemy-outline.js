@@ -38,7 +38,7 @@ function marked(source,screen,utility) {
 
 export function enemyFor(eye,actor) {
   return actor!==eye && actor.hp>0 &&
-    (actor.team!==eye.team || Boolean(eye.hp && eye.kit?.paranoia));
+    (actor.team!==eye.team || Boolean(eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia)));
 }
 
 export function enemyMask(screen) {

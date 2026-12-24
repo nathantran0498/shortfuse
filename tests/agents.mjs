@@ -1152,3 +1152,167 @@ test('Airborne traps and sensors land disabled if their owner dies during flight
     assert(!s.objects.has(o));
   }
 });
+
+test('Bruma prices, buy lock and Q width, reach and independent status clocks',()=>{
+  const {a,b,c,k,s,step,cast}=match('Bruma');
+  assert.equal(full(a),9);
+  assert.equal(k.E,1);
+  for(const key of 'QC') assert(purchaseSkill(a,key));
+  assert.equal(a.cash,250);
+  assert(purchaseSkill(a,'E'));
+  assert.equal(k.E,2);assert.equal(a.cash,0);
+  k.X=9;
+  for(const key of 'QCEX') assert(!s.cast(a,key,0,0,true,{x:2,z:2}));
+  b.x=1.12*metre;b.z=-11.97*metre;c.x=-1.13*metre;c.z=-5;
+  cast('Q');step(.48);
+  assert.equal(b.kit.nearsight,2.5);assert.equal(b.kit.deaf,2.5);
+  assert.equal(c.kit.nearsight,0);assert.equal(k.nearsight,0);
+  step(2.5);
+  assert.equal(b.kit.nearsight+b.kit.deaf,0);
+  k.Q=1;b.z=-12.03*metre;cast('Q');step(.5);assert.equal(b.kit.nearsight,0);
+});
+
+test('Bruma C slows at contact, pulls once after 800 ms and cannot overshoot',()=>{
+  const {a,b,c,k,s,cast,step}=match('Bruma');
+  k.C=1;
+  const field=cast('C',-.33);
+  while(field.flying) step(1/120);
+  b.x=3.59*metre;b.z=field.z;c.x=-.12;c.z=field.z;
+  step(.78);assert(pace(b)<1);assert.equal(pace(a),1);
+  assert.equal(c.x,-.12);
+  step(.02);
+  assert(Math.abs(b.x-2.94*metre)<1e-6);assert(Math.abs(c.x)<1e-6);
+  assert.equal(b.kit.chill,2);
+  step(2);assert.equal(pace(b),1);assert(!s.objects.has(field));
+});
+test('Cold smoke lasts 13 seconds, slows opponents only on entry and exit, and recovers after 45',()=>{
+  const {a,b,c,k,s,step,cast}=match('Bruma');
+  const cloud=cast('E',0,false,{x:1,z:0});
+  assert.equal(cloud.radius,3.3*metre);assert.equal(k.cooldown,45);
+  b.x=c.x=1;step(.02);assert.equal(b.kit.chill,.75);assert.equal(c.kit.chill+k.chill,0);
+  step(.76);assert.equal(pace(b),1);
+  b.x=7;step(.02);assert.equal(b.kit.chill,.75);
+  step(12.2);assert(!s.objects.has(cloud));step(32);assert.equal(k.E,1);
+});
+test('Cyclone screens both directions and same-side chords, with no residual nearsight or timer cancellation',()=>{
+  const {a,b,c,k,s,step,cast}=match('Bruma');
+  k.X=9;const wall=cast('X');b.x=9*metre;c.x=14*metre;
+  step(1.48);assert(!s.separated(a,c));
+  step(.02);
+  assert(s.separated(a,c) && s.separated(c,a) && s.blocked(c,a));
+  assert(s.separated(c,{x:-14*metre,z:0}));
+  assert.equal(s.barrierDistance(a,{x:1,z:0}),7*metre);
+  assert(Math.abs(s.barrierDistance(c,{x:-1,z:0})-2*metre)<1e-6);
+  assert.equal(b.kit.cyclone,1);assert(!a.kit.cyclone);
+  b.kit.nearsight=1;b.x=6*metre;step(.02);
+  assert(!b.kit.cyclone);assert(b.kit.nearsight>.9);
+  b.x=8*metre;step(.02);assert(b.kit.cyclone);
+  b.x=13*metre;step(.02);assert(!b.kit.cyclone);
+  b.x=8*metre;step(15.92);assert(b.kit.cyclone);step(.02);
+  assert(!s.objects.has(wall));assert(!s.separated(a,c));assert(!b.kit.cyclone);
+});
+test('Cyclone absorbs flying devices at either face with no impact field',()=>{
+  for(const [hero,key] of [
+    ['Bruma','C'],['Dune','C'],['Dune','E'],['Coda','C'],['Coda','E'],['Miro','C'],
+    ['Scout','Q'],['Scout','E'],['Speare','Q'],['Speare','C'],['Vitra','C'],['Myth','C']
+  ]) {
+    for(const outside of [true,false]) {
+      const {b,k,s,step,cast,events}=match('Bruma');
+      k.X=9;cast('X');step(1.5);
+      b.hero=hero;b.kit[key]=1;b.x=0;b.z=outside?-14*metre:-5*metre;
+      assert(s.cast(b,key,outside?Math.PI:0,hero==='Coda' && key==='E'?-.24:0,false));
+      step(.35);assert.equal(s.objects.size,1,hero+key);assert.equal(events.length+s.blasts.size,0);
+    }
+  }
+});
+
+test('Leaving the pressure field before collapse drops only its own slow and avoids the pull',()=>{
+  const {b,k,s,step,cast}=match('Bruma');
+  k.C=1;
+  const field=cast('C',-.4);
+  while(field.flying) step(1/120);
+  b.x=1;b.z=field.z;
+  step(.2);assert.equal(pace(b),.5);
+  b.x=6;step(.02);assert.equal(pace(b),1);
+  b.kit.chill=.75;
+  step(.6);assert.equal(b.x,6);assert.equal(pace(b),.5);
+  step(.15);assert.equal(pace(b),1);
+});
+
+test('Scout laser crosses both cyclone rims in either direction without losing damage, reveal or range',()=>{
+  for(const inward of [true,false]) {
+    const {b,c,k,s,cast,step,events}=match('Bruma');
+    k.X=9;cast('X');step(1.5);
+    Object.assign(b,{x:0,z:(inward?-15:-1)*metre});
+    Object.assign(c,{x:0,z:(inward?-1:-15)*metre});
+    assert(s.blocked(b,c) && s.separated(b,c));
+    b.kit.X=8;assert(s.cast(b,'X',inward?Math.PI:0,0));
+    const laser=s.owned(b,'laser');
+    step(1.48);assert(!events.length);step(.02);
+    assert(events.some(([target,hp])=>target===c && hp===100));
+    assert.equal(c.kit.reveal,2);
+    assert.equal(laser.length,18*metre);
+    assert(s.separated(b,c));
+  }
+});
+
+test('Bastion can target across the storm and all barrage ticks reach both sides of a rim',()=>{
+  const {a,b,c,k,s,cast,step,events}=match('Bruma');
+  k.X=9;cast('X');step(1.5);
+  b.hero='Bastion';b.kit.X=8;b.x=14*metre;
+  a.x=6*metre;c.x=9*metre;
+  const target={x:5*metre,z:0};
+  assert(s.separated(b,target) && s.separated(target,c));
+  assert(s.cast(b,'X',0,0,false,target));
+  step(1.98);assert(!events.length);step(4.02);
+  for(const q of [a,c]) assert.equal(events.filter(([p,n])=>p===q && n===30).length,12);
+});
+
+test('Both cyclone rims absorb Coda Q, Suture Q and Bruma Q before they can affect the other side',()=>{
+  for(const hero of ['Coda','Suture','Bruma']) for(const inward of [true,false]) {
+    const {b,c,k,s,cast,step}=match('Bruma');
+    k.X=9;cast('X');step(1.5);
+    b.hero=hero;b.kit.Q=1;b.x=0;b.z=(inward?-14:-5)*metre;
+    c.x=0;c.z=(inward?-11:-8)*metre;
+    assert(s.separated(b,c));
+    assert(s.cast(b,'Q',inward?Math.PI:0,0));
+    const o=[...s.objects].at(-1);
+    step(.5);assert(!s.objects.has(o),hero);
+    assert(!c.kit.suppressed && !c.kit.reveal && !c.kit.nearsight && !c.kit.deaf);
+    if(hero==='Coda') assert(!s.separated(b,o));
+    else assert(Math.abs(o.traveled-2*metre)<1e-6);
+  }
+});
+
+test('A grounded Coda interrupter sends its pulse through the cyclone, while a flying one is absorbed',()=>{
+  const {b,c,k,s,cast,step}=match('Bruma');
+  k.X=9;cast('X');step(1.5);
+  b.hero='Coda';b.kit.C=1;b.x=0;b.z=0;
+  assert(s.cast(b,'C',0,-.45,false,null,true));
+  const device=s.owned(b,'interrupter'),end=device.path.path.at(-1).position;
+  const at=new Vector3(0,.2,-7.25*metre);
+  assert(s.separated(end,at));
+  const trap={kind:'trap',owner:c,...at,age:2,box:new Box3().setFromCenterAndSize(at,new Vector3(.2,.2,.2))};
+  s.objects.add(trap);
+  step(device.path.fuseAt+.61);
+  assert(trap.disabled>0);
+});
+
+test('Dune Q and the Scout drone can cross both cyclone rims. Only the drone in the annulus is nearsighted',()=>{
+  for(const [hero,key,kind] of [['Scout','C','drone'],['Dune','Q','sandwall']]) {
+    const {b,c,k,s,cast,step}=match('Bruma');
+    k.X=9;cast('X');step(1.5);
+    b.hero=hero;b.kit[key]=1;b.x=0;b.z=-5*metre;
+    c.x=0;c.z=-14*metre;
+    assert(s.cast(b,key,0,0));
+    const o=s.owned(b,kind);
+    if(kind==='drone') {
+      s.drive(o,.4,0,-1);step(.02);
+      assert.equal(o.kit.cyclone,1);assert(!b.kit.cyclone);
+      s.drive(o,.8,0,-1);step(.02);
+      assert(!o.kit.cyclone);
+    } else step(3);
+    assert(s.objects.has(o) && o.z<c.z);
+    assert(s.separated(b,c) && s.blocked(b,c));
+  }
+});

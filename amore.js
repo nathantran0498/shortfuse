@@ -9,7 +9,7 @@ const range=atomizerRange,halfCone=Math.cos(atomizerHalfAngle);
 const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
 const ray=new Ray(),hit=new Vector3(),box=new Box3();
 
-export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect}) {
+export function perfumeDevices({separated,roster,targets=()=>roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect}) {
   function scan(o) {
     const from=o.box.getCenter(new Vector3());
     o.locks??=new Map();
@@ -43,20 +43,21 @@ export function perfumeDevices({roster,objects,blocked,covered,wallHit,layout,ar
     const wall=wallHit(from,o.dir,step);
     let distance=wall?from.distanceTo(wall.pos):step+1e-8,victim;
     ray.set(from,o.dir);
-    for(const q of roster) if(q.hp) {
+    for(const q of targets()) if(q.hp) {
       const y=feet(q);
       box.min.set(q.x-.29,y,q.z-.29);
       box.max.set(q.x+.29,y+1.86-.44*q.duck,q.z+.29);
-      const d=box.containsPoint(from)?0:ray.intersectBox(box,hit)?hit.distanceTo(from):Infinity;
+      const bounds=q.controlled?q.box:box;
+      const d=bounds.containsPoint(from)?0:ray.intersectBox(bounds,hit)?hit.distanceTo(from):Infinity;
       if(d<distance) {distance=d;victim=q;}
     }
     const end=from.clone().addScaledVector(o.dir,Math.min(step,distance));
-    if(layout.occludes?.(from,end) || end.y<arena.ground?.(end.x,end.z) ||
+    if(separated?.(from,end) || layout.occludes?.(from,end) || end.y<arena.ground?.(end.x,end.z) ||
        end.y>arena.ceiling(end.x,end.z)) {remove(o);return;}
     o.x=end.x;o.y=end.y;o.z=end.z;o.left-=step;
     if(victim) {
       if(!(victim.kit.flash>2) && !reflected(victim,'flash')) victim.kit.flash=victim.kit.flashDuration=2;
-      if(victim.team!==o.owner.team) {
+      if(!victim.controlled && victim.team!==o.owner.team) {
         reveal(victim,2);
         // Staggered hits from a single volley share one detection call.
         const device=o.emitter;
@@ -127,7 +128,7 @@ export function updateWild(o,dt,roster,remove) {
     if(o.opacity<=1e-8) {remove(o);return;}
   } else o.reach=o.radius*Math.min(1,o.age/4);
   for(const q of roster) {
-    const inside=q.hp && feet(q)+1.86-.44*q.duck>=o.y &&
+    const inside=q.hp && feet(q)+(q.controlled?q.h:1.86-.44*q.duck)>=o.y &&
       inWild(o,q.x,Math.max(o.y,feet(q)),q.z);
     if(fieldContact(o,q,'nearsight',inside) && q.kit.nearsight<=2)
       q.kit.nearsight=q.kit.nearsightDuration=2;

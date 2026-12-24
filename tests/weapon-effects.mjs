@@ -139,3 +139,46 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
   audio.hearing(false,true,false);
   assert.equal(played.length,3);
 });
+
+test('Cyclone isolates positioned sound, cuts lingering shots and releases its wind loop',async t=>{
+  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const {storm,stormDistance}=await import('../bruma.js');
+  const {weatherClips,weatherURL}=await import('../bruma-audio.js');
+  const input={valueAsNumber:65},menu={querySelector:()=>({before(){}})};
+  const original={document:globalThis.document,AudioContext:globalThis.AudioContext,fetch:globalThis.fetch};
+  t.after(()=>Object.assign(globalThis,original));
+  const started=[],stopped=[],files=[];
+  globalThis.document={createElement:()=>({querySelector:()=>input})};
+  globalThis.fetch=async path=>{
+    files.push(path);
+    return {arrayBuffer:async()=>readFileSync(new URL('../'+path,import.meta.url))};
+  };
+  globalThis.AudioContext=class {
+    currentTime=0;
+    state='running';
+    createGain(){return {gain:{setTargetAtTime(){}},connect:x=>x};}
+    createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
+    createBuffer(){return {copyToChannel(){}};}
+    decodeAudioData(bytes){assert(bytes.length>5000);return bytes;}
+    createBufferSource(){return {playbackRate:{},connect(){},start(){started.push(this);},stop(){stopped.push(this);}};}
+  };
+  const eye={x:0,z:0},wall={kind:'cyclone',age:1.4,x:0,z:0},far={x:storm.outer+1,z:0};
+  const isolated=p=>stormDistance([wall],eye,{x:p.x-eye.x,z:p.z-eye.z})<=1;
+  const audio=createWeaponAudio(menu,{position:eye,matrixWorld:new T.Matrix4()},undefined,eye,isolated);
+  audio.start();await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(files,weatherClips.map(weatherURL));
+  audio.play('rifle',1,far);
+  wall.age=storm.form;
+  audio.hearing(false,false);
+  audio.play('rifle',1,far);
+  audio.play('brFog',0,far);
+  assert.equal(started.length,1);assert.deepEqual(stopped,started);
+  audio.play('brFog',0,{x:1,z:0});
+  assert.equal(started.length,2);
+  eye.x=storm.eye+.1;
+  audio.hearing(false,false,true,1);audio.hearing(false,false,true,1);
+  assert.equal(started.length,3);assert(started[2].loop);
+  eye.x=storm.outer+2;
+  audio.hearing(false,false);
+  assert.deepEqual(stopped,started);
+});

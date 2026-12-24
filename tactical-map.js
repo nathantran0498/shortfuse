@@ -13,13 +13,16 @@ export function projection(player) {
 }
 
 const cyan='#79ffec',gold='#ffce76';
-export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena) {
+export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,viewport=window) {
   const ctx=display.getContext('2d'),origin=new T.Vector3();
   const wrist=hands.getObjectByName('WristProjector');
   const [w,h]=layout.bounds;
-  const geometry=()=>({x:innerWidth*.5,y:innerHeight*.45,k:Math.min(innerWidth*.62,innerHeight*.765)/860});
+  const geometry=active=>{
+    const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;
+    return {w,h,x:w*.5,y:h*.45,k:Math.min(w*(active.kind==='coldSmoke' ? .95 : .62),h*.765)/860};
+  };
   function cursor(a,dx,dy,e) {
-    const {x,y,k}=geometry();
+    const {x,y,k}=geometry(a);
     if(document.pointerLockElement) {
       a.x+=dx/k;a.y+=dy/k;
       const n=Math.max(1,Math.hypot(a.x,a.y)/395);
@@ -34,8 +37,8 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
     a.opened=performance.now();
   }
   function draw(active) {
-    const {x,y,k}=geometry(),pixel=Math.min(devicePixelRatio,1.5);
-    const width=Math.round(innerWidth*pixel),height=Math.round(innerHeight*pixel);
+    const {x,y,k,w:vw,h:vh}=geometry(active),pixel=Math.min(devicePixelRatio,1.5);
+    const width=Math.round(vw*pixel),height=Math.round(vh*pixel);
     if(display.width!==width||display.height!==height) {
       display.width=width;display.height=height;
     }
@@ -44,11 +47,12 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
     ctx.scale(pixel,pixel);
     const smoke=active.key==='E',accent=smoke?cyan:'#ff996b';
     const map=projection(player),{scale,screen}=map;
-    const self=screen(player),range=mapRadius,radius=(smoke?radii.smoke:radii.barrage)*metre*scale;
+    const self=screen(player),range=mapRadius,radius=(active.kind==='coldSmoke'?radii.coldSmoke:smoke?radii.smoke:radii.barrage)*metre*scale;
     const t=T.MathUtils.smoothstep(performance.now()-active.opened,0,320);
-    const source={x:x*.65,y:innerHeight*.86};
+    const source={x:x*.65,y:vh*.86};
     // The view model is drawn in a separate camera pass.
-    if(wrist && !player.model.scene.visible) {
+    if(active.kind==='coldSmoke') {source.x=x;source.y=vh*.78;}
+    else if(wrist && !player.model.scene.visible) {
       wrist.getWorldPosition(origin).project(viewCamera);
       source.x=(origin.x+1)*innerWidth*.5;source.y=(1-origin.y)*innerHeight*.5;
     }
@@ -134,7 +138,7 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena)
     for(const sy of [-1,1]) {
       ctx.fillStyle='#041c2dee';ctx.fillRect(-180,sy*325-21,360,42);
     }
-    label((smoke?'HẠ KHÓI':'VÙNG CHIẾN TRANH')+'   '+active.targets.length+'/'+(smoke?player.kit.E:1),0,-325,25,accent);
+    label((active.kind==='coldSmoke'?'HẠ NHIỆT':smoke?'HẠ KHÓI':'VÙNG CHIẾN TRANH')+'   '+active.targets.length+'/'+(smoke?player.kit.E:1),0,-325,25,accent);
     label(far?'Ngoài tầm '+bastionRange+' m':valid?'Tầm '+bastionRange+' m':'Chọn nền trống',0,325,22,valid?cyan:'#ff9b89');
   }
   return {begin,cursor,draw};

@@ -1,3 +1,4 @@
+import {limitedSight} from './remote-effects.js';
 import {drawCastRanges} from './skill-radar.js?v=xrange1';
 import {isZone,zoneState} from './zones.js?v=sphere1';
 import {soundMeters,soundRadius} from './acoustics.js?v=suture1';
@@ -129,7 +130,7 @@ export function createRadar(layout) {
     if(side.textContent!==title) side.textContent=title;
     canvas.parentElement.classList.toggle('attack',!!player.team);
     if(player.hp===0) trail.clear();
-    const jammed=player.hp>0 && player.kit?.nearsight>0;
+    const jammed=player.hp>0 && limitedSight(player);
     const pulse=!jammed && trail.read();
     const label=pulse?pulse.meters+' m':'—';
     if(noise.textContent!==label) {

@@ -30,6 +30,11 @@ export const origins={
     description:'Kiếm thủ ưa mạo hiểm, dùng xung năng lượng phá nhịp đối phương trước khi lướt vào cận chiến.',
     story:'Trong trận chung kết đấu kiếm ở Lyon, Speare lướt nhanh đến mức bảng điện ghi điểm ở cả hai đầu sàn. Ban tổ chức tước huy chương. Anh xin lại đoạn băng quay chậm, mang về xưởng đồng hồ của gia đình và dành cả năm học cách lặp lại cú lướt ấy.'
   },
+  Bruma:{
+    country:'Bồ Đào Nha',
+    description:'Bruma điều khiển sương mù và áp suất để chia cắt đội hình đối phương.',
+    story:'Trong ca trực cuối ở trạm khí tượng Azores, Bruma thấy kim phong vũ biểu quay ngược. Khi bão ập vào cảng, cô mở một mắt bão ngay giữa luồng tàu. Đoàn tàu cá trở về trong im lặng, chỉ nghe tiếng kim gõ vào mặt kính.'
+  },
   Dune:{
     country:'Ai Cập',
     description:'Vị hoàng tử sa mạc điều khiển cát để che đường tiến quân và níu chân những kẻ bám đuôi.',

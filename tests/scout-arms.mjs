@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
 
 for(const [hero,offset,skills,kinds] of [
+  ['Bruma',0,[],[]],
   ['Scout',-.086,['Q_Satchel','C_Drone','E_Trap','X_Laser'],['satchel','drone','trap','laser']],
   ['Vitra',0,['Q_Reflect','C_Prism','E_Return','X_Wave'],['prism','optic']],
   ['Coda',0,['Q_Footsteps','C_Interrupter','E_Sensor','X_Aftershock'],['footdisc','interrupter','sensor','aftershock']],
@@ -44,7 +45,7 @@ for(const [hero,offset,skills,kinds] of [
     sleeves(observer,null);
     assert(!observer.getObjectByName(hero+'GloveL'));
     sleeves(rig,hero,arms);sleeves(observer,hero,arms);
-    const fullSleeve=['Miro','Suture','Speare','Dune','Amore','Coda','Vitra'].includes(hero);
+    const fullSleeve=['Miro','Suture','Speare','Dune','Amore','Coda','Vitra','Bruma'].includes(hero);
     const gloves=['R','L'].map(side=>{
       const glove=rig.getObjectByName(hero+'Glove'+side);
       assert(!rig.getObjectByName('Hand'+side).visible);

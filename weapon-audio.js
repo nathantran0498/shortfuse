@@ -249,7 +249,8 @@ export function ultimateVoice(caster,listener) {
   return 'ultimate-v2/'+caster.hero.toLowerCase()+'-'+side;
 }
 
-export function createWeaponAudio(menu,camera,worldSound,listener) {
+import {weatherClips,weatherURL} from './bruma-audio.js';
+export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>false) {
   let context,output,voices,disabled=false;
   const announcements=new Map();
   const buffers=new Map();
@@ -261,7 +262,26 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
   try {input.value=localStorage.getItem('shortfuse.volume')??65;} catch {}
   let muffled=false,nextStatic=0;
   const staticSounds=new Set();
-  function hearing(deaf,jammed,nearsight=false) {
+  const localSounds=new Map();
+  let wind;
+  function hearing(deaf,jammed,nearsight=false,stormLevel=0) {
+    // Re-evaluate moving listeners and sources even after a sound started.
+    for(const [node,source] of localSounds) if(isolated(source)) {
+      node.stop();localSounds.delete(node);
+    }
+    if(voices) for(const {speaker} of voices.active.values()) if(isolated(speaker)) voices.silence(speaker);
+    if(stormLevel && buffers.has('brWind')) {
+      if(!wind) {
+        const node=context.createBufferSource(),gain=context.createGain();
+        node.buffer=buffers.get('brWind');node.loop=true;
+        node.connect(gain);gain.connect(output);gain.gain.value=0;node.start();
+        wind={node,gain};
+      }
+      wind.gain.gain.setTargetAtTime(stormLevel,context.currentTime,.045);
+    } else if(wind) {
+      wind.gain.gain.setTargetAtTime(0,context.currentTime,.018);
+      wind.node.stop(context.currentTime+.09);wind=null;
+    }
     voices?.update();
     if(muffled!==!!deaf) {muffled=!!deaf;volume();}
     // Minimap interference is visual only, even when a scrambler overlaps it.
@@ -289,6 +309,10 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
+        if(context.decodeAudioData) for(const name of weatherClips) {
+          fetch(weatherURL(name)).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
+            .then(buffer=>buffers.set(name,buffer)).catch(()=>{});
+        }
         voices=createVoiceEffects(context,output,camera,listener);
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
@@ -307,7 +331,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
     const gainAtListener=kind && worldSound?worldSound(kind,source):undefined;
-    if(!context||disabled||!input.valueAsNumber||gainAtListener===0) return;
+    if(!context||disabled||!input.valueAsNumber||gainAtListener===0 || (source && isolated(source))) return;
     if(kind==='suppressed') name='suppressed';
     let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
@@ -323,6 +347,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
     const shot=isShot(name);
     const key=shot && weaponId ? name+'-'+weaponId : name;
     if(!buffers.has(key)) {
+      if(weatherClips.includes(name)) return;
       const samples=synthesize(name,44100,weaponId);
       const buffer=context.createBuffer(1,samples.length,44100);
       buffer.copyToChannel(samples,0);
@@ -345,6 +370,11 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
       staticSounds.add(sound);
       sound.onended=()=>staticSounds.delete(sound);
     }
+    if(source && name!=='interference') {
+      // A shot remains at its origin when the shooter crosses the storm.
+      localSounds.set(sound,{x:source.x,z:source.z});
+      sound.onended=()=>localSounds.delete(sound);
+    }
     sound.start();
   }
   function bind(motion,source=null) {
@@ -361,7 +391,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener) {
     return announcements.get(name).voice;
   }
   function announce(name,level=1,isDistant,speaker) {
-    if(speaker?.hp<=0 || !input.valueAsNumber) return;
+    if(speaker?.hp<=0 || (speaker && isolated(speaker)) || !input.valueAsNumber) return;
     const voice=preloadAnnouncement(name);
     if(!voice) return;
     voices.start(announcements.get(name),name,isDistant,speaker);

@@ -10,9 +10,9 @@ import {duneGrip} from './dune-grip.js';
 import {mythGrip} from './myth-grip.js?v=grip2';
 import {scoutGrip} from './scout-grip.js';
 import {assembleGlove} from './myth-motion.js';
-import {bindNative} from './native-rig.js?v=throwNow1';
+import {bindNative} from './native-rig.js?v=bruma1';
 import {buildAgentRig} from './agent-rig.js?v=vitra78';
-import {fitSkeleton} from './locomotion.js?v=vitra78';
+import {fitSkeleton} from './locomotion.js?v=bruma1';
 import * as T from './vendor/three.module.min.js';
 import {finish} from './finishes.js';
 
@@ -176,7 +176,13 @@ const scoutSleeve=new T.LatheGeometry([[0,-.5],[1.16,-.5],[1.09,-.22],[.98,-.18]
 const scoutPlate=new T.LatheGeometry([[0,-.5],[.63,-.46],[1,-.31],[1,.16],[.72,.41],[0,.5]]
   .map(([r,y])=>new T.Vector2(r,y)),10);
 const fabric=new Map();
-const armFits={Scout:scoutGrip,Bastion:bastionGrip,Myth:mythGrip,Miro:miroGrip,Suture:sutureGrip,Speare:speareGrip,Dune:duneGrip,Amore:amoreGrip,Coda:codaGrip,Vitra:vitraGrip};
+// Bruma uses the same finger frames with a slightly stiffer cuff.
+const brumaGrip={
+  name:'BrumaGlove',
+  R:{...vitraGrip.R,flexion:.85},
+  L:{...vitraGrip.L,flexion:.84}
+};
+const armFits={Bruma:brumaGrip,Scout:scoutGrip,Bastion:bastionGrip,Myth:mythGrip,Miro:miroGrip,Suture:sutureGrip,Speare:speareGrip,Dune:duneGrip,Amore:amoreGrip,Coda:codaGrip,Vitra:vitraGrip};
 export function sleeves(rig,hero,arms) {
   const fitted=showArmRig(rig,hero,arms,armFits[hero]);
   if(fitted && hero!=='Myth') {

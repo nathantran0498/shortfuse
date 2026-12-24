@@ -38,6 +38,7 @@ const clicks={
   footdisc:'place',interrupter:'toss',sensor:'fire',aftershock:'fire',
   shockorb:'toss',scrambler:'toss',surge:'fire',
   atomizer:'mount',perfume:'place',wild:'fire',
+  mistJet:'fire',pressure:'toss',coldSmoke:'pin',cyclone:'place',
   sandwall:'place',quicksand:'toss',sandorb:'toss',sandstorm:'place',
   satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
   wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
@@ -47,7 +48,7 @@ const clicks={
 function mouseHint(kind) {
   const left=clicks[kind];
   if(!left) return '';
-  const right=kind==='prism'?'bounce':kind==='prismBounce'?'bounceOn':kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
+  const right=kind==='pressure'?'cancel':kind==='prism'?'bounce':kind==='prismBounce'?'bounceOn':kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
   const label='Chuột trái '+actions[left][0]+(right?', chuột phải '+actions[right][0]:'');
   const width=right?126:64;
   const icon=(action,x,color)=>`<path data-action="${action}" transform="translate(${x} 5)"

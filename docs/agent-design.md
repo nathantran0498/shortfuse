@@ -105,7 +105,7 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 2. Kiểm tra **tất cả trọng số khác 0** trên từng đỉnh, kể cả ảnh hưởng nhỏ và các bản sao UV. Tổng trọng số mỗi đỉnh bằng 1. Cấm xương vai, cánh tay, cổ tay và ngón tay điều khiển vùng dưới thắt lưng. Vạt ngắn có thể chuyển dần từ hông sang đùi cùng bên. Tà rời dài dùng xương vải riêng gắn ở hông. Với Dune, cả hai dãy xương vải phải được dùng, mỗi dãy ba khớp.
 3. Thêm cấu hình của đặc vụ trong [kiểm thử rig](../tests/native-rig.mjs) và dùng [checkArmIsolation](../tests/garment-check.js). Đo `waist` ở độ cao cắt qua eo, `below` ở độ cao có vạt áo nhưng nằm dưới đầu ngón tay, theo tọa độ lưới gốc. Bật `freePanel` cho tà áo rời kiểu Dune. Với áo tách nhiều mesh, kiểm tra từng phần theo tên và danh sách xương được phép như Amoré. Thêm model vào [kiểm thử đường may](../tests/dune-mesh.mjs).
 4. Giữ thân dưới đứng yên rồi lần lượt giơ tay, bóp cò, thay đạn và dùng kỹ năng. Bài kiểm thử tự động xoay riêng xương tay trong từng clip và so sánh vị trí đỉnh trước và sau. So sánh vạt áo ở cùng tư thế hông từ trước, ngang và sau. Tiếp tục thử chạy, nhảy, khuỵu một gối và ngã. Kiểm tra bàn chân xuyên vải, viền bị kéo nhọn, các lỗ ở nách, khăn chạm mặt và vải chui xuống sàn.
-5. Sau khi xuất GLB, chạy `node --test tests/native-rig.mjs tests/dune-mesh.mjs tests/game-assets.mjs`. Kiểm tra lại trong game ở cả hai góc nhìn, gồm cả lúc giữ kỹ năng trước khi tung. Lưu đoạn quay có góc nhìn phía sau để thấy vạt áo.
+5. Sau khi xuất GLB, chạy `node --test tests/native-rig.mjs tests/dune-mesh.mjs tests/game-assets.mjs`. Kiểm tra lại trong game ở cả hai góc nhìn, gồm cả lúc giữ kỹ năng trước khi tung. Kiểm tra thêm góc nhìn phía sau để thấy vạt áo.
 
 ### Giữ thoáng tầm nhìn khi dùng kỹ năng
 
@@ -124,4 +124,4 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 
 ## 6. Demo chuyển động và kỹ năng
 
-Áp dụng [quy cách video 1P và 3P theo mẫu Scout](agent-demo.md) cho mọi đặc vụ. Quay cùng kịch bản từ hai góc, gồm di chuyển, thao tác vũ khí và Q, C, E, X. Xuất bản ghép 1P trước, 3P sau và hai video riêng có tiếng.
+Sau khi sửa model hoặc hoạt ảnh, gửi tệp HTML phòng xem nhân vật có thể mở trực tiếp, kèm đủ tài nguyên để xem cả hai góc nhìn. Chỉ xuất video nếu thay đổi có liên quan đến VFX hoặc khi người dùng yêu cầu. Khi đó áp dụng [quy cách video 1P và 3P](agent-demo.md).

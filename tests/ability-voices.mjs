@@ -35,7 +35,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
           voices.invalid(player);
           voices.invalid(player);
           now+=1600;
-          if(hero==='Dune') continue;
+          if(hero==='Dune' || hero==='Bruma') continue;
         } else voices.speak(player,key);
         const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra','Suture'].includes(hero);
         const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
@@ -48,7 +48,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,heroes.length*8-8);
+  assert.equal(recordings.size,heroes.length*8-10);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -467,4 +467,22 @@ test('Death stops only this agent, silences queued and late events and allows fr
   assert.equal(heard.length,3);
   voices.speak(self,'Q');
   assert.equal(heard.at(-1).name,'abilities/suture-q-b');
+});
+
+test('Bruma speaks once per successful cast, including a two-smoke order, with no invalid take',()=>{
+  const {voices,player,kit,skills,loaded,heard}=demo('Bruma');
+  Object.assign(kit,{Q:1,C:1,E:2,X:9});
+  voices.preload([player]);
+  assert(!skills.cast(player,'Q',0,0,true));
+  voices.invalid(player);
+  assert(!loaded.some(name=>name.includes('invalid')));
+  for(const key of ['Q','C']) assert(skills.cast(player,key,0,0));
+  assert(skills.cast(player,'E',0,0,false,[{x:1,z:0},{x:2,z:0}]));
+  assert.equal(kit.E,0);
+  assert(skills.cast(player,'X',0,0));
+  const enemy={...player,team:1};
+  voices.speak(enemy,'Q');
+  voices.speak(enemy,'X');
+  assert.deepEqual(heard,['abilities/bruma-q-a','abilities/bruma-c-a','abilities/bruma-e-a',
+    'ultimate-v2/bruma-ally','ultimate-v2/bruma-enemy']);
 });

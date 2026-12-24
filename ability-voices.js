@@ -1,4 +1,4 @@
-import {openingOptions,roundLines} from './round-voices.js?v=roundVO2';
+import {openingOptions,roundLines} from './round-voices.js?v=brumaVO1';
 import {ultimateVoice} from './weapon-audio.js?v=vicinity1';
 import {metre} from './sand.js';
 
@@ -13,6 +13,7 @@ const retryDelay=1600;
 // preloading and playback, including kills credited to a specific ability.
 const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',mirror:'ab',headshot:'abc',ace:'ab'};
 const banks={
+  Bruma:{...base,invalid:''},
   Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab','x-first-detect':'a','x-destroyed':'a'},
   Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
   Scout:{...base,kill:'abcd','e-detect':'ab','x-kill':'a'},

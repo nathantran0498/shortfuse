@@ -42,12 +42,20 @@ export function poolStep(o,x,z,ground,previous) {
   return previous===undefined || Math.abs(y-previous)<=.11?y:null;
 }
 
-export function inSand(p,o,ground) {
-  const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
-  if(d>o.radius) return false;
+// Shared by ground fields. Trace the intervening slope, not just the
+// endpoint height, so the far bank of a gap cannot receive the effect.
+export function poolHeight(o,x,z,ground) {
+  const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);
+  if(d>o.radius+1e-8) return null;
+  if(o.support) return poolStep(o,x,z,ground);
   const steps=Math.max(1,Math.ceil(poolRings*d/o.radius));
   let y=poolStep(o,o.x,o.z,ground);
   for(let i=1;i<=steps && y!==null;i++)
     y=poolStep(o,o.x+dx*i/steps,o.z+dz*i/steps,ground,y);
+  return y;
+}
+
+export function inSand(p,o,ground) {
+  const y=poolHeight(o,p.x,p.z,ground);
   return y!==null && Math.abs((p.ground||0)+p.height-y)<.85*metre;
 }

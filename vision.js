@@ -83,13 +83,13 @@ export function thermalPass(renderer,world,camera,roster) {
     materials.set(key,mat);
     return mat;
   }
-  return (eye,buying,limit,sceneDepth)=>{
+  return (eye,buying,limit,sceneDepth,separated)=>{
     const active=[];
     for(const p of roster) {
-      if(p===eye || !p.hp || p.group?.visible===false) continue;
+      if(p===eye || !p.hp || p.group?.visible===false || separated?.(camera.position,p)) continue;
       const ally=p.team===eye.team;
       // Do not give away team identity under paranoia or reveal unmarked enemies.
-      if(ally ? eye.hp && eye.kit?.paranoia : buying || !(p.kit?.reveal>0)) continue;
+      if(ally ? eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia) : buying || !(p.kit?.reveal>0)) continue;
       const root=p.group??p.model.scene;
       if(limit && camera.position.distanceToSquared(root.position)>limit*limit) continue;
       p.model.scene.traverseVisible(mesh=>{

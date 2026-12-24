@@ -1,3 +1,4 @@
+import {viewKit} from './remote-effects.js';
 import {runSpeed,walkSpeed,crouchSpeed} from './movement.js?v=pace1';
 import {distance} from './arena.js?v=rounds1';
 import {store,offer,purchase} from './loadout.js?v=shop2';
@@ -60,8 +61,8 @@ function observe(p,key,point,now,kind,quality) {
 
 export function hear(p,source,kind,now,arena,random=Math.random) {
   if(!p.hp || !source.hp || p.team===source.team || source.team===undefined) return;
-  const strength=audibility(p,source,kind,arena);
-  if(p.kit?.deaf && strength<.8) return;
+  const strength=audibility(p.remote||p,source,kind,arena);
+  if(viewKit(p)?.deaf && strength<.8) return;
   if(!strength) return;
   const last=p.brain.tracks.get(source.slot);
   if(last && (now-last.time<.07 || (last.kind==='sight' && now-last.time<.16))) return;

@@ -21,6 +21,7 @@ import {weaponClip} from './hand-motion.js?v=grip2';
 import {duration as effects} from './status-effects.js?v=rose2';
 
 const skillClips={
+  Bruma:{},
   Scout:{Q:'Q_Satchel',C:'C_Drone',E:'E_Trap',X:'X_Laser'},
   Vitra:{Q:'Q_Reflect',C:'C_Prism',E:'E_Return',X:'X_Wave'},
   Coda:{Q:'Q_Footsteps',C:'C_Interrupter',E:'E_Sensor',X:'X_Aftershock'},
@@ -37,6 +38,7 @@ const up=new Vector3(1,0,0);
 
 // The native Tripo skeleton owns the entire skin. The standard weapon rig
 // still drives the slides, magazines, bolt, live devices and case controls.
+import {weatherRig} from './bruma-motion.js';
 export function bindNative(rig,asset,hero) {
   const skill=skillClips[hero],deviceClips=new Set(Object.values(skill));
   const body=cloneRig(asset.scene),skin=body.getObjectByName(hero);
@@ -85,6 +87,7 @@ export function bindNative(rig,asset,hero) {
   const coda=hero==='Coda' && codaBody(rig,mount);
   const vitra=hero==='Vitra' && vitraBody(rig,root,toolRoot);
   const rose=hero==='Amore'?amoreBody(rig,toolRoot):null;
+  const bruma=hero==='Bruma'?weatherRig(rig):null;
   const dune=hero==='Dune'?duneBody(rig,toolRoot):null;
   const weave=hero==='Suture' && sutureBody(rig,toolRoot);
   const speare=hero==='Speare' && speareMotion(rig);
@@ -224,7 +227,7 @@ export function bindNative(rig,asset,hero) {
     const piloting=scout && !dead && remote?.kind==='drone' && remote.age>=.14;
     let scoutCast,strike,throwPose,energy,weaving,sandPose,lightPose,codaPose;
     if(cast && !cast.gesture.lowering) {
-      name=skill[cast.key];
+      name=bruma?'Hold':skill[cast.key];
       const state=cast.gesture.sample();
       if(speare && !dead) energy=state;
       if(dune && !dead) sandPose=state;
@@ -385,6 +388,7 @@ export function bindNative(rig,asset,hero) {
     if(spraying) rose.spray(sprayAge,chest.rotation.x);
     if(rose && toolRoot.visible && name===skill.X) rose.animate(dt);
     if(throwing && throwArms) releaseDevice(throwPose,scout && cast.key==='E');
+    if(bruma) bruma.update(cast?.kind,cast && !cast.gesture.lowering && !dead?cast.gesture.sample():null,chest.rotation.x);
     if(coda) coda(cast?.key,codaPose,chest.rotation.x);
     if(vitra) vitra(lightPose?cast.key:reflecting?'Q':impulse?'E':null,lightPose,kit,chest.rotation.x,dead,duck);
     if(sandPose && toolRoot.visible) dune.pose(cast.key,sandPose,chest.rotation.x);
@@ -476,6 +480,7 @@ export function bindNative(rig,asset,hero) {
     if(coda) coda.dispose();
     if(vitra) vitra.dispose();
     rose?.dispose();
+    bruma?.hide();
     dune?.dispose();
     body.removeFromParent();skin.skeleton.dispose();
   }};

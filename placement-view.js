@@ -3,7 +3,7 @@ import {metre} from './sand.js';
 import {makeSensor} from './coda-devices.js?v=sonic2';
 
 const placements=new Set(['rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
-  'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm']);
+  'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm','cyclone']);
 export const hasPlacement=kind=>placements.has(kind);
 const up=new T.Vector3(0,1,0);
 const tau=2*Math.PI;
@@ -66,6 +66,7 @@ function groundGuide(root,ink,ground) {
         const a=tau*i/n,b=tau*(i+1)/n;
         const r1=edges?edges[i]:radius,r2=edges?edges[(i+1)%n]:radius;
         arc(a,b,r1,r2,.052,!!kind);
+        if(kind==='cyclone') arc(a,b,7*metre,7*metre,.045,true);
         if(i%(n/32)===0 && r1>.45) {
           arc(a,a,r1-.32,r1,.032);
           if(kind) tick(x+r1*Math.cos(a),z+r1*Math.sin(a),.046*Math.sin(a),-.046*Math.cos(a),i%(n/8)? .45:1);
@@ -194,7 +195,7 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
         part(model,new T.BoxGeometry(width,.042,.012),ink,0,.032,sign*.175);
       }
     } else {
-      if(!['tether','sandstorm','sandwall','aftershock','optic','surge'].includes(kind)) {
+      if(!['tether','cyclone','sandstorm','sandwall','aftershock','optic','surge'].includes(kind)) {
         const body=kind==='sensor'?makeSensor().root:makeGadget(kind);
         if(kind==='echo') body.position.y=.055;
         if(kind==='footdisc') {

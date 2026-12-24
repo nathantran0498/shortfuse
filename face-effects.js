@@ -4,7 +4,7 @@ import {CanvasTexture,Sprite,SpriteMaterial,Vector3,SRGBColorSpace,LinearFilter}
 // simultaneous penalties remain readable. The texture is local to the actor.
 export function faceMask({hp,kit:k}) {
   if(!hp) return 0;
-  return (k.flash?1:0)|(k.stun?2:0)|(k.deaf?4:0)|(k.nearsight?8:0)|
+  return (k.flash?1:0)|(k.stun?2:0)|(k.deaf?4:0)|(k.nearsight||k.cyclone?8:0)|
     (k.boost && !k.regen && hp<100?16:0)|(k.haste || k.dash?32:0);
 }
 

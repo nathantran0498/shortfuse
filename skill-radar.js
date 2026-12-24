@@ -3,7 +3,7 @@ import {interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 import {surge} from './speare.js';
 
 const tau=2*Math.PI;
-const radial=new Set(['optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
+const radial=new Set(['cyclone','pressure','optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
   'scrambler','staticField','grenade','quicksand','sensor','interrupter']);
 const seenByNobody=()=>false;
 
@@ -40,6 +40,9 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
     } else if(o.sweep) {
       ctx.globalAlpha=Math.min(1,(o.duration-o.age)/(o.duration-o.sweep));
       disk(o.radius*Math.min(1,Math.max(0,o.age/o.sweep)));
+    } else if(o.kind==='cyclone') {
+      ctx.beginPath();ctx.arc(0,0,o.radius,0,tau);
+      ctx.moveTo(7*metre,0);ctx.arc(0,0,7*metre,0,tau,true);paint();
     } else if(radial.has(o.kind)) {
       const radius=o.kind==='sensor'?sensor.range:o.kind==='interrupter'?interrupter.radius:o.radius;
       if(radius) disk(radius);

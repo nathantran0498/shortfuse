@@ -49,9 +49,15 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
     assert(gltf.nodes.some(n=>n.name===hero && gltf.skins[n.skin]?.joints.length),hero);
     const card=asset(agentCard(hero)),icon=asset(agentIcon(hero));
     assert.equal(card.toString('ascii',8,12),'WEBP');
-    assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
-    assert(icon[20]&0x10,hero+' icon needs an alpha channel');
-    assert.equal(icon.readUIntLE(27,3)+1,224,hero);
+    if(icon.toString('ascii',8,16)==='WEBPVP8L') {
+      const flags=icon.readUInt32LE(21);
+      assert(flags & (1<<28),hero+' lossless icon needs alpha');
+      assert.equal(((flags>>>14)&16383)+1,224,hero);
+    } else {
+      assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
+      assert(icon[20]&0x10,hero+' icon needs an alpha channel');
+      assert.equal(icon.readUIntLE(27,3)+1,224,hero);
+    }
   }
 });
 

@@ -1,3 +1,4 @@
+import {weatherScene} from './bruma-preview.js';
 import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
 import {sphericalBlast} from './blast-view.js?v=optics1';
 import {optics} from './vitra.js?v=optics1';
@@ -32,7 +33,7 @@ export function rehearsal(hero,key,perform) {
   return {kind,gesture,key,get age(){return age;},get finished(){return finished;},
     advance(dt) {
       age+=dt;
-      if(finished) return (rest+=dt)>((kind==='drone' || kind==='camera')?3.3:kind==='armor'?.74:.62);
+      if(finished) return (rest+=dt)>(kind==='cyclone'?2.98:kind==='pressure'||kind==='coldSmoke'?1.64:(kind==='drone' || kind==='camera')?3.3:kind==='armor'?.74:.62);
       if(gesture) {
         if(perform && age>=1.12) gesture.commit();
         finished=!gesture.advance(dt,()=>true);
@@ -44,7 +45,7 @@ export function rehearsal(hero,key,perform) {
 const accents={reflect:[-.12,.16],anchor:[.14,-.14],dash:[.16,.12],
   armor:[0,0]};
 export function skillStage(scene,body,hands,animations) {
-  let fragments,flight;
+  let fragments,flight,weather;
   const opticsPreview=[];
   function preview(mesh) {
     body.add(mesh);
@@ -57,6 +58,7 @@ export function skillStage(scene,body,hands,animations) {
   scene.add(dash.rig);
   const fp=holdDevice(hands,animations),third=holdDevice(body);
   function clear(){
+    weather?.dispose();weather=null;
     for(const mesh of opticsPreview.splice(0)) {
       mesh.removeFromParent();
       mesh.userData.dispose?.();
@@ -73,6 +75,10 @@ export function skillStage(scene,body,hands,animations) {
     const native=body.userData.deform;
     const kit={},motion={slot:2,weaponId:'usp'};
     let leap=0,slide=null;
+    if(hero==='Bruma' && gesture?.spent) {
+      weather??=weatherScene(scene,body,first,kind);
+      action.weatherAge=weather.advance(dt);
+    }
     if(kind==='warp' && gesture.spent) {
       if(!flight) {
         flight=warpFlight(ray);

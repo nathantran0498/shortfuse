@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 // Scanned jackets and sleeves must stay closed. A UV seam duplicates
 // vertices, so match position and skinning across both texture charts.
-for(const hero of ['Miro','Dune','Suture','Bastion','Myth','Speare','Scout','Coda']) test(hero+' has closed, consistently wound seams after skinning and GLB export',()=>{
+for(const hero of ['Bruma','Miro','Dune','Suture','Bastion','Myth','Speare','Scout','Coda']) test(hero+' has closed, consistently wound seams after skinning and GLB export',()=>{
   const file=readFileSync(new URL('../models/'+hero+'.glb',import.meta.url));
   const end=20+file.readUInt32LE(12);
   const doc=JSON.parse(file.toString('utf8',20,end));

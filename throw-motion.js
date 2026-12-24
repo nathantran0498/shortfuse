@@ -6,7 +6,7 @@ import {metre} from './sand.js';
 const profile={
   prism:[2.7,10.5],shockorb:[2.9,10.6],scrambler:[3.2,8.2],interrupter:[3.4,11.2],
   satchel:[2.35,7.4],flash:[2.7,11.8],grenade:[3.55,8.5],
-  quicksand:[3.25,5.8],sandorb:[3.05,4.3],trap:[2.1,10.5]
+  pressure:[3.1,6.2],quicksand:[3.25,5.8],sandorb:[3.05,4.3],trap:[2.1,10.5]
 };
 // Metres of horizontal flight to first contact on a level floor.
 export const throwRange=21;

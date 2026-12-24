@@ -1,3 +1,4 @@
+import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
@@ -27,7 +28,7 @@ import {skillView,holdDevice} from './skill-view.js?v=throwNow1';
 import {casting,remoteView,botCast} from './casting.js?v=throwNow1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
-import {chooseRoster,teamSize} from './draft.js?v=port3';
+import {chooseRoster,teamSize} from './draft.js?v=brumaVO1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=xrange1';
@@ -52,7 +53,7 @@ import {bindArsenal} from './armory-models.js?v=grip2';
 import {createShop} from './shop.js?v=rose3';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=grip2';
-import {createAbilityVoices} from './ability-voices.js?v=vicinity1';
+import {createAbilityVoices} from './ability-voices.js?v=brumaVO1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
@@ -105,7 +106,7 @@ if(temple || bank || lab) {
 }
 const staticFog=new T.Fog(0x194c46,.08,.86);
 const player={name:'',team:defuse?1:0,slot:0};
-const audio=createWeaponAudio($('#menu'),camera,worldSound,player);
+const audio=createWeaponAudio($('#menu'),camera,worldSound,player,source=>skills?.separated(listener(),source));
 const showComms=createComms($('#comms'),player);
 const voices=createAbilityVoices(audio,player,()=>following||player);
 const confirmProfile=matchProfile(play);
@@ -120,9 +121,16 @@ let outlines,selection,skills,visual,caster,smokePass,thermal,concussion;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,roundSeconds-elapsed);
 const wallBoxes=[],spotting=createSpotting();
+function listener() {
+  const pov=following||player;
+  return pov.hp?pov.remote||pov:camera.position;
+}
 function canSee(observer,target) {
+  if(skills?.separated(observer.remote||observer,target)) return false;
   if(target.kit.reveal>0) return true;
   if(observer.kit.stun || observer.kit.flash) return false;
+  const device=observer.remote?.kit;
+  if(device && (device.stun || device.flash || device.suppressed)) return false;
   if(observer.remote) {
     remoteView(observer.remote,remoteLens);
     return cameraSees(remoteLens,false,wallBoxes,target,(a,b)=>skills.blocked(a,b,observer));
@@ -137,10 +145,10 @@ function worldSound(kind,source) {
   if((emitter===player && player.hp || emitter===following) && state==='play') radar.emit(kind);
   if(state==='play' && (!match || match.phase==='live') && emitter.team!==undefined) {
     skills?.listen(kind,emitter);
-    for(const bot of roster) if(bot!==player) hear(bot,emitter,kind,elapsed,arena);
+    for(const bot of roster) if(bot!==player && !skills?.separated(bot.remote||bot,emitter)) hear(bot,emitter,kind,elapsed,arena);
   }
   if(!source || source===player) return 1;
-  return audibility(player.hp?player:camera.position,source,kind,arena);
+  return audibility(listener(),source,kind,arena);
 }
 
 function setupLights(map) {
@@ -598,7 +606,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   const gun=currentGun(shooter);
   kick.fire(gun.id,scoped,ray.direction,orientation,Math.random,shooter.kit);
   const surface=surfaceRay.intersectObject(architecture,true)[0];
-  let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
+  let closest=Math.min(coverDistance(surfaceRay,surface),skills.barrierDistance(ray.origin,ray.direction)), victim, zone, contact;
   for(const p of roster) {
     if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
     const impact=p.hitZones(ray,closest);
@@ -612,6 +620,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   // Measure to the impact from the shooter, independent of the chase camera offset.
   const origin=shooter===player?eye:lens.position;
   if(device) {
+    if(skills.separated(origin,ray.at(device.d,point))) return;
     const meters=origin.distanceTo(ray.at(device.d,point));
     skills.hitObject(device.o,damageAt(gun,meters).body);
     return;
@@ -624,6 +633,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
     if(coverDistance(eyeRay,obstruction)<eye.distanceTo(contact)-.001) return;
   }
   if(victim) {
+    if(skills.separated(origin,contact)) return;
     const value=damageAt(gun,origin.distanceTo(contact))[zone];
     damage(victim,shooter,value*(victim.team===shooter.team?.3:1),zone,contact);
   } else if(surface && surface.distance<=closest+.001) marks.place(surface,shooter.motion.slot,lens);
@@ -896,7 +906,7 @@ function advanceCast(p,dt) {
     p.endCast();
     return false;
   }
-  if(kind!=='smoke' && kind!=='barrage') {
+  if(kind!=='smoke' && kind!=='coldSmoke' && kind!=='barrage') {
     if(kind==='surge'||kind==='aftershock') {
       p.group.rotation.y=yaw;
       p.pitch=pitch;
@@ -1176,7 +1186,7 @@ const zonesActive=()=>match?.phase!=='break' && state!=='finishing' && state!=='
 const castPoint=new T.Vector3(),castScreen=new T.Vector3();
 function visibleCast(o) {
   const pov=following||player;
-  if(!pov.hp || pov.kit.flash || !skills.detectable(o,pov.team,camera.position)) return false;
+  if(!pov.hp || pov.kit.flash || pov.remote?.kit?.flash || !skills.detectable(o,pov.team,camera.position)) return false;
   // Test a smoke against other cover, never against its own shell.
   if(o.kind==='rift' && !o.barrier) castPoint.copy(o.seam).y+=o.seamHeight/2-.15;
   else if(o.box) o.box.getCenter(castPoint);
@@ -1302,15 +1312,17 @@ function frame(now) {
     for(const p of roster) if(enemyFor(eye,p) && p.group?.visible!==false) outlines.add(p.model.scene);
     visual.markUtilities(outlines,eye);
   }
-  const limit=eye.hp && eye.kit?.nearsight?sand.sight:0;
+  const effects=viewKit(eye);
+  const limit=eye.hp && limitedSight(eye)?sand.sight:0;
+  const coldSight=!!(effects?.cyclone||effects?.mistSight);
   const fogBefore=world.fog;
   if(visual?.insideStatic) world.fog=staticFog;
   let sceneDepth;
   try {
-    if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit,outlines.enabled,eye.team);
+    if(smokePass) sceneDepth=smokePass(world,camera,skills.objects,limit,outlines.enabled,eye.team,coldSight);
     else if(limit) {
       const fog=world.fog,background=world.background;
-      const tint=new T.Color(0x89542c);
+      const tint=new T.Color(coldSight?0x30566b:0x89542c);
       world.fog=new T.Fog(tint,limit*.58,limit);
       world.background=tint;
       renderer.render(world,camera);
@@ -1320,10 +1332,10 @@ function frame(now) {
     outlines?.restore();
     world.fog=fogBefore;
   }
-  thermal(eye,match?.buying,limit,sceneDepth);
+  thermal(eye,match?.buying,limit,sceneDepth,skills.separated);
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
-  audio.hearing(eye.hp && eye.kit?.deaf,eye.hp && eye.kit?.jammed && state==='play',limit>0);
+  audio.hearing(eye.hp && effects?.deaf,eye.hp && effects?.jammed && state==='play',limit>0,state==='play' && eye.hp?effects?.cyclone:0);
   showComms(audio.calls);
   if(!eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     updateGloves(following?observer.hands:hands,eye.kit);
@@ -1344,8 +1356,7 @@ function frame(now) {
     accent(eye,rig,-1);
     if(sliding) dashView.rig.visible=false;
   }
-  const viewed=following||player;
-  if(viewed.hp && viewed.kit?.stun) concussion(viewed.kit.stun);
+  if(eye.hp && effects?.stun) concussion(effects.stun);
   if(animating()) frameId=requestAnimationFrame(frame);
 }
 
@@ -1460,7 +1471,9 @@ window.onkeydown=e=>{
     if(arena.inBase(player) && !player.remote) {notify('Ra khỏi nhà để dùng kỹ năng');return;}
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
     held=false;scope.update(false);
+    const before=caster.active;
     caster.press(key,yaw,pitch,keys);
+    if(caster.active!==before && caster.active?.kind==='cyclone') audio.play('brDial');
     return;
   }
   if(player.remote && e.code!=='KeyF') return;
