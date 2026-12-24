@@ -30,6 +30,9 @@ export function cloneRig(root) {
 
 export function createScout(asset) {
   const scene=cloneRig(asset.scene);
+  // The ten native rifle poses stand about 1.68 high. Scale the complete
+  // actor about the soles, including world weapons, never the view hands.
+  scene.scale.setScalar(1.075);
   const step=createLocomotion(scene);
   const motion=createHandMotion({scene,animations:asset.animations});
   let phase=0;

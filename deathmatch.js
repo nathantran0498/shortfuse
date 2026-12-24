@@ -1,3 +1,5 @@
+import {createHitZones} from './hit-zones.js?v=combat1';
+import {prepareWeapon} from './bot-combat.js?v=combat1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=port3';
 
@@ -21,7 +23,7 @@ import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
 import {createSkills,metre,kindOf} from './skills.js?v=xrange1';
-import {skillView,holdDevice} from './skill-view.js?v=aim2';
+import {skillView,holdDevice} from './skill-view.js?v=combat1';
 import {casting,remoteView,botCast} from './casting.js?v=aim2';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
@@ -30,7 +32,7 @@ import {dress,sleeves} from './uniforms.js?v=sonic2';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=xrange1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
-import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=lab1';
+import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=combat1';
 import {createAnnouncer} from './announcer.js?v=xrange1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
 import {matchProfile,savedName} from './profile.js?v=names1';
@@ -52,7 +54,7 @@ import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=vicinity1';
 import {createAbilityVoices} from './ability-voices.js?v=vicinity1';
 import {sensitivityControl} from './sensitivity.js';
-import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=optics1';
+import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=combat1';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
 import {createDrops} from './drops.js?v=foley1';
 import {loadModel,armModel} from './game-assets.js?v=port3';
@@ -60,8 +62,8 @@ import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=charge1';
-import {createScout,cloneRig} from './scout.js?v=vitra78';
-import {createArena,distance,feet} from './arena.js?v=port3';
+import {createScout,cloneRig} from './scout.js?v=combat1';
+import {createArena,distance,feet} from './arena.js?v=combat1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -544,7 +546,7 @@ function coverDistance(cast,surface) {
   }
   return closest;
 }
-const ray=surfaceRay.ray, point=new T.Vector3(), targetBox=new T.Box3();
+const ray=surfaceRay.ray, point=new T.Vector3();
 function melee(p,strike) {
   if(handsBusy(p)) return;
   const angle=p===player?yaw:p.group.rotation.y;
@@ -599,14 +601,12 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   let closest=coverDistance(surfaceRay,surface), victim, zone, contact;
   for(const p of roster) {
     if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
-    const head=1.53-p.duck*.44,waist=.82-p.duck*.23;
-    for(const [bottom,top,width,part] of [[head,head+.33,.18,'head'],[waist,head,.29,'body'],[.03,waist,.24,'legs']]) {
-      targetBox.min.set(p.x-width,bottom+feet(p),p.z-width);
-      targetBox.max.set(p.x+width,top+feet(p),p.z+width);
-      if(!ray.intersectBox(targetBox,point)) continue;
-      const d=point.distanceTo(ray.origin);
-      if(d<closest) {closest=d;victim=p;zone=part;contact=point.clone();}
-    }
+    const impact=p.hitZones(ray,closest);
+    if(!impact) continue;
+    closest=impact.d;
+    victim=p;
+    zone=impact.zone;
+    contact=impact.point;
   }
   const device=skills.intersect(ray,closest);
   // Measure to the impact from the shooter, independent of the chase camera offset.
@@ -734,7 +734,20 @@ function steer(p,point,dt,combat=false) {
   turnToward(p,angleTo(p,point),dt,combat);
 }
 
-function fight(p,target,ranged,dt,map) {
+function retreat(p,plan,dt) {
+  const {goal,watch}=plan;
+  p.plan=0;
+  p.waypoint=null;
+  if(goal) {
+    const d=distance(p,goal),k=runSpeed(p)*pace(p)/Math.max(d,.1);
+    return moveBot(p,arena,(goal.x-p.x)*k,(goal.z-p.z)*k,dt,d);
+  }
+  const range=distance(p,watch);
+  const k=plan.backpedal && range<8?walkSpeed*pace(p)/Math.max(range,.1):0;
+  return moveBot(p,arena,(p.x-watch.x)*k,(p.z-watch.z)*k,dt);
+}
+
+function fight(p,target,plan,dt,map) {
   p.goal=null;
   p.plan=0;
   const range=distance(p,target);
@@ -743,12 +756,9 @@ function fight(p,target,ranged,dt,map) {
   const aimHeight=1.23-.4*target.duck+feet(target);
   p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
   if(handsBusy(p)) return;
-  if(p.team===target.team || p.kit.stun || Math.abs(feet(target)-feet(p))>1.6) p.motion.equip(ranged);
-  else if(range<1.65 && !p.motion.busy) p.motion.equip(3);
-  else if(range>2.45 || p.motion.slot!==3) p.motion.equip(ranged);
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
   if(p.motion.slot===3) {
-    if(p.kit.stun) return;
+    if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
     if(range<1.6) p.motion.attack(Math.random()<.48);
     else arena.move(p,dx*dt*runSpeed(p)*pace(p),dz*dt*runSpeed(p)*pace(p));
     return;
@@ -760,7 +770,7 @@ function fight(p,target,ranged,dt,map) {
   const reach=gun.id==='m700'?35:gun.slot===2?21:gun.id==='mp5'?23:29;
   // Close the gap when out of range, then stop to group shots.
   const closing=range>reach-2;
-  const advance=closing?runSpeed(p)*pace(p):0;
+  const advance=(closing?runSpeed(p):range<2.3?-walkSpeed:0)*pace(p);
   const b=p.brain;
   if(!(b.stepUntil>elapsed)) {
     b.stepUntil=elapsed+.36+Math.random()*.57;
@@ -769,7 +779,7 @@ function fight(p,target,ranged,dt,map) {
   const moving=closing || p.cooldown<.115?0:b.strafe;
   if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
   const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
-  const speed=moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
+  const speed=plan?retreat(p,plan,dt):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
   if(range>reach || facing>.18 || !fire(p,gun.mode==='auto')) return;
   const error=botShot(p,target,gun,elapsed,speed);
@@ -778,7 +788,7 @@ function fight(p,target,ranged,dt,map) {
   traceShot(p,p.eyes,p.recoil,p.scoped,error,range);
 }
 
-function navigate(p,mission,ranged,dt,mode,clue,map) {
+function navigate(p,mission,dt,mode,clue,map) {
   const b=p.brain,task=order?.assignments.get(p);
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
   const urgent=defuse && (objective.site?!p.team:!!p.team && remaining()<22);
@@ -788,12 +798,9 @@ function navigate(p,mission,ranged,dt,mode,clue,map) {
   const detour=!urgent && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
   const goal=detour || (investigate?clue:mission||p.goal||patrolPoint(p));
-  if(!handsBusy(p) && (distance(p,goal)>2 || clue)) p.motion.equip(ranged);
   const quiet=mode==='quiet'||!!detour;
   const speed=(quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
   b.quiet=speed<=walkSpeed;
-  const gun=currentGun(p);
-  if(gun && !clue && !urgent && p.guns[gun.slot].ammo<=gun.capacity*.32) reload(p);
 
   p.plan-=dt;
   if(p.plan<=0 || (p.waypoint && distance(p,p.waypoint)<.12 && distance(p,goal)>.12)) {
@@ -830,12 +837,11 @@ function navigate(p,mission,ranged,dt,mode,clue,map) {
 }
 
 const deviceAim=new T.Vector3();
-function attackDevice(p,slot,dt,mode,map) {
-  if(!p.guns[slot]) return false;
+function attackDevice(p,dt,mode,map) {
+  if(!p.guns[p.motion.slot]?.ammo || p.motion.reloading) return false;
   const o=inspectDevice(p,skills,map,elapsed,dt,mode);
   if(!o) return false;
   const aim=o.box.getCenter(deviceAim);
-  p.motion.equip(slot);
   moveBot(p,arena,0,0,dt);
   steer(p,aim,dt,true);
   const goal=Math.atan2(aim.y-eyeHeight(p),distance(p,aim));
@@ -958,15 +964,15 @@ function bot(p,dt) {
     advanceWeapon(p,dt);
     return;
   }
-  const usable=item=>item && (item.ammo||item.reserve);
-  const ranged=usable(p.guns[1])?1:usable(p.guns[2])?2:3;
   const onTask=defuse && (objective.carrier===p || mission===objective.position);
   // Only prioritize rushing the objective over distant threats under time pressure.
   const rushing=onTask && remaining()<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
   const clue=bestClue(p,elapsed,map)||spotting.nearest(p);
   const casts=p.castSkills;
-  if(!p.kit.stun && !arena.inBase(p) && (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
+  const changing=target && p.guns[1]?.ammo===0 && p.guns[2]?.ammo && (p.motion.slot!==2 || p.motion.busy);
+  if(!p.kit.stun && !arena.inBase(p) && (p.remote || (!changing && !p.motion.reloading)) &&
+      (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
     botCast(p,casts,target,clue,dt,!!match);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
@@ -977,9 +983,13 @@ function bot(p,dt) {
     (order.style==='slow'||task.flank||task.rear) && p.z>-24;
   const mode=rush?'rush':quiet?'quiet':'normal';
   if(target || rushing) {p.brain.scan=null;p.brain.detour=null;}
-  p.aimingDevice=!target && !rushing && !handsBusy(p) && attackDevice(p,ranged,dt,mode,map);
-  if(target) fight(p,target,ranged,dt,map);
-  else if(!p.aimingDevice) navigate(p,mission,ranged,dt,mode,clue,map);
+  const plan=!handsBusy(p) && prepareWeapon(p,target,elapsed,map,roster,rushing,clue);
+  p.aimingDevice=!target && !plan && !rushing && !handsBusy(p) && attackDevice(p,dt,mode,map);
+  if(target) fight(p,target,plan,dt,map);
+  else if(plan) {
+    steer(p,plan.watch,dt,true);
+    retreat(p,plan,dt);
+  } else if(!p.aimingDevice) navigate(p,mission,dt,mode,clue,map);
   p.target=target?trackKey(p,target):null;
   p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
@@ -1668,6 +1678,7 @@ try {
     p.hero=selection.picks[enemy][p.slot];
     p.name=selection.names[enemy*size+p.slot];
     dress(p.model.scene,assets[models.indexOf(p.hero)],p.hero);
+    p.hitZones=createHitZones(p.model.scene);
     p.gripTransition=gripTransition(p.model.scene,scout.animations);
     if(p===player) sleeves(hands,p.hero,armAssets.get(p.hero));
     else bindBotCast(p);

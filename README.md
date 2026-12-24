@@ -172,7 +172,9 @@ Trong Đặt Bom 5v5, tên thành tích và giọng đọc chỉ xuất hiện k
 
 ## Độ giật và tản đạn
 
-Ở cả ba sân, mỗi viên đạn đi theo một tia từ camera. Khi đứng yên và tâm đã hồi, viên đầu đi đúng tâm, trừ M700 không bật ống ngắm. Bắn liên tiếp làm camera ngẩng lên, lệch ngang và tăng độ tản. AK-47 giật mạnh nhất, tiếp đến MP5 rồi ACR. ACR có giảm thanh và tiếng bắn riêng. M1A ổn định khi nhấn từng phát. Desert Eagle cần 0,54 giây để hồi hẳn. M700 bắn không ngắm có góc tản tối đa 4,5° ngay cả khi đứng yên.
+Trên mọi bản đồ, mỗi viên đạn đi theo một tia từ camera. Khi đứng yên và tâm đã hồi, viên đầu đi đúng tâm, trừ M700 không bật ống ngắm. Bắn liên tiếp làm camera ngẩng lên, lệch ngang và tăng độ tản. AK-47 giật mạnh nhất, tiếp đến MP5 rồi ACR. ACR có giảm thanh và tiếng bắn riêng. M1A ổn định khi nhấn từng phát. Desert Eagle cần 0,54 giây để hồi hẳn. M700 bắn không ngắm có góc tản tối đa 4,5° ngay cả khi đứng yên.
+
+Trong TDM và Đặt Bom, đạn chạm trực tiếp vào hình thể của từng đặc vụ theo tư thế hiện tại. Đầu, thân và chân nhận sát thương riêng. Vai, tay và bàn tay tính vào thân. Đạn có thể đi qua khe giữa hai chân hoặc sát mép vai mà không gây sát thương. Súng đang cầm không thuộc vùng trúng đạn.
 
 Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc lệch tối đa của tia đạn khỏi tâm ngắm. Khi di chuyển, góc này tăng theo tốc độ thực tế sau khi tính va chạm. Giữ Shift để đi chậm sẽ ít tản hơn chạy. Bot vẫn dùng xác suất trúng theo khoảng cách.
 
@@ -181,6 +183,8 @@ Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc l
 - Tiếng súng thường, chạy, bật nhảy, tiếp đất, tiếng bom và âm thanh từ đám khói có bán kính **23 m**. USP-Silencer và Remington ACR có giảm thanh nên chỉ nghe được trong **20 m**. Âm nhỏ dần theo khoảng cách và nghe nhỏ hơn sau vật cản. Giọng thông báo trận đấu phát toàn bản đồ.
 - Giữ **Shift** để đi bộ hoặc **Ctrl** để ngồi và di chuyển không gây tiếng bước chân. Nếu nhảy, bạn vẫn phát ra tiếng lúc bật lên và tiếp đất.
 - Bot nghe theo cùng bán kính dù bạn tắt loa. Chúng ước lượng hướng di chuyển từ các tiếng động liên tiếp, đi chậm khi áp sát và chỉ bắn khi nhìn thấy đối thủ. Sau vài giây mất dấu, bot quay về nhiệm vụ.
+- Bot ưu tiên súng chính ngay cả khi áp sát. Nếu bắn hết băng giữa giao tranh và súng phụ còn đạn, bot chuyển ngay sang súng phụ. Bot chỉ dùng dao khi không còn viên nào ở cả hai súng, kể cả đạn dự trữ.
+- Bot tìm chỗ nấp gần nhất có đường lùi thông thoáng, che được đầu và hai vai trước hướng địch vừa lộ diện. Khi khuất tầm bắn, bot nạp súng chính và quay lại chiến đấu. Nếu chỉ có một khẩu và hết đạn trong băng, bot vừa rút lui vừa nạp. Bot đang chạy đua với thời gian để đặt hoặc gỡ bom sẽ ưu tiên nhiệm vụ.
 - Bot bắn loạt ngắn khi ở xa và cân nhắc tiền của cả đội trước khi mua. Chúng ưu tiên giữ tiền cho ván sau khi thiếu trang bị, trừ ván chót trước khi đổi bên hoặc khi một đội chỉ còn cách chiến thắng một điểm.
 
 ## Vết đạn, vết dao và âm thanh

@@ -6,6 +6,8 @@ import {createHandMotion,strikes} from '../hand-motion.js';
 import {cues,bindWeaponCues} from '../weapon-audio.js';
 import {fireGun,advanceWeapon,reload} from '../inventory.js';
 import {freshGun,guns} from '../loadout.js';
+import {prepareWeapon} from '../bot-combat.js';
+import {createArena} from '../arena.js';
 import {createCasings} from '../casings.js';
 
 // Load the skin hierarchy and weapon clips without the mesh buffers or WebGL.
@@ -306,5 +308,37 @@ test('Charging sounds follow the visible lever and bolt rotation on the shipped 
       assert(offset(at('return'))>.06,clip.name);
       assert(angle(at('lock'))<.05,clip.name);
     }
+  }
+});
+
+test('Last rifle shot leads to a real pistol draw and a single magazine transfer in cover',()=>{
+  const map=createArena({bounds:[12,12],spawns:[],walls:[[2,-1.5,2,1,2.5]]});
+  for(const id of ['ak','m700']) {
+    const {p,step,item}=pairedWeapon(id);
+    Object.assign(p,{x:0,z:0,height:0,team:0,brain:{}});
+    const enemy={x:0,z:-6,height:0,duck:0};
+    p.guns[2]=freshGun('usp');
+    step(1);
+    item.ammo=1;
+    assert(fireGun(p));
+    step(.02);
+    const plan=prepareWeapon(p,enemy,.02,map,[]);
+    assert.equal(p.motion.slot,2);
+    assert.equal(p.motion.active,'Draw');
+    assert(!fireGun(p),'respect pistol draw time');
+    step(1);
+    assert(fireGun(p));
+    assert.equal(p.guns[2].ammo,11);
+    Object.assign(p,plan.goal);
+    prepareWeapon(p,null,1.1,map,[]);
+    step(1);
+    prepareWeapon(p,null,2.1,map,[]);
+    assert.equal(p.motion.active,'AKReload');
+    assert.equal(item.ammo,0);
+    step(3);
+    assert.equal(item.ammo,guns[id].capacity);
+    assert.equal(item.reserve,guns[id].reserve-guns[id].capacity);
+    assert.equal(p.guns[2].ammo,11);
+    assert.equal(p.motion.slot,1);
   }
 });

@@ -154,3 +154,16 @@ test('A hallucinated ally cannot overwrite the real enemy in the same slot',()=>
   bestClue(p,2.2,field);
   assert.equal(p.brain.tracks.size,1);
 });
+
+test('Stay on a visible opponent through small distance changes without retaining an unseen target',()=>{
+  const bot=actor(),enemy=actor(1,0,-10),other={...actor(1,0,-9),slot:2};
+  bot.target=enemy.slot;
+  assert.equal(findTarget(bot,[other,enemy],field,0),enemy);
+  assert.equal(bot.cooldown,0);
+  other.z=-5;
+  assert.equal(findTarget(bot,[other,enemy],field,.1),other);
+  other.z=-9;
+  bot.sees=q=>q===other;
+  assert.equal(findTarget(bot,[enemy,other],field,.2),other);
+  assert.equal(findTarget(bot,[enemy],field,.3,8),undefined);
+});

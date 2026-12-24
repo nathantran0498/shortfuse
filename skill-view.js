@@ -471,7 +471,7 @@ export function createDevice(o,createEcho,ground) {
         if(!o.active) {ring.scale.setScalar(.12+o.age*.22);return;}
         if(!clone) {clone=createEcho(o);g.add(clone.scene);}
         clone.update(dt);
-        if(o.fired) clone.scene.scale.y=Math.min(1,(o.fired+.26-o.age)*12);
+        if(o.fired) clone.scene.scale.y=clone.scene.scale.x*Math.max(0,Math.min(1,(o.fired+.26-o.age)*12));
       };
       break;
     }

@@ -62,7 +62,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
   }
 
   // Clip a segment to each obstacle. Expand the boxes for walking, but not aiming.
-  function open(a,b,pad=0) {
+  function open(a,b,pad=0,fromY,toY) {
     const vx=b.x-a.x,vz=b.z-a.z;
     for(const wall of boxes) {
       let start=0,end=1,x=a.x,z=a.z,dx=vx,dz=vz;
@@ -88,7 +88,13 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
         start=Math.max(start, Math.min(t1,t2));
         end=Math.min(end, Math.max(t1,t2));
       }
-      if(start<=end) return false;
+      if(start>end) continue;
+      // Cover tests include elevation. Ordinary navigation stays on the floor plan.
+      if(fromY!==undefined) {
+        const entry=fromY+(toY-fromY)*start,exit=fromY+(toY-fromY)*end;
+        if(Math.min(entry,exit)>wall.height || Math.max(entry,exit)<wall.base) continue;
+      }
+      return false;
     }
     return true;
   }

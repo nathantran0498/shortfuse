@@ -109,14 +109,16 @@ export function botSees(p,q,arena,range=distance(p,q)) {
 export const trackKey=(p,target)=>p.team===target.team?'illusion-'+target.slot:target.slot;
 
 export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
-  let target,closest=maxRange;
+  let target,best=maxRange;
   for(const q of roster) {
     if(q===p || (q.team===p.team && !p.kit?.paranoia) || !q.hp || q.shield) continue;
     const d=distance(p,q);
-    if(d>=closest) continue;
+    // Small lateral changes should not reset reaction time on every frame.
+    const priority=trackKey(p,q)===p.target?d*.82:d;
+    if(d>=maxRange || priority>=best) continue;
     if(!botSees(p,q,arena,d)) continue;
     target=q;
-    closest=d;
+    best=priority;
   }
   if(!target) return;
   if(trackKey(p,target)!==p.target) {

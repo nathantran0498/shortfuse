@@ -53,7 +53,8 @@ export function advanceWeapon(p,dt,speed=0,travel) {
     item.ammo+=count;
     item.reserve-=count;
   }
-  if(!item.ammo && !['AKFire','Fire'].includes(motion.active)) reload(p);
+  // Bots decide whether to draw a loaded backup before committing to a reload.
+  if(!p.brain && !item.ammo && !['AKFire','Fire'].includes(motion.active)) reload(p);
   return strike;
 }
 

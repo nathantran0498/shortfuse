@@ -1,3 +1,4 @@
+import {createHitZones} from '../hit-zones.js';
 import {checkArmIsolation} from './garment-check.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -377,6 +378,51 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       assert(world(head).y<.55);
       d.reset();
     }
+    // Measure the posed rig in world space, not the unanimated GLB bounds.
+    assert(scene.scale.x===scene.scale.y && scene.scale.y===scene.scale.z);
+    scene.getObjectByName('Chest').rotation.x=0;
+    motion.weaponId='ak';motion.play('AKHold');
+    d.reset();d.travel(.4,0,0);d.pose(.4,motion);verify();
+    const eye=world(d.root.getObjectByName('L_Eye'));
+    assert(Math.abs(eye.y-1.63)<.075,hero+' eye height '+eye.y);
+    const bounds=new T.Box3();
+    scene.userData.outfit.traverse(mesh=>{
+      if(!mesh.isSkinnedMesh || !mesh.name.startsWith(hero)) return;
+      mesh.computeBoundingBox();
+      bounds.union(mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+    });
+    assert(Math.abs(bounds.min.y)<.025,hero+' soles '+bounds.min.y);
+    assert(bounds.max.y>1.78 && bounds.max.y<1.87,hero+' height '+bounds.max.y);
+    const cast=createHitZones(scene);
+    const rayAt=({x,y})=>new T.Ray(new T.Vector3(x,y,-4),new T.Vector3(0,0,1));
+    const aimAt=name=>rayAt(world(d.root.getObjectByName(name)));
+    const testZones=()=>{
+      for(const [name,zone] of [['L_Eye','head'],['Spine02','body'],['R_Upperarm','body'],
+        ['L_Calf','legs'],['R_Calf','legs'],['L_Foot','legs']]) {
+        const shot=aimAt(name),impact=cast(shot);
+        assert.equal(impact?.zone,zone,hero+' '+name);
+        assert(!cast(shot,impact.d-.001),'a closer wall or player stops the shot');
+      }
+      assert(!cast(rayAt({x:0,y:.18})),hero+' gap between legs');
+    };
+    testZones();
+    // Identical shot, different silhouette. Bastion has broader shoulders
+    // but a narrower head than Miro. A single per-agent multiplier fails.
+    if(hero==='Bastion'||hero==='Miro') {
+      assert.equal(cast(rayAt({x:-.28,y:1.4}))?.zone,hero==='Bastion'?'body':undefined);
+      assert.equal(cast(rayAt({x:-.12,y:1.6}))?.zone,hero==='Miro'?'head':undefined);
+    }
+    d.travel(.4,0,1);d.pose(.4,motion,1);
+    testZones();
+    assert(!cast(rayAt(eye)),hero+' standing head location must clear after crouching');
+    d.travel(.35,6.35,0);d.pose(.35,motion,0);
+    assert.equal(cast(aimAt('L_Eye'))?.zone,'head',hero+' running');
+    // Transform the actor, including the hidden self model used by bot rays.
+    scene.position.set(14,2.8,-7);scene.rotation.y=1.1;scene.visible=false;
+    const direction=new T.Vector3(0,0,1).applyQuaternion(scene.quaternion);
+    const origin=world(d.root.getObjectByName('L_Eye')).addScaledVector(direction,-4);
+    assert.equal(cast(new T.Ray(origin,direction))?.zone,'head');
+    scene.position.set(0,0,0);scene.rotation.y=0;scene.visible=true;
     dress(scene,null,'Scout',0);
     if(hero==='Scout') {
       assert(scene.getObjectByName('Scout').visible);
