@@ -1,5 +1,5 @@
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
-import {bindArm} from './case-motion.js?v=vitraArms1';
+import {bindArm} from './case-motion.js?v=throwNow1';
 import {armRig,palm} from './hand-poses.js';
 import {sandForm} from './sand-forms.js';
 
@@ -17,17 +17,13 @@ function shape(kind,state,first,move,place) {
   const size=spent?0:charge*(1-fold);
   const curl=.14+.14*pull-.11*open;
   if(kind==='quicksand'||kind==='sandorb'){
-    const wind=pull*(1-push),toss=push-.24*follow;
-    const centre=v((first?.207:.156)+(first?.14:.224)*wind-.08*toss,
-      (first?-.089:-.052)+lift+.212*wind+.058*toss-.09*follow,
-      -.49+.297*wind-.09*toss+.066*lower);
-    const gap=(kind==='sandorb'?.142:.116)+.049*wind+(first?.006:.035)*push;
-    const wrist=centre.clone().add(v(.076-.05*wind,-gap,.105-.019*toss));
-    // Roll the palm outward on the backswing and open the fingers on release.
-    move(1,wrist,palm(v(-.74+.38*wind+.47*push,.11+.18*wind-.37*follow,-1),
-      v(1,.18*wind,-.79)),curl);
-    move(-1,v(-.25-.13*wind,(first?-.39:-.19)+lift+.18*wind,-.34-.12*wind),
-      palm(v(.54,-.18,-1),v(.8,.65,.72)),.29-.17*wind);
+    const centre=v((first?.207:.156)-.08*push,
+      (first?-.089:-.052)+lift+.085*push-.078*follow,
+      -.49-.116*push+.066*lower);
+    const gap=(kind==='sandorb'?.142:.116)+.016*push;
+    const wrist=centre.clone().add(v(.076,-gap,.105-.019*push));
+    move(1,wrist,palm(v(-.74+.47*push,.11-.37*follow,-1),v(1,0,-.79)),curl);
+    move(-1,v(-.25,(first?-.39:-.19)+lift,-.34),palm(v(.54,-.18,-1),v(.8,.65,.72)),.29);
     centre.y+=.007*Math.sin(age*4.5);
     place(centre,size);
   } else {

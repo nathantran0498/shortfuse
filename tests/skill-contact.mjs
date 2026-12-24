@@ -9,6 +9,7 @@ import {bankCeiling,bankGround} from '../bank-layout.js';
 import {templeLayout} from '../temple-layout.js';
 import {wallBox} from '../wall-box.js';
 import {createDevice} from '../skill-view.js';
+import {tumble} from '../throw-motion.js';
 
 const tick=1/120,near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<e,a+' ≠ '+b);
 function setup(hero,walls=[],options={}) {
@@ -26,6 +27,27 @@ function setup(hero,walls=[],options={}) {
 }
 const throws=[['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
 const bouncing=['shockorb','scrambler','flash'],sticky=['prism','satchel','sandorb'];
+test('Scout trap clears the owner camera on release and rejoins the simulated flight',()=>{
+  for(const short of [true,false]) for(const yaw of [0,Math.PI/2]) {
+    const {a,k,s,step,arena}=setup('Scout');
+    k.E=1;
+    assert(s.cast(a,'E',yaw,0,false,null,short));
+    const [o]=s.objects,model=createDevice(o,null,arena.ground);
+    step(1);
+    const start=new Vector3().copy(o),speed=o.velocity.clone();
+    model.position.copy(o);
+    tumble(model,o);
+    const forward=new Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    const depth=model.position.dot(forward);
+    assert(depth>.4 && depth<.7);
+    assert(model.position.y<1.5);
+    assert(start.equals(o) && speed.equals(o.velocity));
+    step(24);
+    model.position.copy(o);
+    tumble(model,o);
+    assert(o.flying && model.position.equals(o));
+  }
+});
 test('Every throwable respects angled thin panels, for short and long throws at 30, 60 and 144 Hz',()=>{
   assert.deepEqual(throws.map(([hero,key])=>kindOf({hero},key)).sort(),Object.keys(throwRanges).sort());
   for(const [hero,key] of throws) for(const short of [false,true]) {

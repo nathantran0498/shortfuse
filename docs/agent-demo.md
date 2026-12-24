@@ -2,6 +2,8 @@
 
 Dùng cho các bản demo chuyển động và kỹ năng từ bây giờ. Mẫu chính là `Scout-78-1P-3P.mp4`. Đối chiếu thêm Miro và Dune khi quay vải dài, Bastion khi quay thao tác trên bản đồ. Các mốc dưới đây đủ để dựng lại bố cục nếu không còn video mẫu.
 
+Sau mỗi lần chỉnh model hoặc hoạt ảnh trong Shortfuse, quay video mẫu từ chính bản vừa sửa và gửi kèm kết quả. Khi chỉ sửa một động tác, tập trung vào động tác đó ở các góc nhìn liên quan. Với thao tác phụ thuộc thời điểm bấm, đánh dấu khung hình nhận lệnh để đối chiếu với chuyển động trong game.
+
 ## Bản bàn giao
 
 - Dựng **1P trước, 3P sau**, nối thẳng ở giây 18. Mỗi góc 18 giây, 540 khung hình, cùng kịch bản. Bản ghép dài 36 giây, 1.080 khung hình. Đặt lại cảnh, tư thế, trang bị, mục tiêu và thanh tiến trình khi đổi góc.

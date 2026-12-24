@@ -67,12 +67,11 @@ function seat(arm,profile,model,sign,release,dx,dy) {
 }
 
 export function holdCoda(arms,model,kind,state) {
-  const {raise,pull,push,follow,open,drop}=state;
+  const {raise,follow,open,drop}=state;
   const lift=MathUtils.smoothstep(raise,.13,1)*(1-drop);
   if(kind==='interrupter') {
-    const wind=pull*(1-push);
-    model.position.add(new Vector3(-.042*wind,.032*lift-.045*wind,-.046*lift-.058*wind));
-    model.rotation.z+=.13*lift-.24*wind+.17*follow;
+    model.position.add(new Vector3(0,.032*lift,-.046*lift));
+    model.rotation.z+=.13*lift+.17*follow;
     arms[0].carry(model,false,false,open);
     seat(arms[1],cylinder,model,1,open,0,0);
     return;

@@ -16,25 +16,25 @@ import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
 import {createDashView} from './speare-dash.js?v=vitraArms1';
 import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
-import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=sonic2';
+import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=throwNow1';
 import {sand} from './sand.js?v=sandFloor2';
 import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=setup4';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
 import {createSkills,metre,kindOf} from './skills.js?v=xrange1';
-import {skillView,holdDevice} from './skill-view.js?v=combat1';
-import {casting,remoteView,botCast} from './casting.js?v=aim2';
+import {skillView,holdDevice} from './skill-view.js?v=throwNow1';
+import {casting,remoteView,botCast} from './casting.js?v=throwNow1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
 import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
 import {chooseRoster,teamSize} from './draft.js?v=port3';
-import {dress,sleeves} from './uniforms.js?v=grip2';
+import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=xrange1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=combat1';
 import {createAnnouncer} from './announcer.js?v=xrange1';
-import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=grip2';
+import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
@@ -866,8 +866,8 @@ function bindBotCast(p) {
     p.action=null;
   };
 }
-// Bot decisions enqueue the same wind-up as a quick click. The real cast,
-// charge and voice happen at hand release, provided the bot is still able.
+// Bots finish equipping before they throw. Spend the charge and play the
+// voice at release only if the bot can still use the skill.
 function botSkills(skills) {
   return {...skills,cast(p,key,yaw,pitch,buying=false,target) {
     if(p.hero==='Vitra' && key==='E' && skills.owned(p,'anchor')) return skills.cast(p,key,yaw,pitch,buying);

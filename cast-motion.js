@@ -8,24 +8,24 @@ const smooth=MathUtils.smoothstep;
 
 // Seconds from equip to ready, commitment to release, and follow-through.
 // Players, full-body bots and spectating hands sample the same clock.
-const overhand={wind:.40,recover:.34};
+const toss={tossing:true,wind:0,recover:.34};
 const moves={
-  prism:    {ready:.36,...overhand},
+  prism:    {ready:.36,...toss},
   optic:    {ready:.41,wind:0,recover:duration.channel+.23},
-  footdisc: {ready:.32,wind:.14,recover:.24},
-  interrupter:{ready:.36,...overhand},
+  footdisc: {ready:.32,...toss,recover:.24},
+  interrupter:{ready:.36,...toss},
   sensor:   {ready:.35,wind:.15,recover:.27},
   aftershock:{ready:.44,wind:0,recover:aftershock.delay+.25},
   atomizer: {ready:.33,wind:.16,recover:.24},
   perfume:  {ready:.36,wind:.17,recover:.27},
   wild:     {ready:.45,wind:.18,recover:.38},
-  shockorb: {ready:.51,wind:.21,recover:.28},
-  scrambler:{ready:.39,...overhand},
+  shockorb: {ready:.51,...toss,recover:.28},
+  scrambler:{ready:.39,...toss},
   surge:    {ready:.45,wind:0,recover:surge.delay},
-  satchel:  {ready:.32,...overhand},
-  flash:    {ready:.30,...overhand},
-  grenade:  {ready:.34,...overhand},
-  trap:     {ready:.36,wind:.16,recover:.29},
+  satchel:  {ready:.32,...toss},
+  flash:    {ready:.30,...toss},
+  grenade:  {ready:.34,...toss},
+  trap:     {ready:.36,...toss,recover:.29},
   drone:    {ready:.38,wind:.16,recover:.24},
   laser:    {ready:.44,wind:0,recover:beams.laser.delay+.26},
   wall:     {ready:.39,wind:.18,recover:.31},
@@ -39,8 +39,8 @@ const moves={
   tether:   {ready:.40,wind:.14,recover:.29},
   echo:     {ready:.41,wind:.18,recover:.35},
   sandwall: {ready:.38,wind:.14,recover:.32},
-  quicksand:{ready:.33,...overhand},
-  sandorb:  {ready:.40,...overhand},
+  quicksand:{ready:.33,...toss},
+  sandorb:  {ready:.40,...toss},
   sandstorm:{ready:.53,wind:.23,recover:.43}
 };
 export const usesDevice=kind=>Object.hasOwn(moves,kind);
@@ -80,12 +80,19 @@ export function castMotion(kind,actor) {
     holster?.(0);
     holster=null;
   }
-  const {ready,wind,recover}=moves[kind];
-  const tossing=['prism','footdisc','interrupter','shockorb','scrambler','satchel','flash','grenade','trap','quicksand','sandorb'].includes(kind);
+  const {ready,wind,recover,tossing=false}=moves[kind];
+  let strength=1;
   const lower=.105;
   let age=0,start=Infinity,abort=Infinity,miss=-Infinity,spent=false;
   return {
-    restore,
+    restore,tossing,
+    // The click has already created the projectile. Only animate the
+    // empty hand from here, even when the gun is still being holstered.
+    launched(shortThrow){
+      spent=true;
+      strength=shortThrow?.6:1;
+      start=age;
+    },
     get lowering(){return age<lower;},
     get dip(){return smooth(age,0,lower);},
     get spent(){return spent;},
@@ -114,20 +121,32 @@ export function castMotion(kind,actor) {
     },
     sample(){
       const t=Math.min(age,abort),after=t-start-wind;
-      const laser=kind==='laser',flash=after-beams.laser.delay;
+      const raise=smooth(t,lower,ready);
       const fold=smooth(age-abort,0,.17);
+      if(tossing) {
+        // Reach forward first. The fingers uncurl ahead of the wrist,
+        // which settles a little later than the elbow.
+        const u=spent?after:-Infinity;
+        const push=strength*smooth(u,0,.105)*(1-smooth(u,.12,recover));
+        const follow=strength*smooth(u,.04,.16)*(1-smooth(u,.16,recover));
+        const drop=Math.max(fold,smooth(u,.115,recover));
+        return {
+          age:t,windTime:t-start,blend,spent,fold,drop,push,follow,pull:0,
+          raise:Math.max(raise,smooth(t,lower,lower+.08)*smooth(u,0,.08)),
+          charge:smooth(t,lower+.045,ready),size:spent?0:1-fold,energy:0,
+          burst:smooth(u,0,.035)*(1-smooth(u,.035,recover*.7)),
+          open:smooth(u,0,.056)*(1-.4*drop)
+        };
+      }
+      const laser=kind==='laser',flash=after-beams.laser.delay;
       const reset=1-smooth(t-miss,0,.15);
       const forward=dt=>smooth(dt,-wind*.64,.055)*(1-smooth(dt,.055,recover));
-      // Lead the wrist with the forearm. The fingers open at release and
-      // the wrist rolls through the throw before the elbow settles back.
-      const follow=tossing?smooth(after,-.02,.082)*(1-smooth(after,.082,recover)):0;
-      const swing=tossing?smooth(after,-wind*.74,.034)*(1-smooth(after,.06,recover)):forward(after);
       return {
         energy:laser?smooth(after,0,beams.laser.delay):0,
-        follow,age:t,windTime:t-start,blend,spent,fold,raise:smooth(t,lower,ready),charge:smooth(t,lower+.045,ready),
+        follow:0,age:t,windTime:t-start,blend,spent,fold,raise,charge:smooth(t,lower+.045,ready),
         pull:laser||!wind?0:smooth(t-start,0,wind*.46)*(1-smooth(t-start,wind*.46,wind)),
-        push:laser?0:Math.max(swing,reset*forward(0)),
-        open:tossing?smooth(after,-.034,.049)*(1-.36*smooth(after,.12,recover)):Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),
+        push:laser?0:Math.max(forward(after),reset*forward(0)),
+        open:Math.max(smooth(after,-wind*.34,.045),reset*smooth(0,-wind*.34,.045)),
         drop:Math.max(fold,kind==='aftershock'?smooth(after,aftershock.delay+.04,aftershock.delay+.25):kind==='optic'?smooth(after,duration.channel+.02,duration.channel+.22):kind==='surge'?0:laser?smooth(flash,.07,.26):smooth(after,.055,recover)),
         burst:laser?smooth(flash,-.01,.04)*(1-smooth(flash,.04,.2)):smooth(after,-.035,.015)*(1-smooth(after,.015,recover*.78)),
         size:(1-fold)*(1-smooth(after,-.025,.025))

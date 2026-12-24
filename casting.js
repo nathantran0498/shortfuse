@@ -1,12 +1,12 @@
 import {aftershock} from './coda-motion.js?v=sonic2';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
-import {castMotion,usesDevice} from './cast-motion.js?v=sonic2';
+import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=port3';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwable,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=xrange1';
-import {holdDevice} from './skill-view.js?v=aim2';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=xrange1';
+import {holdDevice} from './skill-view.js?v=throwNow1';
 import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {
@@ -50,7 +50,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     const lowering=gesture.lowering;
     const playing=gesture.advance(dt,()=>{
       const target=active.map?active.targets:active.target;
-      if(active.triggered || skills.cast(player,key,yaw,pitch,match?.buying,target,active.shortThrow)) return true;
+      if(active.triggered || skills.cast(player,key,yaw,pitch,match?.buying,target)) return true;
       active.release=false;
       notify(kind==='atomizer'?'Ngắm mặt tường cao tối đa 2,8 m':kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
         kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
@@ -64,11 +64,6 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(gesture.lowering) return;
     if(lowering) putAway();
     const pose=gesture.sample();
-    if(active.shortThrow) {
-      pose.pull*=.5;
-      pose.push*=.6;
-      pose.follow*=.5;
-    }
     for(const rig of rigs) rig(kind,player.team,dt,pose);
   }
   function press(key,yaw,pitch,keys) {
@@ -149,15 +144,22 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
         active.triggered=true;
         release();
       }
-    } else if(active.kind==='prism') {
-      if(e.button===2) active.bounce=!active.bounce;
-      else if(e.button===0) release({bounce:active.bounce});
+    } else if(active.gesture.tossing) {
+      if(e.button===2 && active.kind==='prism') {active.bounce=!active.bounce;return;}
+      if(e.button===2 && active.kind==='footdisc') {retract();return;}
+      const short=e.button===2;
+      const target=active.kind==='prism'?{bounce:active.bounce}:null;
+      // Resolve aim, charge and launch together, before another mousemove
+      // or simulation tick can change the direction or spend a second use.
+      if(!skills.cast(player,key,yaw,pitch,match?.buying,target,short)) {
+        notify('Không thể dùng kỹ năng ở đây');
+        return;
+      }
+      active.gesture.launched(short);
+      active.release=true;
     } else if(active.kind==='wall') {
       active.wallYaw??=yaw;
       if(e.button===0) release({wallYaw:active.wallYaw});
-    } else if(throwable(active.kind)||active.kind==='interrupter') {
-      active.shortThrow=e.button===2;
-      release();
     } else if(active.kind==='tether') {
       release(e.button===2?player:null);
     } else if(e.button===2) {

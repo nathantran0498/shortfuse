@@ -64,10 +64,18 @@ export function tumble(model,o) {
   // Offset the first few frames toward the throwing wrist instead of
   // materialising the projectile on the camera's optical axis.
   const blend=1-MathUtils.smoothstep(t,0,o.short?.14:.09);
-  const reach=(o.kind==='trap'?0:.095)*blend;
+  if(o.kind==='trap') {
+    // The wide, two-handed trap starts at eye depth in the simulation.
+    // Render it between the palms until the trajectory clears the camera.
+    const release=1-MathUtils.smoothstep(t,0,o.short?.18:.12);
+    model.position.addScaledVector(o.velocity,.47*release/Math.max(6,o.velocity.length()));
+    model.position.y-=.285*release;
+    model.rotation.set(.18*slope-.32*release,o.yaw+angle,.08*Math.sin(angle),'YXZ');
+    return;
+  }
+  const reach=.095*blend;
   model.position.x+=Math.cos(o.yaw)*reach;
   model.position.z-=Math.sin(o.yaw)*reach;
   model.position.y-=.09*blend;
-  if(o.kind==='trap') model.rotation.set(.18*slope,o.yaw+angle,.08*Math.sin(angle),'YXZ');
-  else model.rotation.set(slope-angle,o.yaw+.14*Math.sin(angle),.24+.4*angle,'YXZ');
+  model.rotation.set(slope-angle,o.yaw+.14*Math.sin(angle),.24+.4*angle,'YXZ');
 }

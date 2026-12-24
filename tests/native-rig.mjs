@@ -59,6 +59,7 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       dress(actor.scene,asset,hero,team);
       return actor;
     });
+    const world=o=>o.getWorldPosition(new T.Vector3());
     const [{scene,motion},other]=actors;
     const d=scene.userData.deform,head=d.root.getObjectByName('Head');
     assert.equal(d.skeleton.bones.length,hero==='Amore'?85:['Dune','Miro'].includes(hero)?84:78);
@@ -114,16 +115,20 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
       d.reset();
       const gesture=castMotion('satchel');
       const arm=rig.getObjectByName('R_Hand'),bag=rig.getObjectByName('Scout_Q');
-      for(let i=0;i<100;i++) {
+      for(let i=0;i<92;i++) {
         if(i===60) gesture.commit();
         gesture.advance(.01,()=>true);
         d.pose(.01,other.motion,0,0,{key:'Q',gesture});
-        if(i===81) {
-          assert(arm.getWorldPosition(new T.Vector3()).z>.06,'arm must swing behind the shoulder');
-          assert(bag.getWorldPosition(new T.Vector3()).distanceTo(arm.getWorldPosition(new T.Vector3()))<.16);
+        if(i===59) {
+          assert(bag.visible);
+          assert(world(bag).distanceTo(world(arm))<.16);
         }
+        if(i>=60) {
+          assert(!bag.visible,'no second satchel on the hand');
+          assert(world(arm).z<-.12,'no backswing after release');
+        }
+        if(i===70) assert(world(arm).z<-.4,'follow through toward the throw');
       }
-      assert(arm.getWorldPosition(new T.Vector3()).z<-.24,'hand must lead the release');
       const tablet=rig.getObjectByName('DroneTablet');
       for(const age of [.2,.5,3,7.98]) {
         d.pose(.1,other.motion,0,0,null,0,0,null,null,{kind:'drone',age});
@@ -140,7 +145,6 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
     if(hero==='Bastion') checkArmIsolation(asset,hero,{waist:.55,below:.37});
     if(hero==='Miro') checkArmIsolation(asset,hero,{waist:.54,below:.37,freePanel:true});
     if(hero==='Dune') checkArmIsolation(asset,hero,{waist:.55,below:.37,freePanel:true});
-    const world=o=>o.getWorldPosition(new T.Vector3());
     const joint=d.root.getObjectByName('R_Hand'),mount=scene.getObjectByName('WeaponMount');
     function verify() {
       scene.updateMatrixWorld(true);
@@ -398,13 +402,10 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
           assert(roll.angleTo(hand.quaternion)<1.12,'avoid pinching the glove at the wrist');
           assert(world(hand).distanceTo(world(scene.getObjectByName('R_Upperarm')))>.18);
         }
-        if((hero==='Myth'||hero==='Miro'||hero==='Coda') && key==='C' && i>=35) {
-          const prop=scene.getObjectByName(hero+'_C');
-          assert.equal(prop.visible,!gesture.spent,'grenade must leave the palm at release');
-          if(!gesture.spent) {
-            assert(prop.scale.x>.8);
-            assert(world(prop).distanceTo(world(joint))<.17,'stay in the hand during wind-up');
-          }
+        if(gesture.tossing && i>=34) {
+          const prop=scene.getObjectByName(hero+'_'+key);
+          assert.equal(prop.visible,i===34,kind+' must leave the palm at release');
+          assert.equal(gesture.spent,i>=35);
         }
         if(hero==='Bastion' && key!=='C' && i===39) {
           const screen=scene.getObjectByName('Bastion_'+key);

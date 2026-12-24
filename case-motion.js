@@ -1,9 +1,9 @@
-import {lightTimes,vitraImpulse,projectLight} from './vitra-grip.js?v=optics1';
-import {holdCoda} from './coda-grip.js?v=sonic2';
+import {lightTimes,vitraImpulse,projectLight} from './vitra-grip.js?v=throwNow1';
+import {holdCoda} from './coda-grip.js?v=throwNow1';
 import {snapPads} from './myth-grip.js?v=grip2';
 import {palm} from './hand-poses.js';
 import {usesArmRig} from './arm-retarget.js?v=grip2';
-import {speareMotion} from './speare-motion.js';
+import {speareMotion} from './speare-motion.js?v=throwNow1';
 import {mythHands} from './myth-motion.js';
 import {alloyHands,barrageHand} from './bastion-motion.js?v=brassArms1';
 import {Vector3,Quaternion,Euler,MathUtils} from './vendor/three.module.min.js';
@@ -221,18 +221,15 @@ export function bindCase(rig,model) {
       item.scale.copy(item.userData.gripScale).multiplyScalar(visible);
     }
     if(kind==='satchel'||kind==='grenade'||kind==='flash') {
-      const wind=pull*(1-push);
-      model.position.set((full?.15:.166)+.115*wind-.11*push-.082*follow,
-        (full?-.255:-.155)-.32*down+.14*wind+.115*push-.085*follow+bob,
-        (full?-.42:-.386)+.165*wind-.21*push+.06*follow);
-      model.rotation.set(.13-.47*down-.82*wind+.51*push,.31-.62*wind,.08+.38*wind-.62*push);
+      model.position.set((full?.15:.166)-.094*push-.036*follow,
+        (full?-.255:-.155)-.32*down+.105*push-.072*follow+bob,
+        (full?-.42:-.386)-.177*push+.032*follow);
+      model.rotation.set(.13-.47*down+.32*push-.22*follow,.31-.12*push,.08-.37*push);
       if(coda) return holdCoda(arms,model,tool,state);
       if(scout && kind==='satchel') {
-        // Leave the long bracer in view throughout the backswing, then
-        // pronate into the throw and uncurl the four fingers in sequence.
-        model.position.add(v(-.057*wind,.017-.026*wind,-.063*wind));
-        model.rotation.z+=.11*raise-.31*wind+.13*follow;
-        model.rotation.y+=.12*wind-.17*push;
+        model.position.y+=.017;
+        model.rotation.z+=.11*raise+.13*follow;
+        model.rotation.y-=.17*push;
       }
       for(const arm of arms) arm.carry(model,full,kind==='satchel',open);
       return;

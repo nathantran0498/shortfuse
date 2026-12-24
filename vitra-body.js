@@ -29,7 +29,7 @@ export function vitraBody(rig,root,tools) {
       return;
     }
     const tool=tools.getObjectByName('Vitra_'+key);
-    const {windTime:t,raise,fold}=state;
+    const {raise,fold}=state;
     const bob=.009*Math.sin(4.8*state.age);
     const place=(pt,scale)=>{
       tool.position.copy(tools.worldToLocal(pt));
@@ -37,18 +37,17 @@ export function vitraBody(rig,root,tools) {
       tool.scale.setScalar(scale);tool.visible=scale>.001;
     };
     if(key==='C') {
-      const wind=ease(t,0,.23)*(1-ease(t,.23,.4));
-      const push=ease(t,.235,.42)*(1-ease(t,.44,.73));
-      const r=arms[1],frame=palm(v(-.41+.33*push,.09+1.36*wind-.43*state.follow,-1),v(1,.16-.84*push,.31));
-      r.move(at(.249+.144*wind-.15*push,-.181+.32*wind+.16*push,-.348+.47*wind-.163*push),
-        frame,.22+.27*wind-.18*state.open,basis,raise*(1-state.drop),v(1,-1+.95*wind,.28));
+      const {push,follow}=state;
+      const r=arms[1],frame=palm(v(-.41+.33*push,.09-.36*follow,-1),v(1,.16-.54*push,.31));
+      r.move(at(.249-.131*push,-.181+.165*push-.075*follow,-.348-.158*push),
+        frame,.22-.18*state.open,basis,raise*(1-state.drop),v(1,-1,.28));
       const base=world(r.digits[0][0]).lerp(world(r.digits[3][0]),.5);
       place(base.add(v(-.137+bob,.025,0).applyQuaternion(frame).applyQuaternion(basis)),state.spent?0:.78*raise*(1-fold));
-      tool.children[0].rotation.set(0,state.age*3.8+wind*1.58,.47*wind-.58*push);
+      tool.children[0].rotation.set(0,state.age*3.8,-.58*push);
       return;
     }
     const p=chargeValue(state),load=ease(p,0,.94),burst=ease(p,.94,1);
-    const weight=raise*(1-fold)*(1-ease(t,duration.channel+.015,duration.channel+.215));
+    const weight=raise*(1-fold)*(1-ease(state.windTime,duration.channel+.015,duration.channel+.215));
     const y=-.084+.064*load+bob,depth=-.426-.109*burst;
     arms.forEach((arm,i)=>{
       const sign=i?1:-1;

@@ -131,13 +131,12 @@ test('Reflect frees the hand after the fist, even if the shield breaks early',as
   tick(.6);assert(cast('E'));assert(k.lightRecall && k.lightAge===0);
 });
 
-test('Prism leaves on the overhand release, X charges from the click even during draw',async()=>{
+test('Prism has no release delay, X charges from the click even during draw',async()=>{
   const {castMotion}=await import('../cast-motion.js');
   const {chargeValue}=await import('../vitra-optics.js');
   const prism=castMotion('prism');
   prism.advance(.5,()=>true);prism.commit();
-  prism.advance(.39,()=>true);assert(!prism.spent);
-  prism.advance(.01,()=>true);assert(prism.spent);
+  prism.advance(0,()=>true);assert(prism.spent);
   for(const delay of [.03,1.5]){
     const wave=castMotion('optic');
     wave.advance(delay,()=>true);

@@ -98,18 +98,16 @@ export function projectLight(arms,model,kind,state) {
   model.rotation.set(0,0,0);
   if(kind==='prism') {
     const down=Math.max(1-raise,drop);
-    const wind=ease(windTime,0,.226)*(1-ease(windTime,.23,.40));
-    const push=ease(windTime,.235,.414)*(1-ease(windTime,.43,.73));
-    const hand=v(.21+.035*wind-.113*push-.041*follow,
-      -.163-.324*down+.067*wind+.116*push-.065*follow,
-      -.332+.075*down+.049*wind-.194*push+.018*follow);
-    const frame=palm(v(-.46+.33*push,.09+.81*wind-.31*follow,-1),v(1,.16-.84*push,.31));
+    const {push}=state;
+    const hand=v(.21-.107*push-.028*follow,-.163-.324*down+.103*push-.065*follow,
+      -.332+.075*down-.178*push+.018*follow);
+    const frame=palm(v(-.46+.33*push,.09-.31*follow,-1),v(1,.16-.54*push,.31));
     arms[1].aim(hand,frame,.96);
-    shape(arms[1],1,.26+.27*wind-.18*open,.035+.04*open);
+    shape(arms[1],1,.26-.18*open,.035+.04*open);
     arms[0].carry(model,false,false);
     model.position.copy(hand).add(v(-.112+bob,.095,0).applyQuaternion(frame));
     gem.visible=!state.spent;
-    gem.rotation.set(.09*Math.sin(age*3),age*3.8+wind*1.58,-.09+.47*wind-.58*push);
+    gem.rotation.set(.09*Math.sin(age*3),age*3.8,-.09-.58*push);
     model.scale.setScalar(.67*(1-fold));
     return;
   }

@@ -36,7 +36,7 @@ export function speareMotion(rig,fpArms) {
     const span=.164+.093*grow+.048*pop;
     const bob=.005*Math.sin(5*t);
     const pull=state.pull||0,push=state.push||0,follow=state.follow||0;
-    const release=ease(w,0,.208),wind=pull*(1-push);
+    const release=push;
     const down=fp?.31*lower:0;
     const positions=[];
     for(const [i,arm] of arms.entries()) {
@@ -63,11 +63,11 @@ export function speareMotion(rig,fpArms) {
         curl=.41*(1-ease(t,.12,.49))+.165-.095*release;
         pole=v(1,-.69,.87);
       } else {
-        target=fp?v(.152+.077*wind-.062*push,-.185+.107*wind+.114*push-.06*follow-down,-.345+.049*wind-.21*push):
-          v(.209+.212*wind+.122*Math.sin(wind*Math.PI)-.094*push,-.156+.311*wind+.217*push-.14*follow,-.29+.446*wind-.16*push);
-        pose=palm(v(-.33+.24*push,.18+.8*wind,-1+1.14*wind),v(1-.7*wind,.26+.85*push,.38));
-        curl=.25-.21*push+.17*wind;
-        pole=v(1,-.75,.23+wind);
+        target=fp?v(.152-.062*push,-.185+.114*push-.06*follow-down,-.345-.21*push):
+          v(.209-.094*push,-.156+.217*push-.14*follow,-.29-.16*push);
+        pose=palm(v(-.33+.24*push,.18,-1),v(1,.26+.85*push,.38));
+        curl=.25-.21*push;
+        pole=v(1,-.75,.23);
       }
       if(!fp) target.applyQuaternion(basis).add(center);
       arm.move(target,pose,curl,basis,weight,pole);
@@ -78,7 +78,7 @@ export function speareMotion(rig,fpArms) {
     const point=positions[1];
     if(ult) point.lerp(positions[0],.5).add(v(0,.012,-.109).applyQuaternion(basis));
     else if(key==='Q') point.add(v(-.103+.079*release,-.097+bob,-.044-.107*release).applyQuaternion(basis));
-    else point.add(v(-.036-(fp?.087:.041)*wind,.118+bob-.05*push+.024*wind,-.091-.03*push+(fp?-.019:.103)*wind).applyQuaternion(basis));
+    else point.add(v(-.036,.118+bob-.05*push,-.091-.03*push).applyQuaternion(basis));
     if(!fp) {
       prop.position.copy(rig.worldToLocal(point));
       prop.quaternion.setFromAxisAngle(v(1,0,0),pitch);

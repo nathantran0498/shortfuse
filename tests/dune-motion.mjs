@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {Object3D} from '../vendor/three.module.min.js';
+import {createSkills} from '../skills.js';
+import {startKit} from '../agents.js';
+import {createArena} from '../arena.js';
 import {casting} from '../casting.js';
 import {castMotion,gripTransition} from '../cast-motion.js';
 
@@ -32,9 +35,9 @@ function demo(hero='Dune',notify=assert.fail,match){
   return {player,skills,step,controller,calls,rigs:[hands,scene]};
 }
 
-test('A buffered click raises both rigs before casting once using the aim at release',()=>{
+test('Buffered Dune wall and storm casts still finish their wind-ups',()=>{
   const {controller,player,calls,step,rigs}=demo();
-  for(const [i,key] of [...'QCEX'].entries()){
+  for(const [i,key] of [...'QX'].entries()){
     controller.press(key,0,0);
     controller.click({button:0},0,0);
     controller.click({button:0},0,0);
@@ -78,7 +81,7 @@ test('Dune can lower a held skill without spending it and suppression interrupts
   assert.deepEqual(calls,[]);
 });
 
-test('The four wind-ups have distinct release times independent of simulation step',()=>{
+test('Bots finish equipping before release regardless of simulation step',()=>{
   const times=new Set();
   for(const kind of ['quicksand','sandwall','sandorb','sandstorm']){
     let reference;
@@ -89,6 +92,7 @@ test('The four wind-ups have distinct release times independent of simulation st
       const cast=()=>{count++;return true;};
       while(!count && elapsed<1){motion.advance(dt,cast);elapsed+=dt;}
       assert.equal(count,1);
+      if(kind==='quicksand'||kind==='sandorb') assert(elapsed<.4+dt+1e-8);
       if(reference===undefined) reference=elapsed;
       else assert(Math.abs(elapsed-reference)<dt+1e-8);
     }
@@ -132,13 +136,12 @@ test('Every equipped device follows both wrists through wind-up and returns to t
         step(140);
         assert.equal(controller.active.gesture.sample().drop,0);
         assert.equal(player.motion.slot,2);
+      } else if(controller.active.gesture.tossing) {
+        const pose=controller.active.gesture.sample();
+        assert(pose.spent && pose.open>.9 && pose.push>.5 && !pose.pull);
       } else {
         assert.equal(calls.length,i);
         assert(controller.active.gesture.sample().pull>0);
-        if((hero==='Scout' && key==='Q') || (['Speare','Myth','Miro'].includes(hero) && key==='C')) {
-          step(32);
-          assert.equal(calls.length,i);
-        }
         step(15);
       }
       assert.equal(calls.length,i+1);
@@ -182,21 +185,73 @@ test('Instant skills still cast on keydown and a rejected device can be aimed ag
   assert(!controller.active);
 });
 
-test('right click commits a single short throw through the wind-up for each throwable',()=>{
-  for(const [hero,key] of [['Speare','Q'],['Speare','C'],['Scout','Q'],['Scout','E'],['Miro','C'],['Myth','C'],['Dune','C'],['Dune','E']]) {
-    const {controller,skills,step,calls}=demo(hero);
-    skills.cast=(p,key,yaw,pitch,buying,target,short)=>{calls.push({key,short});return true;};
-    for(const button of [2,0]) {
+test('Thrown devices leave once at the click angle, including short throws during equip',()=>{
+  for(const [hero,key] of [['Speare','Q'],['Speare','C'],['Scout','Q'],['Scout','E'],['Miro','C'],['Myth','C'],['Dune','C'],['Dune','E'],['Coda','C']]) {
+    const {controller,skills,step,calls,player}=demo(hero);
+    skills.cast=(p,key,yaw,pitch,buying,target,short)=>{calls.push({key,yaw,pitch,short});return true;};
+    for(const wait of [0,14,75]) for(const button of [2,0]) {
       controller.press(key,0,0);
-      controller.click({button},0,0);
+      step(wait);
+      controller.click({button},1.2,.1);
+      assert.deepEqual(calls,[{key,yaw:1.2,pitch:.1,short:button===2}]);
+      assert(controller.active.gesture.spent);
       controller.click({button:2-button},0,0);
-      step(20);
-      assert.equal(calls.length,0);
-      step(100);
-      assert.deepEqual(calls.splice(0),[{key,short:button===2}]);
+      step(11);
+      const pose=controller.active.gesture.sample();
+      assert.equal(pose.size,0);
+      assert.equal(pose.push,button===2?.6:1);
+      step(40);
+      assert.equal(calls.length,1);
+      calls.length=0;
       assert(!controller.active);
+      assert.equal(player.motion.slot,1);
     }
   }
+});
+
+test('A click spawns a live projectile before the next tick and spends one charge',()=>{
+  const layout={bounds:[40,40],spawns:[],walls:[]},arena=createArena(layout);
+  for(const [hero,key] of [['Vitra','C'],['Dune','E'],['Myth','C'],['Scout','Q'],['Coda','C'],['Coda','Q'],['Speare','Q'],['Miro','C']]) {
+    const {player,controller,step,skills}=demo(hero);
+    Object.assign(player,{hp:100,duck:0,height:0,ground:0,cash:800,spent:0});
+    startKit(player,true,true);
+    player.kit[key]=1;
+    const live=createSkills({arena,layout,roster:[player],walls:[],fx(){},sound(){},alert(){},damage(){}});
+    Object.assign(skills,live);
+    const before=player.kit[key];
+    controller.press(key,0,0);
+    if(hero==='Dune') step(60);
+    controller.click({button:0},0,0);
+    assert.equal(live.objects.size,1,hero);
+    const [projectile]=live.objects,z=projectile.z;
+    assert.equal(player.kit[key],before-1);
+    live.tick(1/120,false);
+    assert(projectile.z<z,hero+' did not move on first physics step');
+    step(45);
+    assert.equal(live.objects.size,1);
+    assert.equal(player.kit[key],before-1);
+  }
+});
+
+test('Prism bounce stays on right click and a rejected toss can be retried',()=>{
+  const messages=[];
+  const {controller,skills,step,calls}=demo('Vitra',m=>messages.push(m));
+  skills.cast=(p,key,yaw,pitch,buying,target)=>{calls.push(target);return calls.length===2;};
+  controller.press('C',0,0);
+  controller.click({button:2},0,0);
+  assert(!calls.length);
+  controller.click({button:0},0,0);
+  step(60);
+  assert.equal(messages.length,1);
+  assert(!controller.active.gesture.spent && !controller.active.release);
+  controller.click({button:0},0,0);
+  assert.deepEqual(calls,[{bounce:true},{bounce:true}]);
+  assert(controller.active.gesture.spent);
+  step(45);
+  assert(!controller.active);
+});
+
+test('Right click still cancels placement',()=>{
   const {controller,step,calls}=demo('Miro');
   controller.press('Q',0,0);
   step(55);

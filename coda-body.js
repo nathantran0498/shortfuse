@@ -33,10 +33,10 @@ export function codaBody(rig,mount) {
       m.visible=grip>.12 && (!spent||key==='X');
     };
     if(key==='C') {
-      const wind=ease(t,0,.23)*(1-ease(t,.23,.4)),push=ease(t,.24,.41)*(1-ease(t,.43,.72));
-      const hand=arms[1],frame=palm(v(-.43+.36*push,.17+1.21*wind-.48*follow,-1),v(.08,1,.13));
-      hand.move(at(.234+.14*wind-.12*push,-.16+bob+.34*wind+.185*push,-.34+.47*wind-.18*push),
-        frame,.84-.74*open,basis,grip,v(1,-1+.96*wind,.31));
+      const {push}=state;
+      const hand=arms[1],frame=palm(v(-.43+.36*push,.17-.46*follow,-1),v(.08,1,.13));
+      hand.move(at(.234-.12*push,-.16+bob+.16*push-.075*follow,-.34-.16*push),
+        frame,.84-.74*open,basis,grip,v(1,-1,.31));
       const base=world(hand.digits[0][0]).lerp(world(hand.digits[3][0]),.5);
       place(base.add(v(-.043,.018,0).applyQuaternion(frame).applyQuaternion(basis)),
         frame.multiply(new Quaternion().setFromAxisAngle(v(1,0,0),Math.PI/2)));
@@ -44,7 +44,7 @@ export function codaBody(rig,mount) {
     }
     const disc=key==='Q',ult=key==='X';
     const {load,strike,beat,shake}=ult?brace(state):{load:0,strike:0,beat:0,shake:0};
-    const push=ult?strike:ease(t,0,disc?.14:.15)*(1-ease(t,.16,.39));
+    const push=ult?strike:disc?state.push:ease(t,0,.15)*(1-ease(t,.16,.39));
     const center=v(shake,-.173+bob+(ult?.045+.072*load-.07*strike:disc?-.173*push:.095*push),
       -.403-.116*push+.058*load+.028*beat);
     const tilt=new Quaternion().setFromAxisAngle(v(1,0,0),.32+.17*load-.34*push);

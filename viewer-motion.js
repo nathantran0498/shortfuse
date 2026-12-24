@@ -9,9 +9,9 @@ import {updateGloves} from './myth-motion.js';
 import {alloyBreak} from './alloy-view.js';
 import {MathUtils} from 'three';
 import {kindOf} from './skills.js?v=sonic2';
-import {castMotion,usesDevice} from './cast-motion.js?v=sonic2';
+import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {duration} from './status-effects.js?v=rose2';
-import {holdDevice} from './skill-view.js?v=sonic2';
+import {holdDevice} from './skill-view.js?v=throwNow1';
 import {createDashView} from './speare-dash.js?v=vitraArms1';
 import {cloneRig} from './scout.js?v=vitra78';
 

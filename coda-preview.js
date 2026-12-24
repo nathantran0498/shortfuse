@@ -2,9 +2,9 @@ import {sphericalBlast} from './blast-view.js';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {loadModel} from './game-assets.js';
-import {sleeves} from './uniforms.js?v=sonic2';
-import {bindCase} from './case-motion.js?v=sonic2';
-import {castMotion} from './cast-motion.js?v=sonic2';
+import {sleeves} from './uniforms.js?v=throwNow1';
+import {bindCase} from './case-motion.js?v=throwNow1';
+import {castMotion} from './cast-motion.js?v=throwNow1';
 import {synthesize} from './weapon-audio.js';
 import {metre} from './sand.js';
 import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=sonic2';
@@ -163,7 +163,7 @@ async function init() {
   }
   function handsPose(i,t) {
     const kind=i?'grenade':'camera';
-    const wind=i?.16:.15,gesture=castMotion(kind);
+    const wind=i?0:.15,gesture=castMotion(kind);
     // Sample the same motion at an absolute time for seeking and slow replays.
     gesture.advance(Math.min(t,release-wind),()=>true);
     if(t>=release-wind){gesture.commit();gesture.advance(t-release+wind,()=>true);}
