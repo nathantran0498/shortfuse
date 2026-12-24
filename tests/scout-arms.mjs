@@ -21,7 +21,7 @@ for(const [hero,offset,skills,kinds] of [
     globalThis.self=globalThis;
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
-    const {Vector3,AnimationMixer}=await import('three');
+    const {Vector3,AnimationMixer,Triangle}=await import('three');
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
     const {sleeves}=await import('../uniforms.js');
     const {cloneRig}=await import('../scout.js');
@@ -63,6 +63,14 @@ for(const [hero,offset,skills,kinds] of [
           const b=joints[i];
           assert(Math.abs(b.position.length()-lengths[i])<1e-7,name+' '+b.name);
           assert(Math.abs(b.matrixWorld.determinant()-1)<1e-5,name+' scale '+b.name);
+        }
+        const side=glove.name.slice(-1);
+        const thumb=[1,2,3].map(i=>glove.skeleton.getBoneByName('Glove_thumb0'+i+side));
+        assert.equal(thumb[0].parent.name,'Glove_wrist'+side);
+        for(let i=1;i<3;i++) {
+          assert.equal(thumb[i].parent,thumb[i-1]);
+          const axis=v.set(0,1,0).applyQuaternion(thumb[i].quaternion);
+          assert(axis.y>=Math.cos(i===1?.75:.43),name+' '+side+' thumb '+i+' '+Math.acos(axis.y));
         }
         if(fullSleeve) {
           const fold=joints[22];
@@ -202,6 +210,89 @@ for(const [hero,offset,skills,kinds] of [
       for(let i=0;i<clip.duration*60;i++) {mixer.update(1/60);verify(clip.name);}
       mixer.stopAllAction();
     }
+    // Check contact on the actual replacement skeleton, including the
+    // short and long scans. All positions below are in weapon space.
+    const {createHandMotion}=await import('../hand-motion.js');
+    const {fitWeapon}=await import('../armory-models.js');
+    const arsenal=(await load('Arsenal')).scene;
+    const motion=createHandMotion(hands);
+    // Measure from the pad centre to the actual rendered magazine triangles,
+    // including the curved AK and MP5 boxes and the short M700 base plate.
+    function magazineGap(mag) {
+      const index=gloves[1].glove.skeleton.getBoneByName('Glove_index03L');
+      const point=new Vector3(0,.016,0).applyMatrix4(index.matrixWorld);
+      const tri=new Triangle(),nearest=new Vector3();
+      let gap=Infinity;
+      mag.traverseVisible(part=>{
+        if(!part.isMesh) return;
+        const {index,attributes:{position}}=part.geometry;
+        const vertex=(out,i)=>out.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(part.matrixWorld);
+        for(let i=0;i<(index||position).count;i+=3) {
+          vertex(tri.a,i);vertex(tri.b,i+1);vertex(tri.c,i+2);
+          gap=Math.min(gap,tri.closestPointToPoint(point,nearest).distanceTo(point));
+        }
+      });
+      return gap;
+    }
+    for(const id of ['ak','acr','m1a','mp5','m700','usp','deagle','p228','knife']) {
+      const knife=id==='knife',pistol=['usp','deagle','p228'].includes(id);
+      const gun=rig.getObjectByName(knife?'Dagger':pistol?'USP':'AK47');
+      if(!knife) fitWeapon(rig,id,arsenal);
+      motion.weaponId=id;
+      motion.play(knife?'KnifeHold':pistol?'Fire':'AKHold');
+      verify(id);
+      const pad=(side,digit)=>{
+        const skin=gloves[side==='R'?0:1].glove.skeleton;
+        const tip=skin.getBoneByName('Glove_'+digit+'03'+side);
+        return gun.worldToLocal(tip.localToWorld(new Vector3(0,.016,0)));
+      };
+      if(knife) {
+        for(const digit of ['index','middle','ring','little','thumb']) {
+          const {x,z}=pad('R',digit);
+          const radius=Math.hypot(x,z);
+          assert(radius>.023 && radius<.045,hero+' '+digit+' knife '+radius);
+        }
+        const wrist=gloves[0].glove.skeleton.getBoneByName('Glove_wristR');
+        assert(Math.abs(wrist.quaternion.w)>.95,'knife wrist');
+        continue;
+      }
+      const trigger=pad('R','index');
+      const stock=id==='m700'||id==='m1a';
+      const point=pistol?new Vector3(.126,-.13,-.545):new Vector3(.002,.032,stock?-.044:-.052);
+      assert(trigger.distanceTo(point)<.003,id+' index '+trigger.toArray());
+      assert(pad('R','middle').x<pad('R','index').x);
+      if(!pistol) {
+        const thumb=pad('L','thumb');
+        assert(thumb.x<-.03 && thumb.z<pad('L','index').z);
+        for(const digit of ['index','middle','ring','little']) {
+          const {x,y}=pad('L',digit);
+          assert(x>.03 && x<.046 && y>.05 && y<.09,id+' support '+digit);
+        }
+      }
+      motion.play(pistol?'Reload':'AKReload');
+      const contacts=pistol?[.83,1.08,1.3]:[.55,.71,.95,1.02,1.35,1.6,1.71];
+      let previous;
+      for(let frame=0;frame<370 && motion.active?.endsWith('Reload');frame++) {
+        verify(id+' reload');
+        if(motion.time>=contacts[0]) {
+          contacts.shift();
+          const fresh=pistol || id==='ak' || motion.time>.975;
+          const mag=gun.getObjectByName((pistol?'':'AK')+(fresh?'Fresh':'')+'Magazine');
+          assert.equal(mag.scale.x,1);
+          const gap=magazineGap(mag);
+          assert(gap<.014,id+' detached magazine '+gap+' at '+motion.time);
+        }
+        const wrist=gloves[1].glove.skeleton.getBoneByName('Glove_wristL');
+        const pos=new Vector3().setFromMatrixPosition(wrist.matrixWorld);
+        if(previous) assert(pos.distanceTo(previous)<.036,id+' wrist jump at '+motion.time);
+        previous=pos;
+        motion.advance(1/120);
+      }
+      assert(!motion.reloading);
+      assert.equal(contacts.length,0);
+      assert.equal(gun.userData.magTime,0);
+    }
+    motion.reset();
     const hold=holdDevice(rig,hands.animations);
     for(const kind of kinds) {
       const gesture=castMotion(kind);

@@ -31,7 +31,7 @@ export function snapPads(rig,time,hero='Myth',side='R') {
     const thumb=digit==='thumb';
     const joints=[1,2,3].map(n=>glove.skeleton.getBoneByName('Glove_'+digit+'0'+n+side));
     const origin=new Vector3().setFromMatrixPosition(joints[0].matrixWorld).applyMatrix4(local);
-    const tip=new Vector3((hero==='Vitra'?-.036:-.043)*sign,thumb?.098:.097,.016);
+    const tip=new Vector3((hero==='Vitra'?-.036:-.043)*sign,thumb?.098:hero==='Myth'?.1:.097,.016);
     const end=thumb?new Vector3(-.09*sign,.93,-.37):new Vector3(-.31*sign,-.95,.08);
     const ray=tip.addScaledVector(end.normalize(),thumb?-.021:-.020).sub(origin);
     const a=joints[1].position.length(),b=joints[2].position.length();

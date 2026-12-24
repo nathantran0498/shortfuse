@@ -1,3 +1,4 @@
+import {gripContacts,thumbMotion} from './grip-contacts.js';
 import {Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
 
 // The weapon mixer and the procedural casts supply wrist targets and joint
@@ -65,7 +66,7 @@ class ArmPose extends Group {
     const seam=sleeve.position.clone();
     const presentation=rig.getObjectByName('Presentation');
     const elbow=new Vector3(),direction=new Vector3(),turn=new Quaternion();
-    const anchor=new Vector3(side==='R'?.295:-.295,-.425,-.025);
+    const anchor=new Vector3(side==='R'?.295:-.295,-.45,-.025);
     if(!upper) {
       root.add(driven[fore].getObjectByName('Cuff'+side).clone());
       this.add(sleeve);
@@ -77,10 +78,8 @@ class ArmPose extends Group {
     }
     const target=new Vector3(side==='R'?.295:-.295,-.425,-.025);
     const roll=new Quaternion(),center=new Vector3();
-    // Opposition happens at the base of the thumb, not by pulling the tip.
-    const opposition=new Group();
-    palm.add(opposition);
-    opposition.add(joints[bones.findIndex(b=>b.name==='thumb01'+side)]);
+    palm.add(joints[bones.findIndex(b=>b.name==='thumb01'+side)]);
+    const shapeThumb=thumbMotion(palm,side);
     const thumb={};
     for(const mode of ['gun','rifle','knife','utility'])
       thumb[mode]=rotation(fit[mode]?.opposition??fit.gun?.opposition);
@@ -93,22 +92,26 @@ class ArmPose extends Group {
       }
       return {joint,driver:live[i],poses};
     });
+    const fitGrip=gripContacts(side,palm,pistol,long,knife);
     this.sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
         !pistol?.visible?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
       );
-      opposition.quaternion.copy(thumb[mode]);
       for(const {joint,driver,poses} of rotations)
         joint.quaternion.copy(driver.quaternion).multiply(poses[mode]);
+      shapeThumb(thumb[mode]);
       // Solve from the wrist backwards, transferring axial twist to the
       // forearm before limiting wrist bend. Never scale or move a finger joint.
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
+      fitGrip(mode,center,aim);
+      palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
       palm.quaternion.premultiply(roll.invert());
       const bend=palm.quaternion.angleTo(identity);
-      if(bend>fit.flexion) palm.quaternion.slerp(identity,1-fit.flexion/bend);
+      const limit=pivot && mode==='knife'?.56:fit.flexion;
+      if(bend>limit) palm.quaternion.slerp(identity,1-limit/bend);
       if(pivot && mode==='knife') {
         // Rotate blade and hand around the same pivot through the slash.
         root.quaternion.copy(driver.quaternion).multiply(roll.invert());

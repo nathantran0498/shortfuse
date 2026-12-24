@@ -1,4 +1,4 @@
-import {showArmRig} from './arm-retarget.js?v=vitraArms1';
+import {showArmRig} from './arm-retarget.js?v=grip2';
 import {bastionGrip} from './bastion-grip.js';
 import {miroGrip} from './miro-grip.js';
 import {sutureGrip} from './suture-grip.js';
@@ -7,10 +7,10 @@ import {vitraGrip} from './vitra-grip.js?v=optics1';
 import {codaGrip} from './coda-grip.js?v=sonic2';
 import {amoreGrip} from './amore-grip.js';
 import {duneGrip} from './dune-grip.js';
-import {mythGrip} from './myth-grip.js?v=optics1';
+import {mythGrip} from './myth-grip.js?v=grip2';
 import {scoutGrip} from './scout-grip.js';
 import {assembleGlove} from './myth-motion.js';
-import {bindNative} from './native-rig.js?v=sonic2';
+import {bindNative} from './native-rig.js?v=grip2';
 import {buildAgentRig} from './agent-rig.js?v=vitra78';
 import {fitSkeleton} from './locomotion.js?v=vitra78';
 import * as T from './vendor/three.module.min.js';

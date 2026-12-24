@@ -28,7 +28,8 @@ const model=JSON.parse(bytes.toString('utf8',20,end));
 const clip=name=>model.animations.find(a=>a.name===name);
 const effects=new Set(['wall','ground','cut']);
 for(const [name,markers] of Object.entries(cues)) {
-  const duration=Math.max(...clip(name).samplers.map(s=>model.accessors[s.input].max[0]));
+  // The runtime AKSwap uses the original AKReload duration.
+  const duration=Math.max(...clip(name==='AKSwap'?'AKReload':name).samplers.map(s=>model.accessors[s.input].max[0]));
   let last=-1;
   for(const [time,effect] of markers) {
     assert(time>last && time<duration,name);

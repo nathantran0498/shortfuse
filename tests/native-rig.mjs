@@ -189,6 +189,81 @@ for(const hero of ['Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bast
         }
       }
     }
+    for(const id of ['m700','m1a']) {
+      motion.weaponId=id;
+      for(const time of [.54,.73,1.38,1.68]) {
+        motion.play('AKReload',time);
+        d.pose(.15,motion);
+        const mag=scene.getObjectByName(time<1?'AKMagazine':'AKFreshMagazine');
+        const pad=mag.worldToLocal(world(d.root.getObjectByName('L_Index3')));
+        assert(Math.abs(pad.z+.048)<.008 && Math.abs(pad.y+(id==='m700'?.046:.054))<.008,
+          hero+' '+id+' native hand lost magazine '+pad.toArray());
+      }
+    }
+    // The AK knocks the old box out with the spare. Check both the
+    // visible weapon and the skinned fingers, including the moving bolt.
+    motion.weaponId='ak';
+    const gun=mount.getObjectByName('AK47');
+    const spare=gun.getObjectByName('AKFreshMagazine'),empty=gun.getObjectByName('AKMagazine');
+    const carrier=gun.getObjectByName('AKCarrier');
+    const finger=(side,part)=>part.worldToLocal(world(d.root.getObjectByName(side+'_Index3')));
+    const reloadAt=time=>{
+      motion.play('AKReload',time);
+      d.pose(.16,motion);
+      scene.updateMatrixWorld(true);
+    };
+    // Contact alone can hide an inverted wrist. Follow both arms through
+    // the pickup, transfer to the handguard and charging stroke.
+    for(const side of ['L','R']) {
+      const bone=name=>d.root.getObjectByName(side+'_'+name);
+      const fore=bone('Forearm'),hand=bone('Hand'),mid=bone('Mid1'),ring=bone('Ring1');
+      let last;
+      const begin=side==='L'?15:181,end=side==='L'?200:230;
+      for(let tick=begin;tick<=end;tick++) {
+        reloadAt(tick/100);
+        const wrist=world(hand);
+        const palm=world(mid).lerp(world(ring),.5).sub(wrist);
+        const bend=palm.angleTo(wrist.sub(world(fore)));
+        assert(bend<Math.PI/3,hero+' '+side+' bent wrist at '+tick);
+        const rotation=fore.getWorldQuaternion(new T.Quaternion());
+        if(last) assert(rotation.angleTo(last)<.25,hero+' '+side+' forearm flipped at '+tick);
+        last=rotation;
+      }
+    }
+    let height=Infinity;
+    for(const time of [.52,.8,1.01,1.12,1.47,1.55,1.71]) {
+      reloadAt(time);
+      const pad=finger('L',spare);
+      assert.equal(spare.scale.x,1);
+      assert(Math.abs(pad.z+.064)<.008 && Math.abs(pad.y+.102)<.008,
+        hero+' lost the AK spare at '+time+' '+pad.toArray());
+      if(time>=1.01 && time<1.7) {
+        assert.equal(empty.scale.x,1);
+        assert(world(empty).y<height,hero+' AK spent magazine must fall');
+        height=world(empty).y;
+      }
+    }
+    assert.equal(empty.scale.x,0);
+    reloadAt(1.8);
+    assert.equal(spare.scale.x,0);
+    assert.equal(empty.scale.x,1);
+    const forward=carrier.position.z;
+    for(const time of [2.025,2.08,2.14]) {
+      reloadAt(time);
+      assert(finger('R',carrier).distanceTo(new T.Vector3(.052,.124,-.085))<.005,hero+' lost AK handle');
+      assert(finger('L',gun).distanceTo(new T.Vector3(.031,.089,-.337))<.005,hero+' lost handguard');
+    }
+    assert(carrier.position.z-forward>.05);
+    // Aiming upward must not rotate gravity into the rifle's local Y.
+    const chest=scene.getObjectByName('Chest'),pitch=chest.rotation.x;
+    chest.rotation.x=.62;
+    reloadAt(1.47);
+    const drop=world(empty);
+    d.pose(.016,motion);
+    assert(drop.distanceTo(world(empty))<1e-5,hero+' paused AK magazine drifted');
+    assert(drop.y<world(gun).y-.8,hero+' spent magazine followed the muzzle');
+    chest.rotation.x=pitch;
+    motion.reset();
     if(hero==='Amore') {
       d.pose(.25,{slot:2},0,0,null,0,5.5);verify();
       assert(!mount.visible && scene.getObjectByName('Amore_Q').visible);

@@ -1,3 +1,7 @@
+import {thirdPersonAK} from './ak-third.js';
+import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
+import {akReload} from './ak-reload.js';
+import {reachArm} from './hand-poses.js';
 import {amoreBody} from './amore-body.js';
 import {sprayTime} from './hand-actions.js?v=optics1';
 import {duneBody} from './dune-motion.js?v=duneSand2';
@@ -12,8 +16,8 @@ import {vitraBody} from './vitra-body.js';
 import {alloyAge,alloyTime,bastionBody} from './bastion-motion.js';
 import {laserGun,droneTablet} from './scout-gear.js';
 import {Euler,Group,Matrix4,Quaternion,Vector3,MathUtils} from './vendor/three.module.min.js';
-import {cloneRig} from './scout.js?v=vitra78';
-import {weaponClip} from './hand-motion.js?v=charge1';
+import {cloneRig} from './scout.js?v=grip2';
+import {weaponClip} from './hand-motion.js?v=grip2';
 import {duration as effects} from './status-effects.js?v=rose2';
 
 const skillClips={
@@ -85,7 +89,14 @@ export function bindNative(rig,asset,hero) {
   const weave=hero==='Suture' && sutureBody(rig,toolRoot);
   const speare=hero==='Speare' && speareMotion(rig);
   const clips=new Map();
-  for(const clip of asset.animations) {
+  const rifle=mount.getObjectByName('AK47'),pistol=mount.getObjectByName('USP');
+  const indexPad=root.getObjectByName('L_Index3'),thumbPad=root.getObjectByName('L_Thumb3');
+  const indexTip=new Vector3(),thumbTip=new Vector3(),targetPad=new Vector3(),targetThumb=new Vector3();
+  const palmTurn=new Quaternion(),grip=new Quaternion(),pole=new Vector3(),goal=new Vector3();
+  const support=['L_Upperarm','L_Forearm','L_Hand'].map(n=>root.getObjectByName(n));
+  const swap=akReload(asset.animations.find(c=>c.name==='AKReload'));
+  const ak=thirdPersonAK(rig,root,rifle,swap);
+  for(const clip of [...asset.animations,swap]) {
     const tracks=new Map();
     for(const track of clip.tracks) {
       const b=bindings.get(track.name);
@@ -190,7 +201,7 @@ export function bindNative(rig,asset,hero) {
     }
     caseAge=slot===4?caseAge+dt:0;
     if(active && !motion.lowering && !active.endsWith('Hold')) {
-      name=weaponClip(active,weaponId);at=motion.time;
+      name=active==='AKReload' && weaponId==='ak'?swap.name:weaponClip(active,weaponId);at=motion.time;
     }
     if(slot===4) {name=plant?'CasePlant':'CaseDraw';at=plant||caseAge;}
     const watching=monitor && !dead && !cast && remote?.kind==='camera';
@@ -353,6 +364,7 @@ export function bindNative(rig,asset,hero) {
         const dip=Math.max(1-scoutCast.raise,scoutCast.drop);
         rotateJoint(waist,-.6*dip+.055*scoutCast.burst,0,0);
       }
+      if(name===swap.name) ak.posture(at,rotateJoint);
       // Pitch in actor space. The waist is a child of the rotated Tripo hip.
       waist.parent.getWorldQuaternion(temp).invert().multiply(rig.getWorldQuaternion(aim));
       const axis=vec.copy(up).applyQuaternion(temp);
@@ -403,6 +415,40 @@ export function bindNative(rig,asset,hero) {
     mount.matrixAutoUpdate=false;
     mount.matrix.multiplyMatrices(parentInv.copy(mount.parent.matrixWorld).invert(),world);
     mount.matrixWorldNeedsUpdate=true;
+    if(name===swap.name) ak.place(at);
+    const profile=magazines[weaponId];
+    if(profile && name.endsWith('Reload')) {
+      const weight=grasp(weaponId,at);
+      if(weight>0) {
+        // Fit the measured pad span on the actual skin. The weapon
+        // driver's wrist can be several centimetres away on short arms.
+        const [upper,fore,hand]=support,primary=!!profile.front;
+        const gun=primary?rifle:pistol,mag=carriedMagazine(gun,weaponId,at);
+        gun.updateWorldMatrix(true,false);
+        const y=profile.index[1]-floorPlateSlide(profile,at);
+        indexPad.getWorldPosition(indexTip);
+        thumbPad.getWorldPosition(thumbTip);
+        if(primary) {
+          // Slide the index along the front edge so a short thumb can
+          // oppose it on the side without passing through the box.
+          const span=indexTip.distanceTo(thumbTip)*1000/vec.setFromMatrixScale(gun.matrixWorld).x;
+          const across=MathUtils.clamp(.54*span-profile.width-8,-6,9);
+          targetPad.set(across,y,profile.front[0]-8);
+          targetThumb.set(-profile.width-8,y,profile.front[0]+48);
+        } else {
+          targetPad.set(149,y,-498);
+          targetThumb.set(105,y,-464);
+        }
+        for(const pad of [targetPad,targetThumb]) {
+          pad.multiplyScalar(.001).applyQuaternion(mag.quaternion).add(mag.position).applyMatrix4(gun.matrixWorld);
+        }
+        palmTurn.setFromUnitVectors(thumbTip.sub(indexTip).normalize(),targetThumb.sub(targetPad).normalize());
+        hand.getWorldQuaternion(grip).premultiply(palmTurn);
+        hand.getWorldPosition(goal).sub(indexTip).applyQuaternion(palmTurn).add(targetPad);
+        fore.getWorldPosition(pole).sub(upper.getWorldPosition(vec));
+        reachArm(upper,fore,hand,goal,pole,grip,weight);
+      }
+    }
   }
   const aim=new Quaternion();
   // Keep the close-up grip and the weapon's recoil tracks intact. Transfer

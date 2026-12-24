@@ -1,31 +1,33 @@
 import {createVoiceEffects} from './voice-effects.js?v=vicinity1';
 import {noiseKind} from './acoustics.js?v=duneSand2';
-import {weaponClip} from './hand-motion.js?v=charge1';
+import {contact,release} from './ak-reload.js';
+import {weaponClip,chamberTime} from './hand-motion.js?v=grip2';
 
 // Seconds on Hands.glb, in clip time (including changes in bolt speed).
 // Only a visible contact makes a click. Pulling and inserting are friction.
-const charge=[[.45,'rack'],[.633,'lock']];
+const charge=[[.45,'rack'],[chamberTime.Draw,'lock']];
 const rifleMag=[[.433,'catch'],[.54,'remove'],[1.51,'slide'],[1.714,'seat']];
-const rifleReload=[...rifleMag,[2.022,'rack'],[2.216,'lock']];
+const rifleReload=[...rifleMag,[2.022,'rack'],[chamberTime.AKReload,'lock']];
 export const cues={
   Draw:[[.14,'lift'],...charge],
   AKDraw:[[.14,'lift'],...charge],
   LeftDraw:[[.14,'lift'],...charge],
   KnifeDraw:[[0,'lift'],[.15,'blade']],
   Fire:[[0,'pistol']], AKFire:[[0,'rifle']],
-  Reload:[[.27,'catch'],[.35,'remove'],[1.08,'slide'],[1.34,'seat'],[1.58,'rack'],[1.77,'lock']],
+  Reload:[[.27,'catch'],[.35,'remove'],[1.08,'slide'],[1.34,'seat'],[1.58,'rack'],[chamberTime.Reload,'lock']],
+  AKSwap:[[contact,'catch'],[release,'remove'],...rifleReload.slice(2)],
   AKReload:rifleReload, LeftReload:rifleReload,
   // The M700 handle rotates up before travel and locks after travelling home.
-  BoltDraw:[[.14,'lift'],[.41,'unlock'],[.45,'rack'],[.573,'return'],[.721,'lock']],
+  BoltDraw:[[.14,'lift'],[.41,'unlock'],[.45,'rack'],[.573,'return'],[chamberTime.BoltDraw,'lock']],
   BoltFire:[[0,'rifle'],[.195,'unlock'],[.258,'rack'],[.384,'return'],[.567,'lock']],
-  BoltReload:[...rifleMag,[1.992,'unlock'],[2.022,'rack'],[2.15,'return'],[2.312,'lock']],
+  BoltReload:[...rifleMag,[1.992,'unlock'],[2.022,'rack'],[2.15,'return'],[chamberTime.BoltReload,'lock']],
   Slash:[[.06,'swing']],Stab:[[.19,'swing']]
 };
 
 export function bindWeaponCues(motion,play,source=null) {
   motion.onInterval=(clip,from,to)=>{
     const id=motion.weaponId;
-    const markers=cues[weaponClip(clip,id)];
+    const markers=cues[clip==='AKReload' && id==='ak'?'AKSwap':weaponClip(clip,id)];
     if(!markers) return;
     for(const [time,name] of markers) {
       // Starting mid-clip (e.g. a holster transition) skips earlier contacts.

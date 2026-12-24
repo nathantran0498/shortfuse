@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
-import {createHandMotion,strikes} from '../hand-motion.js';
+import {createHandMotion,strikes,actionRate} from '../hand-motion.js';
 import {cues,bindWeaponCues} from '../weapon-audio.js';
 import {fireGun,advanceWeapon,reload} from '../inventory.js';
 import {freshGun,guns} from '../loadout.js';
@@ -146,7 +146,7 @@ test('Draw and reload move the correct handle in both rigs without spending a ro
     const pistol=item.slot===2,bolt=id==='m700',left=id==='acr'||id==='mp5';
     const name=pistol?'SlideAssembly':bolt?'BoltTravel':left?'LeftCharge':'AKCarrier';
     const rest=bolt?-.039:0;
-    for(const reloadTime of [0,pistol?1.70:2.14]) {
+    for(const reloadTime of [0,pistol?1.70:2.14/actionRate('AKReload',id)]) {
       if(reloadTime) {item.ammo--;reload(p);}
       step(reloadTime||.56);
       for(const {scene} of rigs) {
@@ -340,5 +340,97 @@ test('Last rifle shot leads to a real pistol draw and a single magazine transfer
     assert.equal(item.reserve,guns[id].reserve-guns[id].capacity);
     assert.equal(p.guns[2].ammo,11);
     assert.equal(p.motion.slot,1);
+  }
+});
+
+test('The chamber lock permits firing immediately on draw and reload for every gun',()=>{
+  const times={ak:2.5,acr:2.5,m1a:2.5,mp5:2.4,m700:2.312,usp:1.77,p228:1.77,deagle:1.77};
+  for(const [id,time] of Object.entries(times)) {
+    const {p,step,item,third}=pairedWeapon(id);
+    const draw=id==='m700'?.721:.633;
+    step(draw-.001);
+    assert.equal(fireGun(p),false,id);
+    step(.001);
+    assert(fireGun(p),id+' draw lock');
+    step(1);
+    const reserve=item.reserve;
+    item.ammo=0;
+    reload(p);
+    const events=[];
+    bindWeaponCues(p.motion,name=>events.push(name));
+    for(let k=0;k<19;k++) step((time-.001)/19);
+    assert.equal(item.ammo,0,id);
+    assert(p.motion.reloading && third.reloading);
+    assert(!events.includes('lock'));
+    assert(!fireGun(p));
+    step(.001);
+    assert.equal(events.at(-1),'lock',id);
+    assert(!p.motion.reloading && !third.reloading);
+    assert.equal(item.ammo,guns[id].capacity);
+    assert.equal(item.reserve,reserve-guns[id].capacity);
+    assert(fireGun(p),id+' reload lock');
+    step(.8);
+    assert.equal(item.ammo,guns[id].capacity-1);
+    assert.equal(item.reserve,reserve-guns[id].capacity);
+  }
+});
+
+test('AK spare sweeps the old magazine free in both views, while M1A keeps its magazine removal',()=>{
+  for(const id of ['ak','m1a']) {
+    const {p,item,step,rigs}=pairedWeapon(id);
+    step(1);item.ammo-=5;reload(p);
+    const sample=(at,from)=>step((at-from)/actionRate('AKReload',id));
+    sample(.96,0);
+    for(const {scene} of rigs) {
+      const old=scene.getObjectByName('AKMagazine'),spare=scene.getObjectByName('AKFreshMagazine');
+      if(id==='m1a') {
+        assert(old.position.y<-.2 && !spare.scale.x);
+        continue;
+      }
+      assert.equal(old.scale.x,1);
+      assert.equal(spare.scale.x,1);
+      assert(Math.abs(old.position.y-.067)<.001 && spare.position.z>old.position.z+.06);
+    }
+    sample(1.14,.96);
+    for(const {scene} of rigs) if(id==='ak') {
+      const old=scene.getObjectByName('AKMagazine'),spare=scene.getObjectByName('AKFreshMagazine');
+      assert(old.rotation.x>.6 && old.position.z<-.20 && old.position.y<0);
+      assert(spare.scale.x===1 && spare.position.z<-.09);
+    }
+    sample(1.73,1.14);
+    for(const {scene} of rigs) {
+      const spare=scene.getObjectByName('AKFreshMagazine');
+      assert(Math.abs(spare.position.y-.067)<.001 && spare.scale.x===1);
+    }
+    const before=item.reserve;
+    p.motion.equip(2,true);step(1);
+    assert.equal(item.ammo,guns[id].capacity-5);
+    assert.equal(item.reserve,before);
+  }
+});
+
+test('Spectator seeks pick the equipped magazine and clear its grip on interruption',()=>{
+  const asset=rig('Hands'),observer=createHandMotion(asset);
+  for(const id of ['m700','m1a','mp5','acr','ak','usp','deagle','p228']) {
+    const {p,step,item,rigs}=pairedWeapon(id);
+    step(1);
+    item.ammo--;
+    reload(p);
+    observer.onEquip=()=>{observer.weaponId=id;};
+    const gun=item.slot===1?'AK47':'USP';
+    const mag=item.slot===1?'AKFreshMagazine':'FreshMagazine';
+    for(const dt of [.6,.75,.16]) {
+      step(dt);
+      observer.mirror(p.motion);
+      assert.equal(observer.weaponId,id);
+      assert(Math.abs(asset.scene.getObjectByName(gun).userData.magTime-p.motion.time)<1e-6);
+      for(const name of [mag,'forearmL']) {
+        const source=rigs[0].scene.getObjectByName(name),copy=asset.scene.getObjectByName(name);
+        assert(source.position.distanceTo(copy.position)<1e-6,id+' '+name);
+        assert(source.scale.equals(copy.scale));
+      }
+    }
+    observer.equip(3,true);
+    assert.equal(asset.scene.getObjectByName(gun).userData.magTime,0);
   }
 });

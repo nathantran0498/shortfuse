@@ -20,6 +20,7 @@ export function fitWeapon(root,id,library) {
   if(guns[id].slot===2) {
     const variant=id!=='usp';
     const pistol=find('USP');
+    pistol.userData.weaponId=id;
     for(const child of pistol.children) {
       if(/^(USP_frame|Dust_cover|Breech|Adapter|Suppressor|Sleeve_band|End_cap|Bore)/.test(child.name))
         child.visible=!variant;
@@ -29,6 +30,7 @@ export function fitWeapon(root,id,library) {
     return;
   }
   const variant=id!=='ak';
+  find('AK47').userData.weaponId=id;
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id==='ak'||id==='m1a';
   mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,library);

@@ -18,7 +18,7 @@ export function fireGun(p,held=false) {
   if(p.kit?.dash || handsBusy(p)) return false;
   const {motion}=p, gun=currentGun(p);
   if(!gun || (held && gun.mode!=='auto') || !p.guns[gun.slot].ammo ||
-     p.cooldown>1e-8 || motion.busy || p.bolt) return false;
+     p.cooldown>1e-8 || (motion.fireBlocked??motion.busy) || p.bolt) return false;
   motion.play(gun.slot===1?'AKFire':'Fire');
   p.guns[gun.slot].ammo--;
   p.cooldown=gun.delay+(held?Math.min(0,p.cooldown):0);

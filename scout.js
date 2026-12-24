@@ -1,6 +1,6 @@
 import {createLocomotion} from './locomotion.js?v=vitra78';
 import {createReaction} from './reactions.js?v=coda78';
-import {createHandMotion} from './hand-motion.js?v=charge1';
+import {createHandMotion} from './hand-motion.js?v=grip2';
 
 // A deep clone of the node tree still shares skeleton references in Three.js.
 // Rebind meshes to each actor's own bones, sharing geometry and animation clips.

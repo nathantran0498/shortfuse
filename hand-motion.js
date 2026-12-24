@@ -1,3 +1,6 @@
+import {magazines,magazineClip} from './magazine-motion.js';
+import {refineReload} from './reload-motion.js';
+import {akReload} from './ak-reload.js';
 import { AnimationMixer, LoopOnce, LoopRepeat, Vector3, Quaternion, Euler, Matrix4, MathUtils } from './vendor/three.module.min.js';
 
 export const strikes = {
@@ -60,13 +63,50 @@ export function weaponClip(name,id) {
   return name;
 }
 
+// These are the lock contacts in the GLBs. The last frames returning
+// the hands to rest still play in full unless a shot interrupts them.
+export const chamberTime={
+  Draw:.633, AKDraw:.633, LeftDraw:.633, BoltDraw:.721,
+  Reload:1.77, AKReload:2.216, LeftReload:2.216, BoltReload:2.312
+};
+
+// Wall-clock seconds until the chamber locks. The mixer and the sound
+// intervals stay in GLB time so spectator seeks sample the same pose.
+const reloadSeconds={ak:2.5,m1a:2.5,acr:2.5,mp5:2.4};
+export function actionRate(name,id) {
+  return name==='AKReload' && reloadSeconds[id]
+    ? chamberTime[weaponClip(name,id)]/reloadSeconds[id] : 1;
+}
+
+export function weaponAnimation(animations,name,id) {
+  const clip=animations.find(c=>c.name===weaponClip(name,id));
+  if(!clip || !name.endsWith('Reload')) return clip;
+  const source=name==='AKReload' && id==='ak'?akReload(clip):clip;
+  return magazineClip(refineReload(source,chamberTime[clip.name]),id);
+}
+
 // The player controls one action timeline. The full-body mixer mirrors it.
 export function createHandMotion({scene, animations}, companion) {
   const mixer = new AnimationMixer(scene);
-  const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
+  // Build and bind the extra tracks while the rig loads. A first reload
+  // during combat must cost no more than a repeat of the same action.
+  const primary=scene.getObjectByName('AK47'),secondary=scene.getObjectByName('USP');
+  for(const gun of [primary,secondary]) if(gun) gun.userData.magTime=0;
+  const actions=new Map();
+  for(const clip of animations) {
+    const pose=clip.name.endsWith('Reload')?refineReload(clip,chamberTime[clip.name]):clip;
+    actions.set(clip.name,mixer.clipAction(pose));
+  }
+  const reloads=new Map();
+  for(const [id,profile] of Object.entries(magazines)) {
+    const name=profile.front?'AKReload':'Reload';
+    if(actions.has(name)) reloads.set(id,mixer.clipAction(weaponAnimation(animations,name,id)));
+  }
   let current, action, weaponId, slot = 2, queued, lowering;
   const name = () => lowering ? draw[slot] : action;
-  const reloading = () => name()==='Reload' || name()==='AKReload';
+  const chambered = () => !lowering && !!current &&
+    current.time>=chamberTime[weaponClip(action,weaponId)];
+  const reloading = () => (name()==='Reload' || name()==='AKReload') && !chambered();
   const busy = () => name()===draw[slot] || reloading();
 
   function stopLowering() {
@@ -87,7 +127,8 @@ export function createHandMotion({scene, animations}, companion) {
     if(!offset || companion?.active!==clip || companion?.lowering) companion?.play(clip,offset);
     slot=clip.startsWith('AK')?1:clip.startsWith('Knife')||strikes[clip]?3:2;
     action=clip;
-    current = actions.get(weaponClip(clip,weaponId));
+    const reload=clip==='Reload' || clip==='AKReload';
+    current = (reload && reloads.get(weaponId)) || actions.get(weaponClip(clip,weaponId));
     const loop=clip==='KnifeHold'||clip==='AKHold';
     current.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     current.play();
@@ -138,6 +179,12 @@ export function createHandMotion({scene, animations}, companion) {
     }
     if (!current) return;
     if(action==='AKFire' && weaponId==='m700') seconds*=motion.boltRate;
+    if(action==='AKReload') seconds*=actionRate(action,weaponId);
+    // Snap sub-frame rounding at the lock so the final cue and the
+    // inventory transfer are delivered together, even on an immediate shot.
+    const lock=chamberTime[weaponClip(action,weaponId)];
+    if(lock && current.time<lock && Math.abs(current.time+seconds-lock)<1e-8)
+      seconds=lock-current.time;
     const strike = strikes[name()];
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
     motion.onInterval?.(name(),current.time,current.time+seconds);
@@ -175,6 +222,8 @@ export function createHandMotion({scene, animations}, companion) {
     play, reset, advance, equip, attack, mirror, holster, boltRate:1,
     set weaponId(id) {
       weaponId=id;
+      const gun=magazines[id]?.front?primary:secondary;
+      if(gun && magazines[id]) gun.userData.weaponId=id;
       if(companion) companion.weaponId=id;
     },
     get weaponId() {return weaponId;},
@@ -184,6 +233,7 @@ export function createHandMotion({scene, animations}, companion) {
     get active() { return name(); },
     get reloading() { return reloading(); },
     get busy() { return busy(); },
+    get fireBlocked() { return busy() && !chambered(); },
     get kick() {
       if(name()==='AKFire') return 1.6*Math.max(0,1-Math.abs(current.time-.036)/.071);
       return name()==='Fire'?Math.max(0,1-Math.abs(current.time-.07)/.07):0;

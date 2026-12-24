@@ -3,19 +3,19 @@ import {mythTimes} from './hand-actions.js?v=optics1';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
-import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=sonic2';
+import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=grip2';
 import {voicePlayer} from './viewer-voices.js?v=roundVO2';
 import {createCasings} from './casings.js';
-import {weaponClip} from './hand-motion.js?v=charge1';
-import {boltEjection} from './inventory.js?v=optics1';
+import {weaponAnimation,actionRate} from './hand-motion.js?v=grip2';
+import {boltEjection} from './inventory.js?v=grip2';
 import {createLocomotion} from './locomotion.js?v=vitra78';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=vitra78';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=sonic2';
 import {agents,heroes,keys} from './agents.js?v=rose3';
-import {dress,sleeves} from './uniforms.js?v=sonic2';
-import {fitWeapon} from './armory-models.js?v=charge1';
+import {dress,sleeves} from './uniforms.js?v=grip2';
+import {fitWeapon} from './armory-models.js?v=grip2';
 import {guns} from './loadout.js?v=vitra78';
 import {loadModel,modelURL,armModel} from './game-assets.js?v=duneSand2';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
@@ -265,13 +265,14 @@ try {
     mixer=mixers[Number(first)];
     const hold=useSlot===1?'AKHold':useSlot===3?'KnifeHold':'Hold';
     const pose=action||impact||section==='movement'?hold:name;
-    const clip=(first?hands:body).animations.find(c=>c.name===weaponClip(pose,id));
+    const clip=weaponAnimation((first?hands:body).animations,pose,id);
     active=clip && mixer.clipAction(clip);
     if(active) {
       if(!pose.endsWith('Hold')) {
         active.setLoop(T.LoopOnce,1);
         active.clampWhenFinished=true;
       }
+      active.timeScale=actionRate(pose,id);
       active.reset().play();
     }
     for(const b of document.querySelectorAll('[data-clip]')) pressed(b,b.dataset.clip===name);

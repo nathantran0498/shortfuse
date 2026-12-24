@@ -32,6 +32,8 @@ Người chơi và bot dùng chung tốc độ chạy tính theo đơn vị tron
 
 Bảng **Sát thương** bên phải hiện khi bạn bị hạ hoặc khi ván kết thúc. Bên trái là sát thương bạn nhận vào và chân dung của bạn. Bên phải là chân dung người kia và sát thương bạn gây ra. Biểu tượng trắng ở giữa cho biết súng, dao hoặc kỹ năng kết liễu. **KILLED** nghĩa là bạn hạ người đó. **KILLED YOU** đánh dấu người hạ bạn ở hàng đầu. Nếu chưa ai bị hạ, biểu tượng chỉ đòn trúng gần nhất. Khi xem đồng đội, bảng vẫn ghi số liệu của bạn.
 
+Khi khóa nòng đóng, bạn có thể bắn ngay cả khi tay đang trở về tư thế ngắm. Từ lúc bắt đầu nạp đến khi bắn lại được, AK-47, M1A và ACR mất 2,5 giây, MP5 mất 2,4 giây. Ở cả hai góc nhìn, đặc vụ dùng băng dự trữ gạt băng cũ khỏi AK-47, lắp băng mới rồi kéo khóa nòng. Ở góc nhìn thứ ba, tay trái lấy băng từ thắt lưng rồi chuyển lên đỡ ốp tay khi tay phải kéo khóa nòng.
+
 Trong Đặt Bom, bảng của ván trước vẫn hiện khi mua đồ và biến mất lúc rào mở. Trong TDM, bảng tính theo từng mạng và xóa khi hồi sinh.
 
 Trong Đặt Bom, sau khi bị hạ, bạn có thể xem từ góc nhìn thứ nhất của đồng đội còn sống. Nhấp chuột trái để xem đồng đội tiếp theo, chuột phải để quay lại. Khi người đang xem bị hạ, góc nhìn tự chuyển sang đồng đội còn sống. Camera theo hướng ngắm và độ giật của người đó. Tay, vũ khí, thao tác nạp đạn và số đạn trên HUD cùng theo nhân vật đang xem.
