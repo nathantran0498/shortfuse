@@ -184,3 +184,14 @@ body[data-page] {
   .skinChoice span{padding-left:.7em}
   .toGrid{position:static;margin-bottom:20px}
 }
+.finishes{display:flex;justify-content:center;gap:1em;flex-wrap:wrap;margin-top:clamp(22px,4.5vh,68px)}
+.finishes .skinChoice{margin:0}
+button.skinChoice{font-family:inherit;color:inherit;cursor:pointer}
+button.skinChoice[aria-pressed=false]{border-color:#7999ab88;background:#142b3a}
+button.skinChoice[aria-pressed=false] span{color:#c6d6e0}
+button.skinChoice:hover,button.skinChoice:focus-visible{border-color:#ffdb8d}
+@media(max-width:720px){
+  .finishes{gap:8px;margin-top:12px}
+  .finishes button{width:min(100%,340px)}
+  .finishes button span{margin-left:auto}
+}

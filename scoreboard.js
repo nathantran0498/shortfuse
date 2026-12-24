@@ -48,12 +48,16 @@ export function recordHit(victim,attacker,damage=0,bulletZone=null) {
   victim.contributors.clear();
 }
 
+export function averageCombatScore(p,rounds) {
+  const {kills,assists}=p.stats;
+  const {damage,bonus,plants,defuses}=p.combat;
+  return (damage+bonus+kills*5+assists*3+(plants+defuses)*10)/rounds;
+}
+
 export function rankMatch(roster,rounds) {
   return roster.map(p=>{
-    const {kills,assists}=p.stats;
-    const {damage,bonus,plants,defuses,hits,heads}=p.combat;
-    const total=damage+bonus+kills*5+assists*3+(plants+defuses)*10;
-    return {p,acs:total/rounds,hs:hits?100*heads/hits:0};
+    const {hits,heads}=p.combat;
+    return {p,acs:averageCombatScore(p,rounds),hs:hits?100*heads/hits:0};
   }).sort((a,b)=>b.acs-a.acs || b.p.stats.kills-a.p.stats.kills ||
     b.p.stats.assists-a.p.stats.assists || a.p.stats.deaths-b.p.stats.deaths);
 }

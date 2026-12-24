@@ -138,6 +138,10 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
   assert.equal(stopped.length,1);
   audio.hearing(false,true,false);
   assert.equal(played.length,3);
+  audio.endMatch();
+  assert(stopped.includes(played[2]));
+  audio.play('smokeWarning');
+  assert.equal(played.length,3);
 });
 
 test('Cyclone isolates positioned sound, cuts lingering shots and releases its wind loop',async t=>{

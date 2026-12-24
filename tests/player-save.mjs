@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {recordMatch,recentMatches,exportSave,parseSave,restoreSave} from '../player-save.js';
 import {summarize} from '../history.js';
 import {rankMatch} from '../scoreboard.js';
+import {walletKey,newWallet,readWallet,buyGoldsmith,selectGoldsmith,hasGoldsmith} from '../skin-choice.js';
 
 function storage(t) {
   const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -77,9 +78,9 @@ test('Tied TDM uses the same ACS tiebreakers as the live scoreboard',t=>{
   assert.equal(result.mvp,false);
 });
 
-test('Download and restore carry only the profile, settings and saved matches',t=>{
+test('Download and restore include the profile, wallet, settings and saved matches',t=>{
   const values=storage(t);
-  assert.deepEqual(parseSave(exportSave()),{name:'Đỗ Phong',history:[],settings:{mouse:100,volume:65,music:true}});
+  assert.deepEqual(parseSave(exportSave()),{wallet:newWallet(),name:'Đỗ Phong',history:[],settings:{mouse:100,volume:65,music:true}});
   values.set('shortfuse.bots','private');
   values.set('shortfuse.mouse','145');
   values.set('shortfuse.volume','0');
@@ -138,4 +139,81 @@ test('Quota errors during replacement restore all previously written keys',t=>{
   data.settings.volume=0;
   assert.throws(()=>restoreSave(data),/Quota/);
   assert.deepEqual(values,before);
+});
+
+
+test('Only personal ACS earns coins, with a minimum of one and nearest-integer rounding',t=>{
+  storage(t);
+  const roster=squad(3),me=roster[5];
+  roster[3].combat.damage=9012;
+  assert.deepEqual(readWallet(),newWallet());
+  for(const [acs,scores,expected] of [
+    [0,[60,40],1],[149.99,[40,60],7],[150,[50,50],8],[250,[60,40],13]
+  ]) {
+    me.stats.kills=me.stats.assists=me.combat.bonus=0;
+    me.combat.damage=acs*3;
+    assert.equal(recordMatch(me,roster,scores,3,'port'),expected);
+  }
+  const defuse=squad();
+  defuse[0].combat.plants=1;
+  defuse[0].combat.damage=964; // 964 + 20 + 6 + 10 bonus + 10 plant = 1010
+  assert.equal(recordMatch(defuse[0],defuse,[5,0],5,'quay'),10);
+  recentMatches().map(summarize);
+  assert.equal(readWallet().coins,39);
+  restoreSave(parseSave(exportSave()));
+  assert.equal(readWallet().coins,39);
+});
+
+test('Goldsmith costs 4900 once, has an ownership gate, and survives save transfers',t=>{
+  const values=storage(t);
+  values.set('shortfuse.skin.deagle','goldsmith');
+  assert.equal(hasGoldsmith(),false);
+  assert.equal(selectGoldsmith(true),false);
+  values.set(walletKey,JSON.stringify({...newWallet(),coins:4899}));
+  assert.equal(buyGoldsmith(),false);
+  assert.equal(readWallet().coins,4899);
+  values.set(walletKey,JSON.stringify({...newWallet(),coins:9900}));
+  assert.equal(buyGoldsmith(),true);
+  assert.equal(buyGoldsmith(),false);
+  assert.equal(hasGoldsmith(),true);
+  assert.deepEqual(readWallet(),{coins:5000,owned:['goldsmith'],equipped:'goldsmith'});
+  assert(selectGoldsmith(false));
+  const save=exportSave();
+  values.clear();
+  restoreSave(parseSave(save));
+  assert.equal(hasGoldsmith(),false);
+  assert(selectGoldsmith(true));
+  assert.equal(readWallet().coins,5000);
+  const old=JSON.parse(save);
+  delete old.wallet;
+  old.version=1;
+  restoreSave(parseSave(JSON.stringify(old)));
+  assert.deepEqual(readWallet(),newWallet());
+  assert.equal(selectGoldsmith(true),false);
+});
+
+test('Invalid currency, duplicate items and unowned equipped skins are rejected',t=>{
+  storage(t);
+  const save=JSON.parse(exportSave());
+  for(const patch of [{coins:-1},{coins:1.1},{coins:'4900'},{owned:['fake']},
+    {equipped:'goldsmith'},{owned:['goldsmith','goldsmith']}]) {
+    const wallet={...newWallet(),...patch};
+    assert.throws(()=>parseSave(JSON.stringify({...save,wallet})));
+  }
+  assert.deepEqual(readWallet(),newWallet());
+});
+
+test('Failed writes cannot spend coins or save a match without crediting the player',t=>{
+  const values=storage(t);
+  values.set(walletKey,JSON.stringify({...newWallet(),coins:4900}));
+  const original=new Map(values);
+  const set=localStorage.setItem;
+  localStorage.setItem=(key,value)=>{
+    if(key===walletKey) throw new Error('Quota');
+    set(key,value);
+  };
+  const roster=squad();
+  assert.throws(()=>recordMatch(roster[0],roster,[5,1],6,'bank'),/Quota/);
+  assert.throws(()=>buyGoldsmith(),/Quota/);
+  assert.deepEqual(values,original);
 });

@@ -2,13 +2,13 @@ import * as T from 'three';
 import {deinterleaveGeometry,mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {distance} from './arena.js?v=quay1';
 import {takeGun,pickup,guns} from './loadout.js?v=charge1';
-import {restWeapon} from './armory-models.js?v=charge1';
+import {restWeapon,weaponParts} from './armory-models.js?v=goldsmith1';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
 export function createDrops(scene,rig,arena,playSound,library) {
   const templates={};
-  for(const id of Object.keys(guns)) {
-    const model=restWeapon(rig,id,library);
+  function build(id,partsLibrary) {
+    const model=restWeapon(rig,id,partsLibrary);
     model.scale.setScalar(1);
     model.rotation.z=Math.PI/2;
     // Bake the visible pieces once. Hidden reload parts have zero scale
@@ -30,8 +30,10 @@ export function createDrops(scene,rig,arena,playSound,library) {
     }
     const center=new T.Box3().setFromObject(template).getCenter(new T.Vector3());
     template.children.forEach(part=>part.geometry.translate(-center.x,-center.y,-center.z));
-    templates[id]=template;
+    return template;
   }
+  const stock=library.stock??library;
+  for(const id of Object.keys(guns)) templates[id]=new Map([[stock,build(id,stock)]]);
   const halo=new T.Mesh(new T.RingGeometry(.31,.32,36),new T.MeshBasicMaterial({
     color:0xffbb65,transparent:true,opacity:.86
   }));
@@ -46,7 +48,9 @@ export function createDrops(scene,rig,arena,playSound,library) {
   function toss(owner,gun,angle,travel) {
     if(!gun) return;
     const mesh=new T.Group();
-    mesh.add(templates[gun.id].clone(),halo.clone());
+    const parts=weaponParts(library,owner,gun.id),models=templates[gun.id];
+    if(!models.has(parts)) models.set(parts,build(gun.id,parts));
+    mesh.add(models.get(parts).clone(),halo.clone());
     mesh.rotation.y=angle+.8;
     const bounds=new T.Box3().setFromObject(mesh.children[0]).expandByScalar(.065);
     const item={...gun,owner,mesh,bounds,x:owner.x,z:owner.z,age:0,blocked:true};

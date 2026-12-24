@@ -1,3 +1,4 @@
+import {goldsmithLibrary} from './goldsmith.js';
 import {weatherMap} from './bruma-preview.js';
 import {weatherPlayer} from './bruma-audio.js';
 import {showCalm} from './amore-motion.js?v=rose2';
@@ -17,7 +18,7 @@ import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=throwNow1';
 import {agents,heroes,keys} from './agents.js?v=brumaVO1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
-import {fitWeapon} from './armory-models.js?v=grip2';
+import {fitWeapon} from './armory-models.js?v=goldsmith1';
 import {guns} from './loadout.js?v=vitra78';
 import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
@@ -86,6 +87,7 @@ try {
     return {body,arms};
   }
   const [body,hands,arsenal,initialAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero)]);
+  const localLibrary=await goldsmithLibrary(loader,arsenal.scene);
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
@@ -263,7 +265,7 @@ try {
     const useSlot=action?2:impact?1:slot;
     const id=action?'usp':equipped[useSlot];
     if(id && installed[useSlot]!==id) {
-      for(const rig of [model,hands.scene]) fitWeapon(rig,id,arsenal.scene);
+      for(const rig of [model,hands.scene]) fitWeapon(rig,id,localLibrary);
       installed[useSlot]=id;
     }
     mixer=mixers[Number(first)];

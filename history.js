@@ -1,9 +1,10 @@
-import {exportSave,parseSave,restoreSave,recentMatches,maps} from './player-save.js?v=save1';
+import {formatCoins} from './skin-choice.js';
+import {exportSave,parseSave,restoreSave,recentMatches,maps} from './player-save.js?v=coins1';
 import {savedName} from './profile.js?v=names1';
 import {agents} from './agents.js?v=port3';
 import {agentIcon} from './avatars.js';
 import {rankMatch} from './scoreboard.js?v=port3';
-import {createStandings,medal} from './results.js?v=save1';
+import {createStandings,medal} from './results.js?v=coins1';
 
 const el=id=>document.getElementById(id);
 const date=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -47,7 +48,7 @@ export function setupSaves(onRestore) {
       return;
     }
     el('restoreTitle').textContent=pending.name;
-    el('restoreInfo').textContent=pending.history.length+' trận đã lưu · Có cài đặt chuột và âm thanh';
+    el('restoreInfo').textContent=pending.history.length+' trận đã lưu · '+formatCoins(pending.wallet.coins)+' xu · '+pending.wallet.owned.length+' skin';
     el('replaceNote').hidden=el('backup').hidden=!savedName();
     dialog.showModal();
   };

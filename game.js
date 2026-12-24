@@ -1,3 +1,4 @@
+import {goldsmithLibrary} from './goldsmith.js';
 import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
@@ -5,7 +6,7 @@ import {createWeaponPanel,showClock} from './hud.js?v=damage1';
 import {createRadar} from './radar.js?v=radar1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=grip2';
+import {bindArsenal} from './armory-models.js?v=goldsmith1';
 import {createShop} from './shop.js?v=armory1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
@@ -212,7 +213,7 @@ try{
   marks=createMarks(world,assets[2].animations,architecture);
   motion = createHandMotion(assets[2]);
   practice.motion=motion;
-  bindArsenal(practice,assets[3].scene,hands);
+  bindArsenal(practice,await goldsmithLibrary(loader,assets[3].scene),hands);
   audio.bind(motion);
   reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent=savedName()?'Tiếp tục':'Bắt đầu tập';requestAnimationFrame(frame);
 }catch(err){console.error(err);message.textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';}

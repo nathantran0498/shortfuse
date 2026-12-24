@@ -15,6 +15,27 @@ function replace(parent,part,library) {
   return mount(parent,part,library);
 }
 
+// The three pistols share these animated nodes. Swap only their materials
+// so both magazines follow the original clips, including the hidden spare.
+const stockMaterials=new WeakMap();
+function pistolFinish(pistol,skin) {
+  if(!skin && !stockMaterials.has(pistol)) return;
+  const restore=stockMaterials.get(pistol)??new Map();
+  if(skin) {
+    for(const part of ['Trigger','Hammer','Magazine','FreshMagazine']) {
+      pistol.getObjectByName(part).traverse(mesh=>{
+        if(!mesh.isMesh) return;
+        if(!restore.has(mesh)) restore.set(mesh,mesh.material);
+        mesh.material=skin.getObjectByName(mesh.name).material;
+      });
+    }
+    stockMaterials.set(pistol,restore);
+  } else {
+    for(const [mesh,material] of restore) mesh.material=material;
+    stockMaterials.delete(pistol);
+  }
+}
+
 export function fitWeapon(root,id,library) {
   const find=name=>root.getObjectByName(name);
   if(guns[id].slot===2) {
@@ -25,8 +46,10 @@ export function fitWeapon(root,id,library) {
       if(/^(USP_frame|Dust_cover|Breech|Adapter|Suppressor|Sleeve_band|End_cap|Bore)/.test(child.name))
         child.visible=!variant;
     }
-    mount(pistol,variant?id+'Body':null,library);
-    replace(find('SlideAssembly'),variant?id+'Slide':null,library);
+    const skin=id===library.weapon && library.skinRoot;
+    pistolFinish(pistol,skin);
+    mount(pistol,variant?id+'Body':null,skin||library);
+    replace(find('SlideAssembly'),variant?id+'Slide':null,skin||library);
     return;
   }
   const variant=id!=='ak';
@@ -42,6 +65,10 @@ export function fitWeapon(root,id,library) {
   mount(find('AK47'),variant?id+'Body':null,library);
 }
 
+export function weaponParts(library,owner,id) {
+  return library.variants?.get(owner.skinLoadout?.[id])??library.stock??library;
+}
+
 export function bindArsenal(actor,library,...rigs) {
   const installed={};
   actor.motion.onEquip=slot=>{
@@ -49,10 +76,22 @@ export function bindArsenal(actor,library,...rigs) {
     actor.bolt=0;
     const id=actor.guns[slot]?.id;
     actor.motion.weaponId=id;
-    if(!id || installed[slot]===id) return;
-    for(const rig of rigs) fitWeapon(rig,id,library);
-    installed[slot]=id;
+    if(!id) return;
+    const parts=weaponParts(library,actor,id);
+    if(installed[slot]?.id===id && installed[slot].parts===parts) return;
+    for(const rig of rigs) fitWeapon(rig,id,parts);
+    installed[slot]={id,parts};
   };
+}
+
+// mirror() cannot see a skin change between two teammates holding the same gun.
+export function followArsenal(observer,subject) {
+  observer.guns=subject.guns;
+  if(observer.skinLoadout===subject.skinLoadout) return;
+  observer.skinLoadout=subject.skinLoadout;
+  const slot=subject.motion.slot;
+  if(subject.guns[slot]?.id && observer.motion.weaponId===subject.guns[slot].id)
+    observer.motion.onEquip(slot);
 }
 
 // Clones for dropped guns and inventory images contain only the rest pose.

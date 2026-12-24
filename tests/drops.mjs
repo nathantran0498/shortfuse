@@ -45,4 +45,81 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     assert.deepEqual(impacts,[['ground','usp']]);
     drops.clear();
     assert.equal(scene.children.length,0);
+
+    await t.test('Bot rolls survive swaps, drops and spectating independently of player ownership',async t=>{
+      const {prepareMatchSkins}=await import('../match-skins.js');
+      const {bindArsenal,followArsenal}=await import('../armory-models.js');
+      const {newWallet,walletKey,hasGoldsmith}=await import('../skin-choice.js');
+      const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+      let wallet=newWallet();
+      Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+        getItem:key=>key===walletKey?JSON.stringify(wallet):null
+      }});
+      t.after(()=>{
+        if(previous) Object.defineProperty(globalThis,'localStorage',previous);
+        else delete globalThis.localStorage;
+      });
+      let loads=0;
+      const loader={loadAsync:async()=>{loads++;return {scene:await load('Goldsmith-Desert-Eagle')};}};
+      const player={x:0,z:0},bot={x:0,z:0,team:0},opponent={x:0,z:0,team:1};
+      const rolls=[.95,.05];
+      const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
+      assert.equal(hasGoldsmith(),false);
+      const loose=createDrops(scene,hands,{clear:()=>true,dropPoint:()=>null},()=>{},library);
+      const driver=await load('WeaponDriver');
+      for(const actor of [player,bot,opponent]) {
+        const rig=driver.clone();
+        actor.motion={slot:2};
+        actor.guns={};
+        bindArsenal(actor,library,rig);
+        for(const id of ['deagle','usp','deagle']) {
+          actor.guns[2]=freshGun(id);
+          actor.motion.onEquip(2);
+          const plate=rig.getObjectByName('USP').getObjectByName('Magazine_plate');
+          assert.equal(plate.material.name.startsWith('24K'),actor===bot && id==='deagle');
+        }
+        loose.toss(actor,actor.guns[2],0,1);
+        const pieces=scene.children.at(-1).children[0].children;
+        assert.equal(pieces.some(m=>m.material.clearcoat>.9 && m.material.map),actor===bot);
+      }
+      loose.clear();
+      const observer={motion:{}},view=hands.clone();
+      bindArsenal(observer,library,view);
+      for(const actor of [bot,opponent,bot]) {
+        followArsenal(observer,actor);
+        if(!observer.motion.weaponId) observer.motion.onEquip(2);
+        assert.equal(view.getObjectByName('Fresh_Magazine_plate').material.name.startsWith('24K'),actor===bot);
+      }
+      assert.equal(loads,1);
+      wallet={coins:0,owned:['goldsmith'],equipped:null};
+      await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>0);
+      assert.deepEqual(player.skinLoadout,{});
+      wallet.equipped='goldsmith';
+      await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>.99);
+      assert.equal(player.skinLoadout.deagle,'goldsmith');
+      assert.equal(loads,3);
+      const fallback=await prepareMatchSkins({loadAsync:async()=>{throw Error('offline');}},arsenal,player,[bot]);
+      assert.equal(fallback.variants.size,0);
+    });
+
+    await t.test('Goldsmith coats both magazines, preserves animation nodes and restores shared pistol finishes',async()=>{
+      const {goldsmithLibrary}=await import('../goldsmith.js');
+      const {fitWeapon}=await import('../armory-models.js');
+      const local=await goldsmithLibrary({loadAsync:async()=>({scene:await load('Goldsmith-Desert-Eagle')})},arsenal,true);
+      assert.equal(await goldsmithLibrary({loadAsync:async()=>{throw Error('offline');}},arsenal,true),arsenal);
+      for(const rig of [hands,await load('WeaponDriver')]) {
+        const pistol=rig.getObjectByName('USP');
+        const names=['Magazine_body','Magazine_plate','Fresh_Magazine_body','Fresh_Magazine_plate','Trigger','Hammer_1'];
+        const parts=names.map(name=>pistol.getObjectByName(name));
+        const stock=parts.map(mesh=>mesh.material);
+        for(const id of ['deagle','usp','deagle','p228']) {
+          fitWeapon(rig,id,local);
+          for(const [i,mesh] of parts.entries()) {
+            assert.equal(pistol.getObjectByName(names[i]),mesh);
+            if(id==='deagle') assert(mesh.material.metalness===1 && mesh.material.envMap);
+            else assert.equal(mesh.material,stock[i]);
+          }
+        }
+      }
+    });
   });

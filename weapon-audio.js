@@ -253,6 +253,7 @@ import {weatherClips,weatherURL} from './bruma-audio.js';
 export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>false) {
   let context,output,voices,disabled=false;
   const announcements=new Map();
+  const loading=new AbortController();
   const buffers=new Map();
   const label=document.createElement('label');
   label.className='sensitivity';
@@ -310,8 +311,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         context=new AudioContext();
         output=context.createGain();
         if(context.decodeAudioData) for(const name of weatherClips) {
-          fetch(weatherURL(name)).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
-            .then(buffer=>buffers.set(name,buffer)).catch(()=>{});
+          fetch(weatherURL(name),{signal:loading.signal}).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
+            .then(buffer=>{if(!loading.signal.aborted) buffers.set(name,buffer);}).catch(()=>{});
         }
         voices=createVoiceEffects(context,output,camera,listener);
         const limiter=context.createDynamicsCompressor();
@@ -328,6 +329,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
   }
   function play(name,slot,source=null,weaponId) {
+    if(loading.signal.aborted) return;
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
     const gainAtListener=kind && worldSound?worldSound(kind,source):undefined;
@@ -400,6 +402,34 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     voice.play().catch(()=>{});
     return voice;
   }
-  return {start,play,bind,announce,preloadAnnouncement,hearing,silence:p=>voices?.silence(p),
+  // Release gameplay audio before starting the result announcer. The output
+  // bus and volume control stay available through the scoreboard.
+  function endMatch() {
+    loading.abort();
+    for(const node of localSounds.keys()) node.stop();
+    for(const node of staticSounds) node.stop();
+    wind?.node.stop();
+    wind=null;
+    localSounds.clear();
+    staticSounds.clear();
+    buffers.clear();
+    voices?.active.clear();
+    for(const {voice,source,analyser} of announcements.values()) {
+      voice.pause();
+      source?.disconnect();
+      analyser?.disconnect();
+      voice.removeAttribute('src');
+      voice.load();
+    }
+    announcements.clear();
+    muffled=false;
+    volume();
+  }
+  function dispose() {
+    endMatch();
+    disabled=true;
+    if(context && context.state!=='closed') context.close().catch(()=>{});
+  }
+  return {start,play,bind,announce,preloadAnnouncement,hearing,endMatch,dispose,silence:p=>voices?.silence(p),
     get calls(){return input.valueAsNumber?voices?.active:null;}};
 }

@@ -1,6 +1,7 @@
+import {loadGoldsmith} from './goldsmith.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {restWeapon} from './armory-models.js?v=charge1';
+import {restWeapon} from './armory-models.js?v=goldsmith1';
 import {loadModel} from './game-assets.js?v=scout78';
 import {guns} from './loadout.js?v=damage1';
 
@@ -12,7 +13,7 @@ export async function createStudio() {
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context,...options});
   const loader=new GLTFLoader();
-  const [hands,library]=await Promise.all(['Hands','Arsenal'].map(name=>loadModel(loader,renderer,name)));
+  let stock,featured=false;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,10);
   const pivot=new T.Group();
   scene.add(pivot,new T.HemisphereLight(0xfff9f6,0xd8e4f1,1.65));
@@ -32,7 +33,7 @@ export async function createStudio() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w || !h) return;
     renderer.setSize(w,h,false);
-    const half=Math.max(size.y*.68,size.x*.55*h/w);
+    const half=Math.max(size.y*(featured ? .60 : .68),size.x*.55*h/w);
     camera.top=half;
     camera.bottom=-half;
     camera.left=-half*w/h;
@@ -42,7 +43,7 @@ export async function createStudio() {
   }
   function display3D(active) {
     canvas.hidden=!active;
-    const parent=canvas.closest('.skins');
+    const parent=canvas.closest('.skins,.showcase');
     if(!parent) return;
     parent.querySelector('.weaponView img').hidden=active;
     parent.querySelector('.rotationTip').hidden=!active;
@@ -55,7 +56,8 @@ export async function createStudio() {
   const observer=new ResizeObserver(fit);
   observer.observe(canvas);
   function reset() {
-    pivot.rotation.set(.12,-.25,.07,'YXZ');
+    if(featured) pivot.rotation.set(.19,.33,.115,'YXZ');
+    else pivot.rotation.set(.12,-.25,.07,'YXZ');
     draw();
   }
   canvas.onpointerdown=e=>{
@@ -78,8 +80,24 @@ export async function createStudio() {
     draw();
   };
   canvas.tabIndex=0;
-  return {show(container,id) {
-    const model=id==='dagger'?hands.scene.getObjectByName('Dagger').clone():restWeapon(hands.scene,id,library.scene);
+  let gold,request=0;
+  return {async show(container,id,active=false) {
+    const ticket=++request;
+    let model;
+    if(active) {
+      // The skin GLB is self-contained. Its preview doesn't need the full rig.
+      const skin=await (gold??=loadGoldsmith(loader).catch(()=>null));
+      if(!skin) {gold=null;return;}
+      model=skin.clone();
+      model.getObjectByName('FreshMagazine').removeFromParent();
+    } else {
+      const [hands,library]=await (stock??=Promise.all(['Hands','Arsenal'].map(name=>loadModel(loader,renderer,name))));
+      model=id==='dagger'?hands.scene.getObjectByName('Dagger').clone():restWeapon(hands.scene,id,library.scene);
+    }
+    if(ticket!==request || !container.isConnected) return;
+    featured=!!container.closest('.showcase');
+    renderer.toneMapping=active?T.ACESFilmicToneMapping:T.NoToneMapping;
+    renderer.toneMappingExposure=active ? .85 : 1;
     model.scale.setScalar(1);
     if(id==='dagger') model.rotation.x=-Math.PI/2;
     if(guns[id]?.slot===2) model.rotation.y=-Math.PI/30;

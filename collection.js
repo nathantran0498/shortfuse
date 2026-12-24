@@ -1,3 +1,5 @@
+import {showStore,lockIcon} from './storefront.js';
+import {goldsmith,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js';
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';
 import {rolePaths,skillIcon} from './agent-symbols.js?v=vitra78';
@@ -7,6 +9,7 @@ import {guns} from './loadout.js?v=vitra78';
 const label=id=>agents[id].label||id;
 const weapons={...guns,dagger:{id:'dagger',name:'Dao găm',zone:'Melee'}};
 const categories={Pistol:'Súng lục',SMG:'Tiểu liên',Rifle:'Súng trường','Sniper Rifle':'Bắn tỉa',Melee:'Cận chiến'};
+const goldImage=goldsmith.image;
 const image=id=>'models/'+id+'.webp?v=black1';
 const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 let selectedHero=heroes[0];
@@ -65,7 +68,7 @@ function listWeapons(root) {
       </div>
     </div>
     <div class="weaponGrid">${items.map(({id,zone,name})=>`<a href="#inventory/${id}" data-type="${zone}">
-        <img src="${image(id)}" alt="">
+        <img src="${id==='deagle' && hasGoldsmith()?goldImage:image(id)}" alt="">
         <small>${categories[zone]}</small><b>${name}</b>${arrow}
       </a>`).join('')}</div>
     </div>`;
@@ -80,11 +83,11 @@ function listWeapons(root) {
 }
 
 let studio;
-async function preview(container,id) {
+async function preview(container,id,active) {
   try {
-    studio??=import('./weapon-studio.js').then(module=>module.createStudio());
+    studio??=import('./weapon-studio.js?v=coins1').then(module=>module.createStudio());
     const viewer=await studio;
-    if(container.isConnected) viewer?.show(container,id);
+    if(container.isConnected) await viewer?.show(container,id,active);
   } catch {
     // The static artwork remains usable without WebGL or on a failed GLB request.
     studio=null;
@@ -106,16 +109,53 @@ function showSkins(root,id) {
         <div class="weaponView"><img src="${image(id)}" alt="${name}"></div>
       </div>
       <div class="rotationTip" hidden>Kéo để xoay · Nhấp đúp để đặt lại</div>
-      <div class="skinChoice">
-        <img src="${image(id)}" alt=""><div><small>Skin</small><b>Mặc định</b></div>
-        <span><svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>Đang dùng</span>
-      </div>
+      <div class="finishes" role="group" aria-label="Skin"></div>
     </div>`;
-  preview(root.querySelector('.weaponView'),id);
+  const choices=root.querySelector('.finishes'),container=root.querySelector('.weaponView');
+  const gold=id==='deagle';
+  let unlocked=false;
+  if(gold) {
+    try {unlocked=readWallet().owned.includes(goldsmith.id);} catch {}
+  }
+  for(const active of gold?[false,true]:[false]) {
+    const locked=active && !unlocked;
+    const button=document.createElement(locked?'a':gold?'button':'div');
+    button.className='skinChoice';
+    button.innerHTML=`<img src="${active?goldImage:image(id)}" alt="">
+      <div><small>Skin</small><b>${active?goldsmith.name:'Mặc định'}</b></div><span></span>`;
+    if(locked) {
+      button.href='#store';
+      button.classList.add('locked');
+      button.setAttribute('aria-label',goldsmith.name+' bị khóa · Xem trong cửa hàng');
+      button.querySelector('span').innerHTML=lockIcon+'Cửa hàng';
+    } else if(gold) button.onclick=()=>{
+      if(button.getAttribute('aria-pressed')==='true') return;
+      if(selectGoldsmith(active)) display(active);
+      else button.querySelector('span').textContent='Không lưu được';
+    };
+    choices.append(button);
+  }
+  function display(active) {
+    for(const [i,choice] of [...choices.children].entries()) {
+      if(choice.classList.contains('locked')) continue;
+      const selected=active===(i===1);
+      if(gold) choice.setAttribute('aria-pressed',String(selected));
+      choice.querySelector('span').innerHTML=selected?
+        '<svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>Đang dùng':'Trang bị';
+    }
+    const img=container.querySelector('img');
+    img.src=active?goldImage:image(id);
+    img.hidden=false;
+    container.querySelector('canvas')?.remove();
+    root.querySelector('.rotationTip').hidden=true;
+    preview(container,id,active);
+  }
+  display(gold && hasGoldsmith());
 }
 
 export function showCollection(root,page,id) {
-  if(page==='agents') showAgent(root,heroes.includes(id)?id:selectedHero);
+  if(page==='store') showStore(root,preview);
+  else if(page==='agents') showAgent(root,heroes.includes(id)?id:selectedHero);
   else if(Object.hasOwn(weapons,id)) {
     if(category && weapons[id].zone!==category) category='';
     showSkins(root,id);

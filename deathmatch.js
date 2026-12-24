@@ -1,3 +1,5 @@
+import {releaseGraphics} from './match-cleanup.js';
+import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
@@ -39,7 +41,7 @@ import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-mo
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=save1';
+import {showResults} from './results.js?v=coins1';
 import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=faces1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=bombVO1';
@@ -49,15 +51,15 @@ import {createCase,signs} from './quay.js?v=dock2';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=grip2';
+import {bindArsenal,followArsenal} from './armory-models.js?v=goldsmith1';
 import {createShop} from './shop.js?v=rose3';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=grip2';
+import {createWeaponAudio} from './weapon-audio.js?v=coins1';
 import {createAbilityVoices} from './ability-voices.js?v=brumaVO1';
 import {sensitivityControl} from './sensitivity.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
 import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
-import {createDrops} from './drops.js?v=foley1';
+import {createDrops} from './drops.js?v=goldsmith1';
 import {loadModel,armModel} from './game-assets.js?v=port3';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
@@ -70,7 +72,7 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
 const mouseScale=sensitivityControl($('#menu'));
 const showWeapon=createWeaponPanel($('#score'));
-let library,radar,observer,following,bombCamera;
+let radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
 const world=new T.Scene(), view=new T.Scene();
@@ -218,7 +220,6 @@ function addBot(asset,team,slot) {
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
   bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,(a,b)=>skills.blocked(a,b,bot));
-  bindArsenal(bot,library,model.scene);
   bot.onEject=id=>eject(bot,id);
   audio.bind(bot.motion,bot);
   roster.push(bot);
@@ -352,6 +353,40 @@ function syncCamera() {
   camera.updateMatrixWorld();
 }
 
+let releaseAssets;
+function releaseMatch() {
+  cancelAnimationFrame(frameId);
+  window.removeEventListener('resize',resize);
+  voices.reset();
+  showComms(null);
+  announcer.start(player.team,null);
+  spotting.clear();
+  radar.clear();
+  feed.clear();
+  report.clear();
+  skills.clear();
+  visual.clear();
+  drops.clear();
+  marks.clear();
+  brass.clear();closeBrass.clear();
+  sparks.clear();closeSparks.clear();
+  releaseAssets();
+  releaseAssets=null;
+  // Only the rendered scoreboard and its announcer remain. In particular,
+  // no actor should retain a rig or the match's shared skin library.
+  for(const p of roster) {
+    delete p.skinLoadout;
+    p.model=p.motion=p.group=p.chest=p.hitZones=p.gripTransition=null;
+    p.kit=p.remote=p.action=p.brain=p.target=p.plan=null;
+    p.endCast=p.castSkills=p.animateCase=p.showCase=null;
+    p.contributors?.clear();
+  }
+  roster.length=wallBoxes.length=0;
+  order=objective=caseView=barriers=observer=following=bombCamera=null;
+  outlines=skills=visual=caster=smokePass=thermal=concussion=null;
+  arena=renderer=hands=dashView=architecture=drops=marks=radar=null;
+}
+
 function pause(end=false) {
   if(state!=='play' && !(state==='finishing' && (end || match))) return;
   scope.update(false);
@@ -361,10 +396,12 @@ function pause(end=false) {
   objective?.interrupt(player);
   drag=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
+  if(end) audio.endMatch();
   if(end && solo) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
   if(end && !solo) {
     $('#hud').hidden=true;
     showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio);
+    releaseMatch();
     return;
   }
   $('#menu h1').textContent=end?(score[0]?'Gỡ thành công!':'Hết giờ!'):'Tạm dừng';
@@ -375,6 +412,7 @@ function pause(end=false) {
   play.textContent=end?'Chơi ván tiếp':'Tiếp tục';
   $('dialog').open=true;
   $('#hud').hidden=true;
+  if(end) releaseMatch();
 }
 
 // Choose a clear diagonal view, with a higher angle in tight corners.
@@ -417,7 +455,7 @@ function deathCamera(dt=0,step=0) {
       observer.hero=p.hero;observer.team=p.team;
       sleeves(observer.hands,p.hero,observer.armAssets.get(p.hero));
     }
-    observer.guns=p.guns;
+    followArsenal(observer,p);
     if(p.action && !p.action.gesture.lowering) {
       observer.showCase(false);
       observer.motion.reset();
@@ -1282,6 +1320,7 @@ function frame(now) {
       tick(dt);
       delta-=dt;
     }
+    if(state==='end') return;
     if(match?.buying) {
       const cue=barrierCue(before,match.seconds);
       if(cue) audio.play(cue);
@@ -1655,8 +1694,6 @@ try {
     wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
   }
   firstShotBox=lab || temple || bank?wallBoxes.length:0;
-  library=arsenal.scene;
-  drops=createDrops(world,grip.scene,arena,audio.play,library);
   if(models.includes('Speare')) {
     dashView=createDashView(cloneRig(grip.scene),armAssets.get('Speare'));
     view.add(dashView.rig);
@@ -1668,7 +1705,6 @@ try {
     rig.visible=false;
     view.add(rig);
     observer={hands:rig,armAssets,motion:createHandMotion({scene:rig,animations:grip.animations})};
-    bindArsenal(observer,library,rig);
     observer.pose=holdDevice(rig,grip.animations);
     caseView.attach(observer,rig);
   }
@@ -1678,12 +1714,24 @@ try {
   player.chest=player.model.scene.getObjectByName('Chest');
   world.add(player.model.scene);
   player.motion=createHandMotion(grip,player.model.motion);
-  bindArsenal(player,library,hands,player.model.scene);
   player.onEject=id=>eject(player,id);
   audio.bind(player.motion);
   roster.push(player);
   for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)
     if(!solo && (team!==player.team || slot!==0)) addBot(scout,team,slot);
+  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player));
+  releaseAssets=()=>{
+    const roots=new Set([world,view,...assets.map(asset=>asset.scene)]);
+    for(const parts of library.variants.values()) if(parts.skinRoot) roots.add(parts.skinRoot);
+    releaseGraphics(renderer,roots);
+    library.variants.clear();
+    armAssets.clear();
+    assets.length=0;
+  };
+  drops=createDrops(world,grip.scene,arena,audio.play,library);
+  if(observer) bindArsenal(observer,library,observer.hands);
+  bindArsenal(player,library,hands,player.model.scene);
+  for(const bot of roster) if(bot!==player) bindArsenal(bot,library,bot.model.scene);
   for(const p of roster) {
     Object.assign(p,tdm?{cash:0,guns:{}}:newAccount());
     const enemy=Number(p.team!==player.team);
@@ -1714,7 +1762,7 @@ try {
     const model=createScout(scout);
     dress(model.scene,assets[models.indexOf('Suture')],'Suture');
     o.echoScene=model.scene;
-    const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon}}};
+    const copy={motion:model.motion,skinLoadout:o.owner.skinLoadout,guns:{[o.slot]:{id:o.weapon}}};
     bindArsenal(copy,library,model.scene);
     model.motion.equip(o.slot,true);
     model.update(1,0);
@@ -1755,6 +1803,9 @@ try {
   caster=casting(player,skills,visual,arena,hands,notify,match,grip.animations);
   resize();
   window.addEventListener('resize',resize);
+  window.addEventListener('pagehide',event=>{
+    if(!event.persisted) audio.dispose();
+  });
   selection.progress(97,'Đang hoàn tất');
   await selection.finish();
   selection.close();

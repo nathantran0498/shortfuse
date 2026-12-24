@@ -1,4 +1,4 @@
-import {recordMatch} from './player-save.js?v=save1';
+import {recordMatch} from './player-save.js?v=coins1';
 import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
 import {agents} from './agents.js?v=port3';
@@ -101,10 +101,15 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
   standings.hidden=true;
   root.append(standings);
   try {
-    recordMatch(viewer,roster,scores,rounds,mapId);
+    const earned=recordMatch(viewer,roster,scores,rounds,mapId);
+    const reward=document.createElement('span');
+    reward.className='coinReward';
+    reward.title='5% ACS cá nhân, tối thiểu 1 xu';
+    reward.innerHTML=`<img src="coin.svg" alt="">+${earned.toLocaleString('vi-VN')} xu`;
+    el('.resultTop img').after(reward);
   } catch {
     const note=document.createElement('div');
-    note.textContent='Không thể lưu trận này vào lịch sử trên trình duyệt.';
+    note.textContent='Không thể lưu trận và xu thưởng trên trình duyệt này.';
     el('.rules').prepend(note);
   }
   const button=el('button');
