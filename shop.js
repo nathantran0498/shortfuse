@@ -1,7 +1,8 @@
-import {agents,purchaseSkill,refundSkill} from './agents.js?v=rose3';
-import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=vitra78';
+import {keyLabel} from './controls.js';
+import {agents,purchaseSkill,refundSkill} from './agents.js?v=options1';
+import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=options1';
 import {agentIcon} from './avatars.js';
-import {skillIcon} from './skill-icons.js?v=vitra78';
+import {skillIcon} from './skill-icons.js?v=options1';
 
 const marks={
   clock:'M12 8v5l3 2 M9 2h6 M12 5a8.5 8.5 0 1 0 .01 0',
@@ -99,7 +100,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       </div>
       <div class="buyClock" hidden>${icon('clock')}<span></span></div>
       <div class="account">${icon('wallet')}<strong id="balance"></strong>
-        <button id="closeShop" aria-label="Đóng cửa hàng">Trở lại <kbd>B</kbd></button>
+        <button id="closeShop" aria-label="Đóng cửa hàng">Trở lại <kbd data-key-code="KeyB">${keyLabel('KeyB')}</kbd></button>
       </div>
     </div>
     <div class="shop-body">
@@ -140,7 +141,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
         `<i class="${i<ready?'ready':i<n?'placed':''}"></i>`).join('');
       b.innerHTML=`${skillIcon(player.hero,key)}
         <div class="ability"><b>${a.name}</b>
-          <div class="skillCost"><kbd>${key}</kbd><span>${price}</span></div>
+          <div class="skillCost"><kbd>${keyLabel('Key'+key)}</kbd><span>${price}</span></div>
           <div class="charges" aria-hidden="true">${segments}</div>
         </div>`;
       b.onclick=()=>{
@@ -201,7 +202,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':''):'');
     el('.equipped').innerHTML=[1,2,3].map(slot=>{
       const held=player.guns[slot];
-      return `<span><kbd>${slot}</kbd>${slot===3?'Dao găm':held?guns[held.id].name:'Trống'}</span>`;
+      return `<span><kbd>${keyLabel('Digit'+slot)}</kbd>${slot===3?'Dao găm':held?guns[held.id].name:'Trống'}</span>`;
     }).join('')+(practice?'':'<span>'+icon('shield')+'Giáp '+armorStatus+'</span>');
   }
   function buySelected() {

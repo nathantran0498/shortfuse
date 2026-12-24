@@ -1,3 +1,4 @@
+import {readOptions} from './controls.js';
 // The lobby and draft are separate pages. Only the preference crosses navigation.
 const preference='shortfuse.music';
 export function menuMusic(parent,name) {
@@ -20,7 +21,7 @@ export function menuMusic(parent,name) {
   function settings() {
     try {
       enabled=localStorage.getItem(preference)!=='off';
-      level=Math.min(1,Math.max(0,Number(localStorage.getItem('shortfuse.volume')??65)/100));
+      level=Math.min(1,Math.max(0,Number(localStorage.getItem('shortfuse.volume')??65)/100))*readOptions().musicLevel/100;
     } catch {}
     sync();
   }

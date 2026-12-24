@@ -1,3 +1,4 @@
+import {seamPoint} from './mount-surface.js';
 import * as T from './vendor/three.module.min.js';
 import {sensor} from './coda-motion.js?v=blast1';
 
@@ -75,8 +76,7 @@ export function circuitIndicator(g,o) {
     sprite.scale.setScalar(.62);
     sprite.position.y=o.kind==='sensor'?.32:o.kind==='trap'?.26:.41;
     if(o.kind==='rift') {
-      sprite.position.copy(o.seam).sub(g.position);
-      sprite.position.y+=o.seamHeight*.5;
+      seamPoint(o,sprite.position).sub(g.position);
     }
     const dispose=g.userData.dispose;
     g.userData.dispose=()=>{g.remove(sprite);sprite.material.dispose();map.dispose();dispose?.();};

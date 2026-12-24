@@ -1,13 +1,14 @@
+import {keyLabel} from './controls.js';
 import {lensY} from './remote-effects.js';
-import {aftershock} from './coda-motion.js?v=sonic2';
+import {aftershock} from './coda-motion.js?v=options1';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
 import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=port3';
+import {agents,full} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=xrange1';
-import {holdDevice} from './skill-view.js?v=throwNow1';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=options1';
+import {holdDevice} from './skill-view.js?v=options1';
 import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {
@@ -83,6 +84,9 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
+    if(match?.buying && live && (kind==='camera'||kind==='perfume')) {
+      notify('Chờ rào mở để kích hoạt');return;
+    }
     if((kind==='anchor'||kind==='perfume') && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='footdisc' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='camera' && live) {
@@ -96,7 +100,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       return;
     }
     if(!k[key] || (key==='X' && k.X<full(player))) {
-      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':k.refills?'Hồi sau '+Math.ceil(k.refills[key][0])+' giây':key==='E'?'Kỹ năng chưa hồi':'B · Mua '+agents[player.hero][key].name);
+      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':k.refills?'Hồi sau '+Math.ceil(k.refills[key][0])+' giây':key==='E'?'Kỹ năng chưa hồi':keyLabel('KeyB')+' · Mua '+agents[player.hero][key].name);
       return;
     }
     if(match?.buying && !canUseDuringBuy(kind)) {

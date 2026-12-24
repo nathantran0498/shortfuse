@@ -1,7 +1,7 @@
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
 import {angleTo} from './bot-ai.js?v=lab1';
-import {inCastRange,metre,throwRanges} from './skills.js?v=vitra78';
+import {inCastRange,metre,throwRanges} from './skills.js?v=options1';
 
 const at=(x,z)=>({x,z});
 const sign=site=>Math.sign(site.x);

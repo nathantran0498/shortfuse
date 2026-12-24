@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {deinterleaveGeometry,mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {distance} from './arena.js?v=quay1';
-import {takeGun,pickup,guns} from './loadout.js?v=charge1';
-import {restWeapon,weaponParts} from './armory-models.js?v=goldsmith1';
+import {takeGun,pickup,guns,gunSkin} from './loadout.js?v=options1';
+import {restWeapon,weaponParts} from './armory-models.js?v=options1';
 
 // Keep a rest-pose weapon separate from the animated first-person objects.
 export function createDrops(scene,rig,arena,playSound,library) {
@@ -48,12 +48,12 @@ export function createDrops(scene,rig,arena,playSound,library) {
   function toss(owner,gun,angle,travel) {
     if(!gun) return;
     const mesh=new T.Group();
-    const parts=weaponParts(library,owner,gun.id),models=templates[gun.id];
+    const parts=weaponParts(library,owner,gun),models=templates[gun.id];
     if(!models.has(parts)) models.set(parts,build(gun.id,parts));
     mesh.add(models.get(parts).clone(),halo.clone());
     mesh.rotation.y=angle+.8;
     const bounds=new T.Box3().setFromObject(mesh.children[0]).expandByScalar(.065);
-    const item={...gun,owner,mesh,bounds,x:owner.x,z:owner.z,age:0,blocked:true};
+    const item={...gun,skin:gunSkin(owner,gun),owner,mesh,bounds,x:owner.x,z:owner.z,age:0,blocked:true};
     // Travel at the original throw speed until the path hits cover.
     // Stop horizontal motion there while the weapon continues falling.
     item.stop=1;

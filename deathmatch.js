@@ -1,10 +1,11 @@
+import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
-import {createPortHud} from './port-hud.js?v=port3';
+import {createPortHud} from './port-hud.js?v=options1';
 
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
@@ -13,7 +14,7 @@ import {alloyAge} from './bastion-motion.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {updateGloves} from './myth-motion.js';
 import {coordinate,reportLoss} from './squad.js';
-import {inspectDevice,detourGoal,navigationMap} from './bot-perception.js?v=sutureWeave1';
+import {inspectDevice,detourGoal,navigationMap} from './bot-perception.js?v=options1';
 import {createCasings} from './casings.js';
 import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
 import {createDashView} from './speare-dash.js?v=vitraArms1';
@@ -23,17 +24,17 @@ import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=throwNow1
 import {sand} from './sand.js?v=sandFloor2';
 import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
-import {createSmokePass} from './smoke.js?v=setup4';
+import {createSmokePass} from './smoke.js?v=options1';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=xrange1';
-import {skillView,holdDevice} from './skill-view.js?v=throwNow1';
-import {casting,remoteView,botCast} from './casting.js?v=throwNow1';
-import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=port3';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=vitra78';
-import {chooseRoster,teamSize} from './draft.js?v=brumaVO1';
+import {createSkills,metre,kindOf} from './skills.js?v=options1';
+import {skillView,holdDevice} from './skill-view.js?v=options1';
+import {casting,remoteView,botCast} from './casting.js?v=options1';
+import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=options1';
+import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=options1';
+import {chooseRoster,teamSize} from './draft.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
-import {createRadar} from './radar.js?v=xrange1';
+import {createRadar} from './radar.js?v=options1';
 import {cameraSees,createSpotting} from './spotting.js?v=speare1';
 import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=combat1';
 import {createAnnouncer} from './announcer.js?v=xrange1';
@@ -42,24 +43,25 @@ import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
 import {showResults} from './results.js?v=coins1';
-import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=faces1';
+import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=options1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=bombVO1';
 import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=bombVO1';
 import {createBarriers} from './barriers.js?v=port3';
-import {createCase,signs} from './quay.js?v=dock2';
+import {createCase,signs} from './quay.js?v=options1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
-import {bindArsenal,followArsenal} from './armory-models.js?v=goldsmith1';
-import {createShop} from './shop.js?v=rose3';
+import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
+import {createShop} from './shop.js?v=options1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=coins1';
+import {createWeaponAudio} from './weapon-audio.js?v=options1';
 import {createAbilityVoices} from './ability-voices.js?v=brumaVO1';
-import {sensitivityControl} from './sensitivity.js';
+import {createSettings} from './settings.js';
+import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
-import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=vitra78';
-import {createDrops} from './drops.js?v=goldsmith1';
+import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=options1';
+import {createDrops} from './drops.js?v=options1';
 import {loadModel,armModel} from './game-assets.js?v=port3';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
@@ -70,7 +72,6 @@ import {createArena,distance,feet} from './arena.js?v=combat1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
-const mouseScale=sensitivityControl($('#menu'));
 const showWeapon=createWeaponPanel($('#score'));
 let radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
@@ -109,6 +110,8 @@ if(temple || bank || lab) {
 const staticFog=new T.Fog(0x194c46,.08,.86);
 const player={name:'',team:defuse?1:0,slot:0};
 const audio=createWeaponAudio($('#menu'),camera,worldSound,player,source=>skills?.separated(listener(),source));
+const settings=createSettings({audio,menu:$('#menu'),reticle:$('#cross')});
+const {mouseScale}=settings;
 const showComms=createComms($('#comms'),player);
 const voices=createAbilityVoices(audio,player,()=>following||player);
 const confirmProfile=matchProfile(play);
@@ -410,8 +413,13 @@ function pause(end=false) {
   $('#message').textContent=solo?(objective.reason||document.body.dataset.map):
     match?total+' · Ván '+round:total+'. Bạn hạ được '+player.stats.kills+' đối thủ và bị hạ '+player.stats.deaths+' lần.';
   play.textContent=end?'Chơi ván tiếp':'Tiếp tục';
-  $('dialog').open=true;
   $('#hud').hidden=true;
+  if(!end) {
+    audio.pause();
+    settings.open(resume,$('#message').textContent);
+    return;
+  }
+  $('#menu').open=true;
   if(end) releaseMatch();
 }
 
@@ -1185,7 +1193,7 @@ function tick(dt) {
   if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);
   if(taken===player) {
-    notify('Đã nhặt bom  ·  Ô 4');
+    notify('Đã nhặt bom  ·  '+keyLabel('Digit4'));
     audio.play('catch',0);
   }
   if(match?.buying) {
@@ -1226,7 +1234,7 @@ function visibleCast(o) {
   const pov=following||player;
   if(!pov.hp || pov.kit.flash || pov.remote?.kit?.flash || !skills.detectable(o,pov.team,camera.position)) return false;
   // Test a smoke against other cover, never against its own shell.
-  if(o.kind==='rift' && !o.barrier) castPoint.copy(o.seam).y+=o.seamHeight/2-.15;
+  if(o.kind==='rift' && !o.barrier) seamPoint(o,castPoint);
   else if(o.box) o.box.getCenter(castPoint);
   else castPoint.set(o.x,o.y+(o.kind==='smoke'?.45:.08),o.z);
   castScreen.copy(castPoint).project(camera);
@@ -1288,7 +1296,8 @@ function hud(preview) {
   const tether=player.hp && skills.tetherFor(player);
   $('#pickup').classList.toggle('tetherWindow',!!tether);
   if(tether) $('#pickup').style.setProperty('--remaining',Math.max(0,1-tether.age/effectDuration.tether));
-  $('#pickup').textContent=tether?'[F] Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?'[F] Thu hồi '+agents[player.hero][retrieve.key].name:item?'[F]  '+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
+  const use='['+keyLabel('KeyF')+'] ';
+  $('#pickup').textContent=tether?use+'Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?use+'Thu hồi '+agents[player.hero][retrieve.key].name:item?use+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
   $('#toast').textContent=toastTime>0?toast:'';
   showWeapon(pov);
   if(caster.active || pov.remote) $('#score').hidden=true;
@@ -1430,7 +1439,7 @@ function resume() {
     reset();
     voices.preload(roster);
   }
-  $('dialog').open=false;
+  $('#menu').open=false;
   $('#hud').hidden=false;
   state='play';
   clickToAim=!!portHud?.picking;
@@ -1446,7 +1455,7 @@ function requestAim() {
 };
 document.addEventListener('pointerlockchange',()=>{
   // A lock requested on entry can arrive after B has already opened the shop.
-  if((state==='shop' || portHud?.picking) && document.pointerLockElement===canvas) {
+  if((state==='shop' || state==='paused' || portHud?.picking) && document.pointerLockElement===canvas) {
     document.exitPointerLock();
     return;
   }
@@ -1481,31 +1490,36 @@ canvas.onmousedown=e=>{
 };
 window.onmouseup=()=>drag=held=false;
 window.onkeydown=e=>{
-  if(e.code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
+  const code=actionCode(e.code);
+  if(!code) return;
+  if((state==='play'||state==='shop') && (code==='Escape'||code==='Tab'||e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))) e.preventDefault();
+  if(code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
     e.preventDefault();
     if(!solo && !e.repeat) board.show(match?.score || score,match?.round??tdm?.phase??1);
     return;
   }
-  if(state==='shop' && ['KeyB','Escape'].includes(e.code) && !e.repeat) {
-    e.preventDefault(); closeShop();return;
+  if(state==='shop' && ['KeyB','Escape'].includes(code) && !e.repeat) {
+    if(code==='Escape') {shop.close();report.returnToHud();state='play';pause();}
+    else closeShop();
+    return;
   }
   if(state!=='play') return;
   if(tdm?.seconds || portHud?.picking) {
     if(e.repeat) return;
-    if(e.code==='Escape') {pause();return;}
+    if(code==='Escape') {pause();return;}
     if(tdm.seconds) return;
-    if(/^(Digit|Numpad)[123]$/.test(e.code)) choosePortGun(tdm.stage.weapons[Number(e.code.at(-1))-1]);
-    if(e.code==='KeyB' || e.code==='Enter') choosePortGun(player.guns[1]?.id??player.guns[2]?.id);
+    if(/^(Digit|Numpad)[123]$/.test(code)) choosePortGun(tdm.stage.weapons[Number(code.at(-1))-1]);
+    if(code==='KeyB' || code==='Enter') choosePortGun(player.guns[1]?.id??player.guns[2]?.id);
     return;
   }
-  if(e.repeat && !keys.has(e.code)) return;
-  keys.add(e.code);
-  if(e.code.startsWith('Arrow')||e.code==='Space') e.preventDefault();
+  if(e.repeat && !keys.has(code)) return;
+  keys.add(code);
+  if(code.startsWith('Arrow')||code==='Space') e.preventDefault();
   if(e.repeat) return;
-  if(e.code==='Escape') {pause();return;}
-  if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(e.code))) return;
-  if(handsBusy(player) && e.code!=='Space') return;
-  const key=e.code.startsWith('Key')?e.code.slice(3):null;
+  if(code==='Escape') {pause();return;}
+  if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;
+  if(handsBusy(player) && code!=='Space') return;
+  const key=code.startsWith('Key')?code.slice(3):null;
   if(skillKeys.includes(key)) {
     if(arena.inBase(player) && !player.remote) {notify('Ra khỏi nhà để dùng kỹ năng');return;}
     if(match?.phase==='break' || objective?.worker===player || (defuse && usingCase())) return;
@@ -1515,28 +1529,28 @@ window.onkeydown=e=>{
     if(caster.active!==before && caster.active?.kind==='cyclone') audio.play('brDial');
     return;
   }
-  if(player.remote && e.code!=='KeyF') return;
-  if(e.code==='KeyF' && !match?.buying && skills.tetherFor(player)) {
+  if(player.remote && code!=='KeyF') return;
+  if(code==='KeyF' && !match?.buying && skills.tetherFor(player)) {
     if(!skills.pull(player)) notify(player.kit.suppressed?'Đang bị áp chế':'Điểm neo bị chắn');
     return;
   }
   if(player.remote) return;
-  if(e.code==='KeyF' && match?.buying) {
+  if(code==='KeyF' && match?.buying) {
     const o=skills.recallable(player,camera,drops.hovered(player,camera));
     if(o) {
       skills.remove(o,true);audio.play('catch',0);
       notify('Đã thu hồi '+agents[player.hero][o.key].name);return;
     }
   }
-  if(caster.active && ['KeyB','Digit1','Digit2','Digit3','Digit4','Numpad4','KeyF','KeyG','KeyR'].includes(e.code)) {
+  if(caster.active && ['KeyB','Digit1','Digit2','Digit3','Digit4','Numpad4','KeyF','KeyG','KeyR'].includes(code)) {
     if(caster.active.time) return;
     caster.cancel();
   }
-  if(e.code==='Space') {
+  if(code==='Space') {
     if(objective?.worker!==player && !caster.active?.map) jump(player,audio);
     return;
   }
-  if(defuse && match?.phase!=='break' && (e.code==='Digit4'||e.code==='Numpad4')) {
+  if(defuse && match?.phase!=='break' && (code==='Digit4'||code==='Numpad4')) {
     if(objective.carrier===player) player.motion.equip(4,true);
     if(!player.height && !player.rise && objective.action(player)) {
       if(objective.worker && objective.worker!==player) objective.interrupt(objective.worker);
@@ -1546,31 +1560,32 @@ window.onkeydown=e=>{
     return;
   }
   if(objective?.worker===player) return;
-  if(e.code==='KeyB') {
+  if(code==='KeyB') {
     if(tdm) {
       if(arena.inBase(player)) openPortPicker();
       else notify('Về nhà để đổi súng');
     } else if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }
-  if(e.code==='KeyR') reload(player);
-  if(defuse && e.code==='KeyG') {
+  if(code==='KeyR') reload(player);
+  if(defuse && code==='KeyG') {
     if(player.motion.slot===4) {objective.drop(player);restoreWeapon(player);}
     else drops.discard(player,yaw);
   }
-  if(defuse && e.code==='KeyF') {
+  if(defuse && code==='KeyF') {
     const result=drops.collect(player,drops.hovered(player,camera),true,yaw);
     if(result) notify(result);
   }
-  if(['Digit1','Digit2','Digit3'].includes(e.code)) {
-    const slot=Number(e.code.at(-1));
+  if(['Digit1','Digit2','Digit3'].includes(code)) {
+    const slot=Number(code.at(-1));
     if(slot===3 || player.guns[slot]!==undefined) player.motion.equip(slot);
-    else if(defuse) notify('B  ·  Mua '+(slot===1?'súng chính':'Pistol'));
+    else if(defuse) notify(keyLabel('KeyB')+'  ·  Mua '+(slot===1?'súng chính':'Pistol'));
   }
 };
 window.onkeyup=e=>{
-  if(e.code==='Tab') {board.hide();return;}
-  keys.delete(e.code);
+  const code=actionCode(e.code);
+  if(code==='Tab') {board.hide();return;}
+  keys.delete(code);
   if(!usingCase()) objective?.interrupt(player);
 };
 window.onblur=()=>{board.hide();pause();};
@@ -1678,7 +1693,10 @@ try {
     const lines=[layout.baseLine,-layout.baseLine],width=layout.bounds[0];
     barriers=createBarriers(world,width,null,lines);
     barriers.show(true,player);
-    wallBoxes.push(...barriers.cover());
+    for(const box of barriers.cover()) {
+      box.gate=true;
+      wallBoxes.push(box);
+    }
   }
   if(defuse) {
     // Static texture labels only get painted once.
@@ -1762,7 +1780,7 @@ try {
     const model=createScout(scout);
     dress(model.scene,assets[models.indexOf('Suture')],'Suture');
     o.echoScene=model.scene;
-    const copy={motion:model.motion,skinLoadout:o.owner.skinLoadout,guns:{[o.slot]:{id:o.weapon}}};
+    const copy={motion:model.motion,skinLoadout:o.owner.skinLoadout,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
     bindArsenal(copy,library,model.scene);
     model.motion.equip(o.slot,true);
     model.update(1,0);
@@ -1780,7 +1798,7 @@ try {
     }};
   }
   visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
-  skills=createSkills({roster,arena,layout,objective,walls:wallBoxes,
+  skills=createSkills({roster,arena,layout,architecture,objective,walls:wallBoxes,
     damage:(target,source,value,key)=>damage(target,source,value,null,null,key),
     alert:(team,text,o)=>{
       if(team===player.team) notify(text+' · '+Math.round(distance(player,o)/metre)+' m');

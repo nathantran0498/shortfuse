@@ -119,11 +119,17 @@ export function takeGun(p,slot) {
   return gun;
 }
 
+// An explicit null is a stock finish, even in the hands of a skin owner.
+export function gunSkin(owner,gun) {
+  return gun.skin===undefined ? owner.skinLoadout?.[gun.id]??null : gun.skin;
+}
+
 export function pickup(p,drop,explicit=false) {
   const {id,slot,ammo,reserve}=drop;
   if(!explicit && p.guns[slot]) return {taken:false};
   const previous=takeGun(p,slot);
   p.guns[slot]={id,slot,ammo,reserve};
+  if(drop.skin!==undefined || drop.owner) p.guns[slot].skin=gunSkin(drop.owner,drop);
   if(drop.spentCase) p.guns[slot].spentCase=true;
   return {taken:true,previous};
 }

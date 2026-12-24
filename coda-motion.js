@@ -63,15 +63,18 @@ function contact(from,delta,walls,radius,arena) {
   return best;
 }
 
-export function fireSensor(origin,direction,walls,arena) {
+export function fireSensor(origin,direction,walls,arena,surface) {
   const velocity=direction.clone().normalize().multiplyScalar(sensor.speed);
   // Trace the full shot once, then resolve the time of impact within a frame.
   const delta=velocity.clone().multiplyScalar(5);
-  const hit=contact(origin,delta,walls,0,arena);
+  const face=surface?.hasGeometry && surface.trace(origin,direction,delta.length());
+  const hit=face?{fraction:origin.distanceTo(face.pos)/delta.length(),normal:face.normal}:contact(origin,delta,walls,0,arena);
+  if(face?.box?.gate) return null;
   if(!hit) return null;
   const impact=5*hit.fraction, mount=origin.clone().addScaledVector(velocity,impact);
+  if(surface && Math.abs(hit.normal.y)<.95 && !surface.supported({pos:mount,normal:hit.normal},.09)) return null;
   const ready=impact+sensor.arm;
-  return {impact,ready,mount,normal:hit.normal,
+  return {impact,ready,mount,normal:hit.normal,support:face?.box?.panel?face.box:undefined,
     sample(time) {
       const age=time-impact,active=time>=ready && time<ready+sensor.lifetime;
       return {position:origin.clone().addScaledVector(velocity,Math.min(time,impact)),

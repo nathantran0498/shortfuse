@@ -45,7 +45,7 @@ export const agents={
   Amore:{role:'Initiator',label:'Amoré',color:'#ff799f',
     Q:ability('Nước Hoa An Thần',250,'Xịt nước hoa lên bản thân để giảm độ tản đạn.'),
     C:ability('Máy Xịt Tinh Dầu',300,'Máy gắn tường tự nhắm bắn địch. Tinh dầu làm mù người trúng tia và làm lộ kẻ địch.'),
-    E:ability('Khói Hương Quyến Rũ',0,'Đặt máy rồi kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),
+    E:ability('Khói Hương Quyến Rũ',0,'Đặt máy, sau khi rào mở có thể kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),
     X:ability('Nốt Hương Hoang Dại',0,'Khói gây Cận Thị cho mọi người, kể cả Amoré. Chỉ địch bị Hoang Tưởng, nhìn đồng đội thành đối thủ và có thể gây sát thương cho họ.',9)},
   Vitra:{role:'Vanguard',color:'#64f5bc',
     Q:ability('Phản Quang',275,'Tạo khiên vô hiệu hóa hiệu ứng bất lợi đầu tiên nhận phải, sau đó khiên vỡ.'),

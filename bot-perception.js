@@ -1,3 +1,4 @@
+import {seamPoint} from './mount-surface.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {Vector3,Ray} from './vendor/three.module.min.js';
 import {distance} from './arena.js';
@@ -47,7 +48,7 @@ export function visibleDevice(p,skills) {
     const seam=o.kind==='rift' && !o.barrier;
     if(!seam && (!o.box || o.hp===undefined)) continue;
     if(o.owner.team===p.team || !skills.detectable(o,p.team,seam?eye:p)) continue;
-    if(seam) aim.copy(o.seam).y+=o.seamHeight/2-.15;
+    if(seam) seamPoint(o,aim);
     else o.box.getCenter(aim);
     const d=eye.distanceTo(aim);
     if(d>=nearest || d>(o.kind==='wall'?6:18)) continue;

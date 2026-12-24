@@ -265,7 +265,7 @@ test('Bastion keeps the wall charge and can build only after barriers drop',()=>
   s.clear();assert(arena.clear(wall.x,wall.z));
 });
 
-test('Both tactical views follow Bastion and project 16 m to the exact edge',()=>{
+test('Both tactical views follow Bastion and project 21 m to the exact edge',()=>{
   for(const team of [0,1]) {
     const p={x:23,z:-34,team};
     const map=projection(p),q={x:20,z:-31};
@@ -275,30 +275,30 @@ test('Both tactical views follow Bastion and project 16 m to the exact edge',()=
     assert.equal(Math.hypot(...Object.values(map.screen(p))),0);
     assert.notDeepEqual(map.screen(q),first);
     const edge=map.world(mapRadius,0);
-    assert(Math.abs(Math.abs(edge.x-p.x)-16*metre)<1e-9);
+    assert(Math.abs(Math.abs(edge.x-p.x)-21*metre)<1e-9);
     assert.equal(edge.z,p.z);
   }
 });
 test('Movement drops only stale marks without spending or restoring them on return',()=>{
   const {a,k}=match('Bastion');
   purchaseSkill(a,'E');
-  const keep={x:0,z:3},targets=[{x:0,z:-16*metre},keep];
+  const keep={x:0,z:3},targets=[{x:0,z:-21*metre},keep];
   pruneTargets(a,targets);assert.equal(targets.length,2);
   a.z+=.01;pruneTargets(a,targets);
   assert.deepEqual(targets,[keep]);assert.equal(k.E,2);
   a.z=0;pruneTargets(a,targets);
   assert.deepEqual(targets,[keep]);
 });
-test('16 m placement, 3.15 m smoke sight boundary and unchanged 5.25 m barrage',()=>{
-  for(const key of ['E','X']) {
-    const {a,k,s,cast}=match('Bastion');
+test('21 m placement, 2.75 m smoke sight boundary and unchanged 5.25 m barrage',()=>{
+  for(const [hero,key] of [['Bastion','E'],['Bastion','X'],['Bruma','E']]) {
+    const {a,k,s,cast}=match(hero);
     k.X=8;
-    assert(!s.cast(a,key,0,0,false,{x:16*metre+.01,z:0}));
-    const o=cast(key,0,false,{x:16*metre,z:0});
-    assert.equal(o.radius,(key==='X'?5.25:3.15)*metre);
+    assert(!s.cast(a,key,0,0,false,{x:21*metre+.01,z:0}));
+    const o=cast(key,0,false,{x:21*metre,z:0});
+    assert.equal(o.radius,(key==='X'?5.25:2.75)*metre);
     if(key==='E') {
-      const check=d=>s.blocked({x:0,y:.48,z:d*metre},{x:22,y:.48,z:d*metre});
-      assert(check(3.14));assert(!check(3.16));
+      const check=d=>s.blocked({x:0,y:.48,z:d*metre},{x:28,y:.48,z:d*metre});
+      assert(check(2.74));assert(!check(2.76));
     }
   }
 });
@@ -657,7 +657,7 @@ test('Dune E sticks to the first wall, waits 450 ms and warns two seconds before
   assert(orb.z>-3 && orb.z<-2.7 && orb.y>1.6);
   const line=()=>s.blocked({x:-6,y:orb.y,z:orb.z},{x:6,y:orb.y,z:orb.z});
   step(.44);assert(!line());assert(!cues.includes('smokeDrop'));
-  step(.01);assert(line());assert.equal(orb.radius,3.15*metre);
+  step(.01);assert(line());assert.equal(orb.radius,2.75*metre);
   assert.equal(cues.filter(n=>n==='smokeDrop').length,1);
   step(12.49);assert(!cues.includes('smokeWarning'));
   step(.01);assert.equal(cues.at(-1),'smokeWarning');
@@ -803,7 +803,7 @@ test('free and carried charges cannot be sold, undoing bonus smoke keeps the fre
 test('Bastion and Dune smoke only blocks sight across the spherical shell',()=>{
   const {s}=match();
   for(const sand of [false,true]) {
-    const radius=3.15*metre;
+    const radius=2.75*metre;
     const cloud={kind:'smoke',sand,x:3,y:1,z:2,radius,age:2,duration:sand?14.5:16};
     s.objects.add(cloud);
     const at=(x,y=0)=>({x:x+3,y:1+(sand?0:.45)+y,z:2});
@@ -1188,7 +1188,7 @@ test('Bruma C slows at contact, pulls once after 800 ms and cannot overshoot',()
 test('Cold smoke lasts 13 seconds, slows opponents only on entry and exit, and recovers after 45',()=>{
   const {a,b,c,k,s,step,cast}=match('Bruma');
   const cloud=cast('E',0,false,{x:1,z:0});
-  assert.equal(cloud.radius,3.3*metre);assert.equal(k.cooldown,45);
+  assert.equal(cloud.radius,2.75*metre);assert.equal(k.cooldown,45);
   b.x=c.x=1;step(.02);assert.equal(b.kit.chill,.75);assert.equal(c.kit.chill+k.chill,0);
   step(.76);assert.equal(pace(b),1);
   b.x=7;step(.02);assert.equal(b.kit.chill,.75);

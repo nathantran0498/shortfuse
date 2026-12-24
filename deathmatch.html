@@ -7,7 +7,7 @@
 <link rel="icon" href="shortfuse.png">
 <link rel="stylesheet" href="team.css?v=hud1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<link rel="stylesheet" href="sensitivity.css">
+<link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="shop.css?v=armory1">
 <link rel="stylesheet" href="briefing.css?v=names1">
 <link rel="stylesheet" href="hud.css?v=faces1">
@@ -26,7 +26,7 @@
     <div class="wing"><strong id="orange">0</strong><div class="members" id="redMembers" role="img" hidden></div></div>
   </header>
   <div id="portTotal"></div>
-  <div id="portSwap" hidden><kbd>B</kbd> Đổi súng trong nhà</div>
+  <div id="portSwap" hidden><kbd data-key-code="KeyB">B</kbd> Đổi súng trong nhà</div>
   <section id="portPicker" aria-labelledby="portTitle" hidden>
     <div class="portLine"><div><div id="portPhase"></div><h2 id="portTitle">Chọn vũ khí</h2></div><strong id="portArmor"></strong></div>
     <div id="portGuns"></div>
@@ -73,6 +73,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=coins1"></script>
+<script type="module" src="deathmatch.js?v=options1"></script>
 </body>
 </html>

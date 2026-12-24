@@ -1,7 +1,8 @@
+import {mountSurface,seamPoint} from './mount-surface.js';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
-import {aftershock,sensor} from './coda-motion.js?v=sonic2';
-import {acousticKit,codaKinds} from './coda.js?v=offline1';
+import {aftershock,sensor} from './coda-motion.js?v=options1';
+import {acousticKit,codaKinds} from './coda.js?v=options1';
 import {perfumeDevices,shapeWild,crossesWild,updateWild,atomizerRange,atomizerHalfAngle} from './amore.js?v=setup4';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
@@ -10,11 +11,11 @@ import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=scoutLaser1';
 import {cameraSees} from './spotting.js?v=speare1';
 import {normalFov} from './scope.js';
 import {duration} from './status-effects.js?v=rose2';
-import {centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=setup4';
+import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=options1';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {lensY,limitedSight} from './remote-effects.js';
-import {agents,full,useSkill,tickKit,pace} from './agents.js?v=port3';
+import {agents,full,useSkill,tickKit,pace} from './agents.js?v=options1';
 import {distance,feet} from './arena.js?v=fort1';
 import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js?v=pressure1';
 import {gates} from './rounds.js?v=setup1';
@@ -63,7 +64,7 @@ const type={
 };
 export const kindOf=(p,key)=>type[p.hero][key];
 const strength={atomizer:80,wall:wallHealth,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
-export const bastionRange=16;
+export const bastionRange=21;
 const deviceRange=6.5;
 export const throwRanges={
   pressure:throwRange,prism:throwRange,
@@ -71,8 +72,7 @@ export const throwRanges={
   grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
 };
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
-const smokeRadius=3.15;
-export const radii={cyclone:12,coldSmoke:3.3,pressure:3.6,optic:optics.range,perfume:3.25,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
+export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,p.controlled?lensY(p):1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -90,7 +90,7 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout,walls,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
+export function createSkills({roster,arena,layout,walls,architecture,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
   const ground=arena.ground||(()=>0);
   const objects=new Set(),base=walls.length;
   // Keep controllable devices out of the player roster (damage, scoring,
@@ -127,7 +127,8 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     return walls.some(box=>!box.transparent && intersectCover(aimRay,box,contact) && a.distanceToSquared(contact)<length);
   }
   const blasts=new Set();
-  const coda=acousticKit({separated,targets,roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const surface=mountSurface(architecture,walls,base);
+  const coda=acousticKit({surface,separated,targets,roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
   const light=opticsKit({arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
   const scent=perfumeDevices({separated,targets,roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
   let wildPreview;
@@ -135,7 +136,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     wildPreview=null;
     const blocks=[...objects].filter(o=>o.kind==='wall' || o.barrier);
     walls.splice(base,Infinity,...blocks.map(o=>o.barrier||o.box));
-    arena.setWalls(blocks.map(o=>[o.x,o.z,o.w,o.d,o.y+o.h,'fortification',o.y,o.kind==='wall'?o.yaw:0]));
+    arena.setWalls(blocks.map(o=>[o.x,o.z,o.w,o.d,o.y+o.h,'fortification',o.y,o.yaw]));
     for(const o of objects) {
       if(o.kind==='wild') shapeWild(o,walls,arena);
       if(o.support && !walls.includes(o.support)) remove(o);
@@ -246,7 +247,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     let best,score=-Infinity;
     const dir=view.getWorldDirection(new Vector3());
     for(const o of objects) if(o.owner===p && !o.perfume && !o.trigger && o.kind!=='oilJet' && (o.kind!=='sensor'||o.box) && within(p,o.seam||o,8) && !o.flying) {
-      const delta=vec(o.seam||o).add(v(0,(o.seamHeight||o.h)/2,0)).sub(view.position);
+      const delta=(o.seam?seamPoint(o,new Vector3()):vec(o).add(v(0,o.h/2,0))).sub(view.position);
       const n=dir.dot(delta.clone().normalize())-.003*delta.length();
       if(n>score && (!gun || n>.96)) {best=o;score=n;}
     }
@@ -254,32 +255,42 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   // Resolve both the hologram and the real click against current obstacles.
   function placement(p,kind,yaw,pitch,buying,wallYaw=yaw) {
-    if(kind==='rift') {
-      const hit=wallHit(eyes(p),forward(yaw,pitch),12*metre);
-      const reason='Ngắm vào mặt tường trong 12 m';
-      if(!hit || hit.horizontal || hit.ceiling || hit.box.transparent || hit.pos.y>arena.ceiling(hit.pos.x,hit.pos.z)) return {valid:false,reason};
-      // Rift barriers span a map axis even on a rotated anchor surface.
-      const axis=forward(Math.round(hit.yaw/(Math.PI/2))*Math.PI/2);
-      const seam=hit.pos.addScaledVector(forward(hit.yaw),.04);
-      seam.y=ground(seam.x,seam.z)+.15;
-      const alongX=Math.abs(axis.x)>.5;
-      const edge=alongX?layout.bounds[0]-axis.x*seam.x:layout.bounds[1]-axis.z*seam.z;
-      const limit=Math.min(edge,7*metre),next=wallHit(seam,axis,limit);
-      const length=next?seam.distanceTo(next.pos):limit;
-      const mid=seam.clone().addScaledVector(axis,length/2);
-      const at={x:mid.x,z:mid.z,y:ground(mid.x,mid.z),h:2.35*metre,w:alongX?length:.11,d:alongX?.11:length,
-        seam,seamYaw:hit.yaw,seamHeight:Math.min(hit.box.max.y-ground(seam.x,seam.z),2.35*metre)};
-      const allowed=!buying || insideGate(p.team,seam.z);
-      return {at,valid:allowed && length>.7,reason:allowed?'Chọn khoảng trống rộng hơn':'Ngoài khu vực mua đồ'};
-    }
-    if(kind==='camera' || kind==='atomizer') {
-      const start=eyes(p),hit=wallHit(start,forward(yaw,pitch),12*metre);
-      if(!hit) return {valid:false,reason:'Ngắm vào tường trong phạm vi 12 m'};
-      const valid=!hit.horizontal && !hit.ceiling && !hit.box.transparent && hit.pos.y+.17<=arena.ceiling(hit.pos.x,hit.pos.z) && hit.pos.y>=ground(hit.pos.x,hit.pos.z)+.22 && hit.pos.y<=ground(hit.pos.x,hit.pos.z)+(kind==='atomizer'?2.8:2.75)*metre && hit.pos.y<=start.y+2.95;
-      const pos=hit.pos.addScaledVector(forward(hit.yaw),.18);
-      const allowed=!buying || insideGate(p.team,pos.z);
-      return {valid:valid && allowed,reason:!allowed?'Ngoài khu vực mua đồ':kind==='atomizer'?'Chọn mặt tường cao tối đa 2,8 m':'Chọn mặt tường cao tối đa 2,75 m',
-        at:{x:pos.x,y:pos.y-.13,z:pos.z,yaw:hit.yaw,base:hit.yaw,w:.29,h:.3,d:.29}};
+    if(kind==='rift' || kind==='camera' || kind==='atomizer') {
+      const start=eyes(p),hit=surface.trace(start,forward(yaw,pitch),12*metre);
+      const reason='Chọn mặt tường đủ phẳng trong phạm vi 12 m';
+      if(!hit || hit.box?.gate || hit.box?.transparent || Math.abs(hit.normal.y)>.95 ||
+         hit.pos.y>arena.ceiling(hit.pos.x,hit.pos.z)) return {valid:false,reason};
+      const {pos,normal}=hit,base=Math.atan2(-normal.x,-normal.z),tilt=Math.asin(normal.y);
+      const axis=forward(base),up=v(0,1,0).addScaledVector(normal,-normal.y).normalize();
+      const flat=surface.supported(hit,kind==='rift'?.16:.12);
+      const support=hit.box?.panel?hit.box:undefined;
+      if(kind==='rift') {
+        // Follow the plane down to its foot. Only the raised barrier is vertical.
+        const seam=pos.clone();
+        for(let i=0;i<2;i++) seam.addScaledVector(up,(ground(seam.x,seam.z)-seam.y)/up.y);
+        seam.addScaledVector(axis,.04);
+        seam.y+=.15;
+        const edge=(bound,x,dx)=>Math.abs(dx)<1e-8?Infinity:(bound-Math.sign(dx)*x)/Math.abs(dx);
+        const limit=Math.min(edge(layout.bounds[0],seam.x,axis.x),edge(layout.bounds[1],seam.z,axis.z),7*metre);
+        const rayStart=seam.clone().addScaledVector(axis,Math.max(0,.15*Math.tan(tilt)));
+        const next=surface.trace(rayStart,axis,limit-seam.distanceTo(rayStart));
+        const length=next?seam.distanceTo(next.pos):limit;
+        const mid=seam.clone().addScaledVector(axis,length/2);
+        const high=Math.min((hit.box?.max.y??Infinity)-seam.y+.15,2.35*metre);
+        const at={x:mid.x,z:mid.z,y:ground(mid.x,mid.z),h:2.35*metre,w:.11,d:length,yaw:base,support,seamUp:up,
+          seam,seamYaw:base,seamTilt:tilt,seamHeight:high/up.y};
+        const allowed=!buying || insideGate(p.team,seam.z);
+        return {at,valid:flat && allowed && length>.7,reason:!flat?reason:allowed?'Chọn khoảng trống rộng hơn':'Ngoài khu vực mua đồ'};
+      }
+      const groundY=ground(pos.x,pos.z);
+      const valid=flat && pos.y+.17<=arena.ceiling(pos.x,pos.z) && pos.y>=groundY+.22 &&
+        pos.y<=groundY+(kind==='atomizer'?2.8:2.75)*metre && pos.y<=start.y+2.95;
+      // Offset by the back plate in the device's local frame.
+      const camera=kind==='camera';
+      const pivot=pos.clone().addScaledVector(normal,camera?.222:.14).addScaledVector(up,camera?-.133:-.141);
+      const allowed=!buying || insideGate(p.team,pivot.z);
+      return {valid:valid && allowed,reason:!flat?reason:!allowed?'Ngoài khu vực mua đồ':camera?'Chọn mặt tường cao tối đa 2,75 m':'Chọn mặt tường cao tối đa 2,8 m',
+        at:{x:pivot.x,y:pivot.y,z:pivot.z,yaw:base,base,tilt,pitch:tilt,support,w:.29,h:.3,d:.29}};
     }
     const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='drone'?1:kind==='wall'?5:6);
     const at={x:pos.x,z:pos.z,y:pos.y};
@@ -405,7 +416,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(kind==='perfume') {
       const device=owned(p,kind);
       if(device) {
-        if(device.disabled || device.trigger) return false;
+        if(buying || device.disabled || device.trigger) return false;
         device.trigger=true;device.age=0;sound('confirm',device);
         return true;
       }
@@ -473,6 +484,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
       o.pitch=pitch;
       o.slot=p.guns?.[1]?1:2;
       o.weapon=p.guns?.[o.slot]?.id||'usp';
+      o.weaponSkin=p.guns?.[o.slot]?.skin;
       o.lens=new PerspectiveCamera(normalFov,p.eyes?.aspect||p.aspect||16/9,.025,125);
       o.lens.position.copy(start);o.lens.position.y=ground(p.x,p.z)+1.63;
       o.lens.rotation.set(pitch,yaw,0,'YXZ');o.lens.updateMatrixWorld();
@@ -544,17 +556,17 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
   }
   function raiseRift(o) {
     o.age=0;
-    o.barrier=boxFor(o);
+    o.barrier=wallBox(o);
     o.barrier.transparent=true;
     rebuild();
     // Move straddling actors just outside the new collision plane.
-    const axis=o.w>o.d?'z':'x';
+    const side=v(Math.cos(o.yaw),0,-Math.sin(o.yaw));
     for(const q of roster) if(q.hp && !arena.clear(q.x,q.z,feet(q))) {
-      const sign=Math.sign(q[axis]-o[axis])||1;
+      const offset=(q.x-o.x)*side.x+(q.z-o.z)*side.z;
       for(const delta of [.41,-.41,.6,-.6]) {
-        const test={x:q.x,z:q.z};
-        test[axis]=o[axis]+sign*delta;
-        if(arena.clear(test.x,test.z)) {q[axis]=test[axis];break;}
+        const shift=(Math.sign(offset)||1)*delta-offset;
+        const x=q.x+side.x*shift,z=q.z+side.z*shift;
+        if(arena.clear(x,z,feet(q))) {q.x=x;q.z=z;break;}
       }
     }
     alert(o.owner.team,'Vết rách phát hiện địch',o);
@@ -731,10 +743,10 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
     if(o.kind==='rift') {
       // Measure against the crack on the wall, never the centre of its trip line.
       if(o.barrier) return true;
-      const base=o.seam.y-.15;
       const y=eye.y??(eye.ground||0)+(eye.height||0)+1.63-.44*(eye.duck||0);
-      const vertical=y-clamp(y,base,base+o.seamHeight);
-      return Math.hypot(eye.x-o.seam.x,vertical,eye.z-o.seam.z)<=2.25*metre+1e-8;
+      const offset=v(eye.x,y,eye.z).sub(seamPoint(o,contact,0)),up=o.seamUp||v(0,1,0);
+      const along=clamp(offset.dot(up),0,o.seamHeight);
+      return offset.addScaledVector(up,-along).length()<=2.25*metre+1e-8;
     }
     if(o.age+1e-8<1.25 || o.trigger) return true;
     const range=o.kind==='trap'?4.5:o.kind==='alarm'?5.25:0;
@@ -887,7 +899,7 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
 
         continue;
       }
-      if(buying && o.kind!=='perfume' && !o.perfume) continue;
+      if(buying) continue;
       const p=o.owner,t=o.age+1e-8;
       switch(o.kind) {
         case 'anchor':case 'optic':light.update(o);break;
@@ -1000,8 +1012,11 @@ export function createSkills({roster,arena,layout,walls,objective,damage,alert,f
         case 'rift':
           if(o.barrier) {
             if(t>=lifetimes.rift) remove(o);
-          } else if(roster.some(q=>q.hp && q.team!==p.team && Math.abs(q.x-o.x)<o.w/2+.33 &&
-            Math.abs(q.z-o.z)<o.d/2+.33 && feet(q)<o.y+o.h && feet(q)+1.82>o.y)) raiseRift(o);
+          } else if(roster.some(q=>{
+            if(!q.hp || q.team===p.team || feet(q)>=o.y+o.h || feet(q)+1.82<=o.y) return false;
+            const dx=q.x-o.x,dz=q.z-o.z,c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+            return Math.abs(dx*c-dz*s)<o.w/2+.33 && Math.abs(dx*s+dz*c)<o.d/2+.33;
+          })) raiseRift(o);
           break;
         case 'tether': {
           const q=o.target;

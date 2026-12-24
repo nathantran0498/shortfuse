@@ -7,7 +7,7 @@
 <link rel="icon" href="shortfuse.png">
 <link rel="stylesheet" href="team.css?v=hud1">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-<link rel="stylesheet" href="sensitivity.css">
+<link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="shop.css?v=armory1">
 <link rel="stylesheet" href="defuse.css?v=armory1">
 <link rel="stylesheet" href="briefing.css?v=names1">
@@ -51,8 +51,8 @@
     </div>
     <div class="loadout">
       <div class="wallet">
-        <span id="bombSlot" hidden><kbd>4</kbd> Bom</span>
-        <span id="buyKey"><kbd>B</kbd> Mua</span><strong id="cash"></strong>
+        <span id="bombSlot" hidden><kbd data-key-code="Digit4">4</kbd> Bom</span>
+        <span id="buyKey"><kbd data-key-code="KeyB">B</kbd> Mua</span><strong id="cash"></strong>
       </div>
       <div id="score"></div>
     </div>
@@ -78,6 +78,6 @@
   <button id="play" disabled>Đang tải bản đồ…</button>
   <nav><a href="./#modes">← Chọn chế độ</a><a href="range.html">Trường tập bắn</a></nav>
 </dialog>
-<script type="module" src="deathmatch.js?v=coins1"></script>
+<script type="module" src="deathmatch.js?v=options1"></script>
 </body>
 </html>

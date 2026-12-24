@@ -1,3 +1,4 @@
+import {keyLabel} from './controls.js';
 import {bindCase,taps} from './case-motion.js?v=speare1';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
@@ -94,10 +95,10 @@ export function createCase(world,asset,o,player,arena) {
     let text;
     if(o.winner!==null) text=o.reason;
     else if(working) text=(o.site?'Đang gỡ':'Đang đặt')+'  ·  '+o.progress.toFixed(1)+' / '+limit+' s';
-    else if(o.action(player)) text=o.site?'Giữ 4 để gỡ bom':'Giữ 4 để đặt bom tại '+o.siteAt(player).name;
+    else if(o.action(player)) text=o.site?'Giữ '+keyLabel('Digit4')+' để gỡ bom':'Giữ '+keyLabel('Digit4')+' để đặt bom tại '+o.siteAt(player).name;
     else if(o.site) text=(player.team?'Bảo vệ bom':'Gỡ bom')+' tại '+o.site.name+'  ·  '+distance(player,o.position).toFixed(1)+' m';
     else if(!player.team) text='Canh hai điểm A và B';
-    else if(carrying) text='Đến A hoặc B rồi giữ 4 để đặt';
+    else if(carrying) text='Đến A hoặc B rồi giữ '+keyLabel('Digit4')+' để đặt';
     else text=o.carrier?o.carrier.name+' đang giữ bom':'Chạy qua để nhặt bom  ·  '+distance(player,o.position).toFixed(1)+' m';
     el('mission').textContent=text+(o.half && o.winner===null && !player.team?'  ·  Đã gỡ một nửa':'');
     el('work').hidden=!working;

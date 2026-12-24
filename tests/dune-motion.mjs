@@ -332,3 +332,19 @@ test('Amoré Q is instant, C E X animate on both rigs and reactivating E skips e
   player.kit.E=0;controller.press('E',0,0);
   assert(!controller.active);assert.equal(calls.at(-1).key,'E');
 });
+
+test('Barrier phase allows placing, not operating, a camera or perfume device',()=>{
+  for(const [hero,kind] of [['Amore','perfume'],['Miro','camera']]) {
+    const phase={buying:true},messages=[];
+    const {controller,skills,player,calls}=demo(hero,m=>messages.push(m),phase);
+    const device={kind};
+    skills.owned=(_,name)=>name===kind?device:null;
+    controller.press('E',0,0);
+    assert(!player.remote && !controller.active && !calls.length);
+    assert.match(messages[0],/Chờ rào/);
+    phase.buying=false;
+    controller.press('E',0,0);
+    if(kind==='camera') assert.equal(player.remote,device);
+    else assert.equal(calls[0].key,'E');
+  }
+});

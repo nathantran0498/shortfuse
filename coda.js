@@ -2,7 +2,7 @@ import {reflected} from './vitra.js?v=vitra78';
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
+import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=options1';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
@@ -13,7 +13,7 @@ const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
 const cone=Math.cos(aftershock.halfAngle);
 
-export function acousticKit({separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
+export function acousticKit({surface,separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
     if(!noises.has(kind) || !roster.includes(p) || !p.hp) return;
@@ -76,8 +76,9 @@ export function acousticKit({separated,objects,blasts,roster,targets=()=>roster,
   function init(o,start,dir,pitch,short) {
     const p=o.owner;
     if(o.kind==='sensor') {
-      o.path=fireSensor(start,dir,walls,arena);
+      o.path=fireSensor(start,dir,walls,arena,surface);
       if(!o.path) return false;
+      o.support=o.path.support;
       o.state=o.path.sample(0);
       move(o,start);
     } else if(o.kind==='interrupter') {

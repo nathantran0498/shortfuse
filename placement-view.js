@@ -235,7 +235,7 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
       model.scale.set(result.width,result.width,result.length);
       model.rotation.set(result.pitch,at.yaw,0,'YXZ');
     } else if(result.normal) model.quaternion.setFromUnitVectors(up,result.normal);
-    else model.rotation.y=at.yaw||0;
+    else model.rotation.set(at.tilt||0,at.yaw||0,0,'YXZ');
     uniforms.time.value+=dt;
     const tint=uniforms.tint.value.setHex(valid?color:0xff354c);
     ink.color.copy(tint);wire.color.copy(tint);dots.color.copy(tint);

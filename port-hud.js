@@ -1,3 +1,4 @@
+import {keyLabel} from './controls.js';
 import {guns,store} from './loadout.js?v=vitra78';
 import {stages,targetKills,transitionSeconds} from './tdm.js?v=port3';
 
@@ -20,7 +21,7 @@ export function createPortHud(game,player,choose) {
       list.replaceChildren(...weapons.map((id,i)=>{
         const b=document.createElement('button'),g=guns[id];
         b.type='button';
-        b.innerHTML=`<span><kbd>${i+1}</kbd>${g.name}</span>
+        b.innerHTML=`<span><kbd data-key-code="Digit${i+1}">${keyLabel('Digit'+(i+1))}</kbd>${g.name}</span>
           <img alt="" src="models/${id}.webp?v=black1">
           <small>${g.damage.body} sát thương thân <b>${g.capacity} / ${g.reserve}</b></small>`;
         b.onclick=()=>choose(id);

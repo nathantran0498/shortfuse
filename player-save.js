@@ -1,3 +1,4 @@
+import {optionsKey,cleanOptions,readOptions} from './controls.js';
 import {walletKey,readWallet,newWallet,validateWallet} from './skin-choice.js';
 import {averageCombatScore} from './scoreboard.js?v=coins1';
 import {cleanName,savedName} from './profile.js?v=names1';
@@ -75,6 +76,7 @@ export function exportSave() {
     mouse:Number(localStorage.getItem('shortfuse.mouse')??100),
     music:localStorage.getItem('shortfuse.music')!=='off'
   };
+  if(localStorage.getItem(optionsKey)) settings.controls=readOptions();
   return JSON.stringify({game:'Shortfuse',version:2,wallet:readWallet(),name:nameOf(savedName()),settings,history:recentMatches()});
 }
 export function parseSave(text) {
@@ -83,13 +85,15 @@ export function parseSave(text) {
   const {mouse,volume,music}=data.settings;
   check(typeof music==='boolean' && mouse%5===0);
   return {wallet:data.version===1?newWallet():validateWallet(data.wallet),name:nameOf(data.name),history:validateHistory(data.history),
-    settings:{mouse:integer(mouse,10,300),volume:integer(volume,0,100),music}};
+    settings:{mouse:integer(mouse,10,300),volume:integer(volume,0,100),music,
+      ...(data.settings.controls?{controls:cleanOptions(data.settings.controls)}:{})}};
 }
 export function restoreSave({name,history,settings,wallet}) {
   writeEntries([
     [walletKey,JSON.stringify(validateWallet(wallet))],
     [historyKey,JSON.stringify(history)],['shortfuse.mouse',String(settings.mouse)],
     ['shortfuse.volume',String(settings.volume)],['shortfuse.music',settings.music?'on':'off'],
+    ...(settings.controls?[[optionsKey,JSON.stringify(cleanOptions(settings.controls))]]:[]),
     ['shortfuse.name',name]
   ]);
 }

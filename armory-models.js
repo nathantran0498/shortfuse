@@ -1,4 +1,4 @@
-import {guns} from './loadout.js?v=armory1';
+import {guns,gunSkin} from './loadout.js?v=options1';
 
 // Each weapon attaches to the animated parts on the common rig.
 function mount(parent,part,library) {
@@ -65,8 +65,8 @@ export function fitWeapon(root,id,library) {
   mount(find('AK47'),variant?id+'Body':null,library);
 }
 
-export function weaponParts(library,owner,id) {
-  return library.variants?.get(owner.skinLoadout?.[id])??library.stock??library;
+export function weaponParts(library,owner,gun) {
+  return library.variants?.get(gunSkin(owner,gun))??library.stock??library;
 }
 
 export function bindArsenal(actor,library,...rigs) {
@@ -77,7 +77,7 @@ export function bindArsenal(actor,library,...rigs) {
     const id=actor.guns[slot]?.id;
     actor.motion.weaponId=id;
     if(!id) return;
-    const parts=weaponParts(library,actor,id);
+    const parts=weaponParts(library,actor,actor.guns[slot]);
     if(installed[slot]?.id===id && installed[slot].parts===parts) return;
     for(const rig of rigs) fitWeapon(rig,id,parts);
     installed[slot]={id,parts};
@@ -87,9 +87,10 @@ export function bindArsenal(actor,library,...rigs) {
 // mirror() cannot see a skin change between two teammates holding the same gun.
 export function followArsenal(observer,subject) {
   observer.guns=subject.guns;
-  if(observer.skinLoadout===subject.skinLoadout) return;
+  const slot=subject.motion.slot,gun=subject.guns[slot];
+  if(observer.skinLoadout===subject.skinLoadout && observer.followedGun===gun) return;
   observer.skinLoadout=subject.skinLoadout;
-  const slot=subject.motion.slot;
+  observer.followedGun=gun;
   if(subject.guns[slot]?.id && observer.motion.weaponId===subject.guns[slot].id)
     observer.motion.onEquip(slot);
 }

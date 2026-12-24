@@ -2,18 +2,19 @@ import {goldsmithLibrary} from './goldsmith.js';
 import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {createWeaponPanel,showClock} from './hud.js?v=damage1';
-import {createRadar} from './radar.js?v=radar1';
+import {createWeaponPanel,showClock} from './hud.js?v=options1';
+import {createRadar} from './radar.js?v=options1';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=goldsmith1';
-import {createShop} from './shop.js?v=armory1';
+import {bindArsenal} from './armory-models.js?v=options1';
+import {createShop} from './shop.js?v=options1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
-import {createWeaponAudio} from './weapon-audio.js?v=grip2';
-import {sensitivityControl} from './sensitivity.js';
+import {createWeaponAudio} from './weapon-audio.js?v=options1';
+import {createSettings} from './settings.js';
+import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=grip2';
-import {freshGun,currentGun,guns} from './loadout.js?v=damage1';
+import {freshGun,currentGun,guns} from './loadout.js?v=options1';
 import {loadModel} from './game-assets.js?v=finish4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -21,7 +22,6 @@ import {createHandMotion} from './hand-motion.js?v=grip2';
 
 const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
 const button = dialog.querySelector('button'), message = document.querySelector('#message');
-const mouseScale=sensitivityControl(dialog);
 const practice={};
 let held=false;
 const showWeapon=createWeaponPanel(document.querySelector('#score'));
@@ -36,7 +36,10 @@ const recoil=new Recoil();
 const bounds=[8.1,11.25],caseSize=[2.82,1.88];
 const radar=createRadar({bounds,walls:cases.map(([x,z])=>[x,z,...caseSize]),targets});
 const audio=createWeaponAudio(dialog,camera,kind=>{radar.emit(kind);});
+const settings=createSettings({audio,menu:dialog,reticle:dot});
+const {mouseScale}=settings;
 const confirmProfile=matchProfile(button);
+message.textContent=message.textContent.replace('Nhấn B','Nhấn '+keyLabel('KeyB'));
 let renderer, hands, motion, architecture, marks;
 let state='ready', time=60, score=0, step=0, bob=0, dragged=false;
 let yaw=0,pitch=0, previous=performance.now();
@@ -73,7 +76,12 @@ function pause(end=false){
   hud.hidden=true;state=end?'end':'paused';keys.clear();dragged=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   message.textContent=end?(score===5?'Trúng cả 5 bia!':'Hết giờ · '+score+'/5 bia'):'Đã tạm dừng';
-  button.textContent=end?'Chơi lại':'Tiếp tục';dialog.open=true;
+  if(!end) {
+    audio.pause();
+    settings.open(()=>button.onclick(),'Trường tập bắn · '+score+' / '+targets.length+' bia');
+    return;
+  }
+  button.textContent='Chơi lại';dialog.open=true;
 }
 function shoot(heavy=false,repeat=false){
   if(state!=='play') return;
@@ -167,7 +175,7 @@ button.onclick=()=>{
 };
 document.addEventListener('pointerlockchange',()=>{
   // A lock requested on entry can arrive after B has already opened the shop.
-  if(state==='shop' && document.pointerLockElement===canvas) {
+  if((state==='shop'||state==='paused') && document.pointerLockElement===canvas) {
     document.exitPointerLock();
     return;
   }
@@ -178,11 +186,16 @@ canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;held=e.button===0;shoot(e.button===2);}};
 window.onmouseup=()=>dragged=held=false;
 window.onkeydown=e=>{
-  if(state==='shop' && ['KeyB','Escape'].includes(e.code) && !e.repeat) {
-    e.preventDefault();closeShop();return;
+  const code=actionCode(e.code);
+  if(!code) return;
+  if((state==='play'||state==='shop') && (code==='Escape'||code==='Tab'||e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))) e.preventDefault();
+  if(state==='shop' && ['KeyB','Escape'].includes(code) && !e.repeat) {
+    if(code==='Escape') {shop.close();state='play';pause();}
+    else closeShop();
+    return;
   }
   if(state!=='play')return;
-  if(e.code==='KeyB'&&!e.repeat) {
+  if(code==='KeyB'&&!e.repeat) {
     scope.update(false);
     hud.hidden=true;state='shop';
     keys.clear();
@@ -191,14 +204,14 @@ window.onkeydown=e=>{
     shop.open();
     return;
   }
-  keys.add(e.code);
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-  if(e.code==='Escape')pause();
-  if(e.code==='Space'&&!e.repeat)jump(practice,audio);
-  if (['Digit1','Digit2','Digit3'].includes(e.code)) motion.equip(Number(e.code.at(-1)));
-  if(e.code==='KeyR') reload(practice);
+  keys.add(code);
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
+  if(code==='Escape')pause();
+  if(code==='Space'&&!e.repeat)jump(practice,audio);
+  if (['Digit1','Digit2','Digit3'].includes(code)) motion.equip(Number(code.at(-1)));
+  if(code==='KeyR') reload(practice);
 };
-window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>pause();
+window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=()=>pause();
 document.onvisibilitychange=()=>{if(document.hidden)pause();};
 try{
   renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.autoClear=false;

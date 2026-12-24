@@ -255,12 +255,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   const announcements=new Map();
   const loading=new AbortController();
   const buffers=new Map();
-  const label=document.createElement('label');
-  label.className='sensitivity';
-  label.innerHTML='Âm thanh <input type="range" min="0" max="100" value="65" aria-label="Âm thanh"><output></output>';
-  menu.querySelector('button').before(label);
-  const input=label.querySelector('input');
-  try {input.value=localStorage.getItem('shortfuse.volume')??65;} catch {}
+  let master=.65,effectsLevel=1,voiceLevel=1,effectsBus,voiceBus;
+  const paused=new Set();
   let muffled=false,nextStatic=0;
   const staticSounds=new Set();
   const localSounds=new Map();
@@ -275,7 +271,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       if(!wind) {
         const node=context.createBufferSource(),gain=context.createGain();
         node.buffer=buffers.get('brWind');node.loop=true;
-        node.connect(gain);gain.connect(output);gain.gain.value=0;node.start();
+        node.connect(gain);gain.connect(effectsBus);gain.gain.value=0;node.start();
         wind={node,gain};
       }
       wind.gain.gain.setTargetAtTime(stormLevel,context.currentTime,.045);
@@ -295,15 +291,22 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
   }
   function volume() {
-    label.querySelector('output').value=input.value+'%';
-    if(output) output.gain.setTargetAtTime(input.valueAsNumber/100*(muffled?.17:1),context.currentTime,.035);
+    if(!output) return;
+    output.gain.setTargetAtTime(master*(muffled?.17:1),context.currentTime,.035);
+    effectsBus.gain.setTargetAtTime(effectsLevel,context.currentTime,.035);
+    voiceBus.gain.setTargetAtTime(voiceLevel,context.currentTime,.035);
   }
-  input.oninput=()=>{
+  function mix(total,effects,lines) {
+    master=total/100;effectsLevel=effects/100;voiceLevel=lines/100;
     volume();
-    try {localStorage.setItem('shortfuse.volume',input.value);} catch {}
-  };
-  volume();
-
+  }
+  function pause() {
+    if(!context || disabled) return;
+    for(const {voice} of announcements.values()) if(!voice.paused && !voice.ended) {
+      voice.pause();paused.add(voice);
+    }
+    context.suspend().catch(()=>{});
+  }
   function start() {
     if(disabled) return;
     try {
@@ -314,7 +317,9 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
           fetch(weatherURL(name),{signal:loading.signal}).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
             .then(buffer=>{if(!loading.signal.aborted) buffers.set(name,buffer);}).catch(()=>{});
         }
-        voices=createVoiceEffects(context,output,camera,listener);
+        effectsBus=context.createGain();effectsBus.connect(output);
+        voiceBus=context.createGain();voiceBus.connect(output);
+        voices=createVoiceEffects(context,voiceBus,camera,listener);
         const limiter=context.createDynamicsCompressor();
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
@@ -322,10 +327,11 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         output.connect(limiter).connect(context.destination);
         volume();
       }
-      if(context.state!=='running') context.resume().catch(()=>{});
+      if(context.state!=='running' || paused.size) context.resume().catch(()=>{});
+      for(const voice of paused) voice.play().catch(()=>{});
+      paused.clear();
     } catch {
       disabled=true;
-      input.disabled=true;
     }
   }
   function play(name,slot,source=null,weaponId) {
@@ -333,7 +339,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
     const gainAtListener=kind && worldSound?worldSound(kind,source):undefined;
-    if(!context||disabled||!input.valueAsNumber||gainAtListener===0 || (source && isolated(source))) return;
+    if(!context||disabled||!master||gainAtListener===0 || (source && isolated(source))) return;
     if(kind==='suppressed') name='suppressed';
     let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
@@ -366,8 +372,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     if(source && context.createStereoPanner) {
       const stereo=context.createStereoPanner();
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
-      gain.connect(stereo).connect(output);
-    } else gain.connect(output);
+      gain.connect(stereo).connect(effectsBus);
+    } else gain.connect(effectsBus);
     if(name==='interference') {
       staticSounds.add(sound);
       sound.onended=()=>staticSounds.delete(sound);
@@ -393,7 +399,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     return announcements.get(name).voice;
   }
   function announce(name,level=1,isDistant,speaker) {
-    if(speaker?.hp<=0 || (speaker && isolated(speaker)) || !input.valueAsNumber) return;
+    if(speaker?.hp<=0 || (speaker && isolated(speaker)) || !master) return;
     const voice=preloadAnnouncement(name);
     if(!voice) return;
     voices.start(announcements.get(name),name,isDistant,speaker);
@@ -422,6 +428,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       voice.load();
     }
     announcements.clear();
+    paused.clear();
     muffled=false;
     volume();
   }
@@ -430,6 +437,6 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     disabled=true;
     if(context && context.state!=='closed') context.close().catch(()=>{});
   }
-  return {start,play,bind,announce,preloadAnnouncement,hearing,endMatch,dispose,silence:p=>voices?.silence(p),
-    get calls(){return input.valueAsNumber?voices?.active:null;}};
+  return {start,pause,mix,play,bind,announce,preloadAnnouncement,hearing,endMatch,dispose,silence:p=>voices?.silence(p),
+    get calls(){return master?voices?.active:null;}};
 }

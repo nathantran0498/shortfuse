@@ -217,3 +217,15 @@ test('Failed writes cannot spend coins or save a match without crediting the pla
   assert.throws(()=>buyGoldsmith(),/Quota/);
   assert.deepEqual(values,original);
 });
+
+test('Custom key bindings, crosshair and volume mix survive a save transfer',async t=>{
+  const values=storage(t);
+  const {optionsKey,cleanOptions}=await import('../controls.js');
+  const prefs=cleanOptions({voices:60,effects:24,musicLevel:31,sight:{dot:false,offset:8}});
+  prefs.bindings.KeyR='KeyT';
+  values.set(optionsKey,JSON.stringify(prefs));
+  const file=exportSave();
+  values.clear();
+  restoreSave(parseSave(file));
+  assert.deepEqual(JSON.parse(values.get(optionsKey)),prefs);
+});

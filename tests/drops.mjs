@@ -65,7 +65,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       const rolls=[.95,.05];
       const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
       assert.equal(hasGoldsmith(),false);
-      const loose=createDrops(scene,hands,{clear:()=>true,dropPoint:()=>null},()=>{},library);
+      const loose=createDrops(scene,hands,{open:()=>true,clear:()=>true,dropPoint:()=>null},()=>{},library);
       const driver=await load('WeaponDriver');
       for(const actor of [player,bot,opponent]) {
         const rig=driver.clone();
@@ -90,6 +90,30 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         if(!observer.motion.weaponId) observer.motion.onEquip(2);
         assert.equal(view.getObjectByName('Fresh_Magazine_plate').material.name.startsWith('24K'),actor===bot);
       }
+      // Trade two Deagles twice without changing the observer or either wallet.
+      for(const actor of [bot,player]) {
+        actor.hp=100;
+        actor.motion.equip=actor.motion.onEquip;
+      }
+      const gold=()=>view.getObjectByName('Fresh_Magazine_plate').material.name.startsWith('24K');
+      loose.onDeath(bot);
+      loose.onDeath(player);
+      assert(loose.update(1,player));
+      followArsenal(observer,player);
+      assert(gold());
+      assert.equal(player.guns[2].skin,'goldsmith');
+      assert.equal(hasGoldsmith(),false);
+      assert.deepEqual(player.skinLoadout,{});
+      assert(loose.update(1,bot));
+      assert.equal(bot.guns[2].skin,null);
+      loose.onDeath(player);
+      loose.onDeath(bot);
+      assert(loose.update(1,player));
+      followArsenal(observer,player);
+      assert(!gold());
+      assert(loose.update(1,bot));
+      assert.equal(bot.guns[2].skin,'goldsmith');
+      assert.equal(scene.children.length,0);
       assert.equal(loads,1);
       wallet={coins:0,owned:['goldsmith'],equipped:null};
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>0);

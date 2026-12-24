@@ -1,5 +1,6 @@
-import {agents,keys} from './agents.js?v=port3';
-import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=port3';
+import {keyLabel,bindingRevision} from './controls.js';
+import {agents,keys} from './agents.js?v=options1';
+import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
 import {sand} from './sand.js';
 import {duration,effectFraction} from './status-effects.js?v=rose2';
@@ -73,10 +74,10 @@ function hintBubble(width,label,content,border='#c1afff',timed=false) {
 
 function satchelHint(ready) {
   const color=ready?'#86f8e1':'#8591a3';
-  return hintBubble(64,ready?'Bấm Q để kích nổ Túi Mù':'Chờ Túi Mù sẵn sàng',`
+  return hintBubble(64,ready?'Bấm '+keyLabel('KeyQ')+' để kích nổ Túi Mù':'Chờ Túi Mù sẵn sàng',`
     <g data-action="detonate" color="${color}" stroke-width="2">
       <rect x="7" y="7" width="21" height="21" rx="4"/>
-      <circle cx="17" cy="17" r="5"/><path d="M19 19l4 4"/>
+      ${keyText('Q',17,22)}
       <path d="M46 5l2 8 8-4-4 8 6 4-9 1-2 7-4-7-9 1 6-6-5-7 8 3Z" fill="${color}" fill-opacity=".24"/>
     </g>`,color,true);
 }
@@ -88,14 +89,17 @@ const repeatActions={
   tether:['Bấm F để kéo về neo','M12 3l3 3-3 3-3-3zM12 9v12M3 13q9 15 18 0'],
   drone:['Bấm C để thoát drone','M10 3H4v18h6m-2-9h13m-6-6 6 6-6 6']
 };
-const keyPaths={Q:'M15 20l6 5M4 14a8 9 0 1 0 16 0 8 9 0 1 0-16 0',
-  E:'M18 5H6v18h12M6 14h10',F:'M18 5H6v18M6 14h10',C:'M19 7a9 10 0 1 0 0 14'};
+function keyText(action,x,y) {
+  const text=keyLabel('Key'+action);
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${Math.min(15,29/text.length)}" font-weight="800" fill="currentColor" stroke="none">${text}</text>`;
+}
 function repeatHint(kind,key,ready) {
   const [label,path]=repeatActions[kind];
   const color=ready?'#86f8e1':'#8591a3';
-  return hintBubble(64,label,`<g data-action="${kind}" stroke="${color}" stroke-width="2">
+  const action=kind==='tether'?'F':key;
+  return hintBubble(64,label.replace('Bấm '+action,'Bấm '+keyLabel('Key'+action)),`<g data-action="${kind}" stroke="${color}" stroke-width="2">
     <rect x="7" y="6" width="22" height="22" rx="4"/>
-    <path transform="translate(10 7) scale(.68)" stroke-width="3" d="${keyPaths[kind==='tether'?'F':key]}"/>
+    ${keyText(action,18,22)}
     <path transform="translate(34 5)" d="${path}"/></g>`,color,true);
 }
 
@@ -119,11 +123,11 @@ export function skillSlot(pov,key,selected,reactivate,equipped,satchel,repeat,ef
   const cells=Array.from({length:meta.max},(_,i)=>i<n?'<i class="filled"></i>':'<i></i>').join('');
   const note=satchel?.seconds?satchel.seconds+'s':reactivate?'↻':k.refills?refillLabel(k,key):key==='E' && k.cooldown?Math.ceil(k.cooldown)+'s':
     key==='E' && agents[pov.hero].role==='Vanguard' && !n?k.kills+'/2':'';
-  return `<div class="skillSlot${selected?' selected':''}" aria-label="${key} · ${meta.name} · ${n}/${meta.max}">
+  return `<div class="skillSlot${selected?' selected':''}" aria-label="${keyLabel('Key'+key)} · ${meta.name} · ${n}/${meta.max}">
     ${satchel?.show?satchelHint(satchel.ready):repeat?repeatHint(repeat,key,!k.suppressed && !k.stun):selected && n?mouseHint(equipped):effect?effectHint(meta,effect):''}
     ${skillIcon(pov.hero,key)}<small>${note}</small>
     <div class="${ultimate?'ultPoints':'charges'}">${cells}</div>
-    <kbd>${key}</kbd>
+    <kbd>${keyLabel('Key'+key)}</kbd>
   </div>`;
 }
 
@@ -165,10 +169,10 @@ export function abilityBar(kit) {
       if(wall?.moving) {rearm='Q';repeat='sandwall';fraction=1-wall.traveled/sand.wallTravel;}
     } else if(pov.hero==='Amore') {
       const device=owned('perfume');
-      if(device && !device.trigger) rearm='E';
+      if(device && !device.reserved && !device.disabled && !device.trigger) rearm='E';
     } else if(pov.hero==='Miro') {
       const camera=owned('camera');
-      if(camera && !camera.disabled) rearm='E';
+      if(camera && !camera.reserved && !camera.disabled) rearm='E';
     }
     const equipped=remote || active?.release?null:active?.bounce?'prismBounce':active?.kind;
     // Adjacent mouse hints are wider than one slot. Keep the equipped action legible.
@@ -184,7 +188,7 @@ export function abilityBar(kit) {
       effects[o.key]=o.kind;
       windows[o.kind]=window;
     }
-    const state=[k.refills && keys.map(key=>refillLabel(k,key)).join(','),effects.Q,effects.C,effects.E,effects.X,equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,repeat,
+    const state=[bindingRevision,k.refills && keys.map(key=>refillLabel(k,key)).join(','),effects.Q,effects.C,effects.E,effects.X,equipped,pov.hero,k.Q,k.C,k.E,k.X,Math.ceil(k.cooldown),k.kills,selected,rearm,repeat,
       !!k.suppressed,!!k.stun,satchel?.seconds,satchel?.show,satchel?.ready].join('|');
     if(state!==last) {
       kit.innerHTML=keys.map(key=>skillSlot(pov,key,key===selected,key===rearm,equipped,

@@ -68,7 +68,7 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
         ctx.beginPath();ctx.moveTo(-width/2,z);ctx.lineTo(width/2,z);paint(false);
       }
     } else if(o.kind==='wall'||o.kind==='sandwall'||o.kind==='rift') {
-      if(o.kind!=='rift') ctx.rotate(-o.yaw);
+      ctx.rotate(-o.yaw);
       const d=o.d||.15;
       ctx.beginPath();ctx.rect(-o.w/2,-d/2,o.w,d);paint();
     } else if(o.kind==='atomizer'||o.kind==='echo') {

@@ -84,3 +84,67 @@ test('Armour gauge drains, cracks spread and both destruction and expiry release
     debris.userData.dispose();g.userData.dispose();
   }
 });
+
+function mounted(hero,angle=.47,tilt=.18,width=7) {
+  const layout={walls:[],spawns:[],bounds:[20,20]},arena=createArena(layout);
+  const p={hero,x:0,z:0,team:0,hp:100,height:0,duck:0,kit:{C:1,E:1,refundable:{C:1}}};
+  const enemy={...p,team:1,x:10,kit:{}};
+  const face=new T.Mesh(new T.PlaneGeometry(width,7),new T.MeshBasicMaterial());
+  face.position.set(0,1.63,-5);
+  face.rotation.set(tilt,angle,0,'YXZ');
+  face.updateMatrixWorld();
+  const normal=new T.Vector3(0,0,1).applyQuaternion(face.quaternion);
+  // This coarse box should not mask the sloped face beneath it.
+  const walls=[new T.Box3(new T.Vector3(-3,0,-6),new T.Vector3(3,4,-4))];
+  const s=createSkills({arena,layout,walls,architecture:face,roster:[p,enemy],sound(){},fx(){},alert(){}});
+  return {s,p,enemy,face,normal,arena};
+}
+
+test('Wall devices follow the real face on straight, diagonal and tilted surfaces',()=>{
+  for(const [hero,key,kind] of [['Miro','E','camera'],['Amore','C','atomizer'],['Coda','E','sensor']]) {
+    for(const [angle,tilt] of [[0,0],[.58,0],[.47,-.25],[-.38,.2]]) {
+      const {s,p,face,normal}=mounted(hero,angle,tilt);
+      const ghost=s.preview(p,kind,0,0);
+      assert(ghost.valid,kind);
+      assert(s.cast(p,key,0,0));
+      const o=s.owned(p,kind);
+      if(kind==='sensor') {
+        assert(o.path.normal.distanceTo(normal)<1e-6);
+        assert(o.path.mount.distanceTo(face.position)<1e-6);
+      } else {
+        const model=createDevice(o);
+        const axis=new T.Vector3(0,0,-1).applyQuaternion(model.quaternion);
+        assert(axis.distanceTo(normal)<1e-6);
+        const anchor=kind==='camera'?new T.Vector3(0,.133,.222):new T.Vector3(0,.141,.14);
+        assert(model.localToWorld(anchor).distanceTo(face.position)<1e-6);
+        assert(model.position.distanceTo(ghost.at)<1e-6);
+      }
+    }
+    const {s,p}=mounted(hero,0,0,.12);
+    assert(!s.preview(p,kind,0,0).valid && !s.cast(p,key,0,0));
+    assert.equal(p.kit[key],1);
+  }
+});
+
+test('Rift preview, contact, model and collision share a diagonal plane',()=>{
+  const {s,p,enemy,normal,arena}=mounted('Suture',.72,0);
+  const preview=s.preview(p,'rift',0,0);
+  assert(preview.valid && s.cast(p,'C',0,0));
+  const o=s.owned(p,'rift'),model=createDevice(o);
+  const direction=new T.Vector3(o.x-o.seam.x,0,o.z-o.seam.z).normalize();
+  assert(direction.distanceTo(normal)<1e-6);
+  assert.equal(o.yaw,preview.at.yaw);
+  const side=new T.Vector3(normal.z,0,-normal.x);
+  Object.assign(enemy,{x:o.x+side.x,z:o.z+side.z});
+  s.tick(.01,false);assert(!o.barrier);
+  Object.assign(enemy,{x:o.x,z:o.z});
+  s.tick(.01,false);assert(o.barrier);
+  assert(arena.clear(enemy.x,enemy.z));
+  model.userData.animate();
+  const panel=model.children[1];
+  assert(Math.abs(new T.Vector3(1,0,0).applyQuaternion(panel.quaternion).dot(normal))>.9999);
+  const mid=new T.Vector3(o.x,1,o.z);
+  assert(!arena.open(mid.clone().add(side),mid.clone().sub(side)));
+  assert(o.barrier.distanceToPoint(mid)<1e-6);
+  assert(o.barrier.distanceToPoint(mid.clone().add(side))>.9);
+});

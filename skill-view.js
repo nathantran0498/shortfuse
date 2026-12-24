@@ -6,7 +6,7 @@ import {warpOrb,riftLights} from './suture-light.js';
 import {alloyBreak} from './alloy-view.js';
 import {laserEffect,laserWarning} from './laser-view.js';
 import {laserHands,laserGun} from './scout-gear.js';
-import {sphericalBlast,circuitIndicator} from './blast-view.js?v=offline1';
+import {sphericalBlast,circuitIndicator} from './blast-view.js?v=options1';
 import {gripFor,heldCoda,codaView} from './coda-devices.js?v=sonic2';
 import {wildMist} from './amore-view.js?v=setup4';
 import {faceEffects} from './face-effects.js?v=spectate1';
@@ -20,17 +20,17 @@ import {sandSurface} from './sand-view.js?v=pressure1';
 import {duneRig,isSandTool} from './dune-motion.js?v=throwNow1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=warpTrail1';
 import {cameraOverlay} from './vision.js?v=spectate1';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=setup4';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=options1';
 import {duration,effectBar} from './status-effects.js?v=sonic2';
-import {placementView,hasPlacement} from './placement-view.js?v=xrange1';
+import {placementView,hasPlacement} from './placement-view.js?v=options1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
 import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=throwNow1';
-import {abilityBar} from './skill-icons.js?v=port3';
-import {droneTime} from './skills.js?v=xrange1';
+import {abilityBar} from './skill-icons.js?v=options1';
+import {droneTime} from './skills.js?v=options1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=lab1';
+import {tacticalMap} from './tactical-map.js?v=options1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -408,7 +408,7 @@ export function createDevice(o,createEcho,ground) {
     }
     case 'atomizer': {
       const flower=roseDevice(o.kind);
-      g.add(flower);g.rotation.y=o.base;
+      g.add(flower);g.rotation.set(o.tilt||0,o.base,0,'YXZ');
       g.userData.animate=()=>flower.userData.status(o);
       g.userData.animate();
       break;
@@ -427,7 +427,8 @@ export function createDevice(o,createEcho,ground) {
       const split=new T.Group();g.add(split);
       split.position.copy(o.seam).sub(pos(o));
       split.position.y-=.15;
-      split.rotation.y=o.seamYaw;
+      split.rotation.set(o.seamTilt||0,o.seamYaw,0,'YXZ');
+      const foot=split.position.clone(),rise=new T.Vector3(0,1,0).applyQuaternion(split.quaternion);
       const edges=[0,.045,-.015,.027,-.075,-.04,-.115,-.043,-.093,0];
       function fissure(x,y,toX,toY,width,color) {
         const length=Math.hypot(toX-x,toY-y);
@@ -442,7 +443,7 @@ export function createDevice(o,createEcho,ground) {
       const glint=glow(split,violet,0,0,0,.5);
       const panel=new T.Group();g.add(panel);
       const w=Math.max(o.w,o.d);
-      if(!alongX) panel.rotation.y=Math.PI/2;
+      panel.rotation.y=o.yaw+(alongX?0:Math.PI/2);
       const glass=mesh(panel,cube,0x833cf8,0,o.h/2,0,w,o.h,.095,true);
       glass.material=glass.material.clone();
       Object.assign(glass.material,{opacity:.22,transparent:true,depthWrite:false});
@@ -455,7 +456,7 @@ export function createDevice(o,createEcho,ground) {
       g.userData.animate=()=>{
         const progress=o.barrier || o.disabled?1:T.MathUtils.smoothstep(o.age,0,.125);
         split.visible=!o.barrier && progress>0;
-        split.position.y=o.seam.y-.15-o.y+high*(1-progress);
+        split.position.copy(foot).addScaledVector(rise,high*(1-progress));
         split.scale.y=progress;
         glint.visible=progress<1;
         panel.visible=!!o.barrier;
@@ -514,6 +515,7 @@ export function createDevice(o,createEcho,ground) {
       if(isSandTool(o.kind)) g.userData.dispose=g.children[0].userData.dispose;
       if(!o.flying && ['alarm','trap','lock'].includes(o.kind)) glow(g,o.kind==='trap'?ice:violet,0,o.kind==='lock'?1.1:.16,0,o.kind==='lock'?2:1);
   }
+  if(o.kind==='camera') g.rotation.set(o.tilt||0,o.base,0,'YXZ');
   g.position.copy(pos(o));return g;
 }
 
@@ -648,7 +650,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       const g=devices.get(o);
       g.userData.animate?.(dt,pov,camera);
       if(o.disabled || g.userData.circuit) circuitIndicator(g,o);
-      if(o.flying || o.kind==='drone'||o.kind==='camera') {
+      if(o.flying || o.kind==='drone') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
       }
       g.visible=o!==remote && (!buying || o.owner.team===pov.team) && skills.detectable(o,pov.team,camera.position);

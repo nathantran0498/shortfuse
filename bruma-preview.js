@@ -1,7 +1,8 @@
 import {Group,Vector3,MathUtils} from './vendor/three.module.min.js';
-import {createDevice} from './skill-view.js?v=throwNow1';
+import {createDevice} from './skill-view.js?v=options1';
 import {bankLayout} from './bank-layout.js';
-import {tacticalMap,projection} from './tactical-map.js?v=lab1';
+import {tacticalMap,projection} from './tactical-map.js?v=options1';
+import {smokeRadius} from './smoke.js?v=options1';
 import {metre} from './sand.js';
 import {stormEnd} from './bruma.js';
 
@@ -31,7 +32,7 @@ export function weatherScene(scene,body,first,kind) {
   const o={kind,x:0,y:first?-1.63:0,z:0,age:0,yaw:0,owner:{team:0},releaseHeight:1.4};
   if(kind==='mistJet') Object.assign(o,{start:new Vector3(0,first?0:1.63,0),dir:new Vector3(0,0,-1),radius:1.125*metre});
   if(kind==='pressure') Object.assign(o,{radius:3.6*metre,flying:true});
-  if(kind==='coldSmoke') Object.assign(o,{kind:'smoke',cold:true,duration:13,radius:3.3*metre,z:-7.7});
+  if(kind==='coldSmoke') Object.assign(o,{kind:'smoke',cold:true,duration:13,radius:smokeRadius*metre,z:-7.7});
   function discard() {
     if(!model) return;
     if(o.cold) model.children[0].material.dispose();

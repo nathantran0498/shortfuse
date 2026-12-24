@@ -1,8 +1,9 @@
+import {keyLabel} from './controls.js';
 import {rolePaths} from './agent-symbols.js?v=vitra78';
-import {menuMusic} from './music.js';
+import {menuMusic} from './music.js?v=options1';
 import {agentCard,agentIcon,avatar} from './avatars.js';
-import {agents,heroes,available,keys} from './agents.js?v=rose3';
-import {skillIcon} from './skill-icons.js?v=vitra78';
+import {agents,heroes,available,keys} from './agents.js?v=options1';
+import {skillIcon} from './skill-icons.js?v=options1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -172,7 +173,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     el('.choice b').textContent=label(hero);
     el('.choice span').textContent=info.role;
     el('.skillKeys').innerHTML=keys.map(key=>`<button aria-label="${key} · ${info[key].name}">
-      ${skillIcon(hero,key)}<kbd>${key}</kbd>${skill(hero,key,defuse)}</button>`).join('');
+      ${skillIcon(hero,key)}<kbd>${keyLabel('Key'+key)}</kbd>${skill(hero,key,defuse)}</button>`).join('');
     el('#lock').disabled=false;
     el('#lock span').textContent='Khóa '+label(hero);
     updateTeams();
@@ -189,7 +190,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       <div class="portrait"><img src="${agentCard(selected)}" alt="${label(selected)}"></div>
       <div class="kitInfo"><small>${icon(info.role)}${info.role}</small><h1>${label(selected)}</h1>
         <div class="abilities" tabindex="0">${keys.map(k=>`<article>
-          <div>${skillIcon(selected,k)}<kbd>${k}</kbd></div>${skill(selected,k,defuse)}</article>`).join('')}</div>
+          <div>${skillIcon(selected,k)}<kbd>${keyLabel('Key'+k)}</kbd></div>${skill(selected,k,defuse)}</article>`).join('')}</div>
       </div></div>
       <div class="lockStatus">${icon('check')} Đã khóa ${label(selected)}</div>`;
     el('.pickHeading small').textContent='Chờ các đội khóa';

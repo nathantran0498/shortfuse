@@ -3,10 +3,11 @@ import * as T from './vendor/three.module.min.js';
 
 // A hollow shell blocks the first crossing between the eye and each pixel.
 // Inside the cloud, that crossing is the far wall of the sphere.
+export const smokeRadius=2.75;
 export const centreHeight=.45;
 export const smokeDuration=16;
 export const smokeWarningAt=smokeDuration-2;
-export const perfumeDelay=.45,perfumeDuration=12;
+export const perfumeDelay=.45,perfumeDuration=smokeDuration;
 const fadeDuration=.35;
 export function smokeOpacity(age=0,duration=smokeDuration) {
   if(age<=duration-fadeDuration) return 1;

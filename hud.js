@@ -1,7 +1,8 @@
-import {skillIcon} from './skill-icons.js?v=vitra78';
-import {agents} from './agents.js?v=vitra78';
+import {keyLabel} from './controls.js';
+import {skillIcon} from './skill-icons.js?v=options1';
+import {agents} from './agents.js?v=options1';
 import {avatar} from './avatars.js';
-import {currentGun,guns} from './loadout.js?v=vitra78';
+import {currentGun,guns} from './loadout.js?v=options1';
 
 const el=id=>document.getElementById(id);
 function write(node,value) {
@@ -65,16 +66,16 @@ export function createWeaponPanel(panel) {
     if(panel.hidden) return;
     const slot=p.motion.slot, gun=currentGun(p), item=p.guns[slot];
     const id=gun?.id || (slot===4?'bomb':'knife');
+    write(el('slot'),keyLabel('Digit'+slot));
     if(panel.dataset.id!==id) {
       panel.dataset.id=id;
-      write(el('slot'),slot);
       write(el('weapon'),gun?.name || (slot===4?'BOM':'Dao găm'));
       image.hidden=!gun;
       if(gun) image.src='models/'+id+'.webp?v=black1';
       panel.style.setProperty('--cell',100/(gun?.capacity || 1)+'%');
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
-    const action=slot===4?'Giữ 4':({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[p.motion.active]||'Sẵn sàng');
+    const action=slot===4?'Giữ '+keyLabel('Digit4'):({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[p.motion.active]||'Sẵn sàng');
     write(el('mag'),gun?item.ammo:'');
     write(el('reserve'),gun?(status||' / '+item.reserve):action);
     panel.classList.toggle('loading',!!status);
