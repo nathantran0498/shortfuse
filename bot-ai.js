@@ -18,8 +18,8 @@ export function buyForBot(p,team,match) {
   const affordableKit=store.m1a.price+store.light.price;
   const fullKit=store.ak.price+store.light.price;
   const funded=team.filter(q=>q.armed || q.startCash>=affordableKit).length;
-  const nextLoss=p.losses>=2?2900:p.losses?2500:1900;
-  const save=!mustBuy && !pistolRound && !p.guns[1] && p.cash<fullKit && funded<Math.max(2,Math.ceil(team.length/2));
+  const nextLoss=match?.nextIncome?.(false)??(p.losses>=2?2900:p.losses?2500:1900);
+  const save=!mustBuy && !pistolRound && nextLoss<fullKit && !p.guns[1] && p.cash<fullKit && funded<Math.max(2,Math.ceil(team.length/2));
   // On a save keep enough for a rifle and light armor even after a loss.
   const reserve=save?fullKit-nextLoss:0;
   function buy(id) {
@@ -130,7 +130,12 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
   if(!target) return;
   if(trackKey(p,target)!==p.target) {
     const prev=p.brain.tracks.get(trackKey(p,target));
-    const alerted=(prev && now-prev.time<1.5 && distance(prev,target)<5) ||
+    const held=p.brain.held;
+    const prepared=held && now-held.last<.18 && now-held.since>.25 &&
+      Math.abs(turnError(held.yaw,angleTo(p,target)))<.52;
+    p.brain.prepared=!!prepared;
+    p.brain.held=null;
+    const alerted=prepared || (prev && now-prev.time<1.5 && distance(prev,target)<5) ||
       (p.brain.callout && now-p.brain.callout.time<1.2 && distance(p.brain.callout,target)<4);
     p.brain.noticedAt=now;
     p.brain.burst=0;
@@ -155,10 +160,14 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
   const range=distance(p,target);
   const track=p.brain.tracks.get(trackKey(p,target));
   const movement=Math.min(1,Math.hypot(track.vx,track.vz)/6.6);
-  const settled=clamp((now-p.brain.noticedAt)/.82,0,1);
+  const prepared=p.brain.prepared && speed<.5 && now-p.brain.noticedAt<.8;
+  const settled=prepared?1:clamp((now-p.brain.noticedAt)/.82,0,1);
   const accuracy=({mp5:1.17,m1a:.83,m700:.71,acr:.94,usp:1.08})[gun.id]||1;
   const skill=composure(p);
-  const deviation=(1.28-.51*skill)*(p.style==='mechanical'?.93:1);
+  // Pre-aim reduces the bot's correction error for a short opening burst.
+  // Movement or leaving the prepared angle restores ordinary tracking.
+  const correction=prepared?.58:1;
+  const deviation=correction*(1.28-.51*skill)*(p.style==='mechanical'?.93:1);
   const spread=deviation*(.177+range*.012)*accuracy*(1+.31*movement+.09*speed+.11*p.brain.burst+.23*(1-settled));
   const jitter=()=>random()+random()+random()-1.5;
   const lateral=jitter()*spread*2;

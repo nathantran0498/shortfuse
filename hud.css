@@ -357,3 +357,28 @@
   .commRow strong,.commRow canvas{align-self:center}
   .commRow canvas{grid-column:3}
 }
+
+/* Anchor to the live wallet/weapon stack without moving either one. */
+@media(min-width:556px){.loadout{position:relative}}
+#tacticalRadio{
+  position:absolute;right:0;bottom:calc(100% + 9px);width:152px;
+  padding:5px 9px 6px;background:var(--glass);box-sizing:border-box;
+  border:1px solid #b7edff3d;border-top:2px solid var(--blue);
+  border-radius:4px;box-shadow:0 5px 16px #04101633;
+  font:700 13px/1.1 var(--ui);text-align:left;
+}
+#tacticalRadio>div{display:flex;align-items:center;gap:9px;min-height:clamp(21px,3vh,26px)}
+#tacticalRadio .radioTitle{color:var(--blue);font-size:10px;letter-spacing:.09em;text-transform:uppercase}
+#tacticalRadio .radioTitle i{width:14px;height:12px;background:currentColor;
+  clip-path:polygon(0 37%,15% 37%,15% 63%,0 63%,0 37%,28% 37%,28% 8%,43% 8%,43% 89%,28% 89%,28% 37%,57% 37%,57% 20%,72% 20%,72% 80%,57% 80%,57% 37%,85% 37%,85% 30%,100% 30%,100% 70%,85% 70%,85% 37%)}
+#tacticalRadio .radioTitle kbd{margin-left:auto;color:inherit;border-color:#6adaff70;letter-spacing:0}
+#tacticalRadio :is([data-radio=holding],[data-radio=yes],[data-radio=cancel]){
+  border-top:1px solid #c9eff12e;margin-top:3px;padding-top:3px}
+#tacticalRadio [data-radio=yes]{color:#83efd4}
+#tacticalRadio [data-radio=no]{color:#ff9999}
+#tacticalRadio [data-radio=cancel]{color:#b8c9d0}
+#hud:has(#board:not([hidden])) #tacticalRadio{visibility:hidden}
+@media(max-height:465px){
+  #tacticalRadio{width:144px;bottom:calc(100% + 4px);font-size:12px;padding-block:3px}
+  #tacticalRadio>div{min-height:18px}
+}

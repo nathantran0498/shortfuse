@@ -1,15 +1,17 @@
+import {avoidDanger} from './bot-danger.js';
 import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js';
-import {restockBot} from './bot-utility.js';
-import {engage,retreat,navigate,disengage} from './bot-movement.js';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=guard1';
+import {restockBot} from './bot-utility.js?v=economy2';
+import {engage,retreat,navigate,disengage} from './bot-movement.js?v=guard1';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=guard1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
-import {createPortHud} from './port-hud.js?v=options1';
+import {createPortHud} from './port-hud.js?v=glyph1';
 
+import {createRadio,radioMenu} from './tactical-radio.js';
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
@@ -30,42 +32,42 @@ import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=options1';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
 import {createSkills,metre,kindOf} from './skills.js?v=rank1';
-import {skillView,holdDevice} from './skill-view.js?v=rank1';
+import {skillView,holdDevice} from './skill-view.js?v=glyph1';
 import {casting,remoteView} from './casting.js?v=rank1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
-import {planRound,prepareDefense} from './tactics.js?v=igl1';
-import {chooseRoster,teamSize} from './draft.js?v=rank1';
+import {planRound,prepareDefense} from './tactics.js?v=guard1';
+import {chooseRoster,teamSize} from './draft.js?v=glyph1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=options1';
 import {cameraSees,createSpotting} from './spotting.js?v=igl1';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=igl1';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=economy2';
 import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
-import {createCombatReport} from './combat-report.js?v=damage1';
+import {createCombatReport} from './combat-report.js?v=glyph1';
 import {blindMap,currentRank} from './player-save.js?v=rank1';
 import {seedLobby} from './ranked.js';
 import {showResults} from './results.js?v=rank1';
-import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=rank1';
+import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=glyph1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=rank1';
-import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=rank1';
+import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=economy2';
 import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=options1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
-import {createShop} from './shop.js?v=options1';
+import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=options1';
-import {createAbilityVoices} from './ability-voices.js?v=brumaVO1';
+import {createWeaponAudio} from './weapon-audio.js?v=radio1';
+import {createAbilityVoices} from './ability-voices.js?v=radio1';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
-import {freshGun,currentGun,damageAt,guns,store,money,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=options1';
+import {freshGun,currentGun,damageAt,guns,store,money,pistolCash,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=economy2';
 import {createDrops} from './drops.js?v=options1';
 import {loadModel,armModel} from './game-assets.js?v=port3';
 import {createSparks,incoming} from './reactions.js?v=coda78';
@@ -122,6 +124,7 @@ const settings=createSettings({audio,menu:$('#menu'),reticle:$('#cross')});
 const {mouseScale}=settings;
 const showComms=createComms($('#comms'),player);
 const voices=createAbilityVoices(audio,player,()=>following||player);
+const radio=createRadio(player,roster,voices,radioMenu($('.loadout'),keyLabel));
 const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
 const feed=createKillFeed($('#feed'),player);
@@ -282,6 +285,7 @@ function changeTeam(p,team) {
 }
 
 function reset() {
+  radio.reset();
   voices.reset();
   caster.cancel();
   for(const p of roster) p.endCast?.();
@@ -366,6 +370,7 @@ let releaseAssets;
 function releaseMatch() {
   cancelAnimationFrame(frameId);
   window.removeEventListener('resize',resize);
+  radio.reset();
   voices.reset();
   showComms(null);
   announcer.start(player.team,null);
@@ -401,6 +406,7 @@ function pause(end=false) {
   if(state!=='play' && !(state==='finishing' && (end || match))) return;
   scope.update(false);
   board.hide();
+  radio.close();
   state=end?'end':'paused';
   keys.clear();
   objective?.interrupt(player);
@@ -533,6 +539,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   }
   if(by===player) hit=.19;
   if(p.hp>0) return;
+  radio.onDeath(p);
   voices.onDeath(p);
   skills.onDeath(p);
   skills.breakAlloy(p);
@@ -922,6 +929,8 @@ function bot(p,dt) {
   }
   const map=navigationMap(p,skills,arena);
   const mission=defuse?missionFor(p,order,objective,player,roster,map,elapsed,remaining()):null;
+  avoidDanger(p,skills,map,roster,objective,mission,elapsed,remaining());
+  if(p.brain.escape && p.motion.slot===4) restoreWeapon(p);
   const working=defuse && shouldWork(p,objective,mission,elapsed,remaining()) && operate(p,dt);
   posture(p,working,dt);
   p.scoped=false;
@@ -1013,7 +1022,9 @@ function advancePort(dt) {
 function tick(dt) {
   announcer.advance(dt);
   voices.advance(dt);
-  if(tdm?.seconds) {advancePort(dt);return;}
+  if(tdm?.seconds) {radio.close();advancePort(dt);return;}
+  if(state==='play' && match?.phase!=='break' && !portHud?.picking)
+    radio.tick(dt,order,objective,elapsed,match?.buying);
   animateHits(dt);
   // Dead actors skip control and bot AI, but gravity must run even during
   // the end-of-round camera. Bot skeletons live inside a translated group.
@@ -1105,6 +1116,7 @@ function tick(dt) {
   objective.advance(planted?dt:0,roster,remaining(),solo);
   if(planted && objective.winner===null && fusePulse(fuse,objective.fuse)) audio.play('beep',0,objective.position);
   if(objective.winner!==null) {
+    radio.reset();
     if(objective.bombResult==='bomb-detonated') {audio.play('boom',0,objective.position);hurt=1;}
     skills.endRound();
     if(match) {
@@ -1183,10 +1195,12 @@ function hud(preview) {
       $('#result').dataset.won=won;
       $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
       const bonus=match.nextBonus[player.team];
-      const payout=match.overtime && intermission?'Overtime · '+money(suddenDeathCash)+' · 5 điểm ulti':
-        match.suddenDeath?'Ván quyết định · '+money(suddenDeathCash)+' mỗi người':
-        '+'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':'');
-      $('#why').textContent=objective.reason+' · '+payout;
+      let payout=match.reward?'+'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':''):'';
+      if(intermission && (match.overtime || match.suddenDeath))
+        payout=(match.overtime?'Overtime':'Ván quyết định')+' · '+money(suddenDeathCash)+' · 5 điểm ulti';
+      else if(intermission && !match.ranked && match.round+1===match.switchRound)
+        payout='Đổi phe · '+money(pistolCash)+' · 3 điểm ulti';
+      $('#why').textContent=objective.reason+(payout?' · '+payout:'');
       $('#nextRound').textContent=intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận';
     }
   }
@@ -1321,6 +1335,7 @@ function resize() {
 }
 
 function openPortPicker() {
+  radio.close();
   held=drag=false;
   keys.clear();
   scope.update(false);
@@ -1395,6 +1410,13 @@ canvas.onmousedown=e=>{
 window.onmouseup=()=>drag=held=false;
 window.onkeydown=e=>{
   const code=actionCode(e.code);
+  // Physical digits select a line even with remapped weapons. Consume them
+  // before held keys, equipment, abilities, the bomb and scoreboard.
+  if(state==='play' && player.hp && match?.phase!=='break' && !tdm?.seconds && !portHud?.picking &&
+      !e.altKey && !e.ctrlKey && !e.metaKey && radio.input(code,e.code,e.repeat)) {
+    e.preventDefault();
+    return;
+  }
   if(!code) return;
   if((state==='play'||state==='shop') && (code==='Escape'||code==='Tab'||e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))) e.preventDefault();
   if(code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
@@ -1519,6 +1541,7 @@ const shop=defuse && createShop(player,{
   }
 });
 function openShop() {
+  radio.close();
   board.hide();
   scope.update(false);
   state='shop';

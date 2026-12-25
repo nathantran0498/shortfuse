@@ -1,7 +1,8 @@
+import {stationDefense,deployDefense} from './defense.js';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {personality} from './bot-profile.js';
-import {attackStyle,planRound} from './tactics.js?v=igl1';
+import {attackStyle,planRound} from './tactics.js?v=guard1';
 import {coordinate} from './squad.js?v=igl1';
 import {checkpoint,defuseTime} from './objective.js?v=rank1';
 
@@ -72,50 +73,8 @@ export function callRound(layout,roster,arena,staff,random=Math.random) {
   const runner=def.history.runner;
   const counter=runner?.count>=2 && random()<def.skill;
   def.style=counter?'ambush':def.history.favorite && random()<def.skill?'stack':
-    choose(def.eco?['push','crossfire']:['balanced','crossfire','push','retake'],random);
-  const focus=counter?runner:def.style==='stack'?def.history.favorite:choose(sites,random);
-  const near=def.bots.slice().sort((a,b)=>distance(assignments.get(a).hold,focus)-distance(assignments.get(b).hold,focus));
-  // In a crossfire, use two distinct posts that actually see the same
-  // doorway. Fall back to authored lanes if cover would block either line.
-  const mid=def.bots.find(p=>assignments.get(p).lane==='mid')??near.at(-1);
-  function offset(mark,x,z) {
-    const q={x:mark.x+x,z:mark.z+z};
-    return arena.clear(q.x,q.z)?q:mark;
-  }
-  if(def.style==='stack') {
-    Object.assign(assignments.get(mid),{hold:offset(focus,0,4),watch:focus,lane:focus.name});
-  } else if(counter) {
-    for(const [i,p] of near.slice(0,2).entries()) {
-      Object.assign(assignments.get(p),{forward:offset(focus,i?3:-3,4),watch:point(focus),until:14});
-    }
-  } else if(def.style==='push') {
-    const task=assignments.get(near[0]);
-    task.forward=offset(task.watch,0,-3);task.until=7;
-  } else if(def.style==='crossfire') {
-    const anchor=near.find(p=>assignments.get(p).lane===focus.name);
-    if(anchor) {
-      const {hold,watch}=assignments.get(anchor);
-      const partner=near.find(p=>p!==anchor && assignments.get(p).lane===focus.name)??mid;
-      const side=hold.x<watch.x?1:-1;
-      for(const [x,z] of [[4,6],[3,8],[2,5],[5,9]]) {
-        const next={x:watch.x+side*x,z:watch.z+z};
-        if(!arena.clear(next.x,next.z)||next.z<11.3||!arena.open(watch,next)) continue;
-        if(arena.open(watch,hold)) Object.assign(assignments.get(partner),{hold:next,watch,lane:focus.name});
-        break;
-      }
-    }
-  } else if(def.style==='retake') {
-    const task=assignments.get(near[0]);
-    task.hold=offset(focus,0,6);task.watch=focus;task.retake=true;
-  }
-  for(const p of def.bots) {
-    const task=assignments.get(p);
-    // An off-angle must be legal during the buy phase.
-    if(p.mastery>.45 && random()<p.mastery) {
-      const alt=offset(task.hold,random()<.5?-1.3:1.3,.3);
-      if(arena.open(alt,task.hold,.33) && arena.open(alt,task.watch)) task.hold=alt;
-    }
-  }
+    choose(def.eco?['crossfire','balanced']:['balanced','crossfire','retake'],random);
+  stationDefense(layout,order,arena,random);
   for(const p of atk.bots) {
     const task=assignments.get(p);
     task.entry=role(p)==='Vanguard' || p.style==='aggressive';
@@ -168,10 +127,11 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
         Object.assign(task(p),{rotate:true,decoy:false,site:order.main});p.plan=0;
       }
     }
-    if(!team || order.style!=='fake' || c.switched)
+    if(!team && c.doors) deployDefense(order,bots,allies,now,left);
+    else if(!team || order.style!=='fake' || c.switched)
       coordinate(order,team,allies,marks.values(),sites,now,left,carrier);
   }
-  const site=objective.site||order.main;
+  const site=objective.site||(team?order.main:c.focus||sites[0]);
   const live=[...c.reports.values()].filter(m=>now-m.time<1.5);
   const sorted=bots.slice().sort((p,q)=>distance(p,site)-distance(q,site));
   const front=sorted.find(p=>p!==carrier && !task(p).flank && !task(p).decoy && task(p).entry)||
@@ -198,9 +158,10 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
     const d=distance(p,site);
     t.waitFor=null;
     t.lead=null;
-    t.look=null;
+    if(team || objective.site) t.look=null;
+    if(objective.site) b.holding=false;
     t.saving=false;
-    t.anchor=!team && !objective.site && t.lane!=='mid' && !t.forward && !(t.supportUntil>now);
+    t.anchor=!team && !objective.site;
     t.holdBomb=team && objective.site && p.mastery>.3;
     t.trade=null;
     if(b.loss && now-b.loss.time<1.8 && p.mastery>.24 && distance(p,b.loss)<10 &&
@@ -239,7 +200,7 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
         t.lead=point(front);
       if(t.check && distance(p,t.check)<14) t.look=t.check;
     }
-    if(!team && !objective.site && t.retake && live.length>1) t.supportUntil=0;
+    if(!team && !objective.site && t.reinforce && distance(p,t.reinforce)<6) t.look=t.cover;
     if(t.trade && !t.saving) t.look=mark||t.trade;
     if(b.alone && live.length>1) t.look=mark;
   }
@@ -253,7 +214,7 @@ export function tacticalGoal(p,order,objective,normal,now,arena) {
   if(now<b.disengageUntil && b.exit) return b.exit;
   if(t.waitFor) return t.waitFor;
   if(t.trade && !objective.site && distance(p,t.trade)>1.5) return t.trade;
-  if(!p.team && !objective.site && t.until>now && !(t.supportUntil>now)) return t.forward;
+  if(!p.team && !objective.site) return t.forward||t.reinforce||normal;
   if(t.lead && objective.carrier && objective.carrier!==p) return t.lead;
   if(objective.site && p.team) {
     if(t.deny && distance(p,objective.position)>5 && !arena.open(p,objective.position)) return objective.position;

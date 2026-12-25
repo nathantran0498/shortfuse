@@ -1,19 +1,19 @@
 import {distance} from './arena.js';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
-import {bestClue,findTarget} from './bot-ai.js?v=igl1';
+import {bestClue,findTarget} from './bot-ai.js?v=guard1';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {botMission,coverWithSmoke} from './tactics.js?v=igl1';
-import {tacticalGoal,workDecision} from './playbook.js';
-import {disengage} from './bot-movement.js';
-import {teamCast} from './bot-utility.js';
+import {botMission,coverWithSmoke} from './tactics.js?v=guard1';
+import {tacticalGoal,workDecision} from './playbook.js?v=guard1';
+import {disengage} from './bot-movement.js?v=guard1';
+import {teamCast,keepWeapon} from './bot-utility.js?v=guard1';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
   const normal=botMission(p,order,objective,player,roster,map,now,left);
   return order.calls?tacticalGoal(p,order,objective,normal,now,map):normal;
 }
 export function shouldWork(p,objective,mission,now,left) {
-  if(p.kit.stun || p.remote || handsBusy(p)) return false;
+  if(p.brain.escape || p.kit.stun || p.remote || handsBusy(p)) return false;
   const working=objective.worker===p;
   if(!working && (!objective.action(p) || distance(p,mission)>=(p.team?1.5:1.2))) return false;
   const threat=now-p.brain.callout?.time<1 && distance(p,p.brain.callout)<12;
@@ -26,13 +26,24 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   const rushing=onTask && left<(objective.site?14:18);
   const target=p.remote?null:findTarget(p,roster,map,now,rushing?8:35);
   const clue=bestClue(p,now,map)||spotting.nearest(p);
+  if(target) {
+    b.keepUntil=now+.22+.26*(p.mastery??.5);
+    b.lastSeen={x:target.x,z:target.z,ground:target.ground,height:target.height,slot:target.slot,time:now};
+  }
   const changing=target && p.guns[1]?.ammo===0 && p.guns[2]?.ammo && (p.motion.slot!==2 || p.motion.busy);
-  if(!(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
+  if(!b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
       (p.remote || (!changing && !p.motion.reloading))) {
-    const casts=p.castSkills;
-    if(order?.calls) teamCast(p,order,objective,casts,map,target,clue,now,dt,roster);
+    // A near corner is unsafe for a wind-up even before the rival appears.
+    const imminent=b.holding && clue && distance(p,clue)<9;
+    const keep=now<b.keepUntil || (rushing && !target) || imminent;
+    const casts=keep?keepWeapon(p.castSkills):p.castSkills;
+    // Use the last confirmed angle from safety, never a hidden live opponent.
+    const contact=b.lastSeen && now-b.lastSeen.time<1.6?b.lastSeen:b.callout;
+    const known=contact && now-contact.time<1.6?contact:null;
+    const indirect=!p.remote && !p.kit.flash && !keep && known && !map.open(p,known)?known:null;
+    if(order?.calls) teamCast(p,order,objective,casts,map,target,clue,now,dt,roster,indirect);
     else if(!order || !coverWithSmoke(p,order,objective,casts,map,target||clue,now))
-      botCast(p,casts,target,clue,dt,!!order);
+      botCast(p,casts,target||indirect,clue,dt,!!order);
   }
   if(p.action || p.kit.dash || p.kit.pulling || p.remote) return {};
   const call=order?.calls?.[p.team];
@@ -45,6 +56,10 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   const mode=rush?'rush':quiet?'quiet':'normal';
   if(target || rushing) {b.scan=null;b.detour=null;}
   let plan=!handsBusy(p) && prepareWeapon(p,target,now,map,roster,rushing,clue);
+  if(b.escape) {
+    const watch=target||clue||mission||b.escape;
+    return {target,plan:{goal:b.escape,watch},mode:'rush',rushing:true,clue};
+  }
   if(call && target && !rushing && !plan && !handsBusy(p)) {
     if(b.alone && now>=b.readyAt) {
       for(const mark of call.reports.values()) {

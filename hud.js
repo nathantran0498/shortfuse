@@ -1,5 +1,5 @@
 import {keyLabel} from './controls.js';
-import {skillIcon} from './skill-icons.js?v=rank1';
+import {skillIcon} from './skill-icons.js?v=glyph1';
 import {agents} from './agents.js?v=options1';
 import {avatar} from './avatars.js';
 import {currentGun,guns} from './loadout.js?v=options1';

@@ -34,8 +34,9 @@ export function freshGun(id) {
   return {id,slot,ammo:capacity,reserve};
 }
 
+export const pistolCash=800;
 export function newAccount() {
-  return {cash:800,losses:0,kills:0,armor:0,armorTier:null,armorBought:false,guns:{2:freshGun('usp')}};
+  return {cash:pistolCash,losses:0,kills:0,armor:0,armorTier:null,armorBought:false,guns:{2:freshGun('usp')}};
 }
 
 export function clearArmor(p) {
@@ -147,10 +148,10 @@ export function rewardKill(p) {
   return reward;
 }
 
-export function settleRound(p,result) {
+export function settleRound(p,result,baseIncome) {
   if(!result) return 0;
   p.losses=result>0?0:Math.min(3,p.losses+1);
-  const reward=[2900,1900,2500,2900][p.losses];
+  const reward=baseIncome??[2900,1900,2500,2900][p.losses];
   p.cash+=reward;
   return reward;
 }

@@ -221,3 +221,68 @@ test('undo returns only the net armor cost and restores the carried vest',()=>{
   assert.equal(p.armor,24);
   assert(!refundItem(p,'light'));
 });
+
+test('Normal defuse pays both halves by buy round, with exact pistol and sudden death resets',()=>{
+  const m=new DefuseMatch();
+  const roster=Array.from({length:10},(_,i)=>({...account(9999),startTeam:i%2,hp:i<4?0:100,kit:{X:8}}));
+  // For each buy: the prior winner (side), planted, total credit per side
+  // including plant/defuse, and ultimate points after this buy starts.
+  const buys=[
+    [null,false,[800,800],3],
+    [1,true,[2400,3300],4],
+    [0,true,[4550,4550],4],
+    [0,false,[4250,4250],4],
+    [1,true,[800,800],3],
+    [0,true,[3300,2700],4],
+    [1,false,[4250,4250],4],
+    [1,true,[4250,4550],4],
+    [0,true,[5000,5000],5]
+  ];
+  for(const [index,[winner,planted,credit,ult]] of buys.entries()) {
+    const reset=index%4===0;
+    if(index) {
+      m.advance(30);
+      m.award(winner,roster,roster[0],{site:planted?{name:'B'}:null});
+      const p=roster[0];
+      assert.equal(m.reward,reset?0:credit[p.team]-m.nextBonus[p.team]);
+      assert.equal(m.advance(5),'buy');
+    }
+    assert.equal(m.round,index+1);
+    for(const p of roster) p.team=m.sideFor(p.startTeam);
+    m.startEconomy(roster);
+    for(const [i,p] of roster.entries()) {
+      beginRound(p,false);
+      m.startAbilities(p);
+      assert.equal(p.startCash,(reset?0:125+i)+credit[p.team],'round '+m.round+' player '+i);
+      assert.equal(p.kit.X,ult);
+      p.cash=125+i;
+      p.kit.X=4;
+    }
+  }
+  assert(m.suddenDeath);
+  m.advance(30);
+  m.award(1,roster,roster[0],{site:{name:'A'}});
+  assert.equal(m.phase,'over');
+  assert.equal(m.reward,0);
+});
+
+test('Ranked keeps streak pay and savings, normal bots can spend before a guaranteed full buy',()=>{
+  const ranked=new DefuseMatch(true);
+  const roster=[0,1].map(team=>({...account(800),team,slot:0}));
+  for(const loss of [1900,2500,2900]) {
+    const before=roster.map(p=>p.cash);
+    ranked.advance(30);
+    ranked.award(1,roster,roster[0],{site:null});
+    ranked.advance(5);ranked.startEconomy(roster);
+    assert.deepEqual(roster.map((p,i)=>p.cash-before[i]),[loss,2900]);
+  }
+  for(const isRanked of [true,false]) {
+    const m=new DefuseMatch(isRanked);
+    m.round=2;
+    const p={...account(2400),slot:0};
+    const reserve=buyForBot(p,[{startCash:2400},{startCash:2300}],m);
+    assert.equal(!!p.guns[1],!isRanked);
+    assert.equal(reserve>0,isRanked);
+    assert.equal(p.spent+p.cash,2400);
+  }
+});

@@ -73,3 +73,14 @@ test('A death silences the right voice and echo return without interrupting simu
   fx.update();
   assert(theirs.voice.paused && !second.gain.value);
 });
+
+test('Tactical speech uses the standard spectrum, distance filter and death cutoff',()=>{
+  const {fx,play,panners}=graph(),ally={hp:100,x:15,z:4};
+  const {voice,analyser}=play(ally,'radio/bruma-go-mid',()=>true);
+  assert.equal(fx.active.get(voice).entry.analyser,analyser);
+  assert.equal(analyser.fftSize,512);
+  assert.deepEqual(panners[0].outputs.map(node=>node.gain.value),[0,1]);
+  ally.hp=0;
+  fx.update();
+  assert(voice.paused && fx.active.size===0);
+});

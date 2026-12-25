@@ -2,7 +2,7 @@ import {seamPoint} from './mount-surface.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {Vector3,Ray} from './vendor/three.module.min.js';
 import {distance} from './arena.js';
-import {noticeDevice,bypass} from './bot-ai.js?v=igl1';
+import {noticeDevice,bypass} from './bot-ai.js?v=guard1';
 import {metre} from './sand.js';
 
 const wallRay=new Ray();

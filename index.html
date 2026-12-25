@@ -6,13 +6,15 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=rank1">
+  <link rel="stylesheet" href="lobby.css?v=squad1">
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="collection.css?v=goldsmith1">
   <link rel="stylesheet" href="results.css?v=rank1">
   <link rel="stylesheet" href="history.css?v=rank1">
   <link rel="stylesheet" href="storefront.css">
+  <link rel="stylesheet" href="play.css">
+  <link rel="preload" href="models/squad.webp" as="image">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -61,32 +63,43 @@
     <div id="modes">
       <div class="eyebrow">Chơi cùng bot</div>
       <h1>Chọn chế độ</h1>
-      <div class="options">
-        <a href="#tdm" class="card">
-          <img src="models/port.webp?v=port3" alt="Cảng Đôi">
-          <svg class="symbol" viewBox="0 0 32 32"><path d="m5 24 14-14 6-2 2-6-6 2-2 6M4 20l8 8M2 30l6-6M6 11 4 3l8 2 4 4-6 6Zm14 8 6 6m-6 3 8-8m-4 4 6 6"/></svg>
-          <span class="tag">3v3</span>
-          <div class="copy"><h2>TDM</h2><p>Mỗi phase đấu đến 20 mạng. Tổng số mạng sau 3 phase quyết định đội thắng.</p></div>
-          <div class="bottom">Cảng Đôi <span>→</span></div>
+      <div class="playlists">
+        <a class="playlist" href="#defuse" data-map="models/quay.webp?v=dock2" data-name="Khu Cảng Bỏ Hoang">
+          <svg class="modeMark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="m9 16 7-6h16l7 6v20l-5 5H14l-5-5zM20 10V5h8v5M9 25H5m34 0h4M16 33h9m4 0h3"/>
+            <path d="M15 17h18v10H15zM20 21v2m4-2v2m4-2v2"/>
+          </svg>
+          <div><h2>Đặt Bom <span>5v5</span></h2><p>Thắng 5 ván trước · 4 bản đồ</p></div>
+          <svg class="go" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
-        <a href="#defuse" class="card">
-          <img src="models/quay.webp?v=dock2" alt="Khu Cảng Bỏ Hoang">
-          <svg class="symbol" viewBox="0 0 32 32"><path d="M14 8V5h6v4a11 11 0 1 1-6-1Zm3-3q1-5 6-2M8 18q.5-4 5-5m13-8 1-4m1 6 3-1m-6 2 2 3"/></svg>
-          <span class="tag">5v5</span>
-          <div class="copy"><h2>Đặt Bom</h2><p>Đặt bom hoặc gỡ bom. Thắng 5 ván trước là thắng trận.</p></div>
-          <div class="bottom">4 bản đồ <span>→</span></div>
+        <a class="playlist" href="#tdm" data-map="models/port.webp?v=port3" data-name="Cảng Đôi">
+          <svg class="modeMark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M9 34 36 7l6-1-1 6-27 27M5 30l13 13m-7-6-6 6M21 25 7 11 6 5l6 1 13 13m4 5 10 10-5 5-10-10m6 14 13-13m-6 7 6 6"/>
+          </svg>
+          <div><h2>TDM <span>3v3</span></h2><p>Cảng Đôi · 3 chặng × 20 mạng</p></div>
+          <svg class="go" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
-        <a href="defuse.html?mode=ranked" class="card" id="competitive">
-          <img src="models/temple.webp" alt="">
-          <div id="myRank"></div><span class="tag">5v5</span>
-          <div class="copy"><h2>Xếp hạng</h2><p>Đặt bom trên bản đồ ngẫu nhiên. Thắng ít nhất 9 ván và dẫn trước 2 ván.</p></div>
-          <div class="bottom">Vào trận xếp hạng <span>→</span></div>
+        <a href="defuse.html?mode=ranked" class="playlist" id="competitive">
+          <svg class="modeMark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 4 39 15l-3 15-12 13-12-13-3-15zM10 19l-7-5 4 13 6 4m25-12 7-5-4 13-6 4"/>
+            <path d="M24 12 17 22l7 11 7-11z" fill="currentColor" stroke="none"/>
+          </svg>
+          <div><h2>Xếp hạng <span>5v5</span></h2><p>Map ngẫu nhiên · Từ 9 ván, dẫn 2</p></div>
+          <svg class="go" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
       </div>
-      <details id="ladder"><summary></summary><div></div>
-        <p>Đấu 3 trận phân hạng mỗi mùa. Mỗi bậc từ Iron đến Prismatic có 3 tier I, II, III. Đủ 100 RR sẽ lên tier. Thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Challenger không chia tier.</p>
-        <p>Đổi phe ở ván 7. Từ 8–8, hai đội đổi phe từng ván và bắt đầu với 5.000 $ cùng 5 điểm ulti.</p>
-      </details>
+      <button type="button" id="rankInfo" title="Xem các bậc xếp hạng" aria-haspopup="dialog" aria-controls="ladder">
+        <span id="myRank"></span><span id="season"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <dialog id="ladder" aria-labelledby="ladderTitle">
+        <form method="dialog"><button aria-label="Đóng" autofocus>×</button></form>
+        <div class="eyebrow" id="ladderSeason"></div>
+        <h2 id="ladderTitle">Các bậc xếp hạng</h2>
+        <div id="divisions"></div>
+        <p>Mỗi mùa có 3 trận phân hạng. Các bậc từ Iron đến Prismatic có 3 hạng nhỏ I, II, III. Đạt 100 RR để thăng hạng. Thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Challenger không chia hạng nhỏ.</p>
+        <p>Đổi phe ở ván 7. Từ 8–8, hai đội đổi phe từng ván và bắt đầu với 5.000$ cùng 5 điểm ulti.</p>
+      </dialog>
     </div>
     <div id="maps" hidden>
       <a href="#" id="back">←　Đổi chế độ</a>
@@ -133,7 +146,7 @@
   </dialog>
   <div id="saveMessage" role="status" hidden></div>
   <script type="module">
-    import {showCollection} from './collection.js?v=coins1';
+    import {showCollection} from './collection.js?v=glyph1';
     import {updateWallet} from './storefront.js';
     import {walletKey} from './skin-choice.js';
     import {createSettings} from './settings.js';
@@ -192,7 +205,15 @@
     };
     const modes=document.querySelector('#modes'),maps=document.querySelector('#maps');
     const map=document.querySelector('#map');
+    const ladder=el('ladder');
+    el('rankInfo').onclick=()=>ladder.showModal();
+    ladder.onclick=e=>{
+      if(e.target!==ladder) return;
+      const box=ladder.getBoundingClientRect();
+      if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) ladder.close();
+    };
     function selectMode() {
+      if(ladder.open) ladder.close();
       if(nav.hidden) return;
       const key=location.hash.slice(1);
       const [section,id]=key.split('/');
@@ -216,21 +237,22 @@
       }
       const profile=currentRank();
       el('myRank').innerHTML=rankBadge(profile);
-      el('ladder').querySelector('summary').textContent='Mùa '+profile.season+' · Xem các bậc xếp hạng';
-      el('ladder').querySelector('div').innerHTML=ranks.map((rank,i)=>`<div>${crest(i*300)}${rank}</div>`).join('');
-      const mode=[...modes.querySelectorAll('.card')].find(card=>card.hash==='#'+key);
+      el('season').textContent=el('ladderSeason').textContent='Mùa '+profile.season;
+      el('divisions').innerHTML=ranks.map((rank,i)=>`<div>${crest(i*300)}${rank}</div>`).join('');
+      const mode=[...modes.querySelectorAll('[data-map]')].find(card=>card.hash==='#'+key);
       maps.hidden=!mode;
       modes.hidden=!!mode;
       if(!mode) {document.title='Shortfuse · Chọn chế độ';return;}
-      const preview=mode.querySelector('img');
+      const {name}=mode.dataset;
       const defuse=key==='defuse';
-      document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':preview.alt);
+      document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':name);
       el('lab').hidden=el('bank').hidden=el('temple').hidden=!defuse;
       el('mapChoices').classList.toggle('options',defuse);
       map.href=defuse?'defuse.html':'deathmatch.html';
-      map.querySelector('img').src=preview.src;
+      map.querySelector('img').src=mode.dataset.map;
+      map.querySelector('img').alt=name;
       map.querySelector('.tag').textContent=defuse?'Đặt Bom 5v5':'TDM 3v3';
-      map.querySelector('h2').textContent=preview.alt;
+      map.querySelector('h2').textContent=name;
       map.querySelector('p').textContent=defuse?
         'Băng qua đường ray tới A, luồn dưới mái nhà kho tới B hoặc đánh từ Mid qua trạm điều hành.':
         'Chọn súng miễn phí trong nhà hồi sinh. Qua rào chắn, dùng các dãy container để áp sát đối thủ.';

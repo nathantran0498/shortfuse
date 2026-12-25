@@ -3,6 +3,7 @@ import {ranks} from '../../ranked.js';
 // Equal ratings count the squad starting on defense. Otherwise count the stronger squad.
 export function report(tasks) {
   const groups={},perRank={},layouts={},styles={},defenses={},matchups={};
+  const sides={all:{rounds:0,attackWins:0},equal:{rounds:0,attackWins:0},adjacent:{rounds:0,attackWins:0}};
   const two=n=>Number.isFinite(n)?+n.toFixed(2):null;
   const rate=(n,d)=>d?two(100*n/d):null;
   for(const {games} of tasks) for(const m of games) {
@@ -16,9 +17,11 @@ export function report(tasks) {
     }
     const arena=layouts[m.map]??={games:0,rounds:0,attackWins:0};
     arena.games++;arena.rounds+=m.rounds.length;
+    for(const total of [sides.all,sides[group]]) total.rounds+=m.rounds.length;
     for(const [side,t] of m.stats.entries()) {
       const entry=perRank[ranks[side?b:a]]??={};
       arena.attackWins+=t.attackWins;
+      for(const total of [sides.all,sides[group]]) total.attackWins+=t.attackWins;
       for(const [key,v] of Object.entries(t)) entry[key]=(entry[key]||0)+v;
     }
     for(const r of m.rounds) {
@@ -32,15 +35,21 @@ export function report(tasks) {
     const center=p+z*z/(2*n),spread=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n);
     entry.wilson95=[-1,1].map(sign=>two(100*(center+sign*spread)/(1+z*z/n)));
   }
-  for(const e of Object.values(layouts)) e.attackPct=rate(e.attackWins,e.rounds);
+  for(const e of [...Object.values(layouts),...Object.values(sides)]) {
+    e.defenseWins=e.rounds-e.attackWins;
+    e.defensePct=rate(e.defenseWins,e.rounds);
+    e.attackPct=rate(e.attackWins,e.rounds);
+  }
   const stats={};
   for(const name of ranks) {
     const r=perRank[name];
     if(!r) continue;
-    stats[name]={rounds:r.rounds,hsPct:rate(r.headHits,r.hits),hsKillPct:rate(r.heads,r.kills),accuracyPct:rate(r.hits,r.shots),
+    const defenseRounds=r.rounds-r.attacks,defenseWins=r.wins-r.attackWins;
+    stats[name]={rounds:r.rounds,defenseRounds,defenseWins,defensePct:rate(defenseWins,defenseRounds),
+      attackPct:rate(r.attackWins,r.attacks),evades:r.evades,hsPct:rate(r.headHits,r.hits),hsKillPct:rate(r.heads,r.kills),accuracyPct:rate(r.hits,r.shots),
       reactionMs:two(r.reactionMs/r.reactions),firstShotMs:two(r.firstShotMs/r.firstShots),
       tradeKillPct:rate(r.trades,r.kills),damagePerCast:two(r.utilityDamage/r.casts),
       enemyStatusPerCast:two(r.affected/r.casts),plants:r.plants,defuses:r.defuses};
   }
-  return {groups,matchups,stats,layouts,styles,defenses,perRank};
+  return {sides,groups,matchups,stats,layouts,styles,defenses,perRank};
 }

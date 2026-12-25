@@ -30,15 +30,22 @@ test('Only bomb sites and supported simulation steps are accepted',()=>{
 test('Balance report counts the stronger squad across side swaps and keeps equal matches separate',async()=>{
   const {report}=await import('../tools/arena/report.mjs');
   const games=[[150,450,1],[450,150,0],[150,150,1]].map(([a,b,winner])=>({
-    ratings:[a,b],winner,map:'bank',stats:[{attackWins:0},{attackWins:1}],
+    ratings:[a,b],winner,map:'bank',stats:[0,1].map(i=>({rounds:1,wins:Number(winner===i),
+      attacks:i,attackWins:i*winner})),
     rounds:[{style:'push',defense:'stack'}]
   }));
-  const {groups,matchups,layouts,styles,defenses}=report([{games}]);
+  const {groups,matchups,layouts,styles,defenses,sides,stats}=report([{games}]);
   assert.equal(groups.adjacent.wins,2);
   assert.equal(groups.equal.wins,0);
   assert.equal(matchups['Bronze / Iron'].winPct,100);
   assert.equal(matchups.Iron.games,1);
   assert.equal(layouts.bank.rounds,3);
+  assert.equal(sides.all.defenseWins,1);
+  assert.equal(sides.all.defensePct,33.33);
+  assert.equal(sides.adjacent.defensePct,50);
+  assert.equal(layouts.bank.attackPct,66.67);
+  assert.equal(stats.Bronze.defensePct,100);
+  assert.equal(stats.Iron.defensePct,0);
   assert.equal(styles.push,3);
   assert.equal(defenses.stack,3);
 });

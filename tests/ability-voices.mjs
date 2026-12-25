@@ -259,7 +259,7 @@ test('The active voice bank matches the shipped assets without retired takes',()
     const {player,voices,loaded}=demo(hero);
     voices.preload([player]);
     const available=[];
-    for(const folder of ['abilities','combat']) {
+    for(const folder of ['abilities','combat','radio']) {
       const files=readdirSync(new URL('../audio/'+folder+'/',import.meta.url));
       for(const name of files) if(name.startsWith(hero.toLowerCase()+'-') && name.endsWith('.mp3'))
         available.push(folder+'/'+name.slice(0,-4));

@@ -1,6 +1,7 @@
+import {placeAtDoor} from './defense.js';
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
-import {angleTo} from './bot-ai.js?v=igl1';
+import {angleTo} from './bot-ai.js?v=guard1';
 import {inCastRange,metre,throwRanges} from './skills.js?v=rank1';
 
 const at=(x,z)=>({x,z});
@@ -122,18 +123,18 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
           [-11.6,19.6,-11.6,10.5],[4.3,13,4.4,5]]:
         [[23.8,12,23,6],[-18.3,14,-17.7,7],[15.8,15.5,15.5,6],
         [-13,18,-11,13],[6.9,15.2,7,8]])[post];
-      assignments.set(p,{site,hold:point(x,z),watch:point(u,v),lane:post===4?'mid':site.name,setup:0});
+      assignments.set(p,{post,site,hold:point(x,z),watch:point(u,v),lane:post===4?'mid':site.name,setup:0});
       continue;
     }
     if(bank) {
       const hold=post===4?point(6,14):point(s*(inner?23.5:25),inner?16:14);
       const watch=post===4?point(6,8):point(s*(inner?20:25),inner?14.8:6);
-      assignments.set(p,{site,hold,watch,lane:post===4?'mid':site.name,setup:0});
+      assignments.set(p,{post,site,hold,watch,lane:post===4?'mid':site.name,setup:0});
       continue;
     }
     const hold=post===4?point(-3,12):inner?point(s*16,16):point(s*21,15.6);
     const watch=post===4?point(-4,5):point(inner?s*15:hold.x,7);
-    assignments.set(p,{site,hold,watch,lane:post===4?'mid':site.name,setup:0});
+    assignments.set(p,{post,site,hold,watch,lane:post===4?'mid':site.name,setup:0});
   }
   for(const p of defenders) {
     const task=assignments.get(p),base=task.hold;
@@ -218,6 +219,7 @@ export function prepareDefense(p,task,skills,dt) {
   const yaw=angleTo(p,task.watch)+(task.offset||0);
   const step=task.setup++,pitch=-(task.pitch??.55);
   task.wait=1.5-(p.mastery??.5);
+  if(task.setupPoint && placeAtDoor(p,task,skills,step)) return;
   // A close buy barrier or console can invalidate the original floor mark.
   // Try a shorter reach or an adjacent angle before abandoning the setup.
   const floorKey=p.hero==='Miro' && !step?'Q':p.hero==='Amore' && step?'E':null;
@@ -253,6 +255,8 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
     // Screen the rotation from spawn, keeping the main approach and plant clear.
     if(p.z<9-8*(p.mastery??.5) || Math.abs(p.x-site.x)>12) return false;
     target=openPoint(arena,site.x-s*5,site.z+5);
+  } else if(!attacking && task.screen) {
+    target=task.screen;
   } else {
     if(!clue || distance(clue,site)>19) return false;
     target=openPoint(arena,Math.abs(clue.x)<14?s*14:site.x+s*2,site.z-7);

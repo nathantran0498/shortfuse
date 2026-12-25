@@ -9,12 +9,13 @@ import {createArena,feet} from '../../arena.js';
 import {DefuseMatch,roundSeconds,gates} from '../../rounds.js';
 import {Objective} from '../../objective.js';
 import {createSkills,kindOf} from '../../skills.js';
-import {prepareDefense} from '../../tactics.js?v=igl1';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js';
-import {restockBot} from '../../bot-utility.js';
-import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js';
-import {engage,retreat,navigate,disengage} from '../../bot-movement.js';
-import {angleTo,turnError,trackKey,createBrain,botShot,hear,turnToward} from '../../bot-ai.js?v=igl1';
+import {prepareDefense} from '../../tactics.js?v=guard1';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js?v=guard1';
+import {restockBot} from '../../bot-utility.js?v=guard1';
+import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js?v=guard1';
+import {avoidDanger} from '../../bot-danger.js';
+import {engage,retreat,navigate,disengage} from '../../bot-movement.js?v=guard1';
+import {angleTo,turnError,trackKey,createBrain,botShot,hear,turnToward} from '../../bot-ai.js?v=guard1';
 import {reportLoss} from '../../squad.js';
 import {createSpotting} from '../../spotting.js';
 import {castMotion,usesDevice} from '../../cast-motion.js';
@@ -65,7 +66,7 @@ function motion(p) {
 }
 const yaw=p=>p.group.rotation.y;
 const status=['stun','nearsight','mistSight','flash','deaf','paranoia','slow','suppressed','reveal','quicksand','pressure','chill'];
-const metrics=()=>({kills:0,deaths:0,trades:0,shots:0,hits:0,headHits:0,heads:0,casts:0,utilityDamage:0,affected:0,
+const metrics=()=>({kills:0,deaths:0,trades:0,evades:0,shots:0,hits:0,headHits:0,heads:0,casts:0,utilityDamage:0,affected:0,
   reactions:0,reactionMs:0,firstShots:0,firstShotMs:0,plants:0,defuses:0,rounds:0,wins:0,attacks:0,attackWins:0});
 const noop=()=>{};
 export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=false}={}) {
@@ -202,6 +203,11 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       if(p.kit.pulling||p.kit.stun) objective.interrupt(p);
       if(p.kit.pulling||p.kit.dash) return;
       const mission=missionFor(p,order,objective,null,roster,arena,now,left());
+      avoidDanger(p,skills,arena,roster,objective,mission,now,left());
+      if(b.escape && !b.warning.counted) {
+        p.stats.evades++;
+        b.warning.counted=true;
+      }
       const work=shouldWork(p,objective,mission,now,left());
       posture(p,work,dt);
       if(work) {

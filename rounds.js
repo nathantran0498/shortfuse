@@ -1,5 +1,5 @@
 import {startKit} from './agents.js?v=options1';
-import {settleRound,clearArmor,newAccount} from './loadout.js?v=shop2';
+import {settleRound,clearArmor,newAccount} from './loadout.js?v=economy2';
 
 export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5, suddenDeathCash=5000;
 // Only play the current second if several thresholds passed in a stalled frame.
@@ -60,10 +60,18 @@ export class DefuseMatch {
     }
     return this.phase;
   }
+  // Base pay for the next buy, based on the round being played. Ranked
+  // keeps the loss streak schedule in settleRound. Resets pay no carryover.
+  nextIncome(won) {
+    if(this.ranked) return;
+    const inHalf=this.round<this.switchRound?this.round:this.round-this.switchRound+1;
+    if(inHalf===1) return won?3000:2400;
+    return inHalf===2 || inHalf===3?4250:0;
+  }
   // Credit all squad members before opening balances and bot purchases.
   startEconomy(roster) {
     for(const p of roster) {
-      if(this.round===this.switchRound || this.overtime) {
+      if((this.round===1 && !this.ranked) || this.round===this.switchRound || this.overtime) {
         const initial=newAccount();
         p.cash=this.overtime?suddenDeathCash:initial.cash;
         p.losses=0;
@@ -77,11 +85,14 @@ export class DefuseMatch {
   award(team,roster,player,objective) {
     if(this.phase!=='live') return;
     this.score[team]++;
+    const finished=this.score[team]>=this.winTarget && (!this.ranked || this.score[team]-this.score[1-team]>=2);
     for(const p of roster) {
-      const cash=settleRound(p,p.team===team?1:-1);
+      const won=p.team===team;
+      const income=finished && !this.ranked?0:this.nextIncome(won);
+      const cash=settleRound(p,won?1:-1,income);
       if(p===player) this.reward=cash;
     }
-    if(this.score[team]>=this.winTarget && (!this.ranked || this.score[team]-this.score[1-team]>=2)) {
+    if(finished) {
       this.winner=team;
       this.phase='over';
     } else {

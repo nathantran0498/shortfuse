@@ -2,7 +2,7 @@ import {keyLabel} from './controls.js';
 import {agents,purchaseSkill,refundSkill} from './agents.js?v=options1';
 import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=options1';
 import {agentIcon} from './avatars.js';
-import {skillIcon} from './skill-icons.js?v=options1';
+import {skillIcon} from './skill-icons.js?v=glyph1';
 
 const marks={
   clock:'M12 8v5l3 2 M9 2h6 M12 5a8.5 8.5 0 1 0 .01 0',

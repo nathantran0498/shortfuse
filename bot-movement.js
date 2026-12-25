@@ -5,7 +5,7 @@ import {runSpeed,walkSpeed} from './movement.js?v=sonic2';
 import {currentGun} from './loadout.js?v=armory1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=igl1';
+import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=guard1';
 import {detourGoal} from './bot-perception.js?v=igl1';
 import {composure} from './bot-profile.js';
 import {findCover} from './bot-combat.js?v=combat1';
@@ -63,7 +63,9 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
   p.plan=0;
   const range=distance(p,target);
   const track=p.brain.tracks.get(trackKey(p,target));
-  const aim=p.mastery<.25?track:predict(track,elapsed,map);
+  // Hitscan at a pre-aimed corner: track the visible crossing itself.
+  // Leading by a full stride here sends the burst past a close runner.
+  const aim=p.mastery<.25 || p.brain.holding || p.brain.prepared?track:predict(track,elapsed,map);
   const skill=composure(p);
   const gun=currentGun(p);
   // Compensation moves the sight against the last kick. Never change the
@@ -73,7 +75,10 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
   turnToward(p,angleTo(p,aim)-p.recoil.yaw*grip,dt,true);
   const aimHeight=(p.mastery==null?1.23:1.17+.36*skill)-.4*target.duck+feet(target);
   p.pitch=MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range)-p.recoil.pitch*grip,16,dt);
-  if(handsBusy(p)) return;
+  if(handsBusy(p)) {
+    if(p.brain.escape && plan) retreat(p,plan,dt,arena);
+    return;
+  }
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
   if(p.motion.slot===3) {
     if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
@@ -94,7 +99,10 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
     b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
   }
   const stopping=p.mastery==null?.115:.02+.14*skill;
-  const moving=closing || p.cooldown<stopping?0:b.strafe;
+  // When set at the choke, stay planted for the opening burst rather
+  // than strafing into the doorway before the weapon has settled.
+  const steady=b.holding && elapsed<b.readyAt+.25 && range>3;
+  const moving=steady || closing || p.cooldown<stopping?0:b.strafe;
   if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
   const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
   const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
@@ -114,11 +122,11 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
     distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
   const detour=!urgent && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const peek=!urgent && !assigned && !detour && !task?.saving &&
+  const peek=!task?.anchor && !urgent && !assigned && !detour && !task?.saving &&
     peekCorner(p,clue,map,elapsed);
   const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   const quiet=mode==='quiet'||!!detour;
-  const speed=(quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
+  const speed=(task?.anchor && task.reinforce && distance(p,goal)>6?runSpeed(p):quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
   b.quiet=speed<=walkSpeed;
 
   p.plan-=dt;
@@ -144,7 +152,9 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   } else {b.vx=b.vz=0;}
   const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
   const watching=rear?task.route[Math.max(0,task.index-3)]:task?.watch;
-  let look=clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
+  const posted=task?.anchor && !task.trade && distance(p,goal)<1.25;
+  let look=posted && !(clue && distance(p,clue)<6 && map.open(p,clue))?task.look||watching:
+    clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
     fallen?b.loss:task?.look && distance(p,task.look)>.5?task.look:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
   if(!look || distance(p,look)<.18) {
     if(!(b.glanceUntil>elapsed)) {
@@ -158,6 +168,14 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
       yaw+=MathUtils.clamp(turnError(angleTo(waypoint,goal),yaw),-.85,.85)*(1-d/2);
     turnToward(p,yaw,dt);
   }
+  // Only count a prepared angle while stationary, aligned and unoccupied.
+  // Either side can set one up (including attackers guarding the bomb).
+  if(order?.calls && look && Math.hypot(b.vx,b.vz)<.6 && !handsBusy(p) && !p.motion.busy &&
+      !p.kit.flash && !p.kit.stun && Math.abs(turnError(angleTo(p,look),p.group.rotation.y))<.32) {
+    if(!b.held || elapsed-b.held.last>.18 || Math.abs(turnError(b.held.yaw,p.group.rotation.y))>.34)
+      b.held={since:elapsed,yaw:p.group.rotation.y};
+    b.held.last=elapsed;
+  } else b.held=null;
   const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p),Math.max(3,distance(p,look))):0;
   p.pitch=MathUtils.damp(p.pitch,slope-(p.mastery!=null?.09*(1-p.mastery):quiet&&!clue?.155:.045),7,dt);
 }

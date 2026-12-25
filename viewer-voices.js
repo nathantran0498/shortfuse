@@ -1,13 +1,16 @@
-import {voiceLibrary} from './ability-voices.js?v=brumaVO1';
+import {radioLabels} from './radio-lines.js';
+import {voiceLibrary} from './ability-voices.js?v=radio1';
 import {agents} from './agents.js?v=brumaVO1';
 
 const groups=[
   ['Đặc vụ','lock','Q','C','E','invalid'],
+  ['Chiến thuật',...Object.keys(radioLabels)],
   ['Chiêu cuối','ally','enemy'],
   ['Tình huống','c-detect','e-detect','e-first-detect','e-recast','x-first-detect','x-destroyed'],
   ['Giao tranh','kill','headshot','mirror','c-kill','x-kill','x-nearsighted-kill','ace']
 ];
 const labels={
+  ...radioLabels,
   lock:'Khóa đặc vụ',ally:'X · Đồng minh',enemy:'X · Đối phương',invalid:'Đặt sai vị trí',
   'c-detect':'C · Phát hiện địch','e-detect':'E · Phát hiện địch','e-recast':'E · Tái kích hoạt',
   'e-first-detect':'E · Phát hiện đầu tiên','x-first-detect':'X · Phát hiện địch','x-destroyed':'X · Bản sao biến mất',

@@ -5,87 +5,132 @@ export const rolePaths={
   Defender:'M3 4h18v8l-9 9-9-9zm4 4v3l5 5 5-5V8z',
 };
 
-// Original monochrome silhouettes. All cutouts are transparent, including
-// those inside the lenses, so the same asset works directly over the scene.
-const solid=d=>`<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
-const line=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>`;
-const eye=(x,y,r,w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
+// A common 48-unit grid keeps the negative spaces legible at HUD size.
+// Each glyph is built once. No IDs, masks or opaque backing plates are
+// shared between copies in the shop, combat report and ability bar.
+const ink=d=>`<path fill="#fff" stroke="none" fill-rule="evenodd" d="${d}"/>`;
+const pen=(d,w=3)=>`<path fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
+const transform=(t,g)=>`<g transform="${t}">${g}</g>`;
+const mirrored=g=>g+transform('translate(48 0) scale(-1 1)',g);
+const spin=(n,g)=>Array.from({length:n},(_,i)=>transform('rotate('+360*i/n+' 24 24)',g)).join('');
+const disk=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const ring=(x,y,r,w)=>ink(disk(x,y,r)+disk(x,y,r-w));
+const gem=(x,y,r,h=r)=>`M${x} ${y-h}l${r} ${h}-${r} ${h}-${r}-${h}Z`;
+const flare=(x,y,r)=>transform(`translate(${x} ${y}) scale(${r/12})`,
+  ink('M0-12Q1-1 12 0Q1 1 0 12Q-1 1-12 0Q-1-1 0-12Z'));
+
 const symbols={
-  Vitra:{
-    Q:solid('M24 2 43 9 39 29 24 46 9 29 5 9ZM24 7 10 12 14 27 24 39 34 27 38 12Z M24 10 28 20 35 22 28 25 24 35 20 25 13 22 20 20Z'),
-    C:solid('M4 26 42 6 26 44 21 27ZM17 23 26 24 27 32 35 14Z M5 40 17 28 19 33ZM3 34 10 28 13 29ZM15 44 21 35 22 39Z')+line('M10 5v10M5 10h10',2.8),
-    E:solid('M24 2 36 16 24 34 12 16ZM24 9 18 16 24 26 30 16Z')+line('M12 26 3 33 24 45 45 33 36 26 M14 34l10 5 10-5'),
-    X:solid('M24 9 33 24 24 39 15 24Z M24 18 21 24 24 30 27 24Z')+line('M11 15Q3 24 11 33 M37 15Q45 24 37 33 M8 8Q-4 24 8 40 M40 8Q52 24 40 40')
-  },
-  Coda:{
-    Q:`<path fill="#fff" d="M7 24c-1-4-4-9-1-14 2-5 10-5 12 0 3 5-1 9-1 13zm1 3 9-1 1 4c0 6-9 7-10 1zm19 5c0-8-3-12 3-17 4-3 10 0 10 5 1 4-3 9-4 14zm-1 3 9 2-1 3c-2 6-10 4-9-1z"/><path d="M24 6v6m6-9v7m6-5v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
-    C:`<path stroke="#fff" stroke-linecap="round" stroke-width="3.5" fill="none" d="M8 24A16 16 0 0 1 32 10M40 24A16 16 0 0 1 16 38M8 40 40 8M17 25v-5m7-4v2m7 5v5m-7 2v2"/>`,
-    E:`<g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M41 16A19 19 0 1 1 27 5M35 22A11 11 0 1 1 22 13"/></g><path fill="#fff" d="M21 21 42 4 27 27z"/><circle cx="24" cy="24" r="4.6" fill="#fff"/>`,
-    X:`<path fill="#fff" d="m24 2 4 22-4 22-4-22zM14 11l4 13-4 13-3-13zm20 0 3 13-3 13-4-13zM2 13l6 11-6 11zm44 0v22l-6-11z"/>`
-  },
-  Amore:{
-    Q:line('M9 28Q9 21 16 21H24Q31 21 31 28V39L26 44H14L9 39Z M16 21V12H24V21 M15 7H25 M31 8L40 4 M32 13H44 M31 18L40 22')+solid('M20 24L26 32 20 40 14 32Z'),
-    C:eye(16,26,10)+eye(16,26,4)+line('M5 11V6H23L29 12 M5 39V43H23L29 37 M28 20L41 10 M31 26H45 M28 32L41 41'),
-    E:solid('M9 39L18 32H30L39 39V43H9Z M24 29Q2 28 4 14Q18 15 24 29 M24 29Q46 28 44 14Q30 15 24 29 M24 23Q14 12 24 3Q34 12 24 23')+line('M4 32L12 34M44 32L36 34'),
-    X:line('M4 24Q24 0 44 24Q24 48 4 24Z M9 12L15 5 24 10 33 5 39 12 M9 36L15 43 24 38 33 43 39 36')+solid('M24 13L32 24 24 35 16 24Z M24 18L21 24 24 30 27 24Z')
-  },
-  Speare:{
-    Q:eye(24,24,12)+solid('M25 3l3 8h-8zM25 45l-5-8h8zM3 24l8-4v8zM45 24l-8 4v-8zM26 14l-9 12h6l-2 8 10-13h-6z')+line('M8 8l5 5m22 22 5 5M8 40l5-5m22-22 5-5'),
-    C:line('M6 15V9Q24 0 42 9V15M6 32v7q18 9 36 0v-7M3 24h7l4-7 5 14 6-21 5 27 5-18 3 5h7'),
-    E:solid('M3 10h17l12 14-12 14H3l14-14zM24 6h7l15 18-15 18h-7l15-18z')+line('M3 20h5M3 28h5'),
-    X:solid('M24 3l8 19-6-3v23h-4V19l-6 3zM13 11L3 40l7-4 6-20zM35 11l10 29-7-4-6-20z')+line('M13 39l3-10m19 10-3-10')
-  },
-  Bruma:{
-    Q:line('M4 17H26Q40 17 36 9Q31 4 26 10M8 24H39M4 31H24Q36 31 31 39Q26 44 22 38',4),
-    C:line('M5 8L17 20M7 20H17V10M43 8L31 20H41M31 10V20M4 32Q24 23 44 32Q24 46 4 32',3)+solid('M19 32L24 28 29 32 24 36Z'),
-    E:line('M4 27Q-1 18 10 16Q15 2 27 12Q41 8 40 21Q47 23 43 28M7 31H41M12 38H36',4),
-    X:line('M40 6C8 2 0 38 24 35C39 34 39 14 23 15C7 16 9 44 42 41',4)+eye(24,25,4)
-  },
-  Dune:{
-    Q:solid('M4 39V15Q10 5 16 12V35Z M19 34V10Q24 15 30 10V34Z M33 35V10L44 6V39Z')+line('M5 44Q23 37 43 44',2),
-    C:line('M4 31C-1 20 46 19 44 31S9 42 11 32Q13 26 33 30T20 35')+solid('M20 4H28V15H35L24 25 13 15H20Z'),
-    E:eye(24,24,18)+solid('M3 28Q15 8 29 19T44 16Q38 32 24 24T3 28 M9 33Q19 24 29 30T41 27Q32 40 24 34T9 33'),
-    X:line('M3 18C9 4 42 4 45 17Q44 25 21 24T6 16Q13 10 35 15 M7 26Q15 32 37 26L29 33 15 34 25 42',4)+solid('M35 34L44 30 38 38 29 42Z')
-  },
-  Suture:{
-    Q:eye(19,27,11)+solid('M11 34 18 24 46 3 25 31z M4 17 9 7 15 6 10 15z M30 39l10-9-1 7-9 6z'),
-    C:solid('M4 10 21 4 15 21 21 25 14 42 4 38z M44 10 28 4 24 19 31 23 21 44 44 38z')+line('M24 8l-5 12 7 4-6 11',2),
-    E:line('M6 29c0 16 26 20 26 2S14 22 14 12 29 2 34 9',4)+solid('M6 19l7 7-7 7-6-7z M35 3l10 10-10 10-10-10z M35 9l4 4-4 4-4-4z'),
-    X:solid('M8 33l8-5 2-4-4-5V9l5-5h10l5 5v10l-4 5 2 4 8 5-16 10z M17 13v4l7 3 7-3v-4l-7 3z')+line('M9 9l-4 5v10l3 3M39 9l4 5v10l-3 3')
-  },
+  // Scout — chamfered casings, a single lens and split targeting marks.
   Scout:{
-    Q:solid('M9 16h30v22l-4 4H13l-4-4z M13 20v4h7l4 4 4-4h7v-4H27l-3 3-3-3z M21 32h6v5h-6z')+
-      line('M17 12l-4-5m11 4V3m7 9 4-5M5 20v11m38-11v11'),
-    C:solid('M9 17h30l3 6v10H6V23z M15 25a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M20 25a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M4 36h11v5H4z M33 36h11v5H33z')+
-      line('M13 14 8 7m27 7 5-7m-20 5h8M2 24v8m44-8v8'),
-    E:solid('M2 22Q24-3 46 22 24 47 2 22Z M14 22a10 10 0 1 0 20 0 10 10 0 1 0-20 0 M24 15l6 7-6 7-6-7z')+
-      line('M9 35l15 8 15-8M24 4v3'),
-    X:solid('M2 27 10 14h20l-8 8h-8l-5 8z M11 34 18 25h13l-5 5h-6l-2 11h-7l3-7z M25 22 44 3l-9 17z')+
-      line('M31 11l1-7m8 20 5-1m-14 8 4 4')
+    Q:transform('rotate(-25 24 26)',
+      ink('M10 15H36L40 20V35L35 40H12L7 35V20ZM11 22V32H36V22ZM16 17H29V20H16Z')+
+      ink('M14 25H22L18 29H14ZM26 25H33V29H22Z'))+
+      ink('M14 10 8 2 9 12ZM6 15 1 13 4 20ZM24 6 26 1 19 7Z'),
+    C:mirrored(ink('M5 17H9V36H5L2 33V20ZM9 11 14 6H21V10H16L13 13ZM9 39H17L20 43H13Z'))+
+      ink('M12 18 16 14H32L36 18V32L32 36H16L12 32Z'+disk(24,25,8))+
+      ink(disk(24,25,4)),
+    E:mirrored(ink('M2 32 10 26 12 29 7 33 22 39V44ZM5 18 20 6 10 21Z'))+
+      ink('M9 25Q24 6 39 25Q24 41 9 25Z'+disk(24,24,6))+ink(gem(24,24,3,4)),
+    X:transform('rotate(38 24 24)',
+      ink('M21 3H27L26 25 37 19 30 28 45 30 31 33 37 43 26 36 24 47 22 36 11 43 17 33 3 30 18 28 11 19 22 25Z'+disk(24,30,3))+
+      mirrored(ink('M15 5H18V18L15 15ZM10 9 12 8V14L10 13Z')))
   },
+  // Bastion — broad plates and interlocking seams.
   Bastion:{
-    Q:solid('M3 11 14 5l10 5 10-5 11 6-5 20-16 13L8 31z M9 14l4 14 9 7V15l-8-5z M26 15v20l9-7 4-14-5-4z M15 17l4 2v8l-3-2z M33 17l-4 2v8l3-2z'),
-    C:solid('M2 15l11-5v29L2 34z M16 9l8-4 8 4v31l-8 3-8-3z M35 10l11 5v19l-11 5z M6 19l4-2v4l-4 2z M20 15l4-2 4 2v4l-4-2-4 2z M38 17l4 2v4l-4-2z M22 30h4v7h-4z'),
-    E:solid('M3 34c-1-7 4-11 9-11 0-9 11-15 18-8 7-2 13 4 12 10 6 3 5 12 0 14H8z M8 30q10-8 20 0-11-3-20 3z M20 35q11-9 21-4-12 0-17 5z')+
-      line('M6 17q1-10 12-11m7 0q6 0 10 4'),
-    X:solid('M23 3h6l-6 23h-4zM36 7h5l-9 16h-4zM11 7h6l-3 14h-4z M7 21l10 10 7-3 6 3 12-10-7 14-11 4-11-4z')+
-      line('M8 31C-7 43 17 44 24 44s31-1 16-13')
+    Q:mirrored(ink('M13 4 20 8 23 8V19L11 15 10 8ZM5 9 8 20 18 24H23V40L16 43 6 36 10 30 2 24ZM10 24 12 28 19 31V28ZM12 33 14 36 19 38V35Z')),
+    C:mirrored(ink('M2 14 13 9V37L2 41ZM5 20 10 18V15L5 17ZM16 8 23 5V37L16 35ZM18 14 21 13V10L18 11Z'))+
+      ink('M15 39 24 42 33 39 24 46Z'),
+    E:ink('M5 35A19 19 0 0 1 43 35H39A15 15 0 0 0 9 35ZM12 35Q10 27 19 26Q25 14 32 27Q39 28 36 35ZM2 38H46L40 42H8Z')+
+      ink('M21 2H27V10L24 14 21 10Z')+mirrored(ink('M10 6 15 8 17 15 12 12Z')),
+    X:mirrored(ink('M8 11H14V23L11 28 8 23ZM7 5H15L14 8H8Z'))+
+      ink('M21 2H27V25L24 31 21 25ZM10 26 20 36 24 39 29 36 38 26 35 35 46 32 37 42H11L2 32 13 35Z')
   },
+  // Myth — speed stripes, sharp rays and the powered glove.
   Myth:{
-    Q:solid('M18 6h16l-6 15 7 6 8 2 3 6H24l-11-9z M20 23l5 4 3-2-5-4z M2 10h13l-1 4H6z M4 18h9l-1 4H8z M10 29l12 9h23l-3 4H20L7 33z'),
-    C:solid('M24 1l5 14 12-8-7 13 13 4-14 5 8 12-13-7-4 13-5-14-12 8 7-13-13-4 14-5L7 7l13 7z M24 13l-8 11 8 11 8-11z M24 19l3 5-3 5-3-5z'),
-    E:solid('M24 3 4 21l16-5v15l4 10 4-10V16l16 5z M4 25l12-4v6L7 30z M44 25l-12-4v6l9 3z M10 34l6-2 2 7-5 2z M38 34l-6-2-2 7 5 2z'),
-    X:solid('M5 16l5-7 4 2 3-6 5 2 3-4 6 3 2 4 5-1 5 9-4 11-6 5H14L6 26z M13 14l2 8h3l-2-9z M21 10l1 11h3V10z M30 13l-2 9h3l3-9z M15 37h18v7H15z M21 39v3h6v-3z')
+    Q:ink('M21 7H36L30 20 35 26 43 29Q46 30 46 35H25L12 25ZM23 15 17 24H23L21 31 30 20H24L28 15ZM8 29 23 39H46L42 43H22L5 32ZM3 9H16L14 13H7ZM1 17H12L10 21H5Z'),
+    C:spin(4,ink('M24 1 28 14 38 8 33 19 26 16 24 12 22 16 18 17Z'))+
+      ink(gem(24,24,9,10)+gem(24,24,4,5)),
+    E:ink('M24 2 35 16 27 13 27 30 24 39 21 30 21 13 13 16Z')+
+      mirrored(ink('M1 13 18 19V26L6 21ZM7 26 18 30 20 37 12 33ZM14 38 21 41 22 46Z')),
+    X:ink('M6 12 11 8 14 10 18 5 22 6 26 3 31 5 33 9 37 8 42 13 38 21 33 20 36 13 33 12 29 20 25 19 28 9 25 9 21 18 17 18 19 11 16 12 13 19 9 19ZM7 22H23L28 25 23 29H14L20 33 29 30 33 23 41 24 34 36H15ZM15 39H34L31 45H18Z')
   },
   Miro:{
-    Q:solid('M9 21l6-7h18l6 7v12l-6 5H15l-6-5z M14 22v8h20v-8z M17 24h4v4h-4z M27 24h4v4h-4z M15 41h6v4h-6z M27 41h6v4h-6z')+
-      line('M17 14 13 6m18 8 4-8M6 13q-6 8-2 15m38-15q6 8 2 15'),
-    C:solid('M17 11h11v6h-11z M12 19h20l6 8v11l-6 6H12l-5-6V27z M20 21v8H10v4h10v8h4v-8h10v-4H24v-8z')+
-      line('M16 7h15l10 13m-13-9 5 6')+eye(11,8,5,2.5),
-    E:solid('M3 11l6-4h30l6 4-6 9H9z M8 23h32l-4 9-12 10-12-10z M17 29a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M21 29a3 3 0 1 0 6 0 3 3 0 1 0-6 0')+
-      line('M6 33l-2 8h8m30-8 2 8h-8',2.5),
-    X:solid('M17 10l7-7 7 7v24l-7 6-7-6z M22 13v15h4V13z M9 14l5 3v15l-5-4z M39 14l-5 3v15l5-4z')+
-      line('M7 31Q-7 41 19 43m10 0q26-2 12-12M5 9l-2 7m40-7 2 7')
+    Q:ink('M13 14H35L40 21V33L34 38H14L8 33V21ZM13 22V28L17 32H31L35 28V22Z'+disk(19,27,2.5)+disk(29,27,2.5))+
+      mirrored(ink('M13 41H21V45H11ZM12 4 20 10V12H15L10 7Z')+pen('M6 15Q2 20 3 26',2.8)),
+    C:transform('rotate(18 24 24)',
+      ring(13,11,5.5,3)+ink('M19 6H32L41 17V26L37 22V18L30 11H19ZM18 13H30V16H18ZM16 19H32L38 26V38L31 44H17L10 38V26ZM16 28H22V32H16ZM26 28H32V32H26ZM16 35H22V39H16ZM26 35H32V39H26Z')),
+    E:ink('M4 10 10 5H38L44 10 41 15H7ZM8 18H40L37 29 29 37H19L11 29Z'+disk(24,26,7))+
+      ink(disk(24,26,3.5))+mirrored(ink('M4 27 8 34 18 42 9 40 4 35Z')),
+    X:ink('M24 3 31 9 29 31 24 37 19 31 17 9ZM22 12V25H26V12Z')+
+      mirrored(ink('M7 12 14 16 15 28 10 25Z')+pen('M8 30Q-6 39 21 42M10 6 5 4',3.3))
+  },
+  // Suture — discontinuities and portals threaded on a common axis.
+  Suture:{
+    Q:transform('rotate(-34 24 24)',
+      ink('M2 22H31L28 16 46 24 28 32 31 26H2ZM16 19C16 1 30-2 30 13L26 11Q21 4 20 19ZM32 31C30 48 15 50 15 29H20Q21 50 28 33Z')),
+    C:ink('M6 12 24 3 14 20 21 22 11 37 6 35ZM42 13 34 9 24 21 30 24 19 43 42 34Z')+
+      ink('M33 2 17 22 23 24 10 46 28 23 22 20Z'),
+    E:transform('rotate(-38 24 24)',
+      mirrored(ink('M22 18C17 7 1 11 1 24S17 41 22 30H16C6 36 3 18 12 18Z'))+
+      pen('M12 24H36',4)+ink(gem(24,24,6,8))),
+    X:ink('M10 15 24 4 38 15 35 31 27 39V28L32 23 31 17 25 23H19L14 19 15 27 22 32V43L9 32ZM2 16 8 12 6 25 2 22ZM41 21 46 18 44 31 37 34ZM4 34 15 40 17 46 7 41Z')
+  },
+  Speare:{
+    Q:transform('rotate(-28 24 24)',
+      ink(disk(28,21,15)+'M29 8 18 23H26L23 34 38 17H29L33 8Z')+
+      ink('M4 27 13 32 9 34Q15 41 30 39 16 48 4 36L1 38Z')),
+    C:ink('M4 20Q11 2 25 5Q36 5 42 17L33 14Q22 7 12 20ZM6 29Q13 43 27 43Q38 42 43 31L34 33Q20 41 13 29Z')+
+      ink('M1 23H14L18 15 23 28 28 13 33 23H47L43 27H30L28 23 23 37 17 24 16 27H5Z'),
+    E:ink('M4 8H25L16 14H9ZM1 20H12L8 25H4ZM4 32H13L17 38H9ZM33 6 47 23 27 42 33 28H18L24 22H13L31 14 27 20H38Z'),
+    X:mirrored(ink('M5 6Q13 11 15 18L11 20Q8 13 2 11ZM4 17 12 23 3 32 7 24ZM6 33 13 27 16 30 9 40Z'))+
+      ink('M25 1 14 22 21 23 17 46 34 20 27 19 33 9 24 15Z')
+  },
+  // Bruma — continuous ribbons of air. The eye of the storm stays clear.
+  Bruma:{
+    Q:ink('M1 18H28C40 18 34 2 27 10 27-1 46 4 40 17Q38 23 29 23H8ZM9 26H35C49 26 48 44 36 41Q31 40 33 34C37 40 45 31 35 31H4ZM5 14 12 10H22L18 14ZM14 35H29L25 39H8Z'),
+    C:spin(3,ink('M4 14Q9 2 22 3Q13 6 11 14L17 11 13 23 2 16 8 16Z'))+ring(24,24,7,4),
+    E:ink('M4 29Q-1 18 10 15Q16 2 29 8Q36 10 37 17Q49 18 44 30L39 30Q45 20 33 21Q29 5 16 15L13 19Q5 19 9 29Z')+
+      transform('translate(0 4)',spin(3,ink('M22 9 26 9V15L31 12 31 16 26 20V26H22V20L17 16V12L22 15Z')))+ink(disk(24,28,4)),
+    X:spin(2,ink('M3 27C2 16 8 12 18 9Q32 6 37 1 33 10 25 13C37 15 39 25 31 31 36 16 19 14 13 23Q8 31 17 37 6 34 9 21Z'))+ink(disk(24,24,4.8))
+  },
+  // Dune — sculpted dunes, drifting grains and the desert sun.
+  Dune:{
+    Q:ink('M3 38V16L13 10V29Q8 31 3 38ZM16 27V8L25 3V27ZM28 28V12L37 7V26L33 31ZM2 44Q13 23 32 34Q40 37 46 28Q43 44 28 39Q14 34 2 44Z'),
+    C:ink('M1 23Q8 14 16 17L13 21Q6 22 19 25L31 27Q46 29 39 34L30 38Q34 33 18 31Q4 30 1 23ZM25 38Q11 36 8 32Q12 40 22 42ZM34 17Q49 20 33 23L42 26Q54 19 34 17Z')+
+      ink('M17 11 21 6H35L28 14 26 22 20 20 24 13ZM12 7H15V11H12ZM6 13H10V16H6Z'),
+    E:ink('M3 28C0 8 26-4 40 14Q17 6 3 28ZM7 28Q22 10 44 20L45 27Q28 19 7 28ZM4 34Q23 24 42 32Q27 29 10 40ZM16 43 42 35Q32 48 16 43Z'),
+    X:ink('M6 28 14 18 18 23 25 13 40 29 27 23 23 29 15 25ZM2 34Q18 26 32 33Q40 36 46 31Q42 42 25 37Q16 34 2 38ZM10 43Q17 38 28 42L35 43Q27 48 10 43Z')+
+      pen('M9 17A16 16 0 0 1 39 19',3.6)
+  },
+  // Amoré — cut glass, scent trails and thorns.
+  Amore:{
+    Q:ink('M9 6 13 2H25L29 6 24 11H14ZM13 14H25V18H13ZM11 21H27L36 31 29 43H9L2 31ZM19 39Q5 30 13 27Q17 25 19 29Q22 25 25 27Q33 30 19 39Z')+
+      ink('M29 14 42 7 44 11 29 16ZM30 18 46 17 45 21 30 20Z'),
+    C:ink('M3 10H8V39H3ZM11 15H16V34H11ZM19 13Q31 11 35 22V27Q29 38 19 36Z'+disk(25,24,4))+
+      ink('M35 16 41 6 45 10ZM37 24 43 21 47 24 43 27ZM35 32 45 38 41 42Z'),
+    E:mirrored(ink('M23 43C15 34 3 32 3 21 3 10 17 7 21 17 23 23 16 28 12 22 18 23 17 15 11 18 2 24 21 31 23 34ZM7 34 18 42 9 40Z'))+
+      ink('M24 3C31 11 31 12 24 18 17 12 17 11 24 3Z'),
+    X:mirrored(ink('M22 44C11 37 5 33 6 25L1 16 13 20 11 7 20 15 18 23 9 21 14 28 13 32 20 33ZM2 7 8 10 6 4Z'))+
+      ink(gem(24,10,4,8)+'M24 37 15 24 21 26 24 18 27 26 33 24Z')
+  },
+  Vitra:{
+    Q:ink('M24 2 43 10 39 29 24 46 9 29 5 10ZM24 7 11 13 14 27 24 38 34 27 37 13Z')+
+      ink('M24 10 27 19 35 22 27 25 24 35 21 25 13 22 21 19Z'),
+    C:ink('M4 27 44 5 25 44 20 28ZM17 23 25 24 26 31 35 14ZM3 41 16 30 18 35ZM3 33 8 30 11 31ZM15 44 20 37 22 41Z')+flare(12,11,10),
+    E:ink(gem(24,17,11,15)+gem(24,17,5,8))+
+      mirrored(ink('M12 17 3 27 21 37 21 32 11 26 15 22ZM4 33 22 41V46L9 40Z')),
+    X:ink('M1 25 14 13 24 10 34 13 47 25 34 36 24 39 14 36ZM7 25 17 32 12 22ZM41 25 36 22 31 32Z'+disk(24,24,10))+
+      ink(gem(24,24,4,8)+'M13 9 24 2 35 9 24 6ZM13 40 24 46 35 40 24 42Z')
+  },
+  // Coda — broken signal bars and expanding wave fronts.
+  Coda:{
+    Q:transform('rotate(-16 24 24)',ink('M5 22Q4 9 13 9Q21 10 19 24L16 33H7ZM7 36H16L15 42Q11 46 7 42ZM25 15Q26 3 34 4Q42 5 39 18L36 25H27ZM27 28H36L35 34Q31 38 27 34Z'))+
+      ink('M39 29Q46 33 43 43L40 40ZM34 32 37 34 37 39 34 37Z'),
+    C:ink('M27 1 12 27H22L19 47 37 19H26Z')+
+      mirrored(ink('M8 7 12 10Q2 23 10 34L6 38Q-4 22 8 7ZM12 14 15 17Q10 23 13 30L10 31Q6 23 12 14Z')),
+    E:mirrored(pen('M9 9Q-3 24 9 39M14 15Q7 24 14 33',3.6))+
+      ink('M18 15 24 10 30 15V33L24 38 18 33Z'+disk(24,24,3.6)),
+    X:ink('M2 12 19 4 13 11 24 6 35 11 29 4 46 12 41 19 24 12 7 19ZM9 22 19 18 24 24 29 18 39 22 35 28 29 24 24 31 19 24 13 28ZM15 31 24 36 33 31 24 46Z')
   }
 };
 

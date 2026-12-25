@@ -1,4 +1,4 @@
-import {createVoiceEffects} from './voice-effects.js?v=vicinity1';
+import {createVoiceEffects} from './voice-effects.js?v=radio1';
 import {noiseKind} from './acoustics.js?v=duneSand2';
 import {contact,release} from './ak-reload.js';
 import {weaponClip,chamberTime} from './hand-motion.js?v=grip2';

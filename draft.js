@@ -1,9 +1,9 @@
 import {keyLabel} from './controls.js';
-import {rolePaths} from './agent-symbols.js?v=vitra78';
+import {rolePaths} from './agent-symbols.js?v=glyph1';
 import {menuMusic} from './music.js?v=options1';
 import {agentCard,agentIcon,avatar} from './avatars.js';
 import {agents,heroes,available,keys} from './agents.js?v=options1';
-import {skillIcon} from './skill-icons.js?v=rank1';
+import {skillIcon} from './skill-icons.js?v=glyph1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];

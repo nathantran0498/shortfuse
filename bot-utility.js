@@ -1,10 +1,10 @@
 import {agents,purchaseSkill} from './agents.js?v=options1';
 import {distance} from './arena.js';
-import {angleTo,buyForBot,turnError} from './bot-ai.js?v=igl1';
+import {angleTo,buyForBot,turnError} from './bot-ai.js?v=economy2';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {kindOf,throwRanges,metre} from './skills.js?v=rank1';
-import {coverWithSmoke} from './tactics.js?v=igl1';
+import {coverWithSmoke} from './tactics.js?v=guard1';
 
 export function restockBot(p,team,match) {
   p.finalBuy=match && (match.overtime || match.round===match.switchRound-1 || match.score.includes(match.winTarget-1));
@@ -34,22 +34,37 @@ export function safeCast(kind,p,goal,allies,arena) {
     return arena.open(q,goal) && (d<5 || Math.abs(turnError(angleTo(q,goal),yaw))<1);
   });
 }
-export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster) {
+// Only gate the start of an equip. Already committed gestures keep playing,
+// and a remote activation of an existing device can still go through.
+const guardedKits=new WeakMap();
+export function keepWeapon(skills) {
+  if(guardedKits.has(skills)) return guardedKits.get(skills);
+  const guarded={...skills,cast(p,key,...args) {
+    const kind=kindOf(p,key);
+    const recast=(kind==='anchor'||kind==='perfume') && skills.owned(p,kind);
+    if(!recast) return false;
+    return skills.cast(p,key,...args);
+  }};
+  guardedKits.set(skills,guarded);
+  return guarded;
+}
+
+export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,indirect=null) {
   const task=order.assignments.get(p),call=order.calls[p.team];
   if(p.remote) return botCast(p,skills,target,clue,dt,true);
   if(handsBusy(p)||p.kit.channel||p.kit.pulling||p.kit.suppressed||p.kit.flash||task.saving) return;
   const attack=!!p.team,plant=objective.site;
   const since=now-(plant?call.planted:call.execute);
-  const site=plant?objective.position:task.decoy?task.site:order.main;
+  const site=plant?objective.position:!attack||task.decoy?task.site:order.main;
   const close=distance(p,site);
   const deny=plant && attack && task.deny;
   const prep=attack && !plant && !task.flank && !task.decoy && since>=0 && since<3.5;
   const retake=plant && !attack && since>=0 && close<16;
-  const intent=deny?site:target||clue||((prep||retake||task.decoy)&&close<19?site:null);
+  const intent=deny?site:target||clue||(!attack && !plant && task.screen)||((prep||retake||task.decoy)&&close<19?site:null);
   if(!target && !intent && !p.kit.tether && p.hero!=='Miro' && !(p.hero==='Coda' && task.decoy)) return;
   const casts={...skills,cast(actor,key,yaw,pitch,buying,goal) {
     const kind=kindOf(actor,key),type=categories[kind];
-    const aim=goal||intent;
+    const aim=goal||(kind==='sandorb' && !attack && task.screen)||intent;
     if(type && aim && p.mastery>.2) {
       const last=call.reserved?.[type];
       if(last && last.until>now && distance(last,aim)<6) return false;
@@ -76,9 +91,9 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster)
     }
   }
   if(attack && !plant && !target && !clue && !prep && !task.decoy) return;
-  if(!attack && !plant && p.mastery>.3 && !target && !clue && p.hero!=='Miro') return;
-  if(!deny && (!attack || !plant || p.kit.E>1) &&
+  if(!attack && !plant && !target && !clue && !task.screen && p.hero!=='Miro') return;
+  if(!deny && (attack || plant || (!target && task.screen)) && (!attack || !plant || p.kit.E>1) &&
       coverWithSmoke(p,order,objective,casts,map,target||clue,now)) return;
   if(!target && prep && since<1.4) return;
-  botCast(p,casts,target,clue,dt,true);
+  botCast(p,casts,target||indirect,clue,dt,true);
 }

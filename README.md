@@ -160,6 +160,7 @@ Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy 
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ.
 - Mỗi ván có 30 giây chuẩn bị. Bảng dưới đồng hồ hiển thị số ván và phe của bạn đến khi rào mở. Các ván đặc biệt có tiêu đề **LAST ROUND BEFORE SWITCH**, **MATCH POINT** hoặc **SUDDEN DEATH**. Bạn sẽ nghe ba tiếng báo khi còn 3, 2 và 1 giây trước lúc rào mở. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Đội công có thể nhặt bom tại khu xuất phát. Rào đội thủ nằm trước mép site A và B khoảng 2 m về phía đường dài. Khi rào còn đóng, bạn có thể đặt Bẫy Ảnh của Scout, Robot Báo Động và Máy Quay Trộm của Miro, Bức Tường Vô Định của Suture, hai máy xịt của Amoré và Dò Âm (E) của Coda trong phần sân đội mình. Cảm biến Dò Âm cần 1,25 giây để khởi động sau khi bám vào bề mặt. Các thiết bị đã đặt không tự hết hạn khi chờ kích hoạt. Dò Âm chỉ bắt đầu nghe sau khi rào mở và tiếp tục cho đến khi bị phá, Coda bị hạ hoặc ván đấu kết thúc. Ngắm vào thiết bị trong 8 m và nhấn **F** để thu hồi. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
+- Trong Đặt Bom thường, ván 1 và 5 là ván súng lục. Mỗi người bắt đầu với 800$ và 3 điểm chiêu cuối. Vào ván 2 và 6, mỗi người đội thắng ván trước nhận thêm 3.000$, đội thua nhận thêm 2.400$. Vào ván 3, 4, 7 và 8, mỗi người ở cả hai đội nhận thêm 4.250$. Các khoản cộng thêm được giữ cùng tiền dư và thưởng hạ địch.
 - Đặt bom thành công, mỗi người bên công nhận thêm 300$ đầu ván sau. Gỡ bom thành công, mỗi người bên thủ cũng nhận thêm 300$. Thưởng tính cả người đã bị hạ. Không cộng thưởng vào ván đổi phe hoặc Sudden Death.
 - Đầu ván 4, cả hai đội nghe “Last round before the switch!”. Đầu ván 5, “Switching side!” báo hiệu hai đội đổi vai trò tấn công và phòng thủ. Hai đội giữ tỉ số và K/D/A. Mọi người bỏ súng cũ và bắt đầu lượt mua đồ với 800$, 0 giáp, USP-Silencer đầy đạn và dao. Nếu tỉ số là 4–0, thông báo “Match point!” phát sau thông báo đổi phe.
 - Khi một đội có 4 điểm, ván kế tiếp bắt đầu với thông báo “Match point!”. Khi hai đội hòa 4–4, bạn sẽ nghe “Sudden Death!”. Mỗi người bắt đầu ván quyết định với đúng 5.000$ và 5 điểm chiêu cuối trước khi mua đồ, bất kể tiền dư và thưởng của ván trước.
@@ -254,7 +255,7 @@ Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau
 | Rifle | AK-47 | 2.900$ | 25 / 50 | 160 | 40 | 33 | 9,25 |
 | Sniper Rifle | M700 | 900$ | 5 / 10 | 185 | 101 | 48 | 1,5 |
 
-Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
+Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Trong Xếp hạng, thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
 
 ## Dùng lại bản đồ và mẫu Scout
 

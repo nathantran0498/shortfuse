@@ -2,33 +2,74 @@
   "seed": 2077,
   "pairs": 12,
   "dt": 0.1,
+  "sides": {
+    "all": {
+      "rounds": 6643,
+      "attackWins": 3334,
+      "defenseWins": 3309,
+      "defensePct": 49.81,
+      "attackPct": 50.19
+    },
+    "equal": {
+      "rounds": 3480,
+      "attackWins": 1768,
+      "defenseWins": 1712,
+      "defensePct": 49.2,
+      "attackPct": 50.8
+    },
+    "adjacent": {
+      "rounds": 3163,
+      "attackWins": 1566,
+      "defenseWins": 1597,
+      "defensePct": 50.49,
+      "attackPct": 49.51
+    }
+  },
   "groups": {
     "equal": {
       "games": 240,
-      "wins": 132,
-      "rounds": 3592,
-      "winPct": 55,
+      "wins": 128,
+      "rounds": 3480,
+      "winPct": 53.33,
       "wilson95": [
-        48.68,
-        61.17
+        47.02,
+        59.54
       ]
     },
     "adjacent": {
       "games": 216,
-      "wins": 137,
-      "rounds": 3230,
-      "winPct": 63.43,
+      "wins": 146,
+      "rounds": 3163,
+      "winPct": 67.59,
       "wilson95": [
-        56.82,
-        69.56
+        61.09,
+        73.48
       ]
+    }
+  },
+  "confirmation": {
+    "seed": 2381,
+    "games": 152,
+    "previous": {
+      "rounds": 2300,
+      "attackWins": 1376,
+      "defenseWins": 924,
+      "defensePct": 40.17,
+      "attackPct": 59.83
+    },
+    "now": {
+      "rounds": 2224,
+      "attackWins": 1128,
+      "defenseWins": 1096,
+      "defensePct": 49.28,
+      "attackPct": 50.72
     }
   },
   "matchups": {
     "Iron": {
       "games": 24,
       "wins": 13,
-      "rounds": 357,
+      "rounds": 345,
       "winPct": 54.17,
       "wilson95": [
         35.07,
@@ -38,7 +79,7 @@
     "Bronze / Iron": {
       "games": 24,
       "wins": 19,
-      "rounds": 359,
+      "rounds": 343,
       "winPct": 79.17,
       "wilson95": [
         59.53,
@@ -47,128 +88,128 @@
     },
     "Bronze": {
       "games": 24,
-      "wins": 12,
-      "rounds": 349,
-      "winPct": 50,
+      "wins": 18,
+      "rounds": 347,
+      "winPct": 75,
       "wilson95": [
-        31.43,
-        68.57
+        55.1,
+        88
       ]
     },
     "Silver / Bronze": {
       "games": 24,
-      "wins": 15,
-      "rounds": 363,
-      "winPct": 62.5,
-      "wilson95": [
-        42.71,
-        78.84
-      ]
-    },
-    "Silver": {
-      "games": 24,
-      "wins": 14,
-      "rounds": 369,
-      "winPct": 58.33,
-      "wilson95": [
-        38.83,
-        75.53
-      ]
-    },
-    "Gold / Silver": {
-      "games": 24,
       "wins": 19,
-      "rounds": 364,
+      "rounds": 352,
       "winPct": 79.17,
       "wilson95": [
         59.53,
         90.76
       ]
     },
-    "Gold": {
+    "Silver": {
       "games": 24,
-      "wins": 14,
-      "rounds": 372,
-      "winPct": 58.33,
+      "wins": 13,
+      "rounds": 350,
+      "winPct": 54.17,
       "wilson95": [
-        38.83,
-        75.53
+        35.07,
+        72.11
       ]
     },
-    "Platinum / Gold": {
-      "games": 24,
-      "wins": 14,
-      "rounds": 386,
-      "winPct": 58.33,
-      "wilson95": [
-        38.83,
-        75.53
-      ]
-    },
-    "Platinum": {
-      "games": 24,
-      "wins": 14,
-      "rounds": 360,
-      "winPct": 58.33,
-      "wilson95": [
-        38.83,
-        75.53
-      ]
-    },
-    "Diamond / Platinum": {
-      "games": 24,
-      "wins": 15,
-      "rounds": 331,
-      "winPct": 62.5,
-      "wilson95": [
-        42.71,
-        78.84
-      ]
-    },
-    "Diamond": {
-      "games": 24,
-      "wins": 11,
-      "rounds": 354,
-      "winPct": 45.83,
-      "wilson95": [
-        27.89,
-        64.93
-      ]
-    },
-    "Emerald / Diamond": {
+    "Gold / Silver": {
       "games": 24,
       "wins": 12,
-      "rounds": 338,
+      "rounds": 380,
       "winPct": 50,
       "wilson95": [
         31.43,
         68.57
       ]
     },
+    "Gold": {
+      "games": 24,
+      "wins": 12,
+      "rounds": 324,
+      "winPct": 50,
+      "wilson95": [
+        31.43,
+        68.57
+      ]
+    },
+    "Platinum / Gold": {
+      "games": 24,
+      "wins": 16,
+      "rounds": 368,
+      "winPct": 66.67,
+      "wilson95": [
+        46.71,
+        82.03
+      ]
+    },
+    "Platinum": {
+      "games": 24,
+      "wins": 13,
+      "rounds": 340,
+      "winPct": 54.17,
+      "wilson95": [
+        35.07,
+        72.11
+      ]
+    },
+    "Diamond / Platinum": {
+      "games": 24,
+      "wins": 19,
+      "rounds": 349,
+      "winPct": 79.17,
+      "wilson95": [
+        59.53,
+        90.76
+      ]
+    },
+    "Diamond": {
+      "games": 24,
+      "wins": 12,
+      "rounds": 354,
+      "winPct": 50,
+      "wilson95": [
+        31.43,
+        68.57
+      ]
+    },
+    "Emerald / Diamond": {
+      "games": 24,
+      "wins": 18,
+      "rounds": 318,
+      "winPct": 75,
+      "wilson95": [
+        55.1,
+        88
+      ]
+    },
     "Emerald": {
       "games": 24,
-      "wins": 14,
-      "rounds": 352,
-      "winPct": 58.33,
+      "wins": 15,
+      "rounds": 356,
+      "winPct": 62.5,
       "wilson95": [
-        38.83,
-        75.53
+        42.71,
+        78.84
       ]
     },
     "Amethyst / Emerald": {
       "games": 24,
-      "wins": 14,
-      "rounds": 360,
-      "winPct": 58.33,
+      "wins": 16,
+      "rounds": 354,
+      "winPct": 66.67,
       "wilson95": [
-        38.83,
-        75.53
+        46.71,
+        82.03
       ]
     },
     "Amethyst": {
       "games": 24,
       "wins": 12,
-      "rounds": 350,
+      "rounds": 347,
       "winPct": 50,
       "wilson95": [
         31.43,
@@ -177,28 +218,28 @@
     },
     "Prismatic / Amethyst": {
       "games": 24,
-      "wins": 16,
-      "rounds": 364,
-      "winPct": 66.67,
-      "wilson95": [
-        46.71,
-        82.03
-      ]
-    },
-    "Prismatic": {
-      "games": 24,
       "wins": 14,
-      "rounds": 369,
+      "rounds": 363,
       "winPct": 58.33,
       "wilson95": [
         38.83,
         75.53
       ]
     },
+    "Prismatic": {
+      "games": 24,
+      "wins": 9,
+      "rounds": 354,
+      "winPct": 37.5,
+      "wilson95": [
+        21.16,
+        57.29
+      ]
+    },
     "Challenger / Prismatic": {
       "games": 24,
       "wins": 13,
-      "rounds": 365,
+      "rounds": 336,
       "winPct": 54.17,
       "wilson95": [
         35.07,
@@ -207,189 +248,478 @@
     },
     "Challenger": {
       "games": 24,
-      "wins": 14,
-      "rounds": 360,
-      "winPct": 58.33,
+      "wins": 11,
+      "rounds": 363,
+      "winPct": 45.83,
       "wilson95": [
-        38.83,
-        75.53
+        27.89,
+        64.93
       ]
     }
   },
   "stats": {
     "Iron": {
-      "rounds": 1073,
-      "hsPct": 11.86,
-      "hsKillPct": 31.92,
-      "accuracyPct": 38.27,
-      "reactionMs": 406.3,
-      "firstShotMs": 538.52,
-      "tradeKillPct": 19.28,
-      "damagePerCast": 2.94,
-      "enemyStatusPerCast": 0.38,
-      "plants": 344,
-      "defuses": 73
+      "rounds": 1033,
+      "defenseRounds": 517,
+      "defenseWins": 222,
+      "defensePct": 42.94,
+      "attackPct": 50.19,
+      "evades": 986,
+      "hsPct": 11.58,
+      "hsKillPct": 32.58,
+      "accuracyPct": 41.27,
+      "reactionMs": 402.7,
+      "firstShotMs": 456.51,
+      "tradeKillPct": 21.21,
+      "damagePerCast": 0.44,
+      "enemyStatusPerCast": 0.36,
+      "plants": 266,
+      "defuses": 50
     },
     "Bronze": {
-      "rounds": 1420,
-      "hsPct": 13.71,
-      "hsKillPct": 35.04,
-      "accuracyPct": 39.12,
-      "reactionMs": 350.26,
-      "firstShotMs": 492.3,
-      "tradeKillPct": 17.94,
-      "damagePerCast": 3.05,
-      "enemyStatusPerCast": 0.34,
-      "plants": 416,
-      "defuses": 84
+      "rounds": 1389,
+      "defenseRounds": 688,
+      "defenseWins": 315,
+      "defensePct": 45.78,
+      "attackPct": 54.49,
+      "evades": 1267,
+      "hsPct": 12.91,
+      "hsKillPct": 35.61,
+      "accuracyPct": 41.96,
+      "reactionMs": 347.15,
+      "firstShotMs": 410.78,
+      "tradeKillPct": 18.36,
+      "damagePerCast": 0.39,
+      "enemyStatusPerCast": 0.32,
+      "plants": 379,
+      "defuses": 68
     },
     "Silver": {
-      "rounds": 1465,
-      "hsPct": 14.78,
-      "hsKillPct": 36.88,
-      "accuracyPct": 38.2,
-      "reactionMs": 303.22,
-      "firstShotMs": 423.91,
-      "tradeKillPct": 17.19,
-      "damagePerCast": 2.94,
-      "enemyStatusPerCast": 0.32,
-      "plants": 364,
-      "defuses": 67
+      "rounds": 1432,
+      "defenseRounds": 722,
+      "defenseWins": 371,
+      "defensePct": 51.39,
+      "attackPct": 53.8,
+      "evades": 1030,
+      "hsPct": 14.06,
+      "hsKillPct": 37.42,
+      "accuracyPct": 41.41,
+      "reactionMs": 300.29,
+      "firstShotMs": 348.29,
+      "tradeKillPct": 18.73,
+      "damagePerCast": 0.38,
+      "enemyStatusPerCast": 0.3,
+      "plants": 340,
+      "defuses": 86
     },
     "Gold": {
-      "rounds": 1494,
-      "hsPct": 16.91,
-      "hsKillPct": 41.65,
-      "accuracyPct": 39.04,
-      "reactionMs": 265.21,
-      "firstShotMs": 398.42,
-      "tradeKillPct": 14.37,
-      "damagePerCast": 2.59,
-      "enemyStatusPerCast": 0.3,
-      "plants": 371,
-      "defuses": 58
+      "rounds": 1396,
+      "defenseRounds": 702,
+      "defenseWins": 306,
+      "defensePct": 43.59,
+      "attackPct": 52.31,
+      "evades": 1053,
+      "hsPct": 16.19,
+      "hsKillPct": 42.24,
+      "accuracyPct": 41.52,
+      "reactionMs": 262.84,
+      "firstShotMs": 324.57,
+      "tradeKillPct": 16.93,
+      "damagePerCast": 0.39,
+      "enemyStatusPerCast": 0.31,
+      "plants": 298,
+      "defuses": 57
     },
     "Platinum": {
-      "rounds": 1437,
-      "hsPct": 18.21,
-      "hsKillPct": 43.43,
-      "accuracyPct": 39.79,
-      "reactionMs": 231.25,
-      "firstShotMs": 378.72,
-      "tradeKillPct": 14.84,
-      "damagePerCast": 2.87,
-      "enemyStatusPerCast": 0.31,
-      "plants": 270,
-      "defuses": 65
+      "rounds": 1397,
+      "defenseRounds": 693,
+      "defenseWins": 357,
+      "defensePct": 51.52,
+      "attackPct": 47.87,
+      "evades": 1290,
+      "hsPct": 18.53,
+      "hsKillPct": 46.41,
+      "accuracyPct": 43.01,
+      "reactionMs": 228.62,
+      "firstShotMs": 303.17,
+      "tradeKillPct": 15.17,
+      "damagePerCast": 0.34,
+      "enemyStatusPerCast": 0.3,
+      "plants": 237,
+      "defuses": 55
     },
     "Diamond": {
-      "rounds": 1377,
-      "hsPct": 21.01,
-      "hsKillPct": 48.9,
-      "accuracyPct": 41.28,
-      "reactionMs": 202.37,
-      "firstShotMs": 319.64,
-      "tradeKillPct": 14.11,
-      "damagePerCast": 2.52,
-      "enemyStatusPerCast": 0.28,
-      "plants": 261,
-      "defuses": 59
-    },
-    "Emerald": {
-      "rounds": 1402,
-      "hsPct": 24.56,
-      "hsKillPct": 54.49,
-      "accuracyPct": 41.79,
-      "reactionMs": 181.87,
-      "firstShotMs": 304.83,
-      "tradeKillPct": 14.91,
-      "damagePerCast": 2.42,
+      "rounds": 1375,
+      "defenseRounds": 685,
+      "defenseWins": 355,
+      "defensePct": 51.82,
+      "attackPct": 47.54,
+      "evades": 760,
+      "hsPct": 21.66,
+      "hsKillPct": 51.92,
+      "accuracyPct": 43.36,
+      "reactionMs": 199.81,
+      "firstShotMs": 247.02,
+      "tradeKillPct": 14.93,
+      "damagePerCast": 0.3,
       "enemyStatusPerCast": 0.28,
       "plants": 250,
-      "defuses": 60
+      "defuses": 58
+    },
+    "Emerald": {
+      "rounds": 1384,
+      "defenseRounds": 698,
+      "defenseWins": 349,
+      "defensePct": 50,
+      "attackPct": 52.19,
+      "evades": 671,
+      "hsPct": 25.3,
+      "hsKillPct": 57.87,
+      "accuracyPct": 45.23,
+      "reactionMs": 178.98,
+      "firstShotMs": 226.63,
+      "tradeKillPct": 14.62,
+      "damagePerCast": 0.22,
+      "enemyStatusPerCast": 0.28,
+      "plants": 203,
+      "defuses": 53
     },
     "Amethyst": {
-      "rounds": 1424,
-      "hsPct": 28.49,
-      "hsKillPct": 60.19,
-      "accuracyPct": 43.72,
-      "reactionMs": 162.5,
-      "firstShotMs": 313.43,
-      "tradeKillPct": 15.01,
-      "damagePerCast": 2.24,
-      "enemyStatusPerCast": 0.29,
-      "plants": 253,
-      "defuses": 66
+      "rounds": 1411,
+      "defenseRounds": 702,
+      "defenseWins": 385,
+      "defensePct": 54.84,
+      "attackPct": 46.54,
+      "evades": 691,
+      "hsPct": 29.97,
+      "hsKillPct": 63.65,
+      "accuracyPct": 47.17,
+      "reactionMs": 160.04,
+      "firstShotMs": 226.97,
+      "tradeKillPct": 14.83,
+      "damagePerCast": 0.27,
+      "enemyStatusPerCast": 0.28,
+      "plants": 189,
+      "defuses": 49
     },
     "Prismatic": {
-      "rounds": 1467,
-      "hsPct": 34.2,
-      "hsKillPct": 66.99,
-      "accuracyPct": 44.22,
-      "reactionMs": 141.02,
-      "firstShotMs": 319.9,
-      "tradeKillPct": 15.16,
-      "damagePerCast": 2.6,
+      "rounds": 1407,
+      "defenseRounds": 702,
+      "defenseWins": 370,
+      "defensePct": 52.71,
+      "attackPct": 47.8,
+      "evades": 631,
+      "hsPct": 36.27,
+      "hsKillPct": 72.37,
+      "accuracyPct": 47.54,
+      "reactionMs": 139.13,
+      "firstShotMs": 220.31,
+      "tradeKillPct": 15.07,
+      "damagePerCast": 0.19,
       "enemyStatusPerCast": 0.29,
-      "plants": 204,
-      "defuses": 41
+      "plants": 196,
+      "defuses": 51
     },
     "Challenger": {
-      "rounds": 1085,
-      "hsPct": 36.28,
-      "hsKillPct": 69.26,
-      "accuracyPct": 44.23,
-      "reactionMs": 127.76,
-      "firstShotMs": 333.62,
-      "tradeKillPct": 14.79,
-      "damagePerCast": 2.91,
-      "enemyStatusPerCast": 0.26,
-      "plants": 160,
-      "defuses": 36
+      "rounds": 1062,
+      "defenseRounds": 534,
+      "defenseWins": 279,
+      "defensePct": 52.25,
+      "attackPct": 48.86,
+      "evades": 576,
+      "hsPct": 39.02,
+      "hsKillPct": 75.44,
+      "accuracyPct": 47.69,
+      "reactionMs": 125.82,
+      "firstShotMs": 215.66,
+      "tradeKillPct": 15.67,
+      "damagePerCast": 0.27,
+      "enemyStatusPerCast": 0.28,
+      "plants": 153,
+      "defuses": 39
     }
   },
   "layouts": {
     "quay": {
       "games": 114,
-      "rounds": 1694,
-      "attackWins": 1027,
-      "attackPct": 60.63
+      "rounds": 1669,
+      "attackWins": 728,
+      "defenseWins": 941,
+      "defensePct": 56.38,
+      "attackPct": 43.62
     },
     "bank": {
       "games": 114,
-      "rounds": 1693,
-      "attackWins": 1039,
-      "attackPct": 61.37
+      "rounds": 1651,
+      "attackWins": 995,
+      "defenseWins": 656,
+      "defensePct": 39.73,
+      "attackPct": 60.27
     },
     "temple": {
       "games": 114,
-      "rounds": 1680,
-      "attackWins": 998,
-      "attackPct": 59.4
+      "rounds": 1636,
+      "attackWins": 717,
+      "defenseWins": 919,
+      "defensePct": 56.17,
+      "attackPct": 43.83
     },
     "lab": {
       "games": 114,
-      "rounds": 1755,
-      "attackWins": 1011,
-      "attackPct": 57.61
+      "rounds": 1687,
+      "attackWins": 894,
+      "defenseWins": 793,
+      "defensePct": 47.01,
+      "attackPct": 52.99
     }
   },
   "styles": {
-    "push": 2131,
-    "default": 946,
-    "flank": 727,
-    "pincer": 612,
-    "slow": 450,
-    "late": 855,
-    "contact": 630,
-    "fake": 471
+    "push": 2198,
+    "flank": 748,
+    "slow": 444,
+    "default": 1040,
+    "late": 313,
+    "contact": 746,
+    "pincer": 715,
+    "fake": 439
   },
   "defenses": {
-    "crossfire": 2003,
-    "push": 2062,
-    "balanced": 1241,
-    "ambush": 61,
-    "retake": 1224,
-    "stack": 231
+    "balanced": 2451,
+    "crossfire": 2331,
+    "retake": 1629,
+    "stack": 202,
+    "ambush": 30
+  },
+  "baseline": {
+    "commit": "03d1195",
+    "sides": {
+      "all": {
+        "rounds": 6822,
+        "attackWins": 4075,
+        "defenseWins": 2747,
+        "defensePct": 40.27,
+        "attackPct": 59.73
+      },
+      "equal": {
+        "rounds": 3592,
+        "attackWins": 2172,
+        "defenseWins": 1420,
+        "defensePct": 39.53,
+        "attackPct": 60.47
+      },
+      "adjacent": {
+        "rounds": 3230,
+        "attackWins": 1903,
+        "defenseWins": 1327,
+        "defensePct": 41.08,
+        "attackPct": 58.92
+      }
+    },
+    "layouts": {
+      "quay": {
+        "games": 114,
+        "rounds": 1694,
+        "attackWins": 1027,
+        "defenseWins": 667,
+        "defensePct": 39.37,
+        "attackPct": 60.63
+      },
+      "bank": {
+        "games": 114,
+        "rounds": 1693,
+        "attackWins": 1039,
+        "defenseWins": 654,
+        "defensePct": 38.63,
+        "attackPct": 61.37
+      },
+      "temple": {
+        "games": 114,
+        "rounds": 1680,
+        "attackWins": 998,
+        "defenseWins": 682,
+        "defensePct": 40.6,
+        "attackPct": 59.4
+      },
+      "lab": {
+        "games": 114,
+        "rounds": 1755,
+        "attackWins": 1011,
+        "defenseWins": 744,
+        "defensePct": 42.39,
+        "attackPct": 57.61
+      }
+    },
+    "stats": {
+      "Iron": {
+        "rounds": 1073,
+        "defenseRounds": 533,
+        "defenseWins": 201,
+        "defensePct": 37.71,
+        "attackPct": 56.67,
+        "hsPct": 11.86,
+        "hsKillPct": 31.92,
+        "accuracyPct": 38.27,
+        "reactionMs": 406.3,
+        "firstShotMs": 538.52,
+        "tradeKillPct": 19.28,
+        "damagePerCast": 2.94,
+        "enemyStatusPerCast": 0.38,
+        "plants": 344,
+        "defuses": 73
+      },
+      "Bronze": {
+        "rounds": 1420,
+        "defenseRounds": 712,
+        "defenseWins": 276,
+        "defensePct": 38.76,
+        "attackPct": 63.98,
+        "hsPct": 13.71,
+        "hsKillPct": 35.04,
+        "accuracyPct": 39.12,
+        "reactionMs": 350.26,
+        "firstShotMs": 492.3,
+        "tradeKillPct": 17.94,
+        "damagePerCast": 3.05,
+        "enemyStatusPerCast": 0.34,
+        "plants": 416,
+        "defuses": 84
+      },
+      "Silver": {
+        "rounds": 1465,
+        "defenseRounds": 739,
+        "defenseWins": 271,
+        "defensePct": 36.67,
+        "attackPct": 60.88,
+        "hsPct": 14.78,
+        "hsKillPct": 36.88,
+        "accuracyPct": 38.2,
+        "reactionMs": 303.22,
+        "firstShotMs": 423.91,
+        "tradeKillPct": 17.19,
+        "damagePerCast": 2.94,
+        "enemyStatusPerCast": 0.32,
+        "plants": 364,
+        "defuses": 67
+      },
+      "Gold": {
+        "rounds": 1494,
+        "defenseRounds": 734,
+        "defenseWins": 303,
+        "defensePct": 41.28,
+        "attackPct": 61.45,
+        "hsPct": 16.91,
+        "hsKillPct": 41.65,
+        "accuracyPct": 39.04,
+        "reactionMs": 265.21,
+        "firstShotMs": 398.42,
+        "tradeKillPct": 14.37,
+        "damagePerCast": 2.59,
+        "enemyStatusPerCast": 0.3,
+        "plants": 371,
+        "defuses": 58
+      },
+      "Platinum": {
+        "rounds": 1437,
+        "defenseRounds": 721,
+        "defenseWins": 288,
+        "defensePct": 39.94,
+        "attackPct": 58.52,
+        "hsPct": 18.21,
+        "hsKillPct": 43.43,
+        "accuracyPct": 39.79,
+        "reactionMs": 231.25,
+        "firstShotMs": 378.72,
+        "tradeKillPct": 14.84,
+        "damagePerCast": 2.87,
+        "enemyStatusPerCast": 0.31,
+        "plants": 270,
+        "defuses": 65
+      },
+      "Diamond": {
+        "rounds": 1377,
+        "defenseRounds": 686,
+        "defenseWins": 293,
+        "defensePct": 42.71,
+        "attackPct": 60.06,
+        "hsPct": 21.01,
+        "hsKillPct": 48.9,
+        "accuracyPct": 41.28,
+        "reactionMs": 202.37,
+        "firstShotMs": 319.64,
+        "tradeKillPct": 14.11,
+        "damagePerCast": 2.52,
+        "enemyStatusPerCast": 0.28,
+        "plants": 261,
+        "defuses": 59
+      },
+      "Emerald": {
+        "rounds": 1402,
+        "defenseRounds": 711,
+        "defenseWins": 285,
+        "defensePct": 40.08,
+        "attackPct": 58.76,
+        "hsPct": 24.56,
+        "hsKillPct": 54.49,
+        "accuracyPct": 41.79,
+        "reactionMs": 181.87,
+        "firstShotMs": 304.83,
+        "tradeKillPct": 14.91,
+        "damagePerCast": 2.42,
+        "enemyStatusPerCast": 0.28,
+        "plants": 250,
+        "defuses": 60
+      },
+      "Amethyst": {
+        "rounds": 1424,
+        "defenseRounds": 712,
+        "defenseWins": 290,
+        "defensePct": 40.73,
+        "attackPct": 58.71,
+        "hsPct": 28.49,
+        "hsKillPct": 60.19,
+        "accuracyPct": 43.72,
+        "reactionMs": 162.5,
+        "firstShotMs": 313.43,
+        "tradeKillPct": 15.01,
+        "damagePerCast": 2.24,
+        "enemyStatusPerCast": 0.29,
+        "plants": 253,
+        "defuses": 66
+      },
+      "Prismatic": {
+        "rounds": 1467,
+        "defenseRounds": 725,
+        "defenseWins": 310,
+        "defensePct": 42.76,
+        "attackPct": 58.49,
+        "hsPct": 34.2,
+        "hsKillPct": 66.99,
+        "accuracyPct": 44.22,
+        "reactionMs": 141.02,
+        "firstShotMs": 319.9,
+        "tradeKillPct": 15.16,
+        "damagePerCast": 2.6,
+        "enemyStatusPerCast": 0.29,
+        "plants": 204,
+        "defuses": 41
+      },
+      "Challenger": {
+        "rounds": 1085,
+        "defenseRounds": 549,
+        "defenseWins": 230,
+        "defensePct": 41.89,
+        "attackPct": 58.77,
+        "hsPct": 36.28,
+        "hsKillPct": 69.26,
+        "accuracyPct": 44.23,
+        "reactionMs": 127.76,
+        "firstShotMs": 333.62,
+        "tradeKillPct": 14.79,
+        "damagePerCast": 2.91,
+        "enemyStatusPerCast": 0.26,
+        "plants": 160,
+        "defuses": 36
+      }
+    }
   }
 }

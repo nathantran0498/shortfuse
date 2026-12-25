@@ -1,5 +1,6 @@
+import {radioClip,radioLabels} from './radio-lines.js';
 import {openingOptions,roundLines} from './round-voices.js?v=brumaVO1';
-import {ultimateVoice} from './weapon-audio.js?v=vicinity1';
+import {ultimateVoice} from './weapon-audio.js?v=radio1';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -48,6 +49,7 @@ function recordings(p,includePrivate) {
 export function voiceLibrary(hero) {
   const p={hero,team:0};
   return [{key:'lock',clips:['lock/'+hero.toLowerCase()]},...recordings(p,true),...roundLines(hero),
+    ...Object.keys(radioLabels).map(key=>({key,clips:[radioClip(p,key)]})),
     {key:'ally',clips:[ultimateVoice(p,p)]},{key:'enemy',clips:[ultimateVoice(p,{team:1})]}];
 }
 const playing=voice=>voice?.paused===false && !voice.ended && !voice.error;
@@ -93,10 +95,22 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     for(const p of roster) {
       audio.preloadAnnouncement(ultimateVoice(p,listener));
       if(p.team!==listener.team) continue;
+      if(p===listener) for(const key of Object.keys(radioLabels)) audio.preloadAnnouncement(radioClip(p,key));
       for(const {clips} of recordings(p,p===listener)) {
         for(const name of clips) audio.preloadAnnouncement(name);
       }
     }
+  }
+  // Radio shares the speaker's voice channel, position and death cutoff.
+  // Let an ultimate finish. Automatic calls also wait for the announcer.
+  function radio(p,key) {
+    if(!p.hp || p.team!==listener.team || !Object.hasOwn(radioLabels,key)) return false;
+    const speaker=channel(p);
+    if(playing(speaker.ultimate) || (p!==listener &&
+        [ultimate,announcement,current,speaker.voice].some(playing))) return false;
+    speaker.voice?.pause();
+    speaker.voice=current=audio.announce(radioClip(p,key),p===listener ? .85 : .7,distanceCheck(p),p);
+    return true;
   }
   function speak(p,key) {
     if(p.hp<=0) return;
@@ -208,5 +222,5 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     current?.pause();
     opening=pending=current=announcement=ultimate=null;
   }
-  return {preload,openRound,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
+  return {preload,openRound,radio,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
 }

@@ -5,7 +5,7 @@ import {optics} from './vitra.js?v=optics1';
 import {sand} from './sand.js';
 import {duration,effectFraction} from './status-effects.js?v=rose2';
 
-import {skillIcon} from './agent-symbols.js?v=vitra78';
+import {skillIcon} from './agent-symbols.js?v=glyph1';
 export {skillIcon};
 
 // The highlighted half of each mouse is the button to press.

@@ -41,7 +41,7 @@ async function main() {
     worker.once('exit',code=>code?reject(Error('Worker exit '+code)):resolve());
   })));
   const summary=report(results);
-  console.table(summary.groups);console.table(summary.matchups);console.table(summary.layouts);console.table(summary.stats);
+  console.table(summary.sides);console.table(summary.groups);console.table(summary.matchups);console.table(summary.layouts);console.table(summary.stats);
   if(values.out) writeFileSync(values.out,JSON.stringify({seed,pairs,dt,...summary,results},null,2)+'\n');
 }
 if(isMainThread) await main();

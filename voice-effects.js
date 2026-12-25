@@ -87,7 +87,7 @@ export function createVoiceEffects(context,output,camera,listener) {
       source.connect(echoBus(context,echo));
       return;
     }
-    if(!name.startsWith('abilities/') && !name.startsWith('combat/') && !name.startsWith('round/')) {
+    if(!name.startsWith('abilities/') && !name.startsWith('combat/') && !name.startsWith('round/') && !name.startsWith('radio/')) {
       source.connect(output);
       return;
     }

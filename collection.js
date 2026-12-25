@@ -2,7 +2,7 @@ import {showStore,lockIcon} from './storefront.js';
 import {goldsmith,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js';
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';
-import {rolePaths,skillIcon} from './agent-symbols.js?v=vitra78';
+import {rolePaths,skillIcon} from './agent-symbols.js?v=glyph1';
 import {origins} from './origins.js?v=vitra78';
 import {guns} from './loadout.js?v=vitra78';
 
