@@ -56,8 +56,8 @@ test('After occlusion a live enemy changing direction cannot steer the bot, even
 test('Devices respect cover, smoke, camera, concealment and actual time spent looking',()=>{
   const p=bot(1),owner=bot(0),walls=[];
   const skills=createSkills({layout:{},roster:[owner,p],arena:open,walls});
-  const o={x:0,y:0,z:-4,age:4,kind:'trap',hp:20,owner};
-  o.box=new Box3(new Vector3(-.2,0,-4.2),new Vector3(.2,.2,-3.8));
+  const o={x:0,y:0,z:-3.5,age:4,kind:'alarm',hp:35,owner};
+  o.box=new Box3(new Vector3(-.2,0,-3.7),new Vector3(.2,.2,-3.3));
   skills.objects.add(o);
   assert.equal(visibleDevice(p,skills),o);
   walls.push(new Box3(new Vector3(-1,0,-3),new Vector3(1,2,-2)));
@@ -151,7 +151,7 @@ test('Bots can spot a nearby crack but cannot target the invisible trip line or 
   const o={kind:'rift',owner:bot(0),age:0,seam:new Vector3(0,.15,-3),seamHeight:2,x:0,y:0,z:-1};
   skills.objects.add(o);
   assert(!visibleDevice(p,skills));
-  o.seam.z=-2;
+  o.seam.z=-1.8;
   assert.equal(visibleDevice(p,skills),o);
   assert(!inspectDevice(p,skills,open,2,1,'rush',()=>.9));
   walls.push(new Box3(new Vector3(-1,0,-1.5),new Vector3(1,3,-1)));

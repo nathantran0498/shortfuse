@@ -1,3 +1,4 @@
+import {setupRanges} from './setup-ranges.js';
 import {seamPoint} from './mount-surface.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {Vector3,Ray} from './vendor/three.module.min.js';
@@ -72,7 +73,7 @@ export function inspectDevice(p,skills,arena,now,dt,mode,random=Math.random) {
   const stealth=mode==='quiet' && !o.trigger && (rift || ['alarm','trap','camera','sensor','atomizer'].includes(o.kind));
   if(stealth && b.scan.choice<.66 && now>=(b.retryAt||0)) {
     const hazard=rift?o.seam:o;
-    const path=bypass(p,hazard,arena,o.kind==='alarm'?4.5*metre:1.35);
+    const path=bypass(p,hazard,arena,o.kind==='alarm'?setupRanges.alarm.trigger*metre:1.35);
     if(path) {
       b.detour={path,origin:{x:hazard.x,z:hazard.z},until:now+(path.length===1?2.6:7),retreat:path.length===1};
       b.retryAt=now+12;

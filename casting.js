@@ -1,3 +1,4 @@
+import {setupRanges} from './setup-ranges.js';
 import {keyLabel} from './controls.js';
 import {lensY} from './remote-effects.js';
 import {aftershock} from './coda-motion.js?v=rank1';
@@ -7,9 +8,14 @@ import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=rank1';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=setup6';
 import {holdDevice} from './skill-view.js?v=rank1';
 import {distance} from './arena.js?v=port3';
+
+function watchCamera(p,camera) {
+  p.remote=camera;
+  camera.cameraGrace=setupRanges.camera.linger;
+}
 
 export function remoteView(o,camera) {
   camera.position.set(o.x,lensY(o),o.z);
@@ -91,7 +97,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(kind==='footdisc' && live) {skills.cast(player,key,yaw,pitch,match?.buying);return;}
     if(kind==='camera' && live) {
       if(live.disabled) notify('Thiết bị bị ngắt mạch');
-      else player.remote=live;
+      else watchCamera(player,live);
       return;
     }
     if(kind==='satchel' && live) {
@@ -296,7 +302,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
       const camera=skills.owned(p,'camera');
       if(camera && !camera.disabled && camera.age>(camera.nextScan||4)) {
         camera.scan=1.4;camera.nextScan=camera.age+9;
-        p.remote=camera;
+        watchCamera(p,camera);
       }
     }
   }

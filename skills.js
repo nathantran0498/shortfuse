@@ -1,3 +1,4 @@
+import {setupRanges} from './setup-ranges.js';
 import {mountSurface,seamPoint} from './mount-surface.js';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
@@ -70,7 +71,7 @@ export const throwRanges={
   grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
 };
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
-export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:3.75,trap:5,satchel:4.5,grenade:4.5};
+export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:setupRanges.alarm.effect,trap:setupRanges.trap.effect,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,p.controlled?lensY(p):1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -758,18 +759,20 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     sound('boom',o);remove(o);
   }
   function detectable(o,team,eye) {
-    if(o.owner.team===team || o.disabled) return true;
+    const range=setupRanges[o.kind]?.detect;
+    if(!range || o.owner.team===team || o.disabled) return true;
     if(o.kind==='rift') {
       // Measure against the crack on the wall, never the centre of its trip line.
       if(o.barrier) return true;
       const y=eye.y??(eye.ground||0)+(eye.height||0)+1.63-.44*(eye.duck||0);
       const offset=v(eye.x,y,eye.z).sub(seamPoint(o,contact,0)),up=o.seamUp||v(0,1,0);
       const along=clamp(offset.dot(up),0,o.seamHeight);
-      return offset.addScaledVector(up,-along).length()<=2.25*metre+1e-8;
+      return offset.addScaledVector(up,-along).length()<=range*metre+1e-8;
     }
-    if(o.age+1e-8<1.25 || o.trigger) return true;
-    const range=o.kind==='trap'?4.5:o.kind==='alarm'?5.25:0;
-    return !range || within(o,eye,range);
+    if((o.kind==='alarm' || o.kind==='trap') && (o.age+1e-8<1.25 || o.trigger)) return true;
+    if(o.kind==='camera' && (o.owner.remote===o || o.cameraGrace>1e-8)) return true;
+    if(o.kind==='sensor' && !o.box) return true;
+    return within(o,eye,range);
   }
   function alignDrone(o) {
     o.ground=ground(o.x,o.z);o.height=0;
@@ -858,6 +861,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     coda.advance(dt);
     for(const o of [...objects]) {
       if(!objects.has(o)) continue;
+      // Refresh while watching so all exit paths (including forced exits) share the same delay.
+      if(o.kind==='camera') o.cameraGrace=o.owner.remote===o ? setupRanges.camera.linger : Math.max(0,(o.cameraGrace||0)-dt);
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
       if(o.kind==='cyclone' || o.kind==='interrupter') continue; // already advanced with the other waves
       if(setupSkills.has(o.kind) && o.owner.hp<=0) disableSetup(o);
@@ -1090,14 +1095,17 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         case 'trap':
         case 'alarm': {
           const trap=o.kind==='trap';
-          if(!o.trigger && t>=1.25 && roster.some(q=>q.hp && q.team!==p.team && within(q,o,trap?.7:4.5) && (trap ? Math.abs(feet(q)-o.y)<.25 : Math.hypot(feet(q)-ground(o.x,o.z),distance(q,o))<=o.radius))) {
+          const trigger=setupRanges[o.kind].trigger*metre+1e-8;
+          if(!o.trigger && t>=1.25 && roster.some(q=>q.hp && q.team!==p.team && (trap
+            ? distance(q,o)<=trigger && Math.abs(feet(q)-o.y)<.25
+            : Math.hypot(feet(q)-ground(o.x,o.z),distance(q,o))<=trigger))) {
             o.trigger=t+(trap?.5:2.5);
             sound('beep',o);alert(p.team,trap?'Bẫy Ảnh đã kích hoạt':'Robot phát hiện địch',o);
           }
           if(t>=o.trigger) {
             if(trap) {
               let detected=false;
-              for(const q of roster) if(q.hp && q.team!==p.team && within(q,o,5)) {
+              for(const q of roster) if(q.hp && q.team!==p.team && distance(q,o)<=o.radius+1e-8) {
                 reveal(q,duration.reveal);
                 detected=true;
               }

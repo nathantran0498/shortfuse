@@ -57,11 +57,14 @@ test('Speare locks a 20 by 9 m rectangle in the selected direction on radar and 
   }
 });
 test('Radar respects visibility and setup, reveals disabled devices without showing them as active',()=>{
-  const trap={owner:{team:1},kind:'trap',x:2,z:-3,radius:5*metre};
+  const trap={owner:{team:1},kind:'trap',x:2,z:-3,radius:3.25*metre};
   assert(!capture([trap]).length);
   assert(!capture([trap],[],true,()=>true).length);
   const visible=capture([trap],[],false,()=>true);
   assert(visible.some(c=>c[0]==='arc' && c[3]===trap.radius));
+  assert(visible.some(c=>c[0]==='arc' && c[3]===.7*metre));
+  const robot=capture([{...trap,kind:'alarm'}],[],false,()=>true);
+  for(const r of [2.75,3.25]) assert(robot.some(c=>c[0]==='arc' && c[3]===r*metre));
   const offline=capture([{...trap,disabled:2}]);
   assert(offline.some(c=>c[0]==='lineTo'));
   assert(!offline.some(c=>c[0]==='arc' && c[3]===trap.radius));

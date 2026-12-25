@@ -248,8 +248,8 @@ test('Lockdown can be destroyed before activation. Stealth detection differs by 
   k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,399);step(9.99);
   assert(!b.kit.slow);s.hitObject(lock,1);step(.1);assert(!b.kit.slow);
   purchaseSkill(a,'Q');const robot=cast('Q',-.6);step(1.26);
-  assert(s.detectable(robot,0,{x:5.24*metre,z:robot.z}));
-  assert(!s.detectable(robot,0,{x:5.26*metre,z:robot.z}));
+  assert(s.detectable(robot,0,{x:3.5*metre,z:robot.z}));
+  assert(!s.detectable(robot,0,{x:3.51*metre,z:robot.z}));
   assert(s.detectable(robot,1,{x:30,z:robot.z}));
 });
 
@@ -1094,8 +1094,9 @@ test('Suture conceals the crack immediately by distance from the seam, until the
   const {a,b,s,cast,step}=match('Suture',[[0,-5,8,.5,5]]);
   purchaseSkill(a,'C');
   const o=cast('C'),eye=o.seam.clone();
+  s.hitObject(o,10000);assert(s.objects.has(o));
   eye.y=1.63;
-  const edge=2.25*metre;
+  const edge=1.75*metre;
   eye.x+=edge;
   assert(s.detectable(o,b.team,eye));
   eye.x+=.001;
@@ -1334,5 +1335,55 @@ test('Dune Q and the Scout drone can cross both cyclone rims. Only the drone in 
     } else step(3);
     assert(s.objects.has(o) && o.z<c.z);
     assert(s.separated(b,c) && s.blocked(b,c));
+  }
+});
+
+test('Armed setup devices hide just beyond their detection limits, without hiding from allies',()=>{
+  for(const [hero,key,limit] of [['Scout','E',1.75],['Miro','Q',3.5],['Miro','E',4],['Amore','C',3],['Coda','E',3.5]]) {
+    const {a,b,cast,step,s}=match(hero,[[0,-8,9,.6,5]]);
+    if(key!=='E') assert(purchaseSkill(a,key));
+    const o=cast(key,hero==='Scout'||key==='Q'?-.7:0);
+    step(3);
+    const eye={x:o.x+limit*metre,z:o.z};
+    assert(s.objects.has(o) && s.detectable(o,b.team,eye),o.kind);
+    eye.x+=.001;
+    assert(!s.detectable(o,b.team,eye),o.kind);
+    assert(s.detectable(o,a.team,eye),o.kind);
+  }
+  const {cast,s,b}=match('Amore',[[0,-8,9,.6,5]]);
+  const perfume=cast('E');
+  s.hitObject(perfume,10000);
+  assert(s.objects.has(perfume) && s.detectable(perfume,b.team,b));
+  assert.equal(perfume.radius,2.75*metre);
+});
+
+test('Miro camera stays exposed while watched and hides 0.5 s after the latest exit',()=>{
+  const {a,b,cast,step,s}=match('Miro',[[0,-8,9,.6,5]]);
+  const o=cast('E'),visible=()=>s.detectable(o,b.team,b);
+  assert(!visible());
+  a.remote=o;assert(visible());step(2);assert(visible());
+  a.remote=null;step(.49);assert(visible());
+  a.remote=o;step(.05);assert(visible());
+  a.remote=null;step(.49);assert(visible());
+  step(.01);assert(!visible());
+  assert(s.detectable(o,b.team,{x:o.x+4*metre,z:o.z}));
+});
+
+test('Scout and Miro have separate trigger distances and a shared 3.25 m pulse boundary',()=>{
+  for(const [hero,key,trigger] of [['Scout','E',.7],['Miro','Q',2.75]]) {
+    const {a,b,c,cast,step,events}=match(hero);
+    if(key==='Q') purchaseSkill(a,key);
+    const o=cast(key,-.7);
+    step(3);
+    assert.equal(o.radius,3.25*metre);
+    Object.assign(b,{x:o.x+(trigger+.01)*metre,z:o.z});
+    step(.04);assert(!o.trigger);
+    b.x=o.x+trigger*metre;
+    step(.02);assert(o.trigger);
+    Object.assign(c,{team:b.team,x:o.x+3.26*metre,z:o.z});
+    b.x=o.x+(key==='E'?3.25:3.24)*metre;
+    step(key==='E'?.55:2.55);
+    if(key==='E') assert(b.kit.reveal && !c.kit.reveal);
+    else assert(events.some(([q])=>q===b) && !events.some(([q])=>q===c));
   }
 });

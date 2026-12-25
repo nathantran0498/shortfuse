@@ -1,3 +1,4 @@
+import {setupRanges} from './setup-ranges.js';
 import {metre} from './sand.js';
 import {interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 import {surge} from './speare.js';
@@ -46,8 +47,8 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
     } else if(radial.has(o.kind)) {
       const radius=o.kind==='sensor'?sensor.range:o.kind==='interrupter'?interrupter.radius:o.radius;
       if(radius) disk(radius);
-      if(o.kind==='alarm' && !o.trigger) {ctx.setLineDash([unit,.6*unit]);disk(4.5*metre);}
-      if(o.kind==='trap') disk(.7*metre);
+      if(o.kind==='alarm' && !o.trigger) {ctx.setLineDash([unit,.6*unit]);disk(setupRanges.alarm.trigger*metre);}
+      if(o.kind==='trap') disk(setupRanges.trap.trigger*metre);
     } else if(o.kind==='wild') {
       ctx.beginPath();
       o.edges.forEach((r,i)=>{

@@ -4,12 +4,12 @@ import {signalFor} from './radio-strategy.js?v=team3';
 import {distance} from './arena.js';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
 import {bestClue,findTarget} from './bot-ai.js?v=mist5';
-import {botCast} from './casting.js?v=rank1';
+import {botCast} from './casting.js?v=setup6';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {botMission,coverWithSmoke} from './tactics.js?v=team3';
 import {tacticalGoal,workDecision} from './playbook.js?v=mist5';
 import {disengage} from './bot-movement.js?v=mist5';
-import {teamCast,keepWeapon} from './bot-utility.js?v=mist5';
+import {teamCast,keepWeapon} from './bot-utility.js?v=setup6';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
   const normal=botMission(p,order,objective,player,roster,map,now,left);
