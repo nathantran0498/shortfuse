@@ -112,26 +112,46 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
         if(clear(node.x,node.z)) nodes.push(node);
       }
   }
-  const costs=nodes.map(a=>nodes.map(b=>open(a,b,radius)?distance(a,b):Infinity));
-  const hops=nodes.map(()=>nodes.map((_,i)=>i));
-  for(let k=0;k<nodes.length;k++) for(let i=0;i<nodes.length;i++) for(let j=0;j<nodes.length;j++) {
-    const cost=costs[i][k]+costs[k][j];
-    if(cost<costs[i][j]) {
-      costs[i][j]=cost;
-      hops[i][j]=hops[i][k];
+  function graph(nodes) {
+    const costs=nodes.map(a=>nodes.map(b=>open(a,b,radius)?distance(a,b):Infinity));
+    const hops=nodes.map(()=>nodes.map((_,i)=>i));
+    for(let k=0;k<nodes.length;k++) for(let i=0;i<nodes.length;i++) for(let j=0;j<nodes.length;j++) {
+      const cost=costs[i][k]+costs[k][j];
+      if(cost<costs[i][j]) {
+        costs[i][j]=cost;
+        hops[i][j]=hops[i][k];
+      }
     }
+    return {nodes,costs,hops,approaches:new Map()};
+  }
+  const full=graph(nodes),regions=new Map();
+  // A shortest path between two legal buy positions can leave spawn and
+  // re-enter it. Restrict every intermediate corner, not just the last step.
+  function region(a,b) {
+    if(!limits) return full;
+    let low=-Infinity,high=Infinity;
+    for(const gate of limits) {
+      if(a.z<gate) high=Math.min(high,gate-radius);
+      else low=Math.max(low,gate+radius);
+    }
+    if(b.z<=low || b.z>=high) return;
+    const key=low+','+high;
+    if(!regions.has(key)) regions.set(key,graph(nodes.filter(q=>q.z>low && q.z<high)));
+    return regions.get(key);
   }
 
   // Static goals (sites, holding angles and route markers) share the same
   // reachable final corners. Bound the cache for moving sound contacts.
-  const approaches=new Map();
   function next(a,b) {
     // A bot can land on the stone during a fight. Rejoin the floor graph
     // at the rim, also when investigating a contact on top.
     const exit=dropPoint(a);
     if(exit) return exit;
     b=dropPoint(b)??b;
+    const paths=region(a,b);
+    if(!paths) return;
     if(open(a,b,radius)) return b;
+    const {nodes,costs,hops,approaches}=paths;
     const key=b.x+','+b.z;
     let ends=approaches.get(key);
     if(!ends) {

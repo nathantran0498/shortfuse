@@ -1,17 +1,19 @@
+import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
+import {signalFor} from './radio-strategy.js';
 import {avoidDanger} from './bot-danger.js';
 import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=guard1';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=squad2';
 import {restockBot} from './bot-utility.js?v=economy2';
-import {engage,retreat,navigate,disengage} from './bot-movement.js?v=guard1';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=guard1';
+import {engage,retreat,navigate,disengage} from './bot-movement.js?v=squad2';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=squad2';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=glyph1';
 
-import {createRadio,radioMenu} from './tactical-radio.js';
+import {createRadio,radioMenu} from './tactical-radio.js?v=squad2';
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
@@ -35,7 +37,7 @@ import {createSkills,metre,kindOf} from './skills.js?v=rank1';
 import {skillView,holdDevice} from './skill-view.js?v=glyph1';
 import {casting,remoteView} from './casting.js?v=rank1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
-import {planRound,prepareDefense} from './tactics.js?v=guard1';
+import {planRound,prepareDefense} from './tactics.js?v=squad2';
 import {chooseRoster,teamSize} from './draft.js?v=glyph1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
@@ -57,7 +59,7 @@ import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './round
 import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=options1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed,runSpeed} from './movement.js?v=sonic2';
+import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
 import {createShop} from './shop.js?v=glyph1';
@@ -75,7 +77,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=grip2';
 import {createScout,cloneRig} from './scout.js?v=grip2';
-import {createArena,distance,feet} from './arena.js?v=igl1';
+import {createArena,distance,feet} from './arena.js?v=squad2';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -330,6 +332,7 @@ function reset() {
     match.staff??=createStaff(roster);
     order=callRound(objective.layout,roster,arena,match.staff);
   } else if(match) order=planRound(objective.layout,roster,arena);
+  if(match) prepareBuy(order,roster,arena);
   if(defuse) voices.openRound(roster,round,temple||bank||lab?mapKey:'quay',announcer.duration);
   hud();
 }
@@ -894,21 +897,12 @@ function advanceCast(p,dt) {
   syncBotEyes(p);
   return true;
 }
-function deployDefender(p,dt) {
+function deployBot(p,dt,runner) {
   if(advanceCast(p,dt)) return;
   const task=order.assignments.get(p),x=p.x,z=p.z;
-  p.plan-=dt;
-  if(distance(p,task.hold)>.15 && (p.plan<=0 || !p.waypoint || distance(p,p.waypoint)<.05)) {
-    p.waypoint=arena.next(p,task.hold);
-    p.plan=.5;
-  }
-  if(distance(p,task.hold)>.15 && p.waypoint) {
-    steer(p,p.waypoint,dt);
-    const d=distance(p,p.waypoint),k=Math.min(runSpeed(p),Math.sqrt(60*d))/Math.max(.001,d);
-    moveBot(p,arena,(p.waypoint.x-p.x)*k,(p.waypoint.z-p.z)*k,dt,d);
-  } else {
-    p.brain.vx=p.brain.vz=0;
-    steer(p,task.watch,dt);
+  if(p.team) {
+    stageAttacker(p,arena,roster,match.seconds,dt,audio,p===runner?objective.position:null);
+  } else if(guardPost(p,task,arena,roster,match.seconds,dt)) {
     prepareDefense(p,task,p.castSkills,dt);
   }
   const travel=Math.hypot(p.x-x,p.z-z);
@@ -928,7 +922,7 @@ function bot(p,dt) {
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
   const map=navigationMap(p,skills,arena);
-  const mission=defuse?missionFor(p,order,objective,player,roster,map,elapsed,remaining()):null;
+  const mission=defuse?missionFor(p,order,objective,player,roster,map,elapsed,remaining()):signalFor(p,null,elapsed)?.goal;
   avoidDanger(p,skills,map,roster,objective,mission,elapsed,remaining());
   if(p.brain.escape && p.motion.slot===4) restoreWeapon(p);
   const working=defuse && shouldWork(p,objective,mission,elapsed,remaining()) && operate(p,dt);
@@ -994,7 +988,7 @@ function advancePhase(dt) {
   } else if(next==='live') {
     report.clear();
     arena.setGates(null);
-    for(const p of roster) {p.plan=0;p.waypoint=null;p.endCast?.();}
+    for(const p of roster) {releaseBuy(p,order.assignments.get(p));p.endCast?.();}
     barriers.show(false,player,roster);
     announcer.barrierDown();
     if(state==='shop') {
@@ -1023,8 +1017,8 @@ function tick(dt) {
   announcer.advance(dt);
   voices.advance(dt);
   if(tdm?.seconds) {radio.close();advancePort(dt);return;}
-  if(state==='play' && match?.phase!=='break' && !portHud?.picking)
-    radio.tick(dt,order,objective,elapsed,match?.buying);
+  if((state==='play'||state==='shop' && match?.buying) && match?.phase!=='break' && !portHud?.picking)
+    radio.tick(dt,order,objective,elapsed,match?.buying,spotting.reports(player.team));
   animateHits(dt);
   // Dead actors skip control and bot AI, but gravity must run even during
   // the end-of-round camera. Bot skeletons live inside a translated group.
@@ -1061,6 +1055,11 @@ function tick(dt) {
   hit-=dt;
   feed.advance(dt);
   toastTime-=dt;
+  if(match?.buying && order.stagingChanged) {
+    prepareBuy(order,roster,arena);
+    order.stagingChanged=false;
+  }
+  const runner=match?.buying && caseRunner(roster,objective,player,match.seconds);
   const pickup=drops.update(dt,player,state==='play' && objective?.worker!==player);
   if(pickup) notify(pickup);
   for(const p of roster) {
@@ -1079,12 +1078,10 @@ function tick(dt) {
       if(portHud?.picking && !arena.inBase(p)) portHud.close();
       if(!portHud?.picking) control(dt);
     }
-    else if(match?.buying && !p.team) deployDefender(p,dt);
-    else if(match?.buying || intermission) {
-      if(intermission) {
-        posture(p,false,dt);
-        p.chest.rotation.x=0;
-      }
+    else if(match?.buying) deployBot(p,dt,runner);
+    else if(intermission) {
+      posture(p,false,dt);
+      p.chest.rotation.x=0;
       p.scoped=false;
       p.recoil.advance(dt,0);
       p.bob=0;

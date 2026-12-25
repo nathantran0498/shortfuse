@@ -1,14 +1,16 @@
+import {briefing,commitPlan,counterPlan,go,proficiency,signalFor} from './radio-strategy.js';
 import {radioLabels} from './radio-lines.js';
 
 export const radioOptions=[...Object.keys(radioLabels),'cancel'];
 const reply=key=>key==='yes'||key==='no';
-const go=lane=>({A:'go-a',B:'go-b',mid:'go-mid'})[lane];
 const moving=p=>Math.hypot(p.brain.vx,p.brain.vz)>1.5;
 const occupied=p=>p.target!=null || p.brain.escape || p.action || p.remote || p.kit?.stun;
 
 // Read each actor's own assignment, including live changes of destination.
 // A defender cannot see the attacking team's main site or their playbook.
 function destination(p,task,now) {
+  const signal=signalFor(p,null,now);
+  if(signal?.lane) return signal.lane;
   if(task?.helping) return task.helping.name;
   if(task?.supportUntil>now) return task.support.name;
   if(task?.rotate) return task.site.name;
@@ -21,7 +23,7 @@ function intention(p,order,objective,now,buying) {
   const lane=destination(p,task,now);
   if(!p.team) {
     if(task.forward) return 'rushing';
-    if(task.helping || task.supportUntil>now) return go(lane);
+    if(p.brain.signal?.lane || task.helping || task.supportUntil>now) return go(lane);
     return 'holding';
   }
   if((task.flank || task.rear) && objective.carrier!==p) return 'lurk';
@@ -44,7 +46,7 @@ function agreement(p,call,plan,order,objective,now) {
 // One short conversation per squad. Replies attach to the original call,
 // never to the last "yes". Game time freezes during pause.
 export function createRadio(player,roster,voices,render) {
-  let open=false,call,time,nextCall,checkAt,pending,declined;
+  let open=false,call,time,nextCall,checkAt,pending,declined,accepted;
   const announced=new Set();
   const alive=p=>p.hp>0 && p.team===player.team;
   const draw=()=>render(open);
@@ -52,14 +54,16 @@ export function createRadio(player,roster,voices,render) {
     if(open) {open=false;draw();}
   }
   function reset() {
-    open=false;call=pending=declined=null;
+    open=false;call=pending=declined=accepted=null;
+    for(const p of roster) if(p.brain) p.brain.signal=null;
     time=checkAt=0;nextCall=7;
     announced.clear();
     draw();
   }
   function onDeath(p) {
-    if(p===player) {open=false;pending=null;}
+    if(p===player) {open=false;pending=accepted=null;}
     if(call?.actor===p) call=null;
+    if(p.brain) p.brain.signal=null;
     draw();
   }
   function send(actor,key) {
@@ -68,11 +72,16 @@ export function createRadio(player,roster,voices,render) {
     if(answer && call && call.actor!==actor && !reply(call.key) && alive(call.actor)) {
       // A response acknowledges the original speaker, not a new request.
       // A declined suggestion gives another teammate the next turn.
-      if(actor===player && key==='no') declined=call.actor;
+      if(actor===player) {
+        if(key==='no') {declined=call.actor;accepted=null;}
+        else if(!call.applied) accepted=call;
+      }
       call.until=Math.max(call.until,time+3);
-      if(actor===player) call.awaiting=false;
+      if(actor===player) {call.awaiting=false;call.counter=null;}
     } else {
-      call={actor,key,until:time+(answer?3:7),replyAt:time+1.6,awaiting:!answer};
+      accepted=null;
+      const skill=proficiency(roster.filter(p=>p!==player && alive(p)));
+      call={actor,key,until:time+(answer?3:7),replyAt:time+1.95-1.2*skill,awaiting:!answer};
       nextCall=time+(actor===player?10:16);
     }
     draw();
@@ -97,7 +106,7 @@ export function createRadio(player,roster,voices,render) {
     }
     return true;
   }
-  function tick(dt,order,objective,now,buying) {
+  function tick(dt,order,objective,now,buying,marks) {
     time+=dt;
     if(call && (time>=call.until || !alive(call.actor))) {call=null;draw();}
     if(time<checkAt) return;
@@ -107,25 +116,73 @@ export function createRadio(player,roster,voices,render) {
           send(player,pending.key)) pending=null;
       return;
     }
-    if(open || !alive(player)) return;
+    if(!alive(player)) return;
+    const squad=roster.filter(p=>p!==player && alive(p));
+    const team=player.team;
+    const context=()=>briefing(team,squad,order,objective,now,marks);
+    const apply=(proposal,ctx)=>{
+      if(!proposal.applied && !counterPlan(proposal,ctx)) {
+        commitPlan(proposal,ctx);
+        proposal.applied=true;
+      }
+    };
+    if(accepted) {
+      if(accepted===call) apply(call,context());
+      accepted=null;
+    }
+    if(open) return;
     if(call ? !call.awaiting || time<call.replyAt : time<nextCall) return;
-    const bots=roster.filter(p=>p!==player && alive(p) && p!==call?.actor &&
+    const bots=squad.filter(p=>p!==call?.actor &&
       !occupied(p) && p!==objective?.worker && !p.shield);
     if(!bots.length) return;
     const plan=p=>intention(p,order,objective,now,buying);
+    const ctx=context();
+    const lead=order?.calls?.[team].leader;
     if(call) {
       const agrees=p=>agreement(p,call,plan(p),order,objective,now);
-      const actor=bots.find(agrees)||bots[0];
-      if(send(actor,agrees(actor)?'yes':'no')) call.awaiting=false;
+      const actor=bots.find(agrees)||(bots.includes(lead)?lead:bots[0]);
+      // Re-evaluate at playback, in case a plant or new sighting changed the answer.
+      let alternative=counterPlan(call,ctx);
+      if(!ctx.sites && order && !objective?.site && !bots.some(agrees)) alternative=plan(actor);
+      if(call.counter) {
+        if(!alive(call.counter)) {call.awaiting=false;return;}
+        if(!bots.includes(call.counter)) return;
+        if(!alternative || alternative===call.key) {call.awaiting=false;return;}
+        if(send(call.counter,alternative)) {
+          announced.add(alternative);
+          call.awaiting=false; // The human can accept it. Never debate our own counter.
+        }
+      } else if(send(actor,alternative?'no':'yes')) {
+        if(alternative) {
+          call.counter=actor;
+          call.replyAt=time+1.15;
+          call.until=time+5;
+        } else {
+          call.awaiting=false;
+          // A bot announcing a personal route does not redirect the whole squad.
+          if(call.actor===player || call.proposal) apply(call,ctx);
+        }
+      }
       return;
     }
     const proposals=bots.filter(p=>p!==declined).map(actor=>({actor,key:plan(actor)})).filter(({key})=>key && !announced.has(key));
     // Prefer a team destination at spawn, a rotate or an execute in play.
-    const lead=order?.calls?.[player.team].leader;
+    // A new, confirmed commitment can prompt a proactive team proposal.
+    const pivot=!buying && !objective?.site && ctx.pivot;
+    if(pivot && !announced.has(pivot) && (!team || pivot!==go(order.main.name)) &&
+       !counterPlan({actor:bots[0],key:pivot},ctx)) {
+      if(send(bots.includes(lead)?lead:bots[0],pivot)) {
+        call.proposal=true;
+        announced.add(pivot);
+      }
+      return;
+    }
     const main=player.team && order && !objective.site && go(order.main.name);
     const choice=proposals.find(q=>q.key===main && q.actor===lead) ||
       proposals.find(q=>q.key===main) || proposals.find(q=>q.key!=='holding') || proposals[0];
     if(choice && send(choice.actor,choice.key)) {
+      call.proposal=!!ctx.sites && !objective.site && choice.key.startsWith('go-') &&
+        (!team || (choice.key===main && choice.actor===lead && order.style==='push'));
       announced.add(choice.key);
       declined=null;
     } else if(!choice) {

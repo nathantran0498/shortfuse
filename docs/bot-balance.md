@@ -41,7 +41,9 @@ Công cụ dùng chung logic di chuyển, gọi bài, chiến đấu, kỹ năng
 
 **Giới hạn.** Mô phỏng dùng bước 100 ms ở cấu hình trên, tầm nhìn gần đúng và ba vùng trúng đạn trên mặt phẳng của mục tiêu thay cho cơ thể đang chuyển động. Bot thủ bắt đầu tại vị trí được giao. Công cụ bỏ qua nhặt súng rơi, sát thương dao và thao tác chủ động bắn phá thiết bị. Tỷ lệ thắng giúp so sánh các cấu hình AI, chưa thể dự báo chính xác trải nghiệm của người chơi.
 
-## Kết quả kiểm chứng
+## Kết quả trước khi bổ sung di chuyển trong giai đoạn mua
+
+Phần dưới ghi lại lần kiểm tra trước khi đội công biết tập kết sát rào. [Báo cáo phối hợp](coordination.md) ghi riêng kết quả sau thay đổi này.
 
 So sánh với commit `03d1195` trên cùng 456 trận, 114 trận mỗi bản đồ. Mỗi trận có cùng seed, bậc, phe xuất phát và đội hình ban đầu. Diễn biến và số ván có thể thay đổi sau khi bot ra quyết định khác. Mẫu cũ có 6822 ván và mẫu mới có 6643 ván. Bảng dùng một lượt tính cho mỗi seed, không cộng dồn các lần chạy lại khi chỉnh góc giữ cửa.
 

@@ -1,15 +1,21 @@
+import {signalFor} from './radio-strategy.js';
 import {distance} from './arena.js';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
 import {bestClue,findTarget} from './bot-ai.js?v=guard1';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {botMission,coverWithSmoke} from './tactics.js?v=guard1';
-import {tacticalGoal,workDecision} from './playbook.js?v=guard1';
-import {disengage} from './bot-movement.js?v=guard1';
-import {teamCast,keepWeapon} from './bot-utility.js?v=guard1';
+import {botMission,coverWithSmoke} from './tactics.js?v=squad2';
+import {tacticalGoal,workDecision} from './playbook.js?v=squad2';
+import {disengage} from './bot-movement.js?v=squad2';
+import {teamCast,keepWeapon} from './bot-utility.js?v=squad2';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
   const normal=botMission(p,order,objective,player,roster,map,now,left);
+  const signal=signalFor(p,objective,now);
+  if(signal && normal!==objective.position && !(p.brain.disengageUntil>now)) {
+    if(signal.goal) return signal.goal;
+    if(signal.mode==='rush') return normal;
+  }
   return order.calls?tacticalGoal(p,order,objective,normal,now,map):normal;
 }
 export function shouldWork(p,objective,mission,now,left) {
@@ -53,7 +59,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
      (call?.execute && now-call.execute<5)) && !clue && !task.rotate);
   const quiet=order && !objective.site && p.team && left>24 && (contact || order.style==='late' ||
     order.style==='slow'||task.flank||task.rear||p.style==='patient') && p.z>-24;
-  const mode=rush?'rush':quiet?'quiet':'normal';
+  const mode=rushing?'rush':signalFor(p,objective,now)?.mode||(rush?'rush':quiet?'quiet':'normal');
   if(target || rushing) {b.scan=null;b.detour=null;}
   let plan=!handsBusy(p) && prepareWeapon(p,target,now,map,roster,rushing,clue);
   if(b.escape) {

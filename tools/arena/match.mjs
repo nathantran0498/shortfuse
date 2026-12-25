@@ -1,20 +1,21 @@
 // CPU-only 5v5 harness. Run one match at a time per worker, restoring RNG
 // afterwards. Share the floor plan and visibility graph, never player state.
+import {prepareBuy,caseRunner,stageAttacker,releaseBuy} from '../../buy-phase.js';
 import {readFileSync} from 'node:fs';
 import {Box3,Vector3,Quaternion,Euler,PerspectiveCamera} from '../../vendor/three.module.min.js';
 import {labLayout} from '../../lab-layout.js';
 import {bankLayout} from '../../bank-layout.js';
 import {templeLayout} from '../../temple-layout.js';
 import {createArena,feet} from '../../arena.js';
-import {DefuseMatch,roundSeconds,gates} from '../../rounds.js';
+import {DefuseMatch,roundSeconds,buySeconds,gates} from '../../rounds.js';
 import {Objective} from '../../objective.js';
 import {createSkills,kindOf} from '../../skills.js';
-import {prepareDefense} from '../../tactics.js?v=guard1';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js?v=guard1';
-import {restockBot} from '../../bot-utility.js?v=guard1';
-import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js?v=guard1';
+import {prepareDefense} from '../../tactics.js?v=squad2';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js?v=squad2';
+import {restockBot} from '../../bot-utility.js?v=squad2';
+import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js?v=squad2';
 import {avoidDanger} from '../../bot-danger.js';
-import {engage,retreat,navigate,disengage} from '../../bot-movement.js?v=guard1';
+import {engage,retreat,navigate,disengage} from '../../bot-movement.js?v=squad2';
 import {angleTo,turnError,trackKey,createBrain,botShot,hear,turnToward} from '../../bot-ai.js?v=guard1';
 import {reportLoss} from '../../squad.js';
 import {createSpotting} from '../../spotting.js';
@@ -34,7 +35,7 @@ function quayLayout() {
   const json=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
   return json.nodes.find(n=>n.name==='Quay').extras;
 }
-const builders={quay:quayLayout,temple:templeLayout,bank:bankLayout,lab:labLayout};
+export const builders={quay:quayLayout,temple:templeLayout,bank:bankLayout,lab:labLayout};
 export const maps=Object.keys(builders);
 const worlds=new Map();
 function world(map) {
@@ -254,7 +255,9 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       }
       arena.setGates(gates);
       order=callRound(layout,roster,arena,staff);
-      // Skip the 30 s shopping walk. Spawn defenders at their assigned legal posts.
+      // Resolve defensive setup at the posts. Stage the attacking routes with
+      // the same gate, collision, case pickup and weapon rules as the client.
+      prepareBuy(order,roster,arena);
       for(const p of roster) {
         const task=order.assignments.get(p);
         if(!p.team) {
@@ -265,7 +268,18 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         if(!p.team) {prepareDefense(p,task,casts,1);prepareDefense(p,task,casts,1.6);}
       }
       skills.tick(.1,true);
-      arena.setGates(null);match.advance(30);
+      const attackers=alive(1);
+      for(let i=0;i<buySeconds*20;i++) {
+        const seconds=buySeconds-i/20,runner=caseRunner(roster,objective,null,seconds);
+        for(const p of attackers) {
+          p.lastPosition.x=p.x;p.lastPosition.z=p.z;
+          stageAttacker(p,arena,roster,seconds,.05,null,p===runner?objective.position:null);
+          p.motion.advance(.05);
+        }
+        objective.pickup(attackers);
+      }
+      for(const p of attackers) releaseBuy(p,order.assignments.get(p));
+      arena.setGates(null);match.advance(buySeconds);
       let start=Math.floor(Math.random()*10);
       while(objective.winner===null) {
         now+=dt;

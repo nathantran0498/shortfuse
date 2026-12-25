@@ -4,7 +4,7 @@ import {angleTo,buyForBot,turnError} from './bot-ai.js?v=economy2';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {kindOf,throwRanges,metre} from './skills.js?v=rank1';
-import {coverWithSmoke} from './tactics.js?v=guard1';
+import {coverWithSmoke} from './tactics.js?v=squad2';
 
 export function restockBot(p,team,match) {
   p.finalBuy=match && (match.overtime || match.round===match.switchRound-1 || match.score.includes(match.winTarget-1));

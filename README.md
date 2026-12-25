@@ -2,6 +2,16 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom và Xếp hạng. Chọn chế độ trong sảnh. Riêng Xếp hạng sẽ tự bốc bản đồ. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
+## Gọi bài và chuẩn bị giao tranh
+
+Bấm **V** rồi bấm **1** Holding, **2** Rushing, **3** Go A, **4** Go B, **5** Go Mid hoặc **6** Lurk. Bấm **7** Yes để nhận đề xuất, **8** No để từ chối và **9** để đóng menu.
+
+Bot cân nhắc thông tin đồng đội đã thấy, thời gian còn lại và tình trạng bom. Một người đại diện trả lời. Nếu từ chối, bot có thể gọi hướng khác ngay sau đó. Ví dụ khi đã thấy nhiều địch ở A, bot có thể trả lời **No → Go B**. Bấm **V → 7** để đổi hướng nếu phương án vẫn khả thi. Bot tiếp tục ưu tiên nhặt bom, đặt gỡ và tránh vùng nguy hiểm.
+
+Khi đang mua, đội công đến gần rào theo hướng đã chọn. Nếu đổi bài, bot tìm lối qua phần sân còn mở. Bot có thể đổi dao, nhảy, bước ngang hay chém rào khi chờ rồi rút súng trước khi rào hạ. Đội thủ chuẩn bị thiết bị và quan sát ở góc được giao. Trong Cảng Đôi, A, B và Mid là các hướng di chuyển.
+
+Chạy `node tools/arena/coordination.mjs` để kiểm tra phản hồi, hướng đi và vị trí chờ của 10 bậc trên cả bốn bản đồ đặt bom. [Xem cách đo và kết quả](docs/coordination.md).
+
 ## Save và lịch sử đấu
 
 Trong sảnh, bấm **Tải save** ở góc trên bên phải để lưu tệp JSON gồm tên người chơi, độ nhạy chuột, âm lượng, tùy chọn nhạc nền và lịch sử đấu. Trên màn hình đăng nhập, chọn **Tiếp tục** để dùng hồ sơ có sẵn hoặc **Nhập save** để chọn tệp. Bạn có thể tải bản sao hồ sơ hiện tại trước khi xác nhận **Dùng save này**. Hồ sơ trong tệp sẽ thay thế dữ liệu hiện tại của Shortfuse trên trình duyệt.

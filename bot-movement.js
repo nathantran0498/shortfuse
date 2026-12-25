@@ -1,3 +1,4 @@
+import {signalFor} from './radio-strategy.js';
 import {distance,feet} from './arena.js';
 import {pace} from './agents.js?v=options1';
 import {handling} from './recoil.js?v=amore1';
@@ -118,11 +119,12 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
   const urgent=defuse && (objective.site?!p.team:!!p.team && left<22);
   const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
-  const investigate=!task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
+  const signal=signalFor(p,objective,elapsed);
+  const investigate=!signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
     distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
   const detour=!urgent && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const peek=!task?.anchor && !urgent && !assigned && !detour && !task?.saving &&
+  const peek=!signal?.goal && !task?.anchor && !urgent && !assigned && !detour && !task?.saving &&
     peekCorner(p,clue,map,elapsed);
   const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   const quiet=mode==='quiet'||!!detour;
@@ -151,9 +153,9 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
     }
   } else {b.vx=b.vz=0;}
   const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
-  const watching=rear?task.route[Math.max(0,task.index-3)]:task?.watch;
+  const watching=rear?task.route[Math.max(0,task.index-3)]:signal?.watch||task?.watch;
   const posted=task?.anchor && !task.trade && distance(p,goal)<1.25;
-  let look=posted && !(clue && distance(p,clue)<6 && map.open(p,clue))?task.look||watching:
+  let look=posted && !(clue && distance(p,clue)<6 && map.open(p,clue))?signal?.watch||task.look||watching:
     clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
     fallen?b.loss:task?.look && distance(p,task.look)>.5?task.look:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
   if(!look || distance(p,look)<.18) {

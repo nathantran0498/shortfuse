@@ -59,25 +59,9 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
       [[-6,-21],[-5.8,-15.5],[-3.1,-11.5],[-3,-7],[-5.7,-1.1],[-5.7,6.7]]
     ).map(([x,z])=>point(x,z)):
     [point(0,-22),point(-3,-11),point(4,-1),point(-4,6)];
-  // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Bruma','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
-  // Reserve one of the two main slots for the human. The bots can then
-  // execute a flank or cover all three lanes even if the human stays back.
-  const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;
-  const attackers=roster.filter(p=>p.team).sort((a,b)=>priority(a)-priority(b));
-  const assignments=new Map();
-  // Vary the lurker without pulling the controller or the human out of the entry group.
-  if(attackers.length===5 && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
-  const guard=style==='slow'||style==='default' && random()<.55;
-  const splitMid=style==='slow' && random()<.7;
-  // On Lab a pair can enter the same site through separate doors.
-  const leadShort=layout.routes?.short && random()<.5;
-  for(const [i,p] of attackers.entries()) {
-    const flank=style==='flank' && i===4;
-    const split=(style==='default' || style==='fake') && i>=3;
-    const mid=flank || (style==='pincer' && i>=3) || (style==='default' && i===2) || (splitMid && i===3);
-    const site=split?other:main,s=sign(site);
-    const short=!!layout.routes?.short && !mid && (i%2===0?leadShort:!leadShort);
+  // Reuse map-specific entries on a radio pivot without rerolling either team.
+  function approach(site,mid,short,flank=false) {
+    const s=sign(site);
     const route=mid?middle(flank?-s:s):outer(site,short);
     if(layout.routes && mid) {
       const branch=flank?layout.routes.rear:layout.routes.links;
@@ -100,6 +84,28 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
     else if(bank && mid) route.push(point(s*14,10),point(s*20,10),point(s*21,15));
     else if(flank) route.push(point(-s*4,12),point(0,25),point(s*9,32),point(site.x,29));
     else if(mid) route.push(point(s*14,9));
+    return route;
+  }
+  // Keep the controller with the main group. A fast agent takes the long flank.
+  const order=['Bastion','Dune','Bruma','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
+  // Reserve one of the two main slots for the human. The bots can then
+  // execute a flank or cover all three lanes even if the human stays back.
+  const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;
+  const attackers=roster.filter(p=>p.team).sort((a,b)=>priority(a)-priority(b));
+  const assignments=new Map();
+  // Vary the lurker without pulling the controller or the human out of the entry group.
+  if(attackers.length===5 && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
+  const guard=style==='slow'||style==='default' && random()<.55;
+  const splitMid=style==='slow' && random()<.7;
+  // On Lab a pair can enter the same site through separate doors.
+  const leadShort=layout.routes?.short && random()<.5;
+  for(const [i,p] of attackers.entries()) {
+    const flank=style==='flank' && i===4;
+    const split=(style==='default' || style==='fake') && i>=3;
+    const mid=flank || (style==='pincer' && i>=3) || (style==='default' && i===2) || (splitMid && i===3);
+    const site=split?other:main;
+    const short=!!layout.routes?.short && !mid && (i%2===0?leadShort:!leadShort);
+    const route=approach(site,mid,short,flank);
     const hold=point(site.x+[-2,2,0,3,-3][i],site.z+[3,-2,4,1,-2][i]);
     assignments.set(p,{short,rear:guard && i===4,lane:mid?'mid':site.name,flank,site,route,hold,watch:point(site.x,23),index:0});
   }
@@ -146,7 +152,7 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
     task.offset=(random()-.5)*.52;
     task.pitch=.42+random()*.26;
   }
-  return {style,main,assignments,squads};
+  return {style,main,assignments,squads,approach};
 }
 
 export function botMission(p,order,objective,player,roster,arena,elapsed,remaining) {

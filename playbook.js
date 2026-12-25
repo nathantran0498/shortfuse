@@ -2,7 +2,7 @@ import {stationDefense,deployDefense} from './defense.js';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {personality} from './bot-profile.js';
-import {attackStyle,planRound} from './tactics.js?v=guard1';
+import {attackStyle,planRound} from './tactics.js?v=squad2';
 import {coordinate} from './squad.js?v=igl1';
 import {checkpoint,defuseTime} from './objective.js?v=rank1';
 
