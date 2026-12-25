@@ -1,5 +1,5 @@
 // Milliseconds for an unexpected contact. A recent, independent cue shortens
-// recognition, but never authorizes a shot without fresh line of sight.
+// recognition. Suppression at a sound snapshot uses a separate delay.
 export const reactions=[[500,650],[440,550],[380,480],[330,420],[290,360],
   [250,320],[220,290],[195,260],[170,230],[150,210]];
 export const styles=['aggressive','patient','mechanical','tactical','support','unpredictable','clutch','lurker','anchor'];
@@ -50,6 +50,6 @@ export function clearMatchAI(roster,match,order) {
     c.leader=c.combo=c.floor=c.suggestion=null;
     c.reports.clear();c.pushes.clear();c.spent.clear();
     c.trails.clear();c.screens?.clear();c.holds.length=0;
-    c.history=c.reserved=c.screenGap=null;
+    c.history=c.reserved=c.screenGap=c.tap=null;
   }
 }

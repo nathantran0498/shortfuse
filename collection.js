@@ -1,4 +1,4 @@
-import {showStore,lockIcon} from './storefront.js';
+import {showStore,lockIcon} from './storefront.js?v=mist5';
 import {goldsmith,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js';
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';

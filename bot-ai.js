@@ -1,4 +1,4 @@
-import {recognition,composure} from './bot-profile.js?v=team3';
+import {recognition,composure} from './bot-profile.js?v=mist5';
 import {handling} from './recoil.js';
 import {viewKit} from './remote-effects.js';
 import {runSpeed,walkSpeed,crouchSpeed} from './movement.js?v=pace1';
@@ -68,7 +68,11 @@ export function hear(p,source,kind,now,arena,random=Math.random,weapon) {
   const strength=audibility(p.remote||p,source,kind,arena);
   if(viewKit(p)?.deaf && strength<.8) return;
   if(!strength) return;
-  if(kind==='bomb') p.brain.bombCue={x:source.x,z:source.z,time:now};
+  if(kind==='bomb' && (weapon==='defuseStart' || weapon==='defuseHalf')) {
+    const angle=random()*Math.PI*2;
+    const error=(.16+.66*(1-strength))*(1-.6*(p.mastery??.5))*random();
+    p.brain.bombCue={x:source.x+Math.cos(angle)*error,z:source.z+Math.sin(angle)*error,time:now,half:weapon==='defuseHalf'};
+  }
   const last=p.brain.tracks.get(source.slot);
   if(kind==='shot' && weapon==='m700' && p.mastery>.42)
     p.brain.boltWindow={until:now+1.14,slot:source.slot};

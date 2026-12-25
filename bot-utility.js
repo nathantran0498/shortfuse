@@ -3,7 +3,7 @@ import {distance} from './arena.js';
 import {angleTo,buyForBot,turnError} from './bot-ai.js?v=team3';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {kindOf,throwRanges,metre} from './skills.js?v=rank1';
+import {kindOf,throwRanges,metre} from './skills.js?v=mist5';
 import {coverWithSmoke} from './tactics.js?v=team3';
 
 export function restockBot(p,team,match) {
@@ -67,6 +67,9 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
   const casts={...skills,cast(actor,key,yaw,pitch,buying,goal) {
     const kind=kindOf(actor,key),type=categories[kind];
     const aim=goal||(kind==='sandorb' && !attack && task.screen)||intent;
+    if(aim && skills.separated?.(actor,aim) && (throwRanges[kind] || ['warp','mistJet','footdisc','sensor','interrupter'].includes(kind))) return false;
+    const entry=call.reserved?.entry;
+    if(type && aim && entry?.until>now && distance(entry,aim)<6 && type!=='screen') return false;
     if(type && aim && p.mastery>.2) {
       const last=call.reserved?.[type];
       if(last && last.until>now && distance(last,aim)<6) return false;

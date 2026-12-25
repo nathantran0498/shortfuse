@@ -15,6 +15,7 @@ import {createSkills,kindOf} from '../../skills.js';
 import {prepareDefense} from '../../tactics.js?v=squad2';
 import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js?v=squad2';
 import {restockBot} from '../../bot-utility.js?v=squad2';
+import {suppress} from '../../bot-concealment.js';
 import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js?v=squad2';
 import {avoidDanger} from '../../bot-danger.js';
 import {engage,retreat,navigate,disengage} from '../../bot-movement.js?v=squad2';
@@ -159,7 +160,8 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         if(zone==='head') p.stats.heads++;
         if(now-q.lastKill<=3) p.stats.trades++;
         p.lastKill=now;rewardKill(p);pointFor(p,'kill');
-        if(zone) disengage(p,q,now,arena,roster);
+        const seen=p.brain.tracks.get(trackKey(p,q));
+        if(zone && seen?.kind==='sight' && now-seen.time<.3) disengage(p,seen,now,arena,roster);
       }
       const opposition=order.calls[1-q.team];
       opposition.enemyCount--;
@@ -175,27 +177,35 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       const {gun,speed,range}=shot;
       if(p.kit.channel || !fireGun(p,gun.mode==='auto')) return;
       const b=p.brain;
-      if(!b.fired) {
+      if(q && !b.fired) {
         p.stats.firstShots++;p.stats.firstShotMs+=1000*(now-b.noticedAt);b.fired=true;
       }
       p.stats.shots++;p.shield=0;
       noise(noiseKind('rifle',gun.id),p,gun.id);
-      const error=botShot(p,q,gun,now,speed);
+      const error=shot.error||botShot(p,q,gun,now,speed);
       rotation.setFromEuler(angles.set(p.pitch+p.recoil.pitch+Math.atan2(error.vertical,range),
         yaw(p)+p.recoil.yaw-Math.atan2(error.lateral,range),0,'YXZ'));
       direction.set(0,0,-1).applyQuaternion(rotation);
       p.recoil.speed=speed;
       p.recoil.fire(gun.id,p.scoped,direction,rotation,Math.random,p.kit);
-      // Replace the animated triangle mesh by three zones on the target plane.
-      const dx=q.x-p.x,dz=q.z-p.z,plane=dx*direction.x+dz*direction.z;
-      if(plane<=0) return;
-      const t=range*range/plane;
-      const w=Math.abs(dx*direction.z-dz*direction.x)*t/range;
-      const h=feet(p)+1.63+direction.y*t-feet(q);
-      if(h<0 || h>1.84-.44*q.duck) return;
-      const zone=h>1.51-.44*q.duck?'head':h<.79-.25*q.duck?'legs':'body';
-      if(w>({head:.158,body:.29,legs:.21})[zone] || !arena.open(p,q,0,feet(p)+1.63,feet(q)+h)) return;
-      damage(q,p,damageAt(gun,t)[zone]*(p.team===q.team?.3:1),zone);
+      // Blind shots have no target. Resolve the first actual intersection
+      // along the fired ray, including cover and the cyclone boundary.
+      const eye=feet(p)+1.63-.44*p.duck;
+      let closest=skills.barrierDistance(p,direction),victim,zone;
+      for(const actor of q?[q]:roster) {
+        if(!actor.hp || actor.shield || (!q && actor.team===p.team)) continue;
+        const dx=actor.x-p.x,dz=actor.z-p.z,plane=dx*direction.x+dz*direction.z;
+        if(plane<=0) continue;
+        const d2=dx*dx+dz*dz,t=d2/plane;
+        if(t>=closest) continue;
+        const h=eye+direction.y*t-feet(actor);
+        if(h<0 || h>1.84-.44*actor.duck) continue;
+        const part=h>1.51-.44*actor.duck?'head':h<.79-.25*actor.duck?'legs':'body';
+        const w=Math.abs(dx*direction.z-dz*direction.x)*t/Math.sqrt(d2);
+        if(w>({head:.158,body:.29,legs:.21})[part] || !arena.open(p,actor,0,eye,feet(actor)+h)) continue;
+        closest=t;victim=actor;zone=part;
+      }
+      if(victim) damage(victim,p,damageAt(gun,closest)[zone]*(p.team===victim.team?.3:1),zone);
     }
 
     function turn(p) {
@@ -225,12 +235,12 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         const first=objective.worker!==p;
         const action=objective.hold(p,dt,yaw(p));
         if(first && action==='plant') noise('bomb',p);
-        if(first && action==='defuse') noise('bomb',p);
+        if(first && action==='defuse') noise('bomb',p,objective.half?'defuseHalf':'defuseStart');
         if(action==='planted') {p.stats.plants++;pointFor(p,'plant');}
         if(action==='defused') {p.stats.defuses++;pointFor(p,'defuse');}
         if(action) {p.target=null;p.plan=0;return;}
       }
-      const {target,plan,mode,clue}=chooseAction(p,order,objective,mission,arena,roster,spotting,now,left(),dt);
+      const {target,plan,mode,clue,push,spray}=chooseAction(p,order,objective,mission,arena,roster,spotting,now,left(),dt);
       if(!mode) return;
       const x=p.x,z=p.z;
       p.scoped=false;
@@ -240,7 +250,10 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         if(shot) shoot(p,target,shot);
       } else if(plan) {
         turnToward(p,angleTo(p,plan.watch),dt,true);retreat(p,plan,dt,arena);
-      } else navigate(p,mission,dt,mode,clue,arena,arena,roster,order,objective,now,left());
+      } else if(spray) {
+        const shot=suppress(p,spray,dt,arena);
+        if(shot) shoot(p,null,shot);
+      } else navigate(p,push||mission,dt,mode,clue,arena,arena,roster,order,objective,now,left());
       p.target=target?trackKey(p,target):null;
       const travel=Math.hypot(p.x-x,p.z-z);
       footsteps(p,travel,travel/dt>2.5,audio,p);

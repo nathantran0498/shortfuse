@@ -1,8 +1,9 @@
+import {guardPlant} from './bot-concealment.js?v=mist5';
 import {shapeFight,sequence,noteEnemyAbility} from './teamplay.js?v=team3';
 import {stationDefense,deployDefense} from './defense.js?v=team3';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
-import {personality,adjustConfidence} from './bot-profile.js?v=team3';
+import {personality,adjustConfidence} from './bot-profile.js?v=mist5';
 import {attackStyle,planRound} from './tactics.js?v=team3';
 import {coordinate} from './squad.js?v=igl1';
 import {checkpoint,defuseTime} from './objective.js?v=rank1';
@@ -197,6 +198,7 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
     sequence(c,order,site,null,now);
   }
   const need=objective.half?checkpoint:defuseTime;
+  if(team && objective.site) guardPlant(c,bots,objective.position,objective.arena,now);
   const enemyCount=objective.site?c.enemyCount:undefined;
   for(const p of bots) {
     const t=task(p),b=p.brain;
@@ -222,8 +224,6 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
         if(!t.saving && allies.length>1 && p.mastery>.42 && left>need+7 && d<12 && d>5 &&
             now<c.regroup && !live.length) t.waitFor=point(p);
       } else {
-        const heard=b.bombCue && now-b.bombCue.time<2 && distance(b.bombCue,objective.position)<2;
-        if(heard) c.tap=now;
         if(!t.post && t.holdBomb) {
           const base=objective.position;
           // Hold a long angle from cover. Re-peek the spike on a tap.
@@ -236,7 +236,7 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
           }
         }
         t.watch=objective.position;
-        t.deny=!!(c.tap && now-c.tap<2.4);
+        t.deny=!!c.tap && !p.castSkills?.separated(p,c.tap);
         if(t.deny && d>6 && p.mastery>.3) t.trade=objective.position;
       }
     } else if(team && !t.rotate && !t.decoy && !t.flank && !t.rear) {

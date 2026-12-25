@@ -11,7 +11,7 @@ import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=scoutLaser1';
 import {cameraSees} from './spotting.js?v=speare1';
 import {normalFov} from './scope.js';
 import {duration} from './status-effects.js?v=rose2';
-import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=options1';
+import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=mist5';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {lensY,limitedSight} from './remote-effects.js';
@@ -105,6 +105,12 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     const start=a.y!==undefined?a:eyes(a),end=b.y!==undefined?b:eyes(b);
     if(separated(start,end) || layout.occludes?.(start,end)) return true;
     if(limitedSight(observer) && Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z)>sand.sight) return true;
+    return screened(start,end,ignore);
+  };
+  // Optical fields only. Solid cover, impaired eyesight and the bullet-
+  // stopping cyclone require different responses from a smoke screen.
+  function screened(a,end,ignore=null) {
+    const start=a.y!==undefined?a:eyes(a);
     for(const e of objects) {
       if(e===ignore) continue;
       if(e.kind==='wild' && crossesWild(start,end,e)) return true;
@@ -114,7 +120,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       if(e.kind==='sandstorm' && crossesStorm(start,end,e)) return true;
     }
     return false;
-  };
+  }
   // Physical cover only. The cyclone obscures sight via blocked(), and
   // intercepts bullets and flying projectiles during their own flight.
   function covered(a,b) {
@@ -594,13 +600,28 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     const dz=ground(x,z-.025)-ground(x,z+.025);
     return Math.abs(dx)+Math.abs(dz)>.08?v(0,1,0):v(dx,.05,dz).normalize();
   }
-  function moveProjectile(o,dt,buying) {
+  // Probe the same flight, bounces and fuse as a real throw, without
+  // spawning an object, spending a charge or emitting sounds.
+  function predictThrow(p,kind,yaw,pitch) {
+    const probe={kind,owner:p,...launch(p,kind,yaw,pitch,false)};
+    for(let i=1;i<=480;i++) {
+      if(probe.fuse!==undefined) probe.fuse-=flightStep;
+      if(probe.flying && moveProjectile(probe,flightStep,false,true)===false) return;
+      if(fuseExpired(probe) || (!probe.flying && probe.fuse===undefined))
+        return {x:probe.x,y:probe.y,z:probe.z,time:i*flightStep};
+    }
+  }
+  function fuseExpired(o) {
+    return o.fuse<=1e-8 || (o.kind==='flash' && o.fuse===undefined && o.flightTime>=2-1e-8);
+  }
+  function moveProjectile(o,dt,buying,probe=false) {
     const start=vec(o),vel=o.velocity,delta=advanceThrow(o,dt);
     let pos=start.clone().add(delta);
     const length=delta.length(),dir=delta.normalize();
     let hit=wallHit(start,dir,length);
     if(barrierDistance(start,dir)<= (hit?start.distanceTo(hit.pos):length)) {
-      remove(o);return;
+      if(!probe) remove(o);
+      return false;
     }
     // Bank lintels and the sloping ceiling are height fields, not wall boxes.
     if(layout.overhead && pos.y+.075>=arena.ceiling(pos.x,pos.z)) {
@@ -630,7 +651,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         else if(edge) pos.copy(start);
         else pos.y=baseY+.08;
         o.flying=false;o.fuse=optics.fuse;vel.set(0,0,0);
-        sound('confirm',pos);
+        if(!probe) sound('confirm',pos);
       } else if(bouncing) {
         const ceiling=hit?.ceiling;
         const normal=floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):ceiling?v(0,-1,0):hit?forward(hit.yaw):
@@ -659,7 +680,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         } else if(o.fuse===undefined && (floor || o.kind!=='scrambler')) {
           o.fuse=o.kind==='flash'?.85:o.kind==='shockorb'?.4:interference.delay;
         }
-        if(impact>1.5) sound('ricochet',pos);
+        if(!probe && impact>1.5) sound('ricochet',pos);
         if(floor && (vel.y<.68 || o.bounces>=5)) {
           o.flying=false;vel.set(0,0,0);
         }
@@ -862,7 +883,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
           if(o.fuse!==undefined) o.fuse-=flightStep;
           if(o.flying) moveProjectile(o,flightStep,buying);
           if(!objects.has(o)) break;
-          if(o.fuse<=1e-8 || (o.kind==='flash' && o.fuse===undefined && o.flightTime>=2-1e-8)) {
+          if(fuseExpired(o)) {
             if(o.kind!=='scrambler') burst(o);
             else {
               o.kind='staticField';o.flying=false;o.age=0;
@@ -1121,5 +1142,5 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     sound('catch',wall);
     return true;
   }
-  return {separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

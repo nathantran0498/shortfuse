@@ -6,9 +6,9 @@ import {runSpeed,walkSpeed} from './movement.js?v=sonic2';
 import {currentGun} from './loadout.js?v=armory1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=team3';
+import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=mist5';
 import {detourGoal} from './bot-perception.js?v=igl1';
-import {composure} from './bot-profile.js?v=team3';
+import {composure} from './bot-profile.js?v=mist5';
 import {findCover} from './bot-combat.js?v=combat1';
 
 const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
@@ -134,7 +134,7 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const defuse=!!objective;
   const b=p.brain,task=order?.assignments.get(p);
   const assigned=defuse && (objective.carrier===p || mission===objective.position);
-  const urgent=defuse && (objective.site?!p.team:!!p.team && left<22);
+  const urgent=defuse && (objective.site?assigned || !p.team:!!p.team && left<22);
   const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
   const signal=signalFor(p,objective,elapsed);
   const investigate=!b.protect && !signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&

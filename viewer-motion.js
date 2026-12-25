@@ -1,4 +1,4 @@
-import {weatherScene} from './bruma-preview.js?v=options1';
+import {weatherScene} from './bruma-preview.js?v=mist5';
 import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
 import {sphericalBlast} from './blast-view.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
@@ -9,10 +9,10 @@ import {mythTimes} from './hand-actions.js?v=optics1';
 import {updateGloves} from './myth-motion.js';
 import {alloyBreak} from './alloy-view.js';
 import {MathUtils} from 'three';
-import {kindOf} from './skills.js?v=options1';
+import {kindOf} from './skills.js?v=mist5';
 import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {duration} from './status-effects.js?v=rose2';
-import {holdDevice} from './skill-view.js?v=options1';
+import {holdDevice} from './skill-view.js?v=mist5';
 import {createDashView} from './speare-dash.js?v=vitraArms1';
 import {cloneRig} from './scout.js?v=vitra78';
 

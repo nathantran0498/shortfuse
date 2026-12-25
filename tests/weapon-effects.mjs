@@ -208,13 +208,17 @@ test('Both defuse cues cut through existing gunfire without disclosing inaudible
     createBufferSource(){return {playbackRate:{},connect,start(){played.push(this);},stop(){}};}
   };
   const eye={x:0,z:0},camera={position:eye,matrixWorld:{elements:[1,0,0]}};
-  let gain=1;
-  const audio=createWeaponAudio(null,camera,()=>gain,eye,p=>p.blocked);
+  let gain=1,event;
+  const audio=createWeaponAudio(null,camera,(kind,source,id)=>{
+    event={kind,source,id};
+    return gain;
+  },eye,p=>p.blocked);
   audio.start();
   audio.play('rifle',1,null,'ak');
   const guns=played[0].next.next;
   for(const cue of ['defuseStart','defuseHalf']) {
     audio.play(cue,0,eye);
+    assert.deepEqual(event,{kind:'bomb',source:eye,id:cue});
     const tap=played.at(-1);
     assert.equal(tap.playbackRate.value,1);
     assert.equal(tap.next.gain.value,1.2);

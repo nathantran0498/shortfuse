@@ -38,7 +38,7 @@ export function showStore(root,preview) {
           <div class="purchaseNote" role="status"></div>
         </div>
       </div>
-      <div class="earningNote">${coin}<span>Thưởng <b>5% ACS cá nhân</b> sau mỗi trận, làm tròn đến số nguyên gần nhất và tối thiểu 1 xu.</span></div>
+      <div class="earningNote">${coin}<span>Thưởng <b>12,5% ACS</b> khi đấu xếp hạng và <b>5% ACS</b> ở các chế độ khác. Làm tròn đến xu gần nhất, tối thiểu 1 xu.</span></div>
       <dialog class="purchase" aria-labelledby="purchaseName">
         <div class="eyebrow">Xác nhận mua</div><h2 id="purchaseName">${name}</h2>
         <div class="bill">Giá bán <b>${coin}${formatCoins(price)}</b></div>

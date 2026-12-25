@@ -1,8 +1,8 @@
 import {Group,Vector3,MathUtils} from './vendor/three.module.min.js';
-import {createDevice} from './skill-view.js?v=options1';
+import {createDevice} from './skill-view.js?v=mist5';
 import {bankLayout} from './bank-layout.js';
 import {tacticalMap,projection} from './tactical-map.js?v=options1';
-import {smokeRadius} from './smoke.js?v=options1';
+import {smokeRadius} from './smoke.js?v=mist5';
 import {metre} from './sand.js';
 import {stormEnd} from './bruma.js';
 

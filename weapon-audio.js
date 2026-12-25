@@ -354,10 +354,10 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     if(loading.signal.aborted) return;
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
-    const gainAtListener=kind && worldSound?worldSound(kind,source,weaponId):undefined;
+    const defusing=name==='defuseStart' || name==='defuseHalf';
+    const gainAtListener=kind && worldSound?worldSound(kind,source,defusing?name:weaponId):undefined;
     if(!context||disabled||!master||gainAtListener===0 || (source && isolated(source))) return;
     if(kind==='suppressed') name='suppressed';
-    const defusing=name==='defuseStart' || name==='defuseHalf';
     let level=defusing?1.2:name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;

@@ -99,7 +99,7 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   history.unshift(match);
   const wallet=readWallet();
   const acs=averageCombatScore(match.roster[match.viewer],match.rounds);
-  const reward=Math.max(1,Math.round(acs/20));
+  const reward=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
   wallet.coins+=reward;
   writeEntries([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],

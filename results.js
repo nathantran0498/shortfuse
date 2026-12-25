@@ -1,6 +1,6 @@
 import {crest,rankBadge} from './crests.js';
 import {settleRank} from './ranked.js';
-import {recordMatch} from './player-save.js?v=rank1';
+import {recordMatch} from './player-save.js?v=mist5';
 import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
 import {agents} from './agents.js?v=port3';
@@ -110,7 +110,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio,profile) {
     const earned=recordMatch(viewer,roster,scores,rounds,mapId,standing);
     const reward=document.createElement('span');
     reward.className='coinReward';
-    reward.title='5% ACS cá nhân, tối thiểu 1 xu';
+    reward.title=(standing?'12,5':'5')+'% ACS cá nhân, tối thiểu 1 xu';
     reward.innerHTML=`<img src="coin.svg" alt="">+${earned.toLocaleString('vi-VN')} xu`;
     el('.resultTop img').after(reward);
   } catch {

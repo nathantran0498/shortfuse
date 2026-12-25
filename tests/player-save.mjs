@@ -230,6 +230,21 @@ test('Custom key bindings, crosshair and volume mix survive a save transfer',asy
   assert.deepEqual(JSON.parse(values.get(optionsKey)),prefs);
 });
 
+test('Ranked matches including placements pay 12.5% of personal ACS, rounded once',async t=>{
+  storage(t);
+  const {currentRank}=await import('../player-save.js');
+  const {seedLobby,settleRank}=await import('../ranked.js');
+  const roster=squad(),me=roster[0];
+  me.stats.kills=me.stats.assists=me.combat.bonus=0;
+  for(const [acs,expected] of [[0,1],[200,25],[203.99,25],[204,26]]) {
+    const initial=seedLobby(currentRank(),roster,me,()=>.52);
+    me.combat.damage=16*acs;
+    const result=settleRank(initial,me,roster,[7,9],acs);
+    assert.equal(recordMatch(me,roster,[7,9],16,'quay',result),expected);
+  }
+  assert.equal(readWallet().coins,77);
+});
+
 test('Ranked placement, overtime and later RR persist independently of archived standings',async t=>{
   const values=storage(t);
   const {currentRank}=await import('../player-save.js');

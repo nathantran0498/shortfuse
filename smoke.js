@@ -96,8 +96,29 @@ export const smokeShading=`
     }
     return rose;
   }
-  vec3 coldColor(vec3 rgb,float rim){
-    return mix(vec3(.017,.084,.15),vec3(.64,.96,1.),smoothstep(.05,.48,rgb.g))+.14*rim;
+  vec3 coldColor(vec3 local,float age,float rim,float hostile){
+    // Advect the mist and foam around the same gently tilted vortex.
+    float lift=max(0.,age-${smokeWarningAt.toFixed(1)});
+    vec3 p=local;
+    p.yz=mat2(.96,-.28,.28,.96)*p.yz;
+    float spin=2.6*p.y-.44*age;
+    p.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p.xz;
+    float tide=age*.17+lift*lift;
+    vec3 flow=p*vec3(2.7,4.6,2.7)-vec3(0.,tide,0.);
+    float swell=noise(flow),eddy=noise(flow*2.2+1.3*swell+.09*age);
+    float depth=smoothstep(.12,.98,.56*swell+.28*eddy+.24*local.y+.1);
+    vec3 jade=mix(vec3(.003,.065,.084),vec3(.018,.57,.44),depth);
+    float radius=length(p.xz);
+    float theta=atan(p.z,p.x+.00001);
+    float wave=3.*theta+25.*p.y+2.3*swell+1.1*eddy-tide;
+    float curl=.5+.5*cos(wave);
+    float foam=pow(curl,9.)+.45*pow(.5+.5*cos(wave+1.1+.6*eddy),28.);
+    float strands=smoothstep(.02,.25,radius)*(.16+.84*eddy);
+    jade+=vec3(.32,.54,.46)*strands*(foam+.22*curl);
+    jade+=vec3(.11,.32,.29)*rim;
+    jade=mix(jade,vec3(1.,.05,.085),hostile*(.34*rim+.12*foam*strands));
+    float crest=1.-smoothstep(.03,.21,abs(local.y+.29*swell+.37-2.35*lift));
+    return jade+vec3(.2,.52,.41)*crest*smoothstep(0.,.11,lift);
   }
   vec3 sandColor(vec3 rgb){
     return mix(vec3(.15,.046,.017),vec3(1.,.69,.28),clamp(rgb.g*2.3,0.,1.));
@@ -158,9 +179,8 @@ export function createSmokePass(renderer) {
           if(surface>=nearest && opacity>=1.) continue;
           vec3 local=(surface*dir-centre)/r;
           float rim=pow(1.-clamp(halfLen/r,0.,1.),3.);
-          vec3 tint=smokeColor(local,timing[i].x,rim);
-          if(timing[i].z>1.) tint=coldColor(tint,rim);
-          else if(timing[i].z>0.) tint=sandColor(tint);
+          vec3 tint=timing[i].z>1.?coldColor(local,timing[i].x,rim,timing[i].w):smokeColor(local,timing[i].x,rim);
+          if(timing[i].z==1.) tint=sandColor(tint);
           if(timing[i].z<0.) {
             tint=roseRim(roseColor(tint,local,timing[i].x,rim),rim,timing[i].x,timing[i].w);
           } else tint=smokeRim(tint,rim,timing[i].x,timing[i].w);

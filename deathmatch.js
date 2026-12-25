@@ -1,5 +1,5 @@
 import {noteRelease} from './teamplay.js?v=team3';
-import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=team3';
+import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=mist5';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
 import {signalFor} from './radio-strategy.js?v=team3';
 import {avoidDanger} from './bot-danger.js';
@@ -8,10 +8,11 @@ import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=team3';
-import {restockBot} from './bot-utility.js?v=team3';
-import {engage,retreat,navigate,disengage} from './bot-movement.js?v=team3';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=team3';
+import {suppress} from './bot-concealment.js?v=mist5';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=mist5';
+import {restockBot} from './bot-utility.js?v=mist5';
+import {engage,retreat,navigate,disengage} from './bot-movement.js?v=mist5';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=mist5';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=glyph1';
 
@@ -33,10 +34,10 @@ import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=throwNow1
 import {sand} from './sand.js?v=sandFloor2';
 import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
-import {createSmokePass} from './smoke.js?v=options1';
+import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=rank1';
-import {skillView,holdDevice} from './skill-view.js?v=glyph1';
+import {createSkills,metre,kindOf} from './skills.js?v=mist5';
+import {skillView,holdDevice} from './skill-view.js?v=mist5';
 import {casting,remoteView} from './casting.js?v=rank1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
 import {prepareDefense} from './tactics.js?v=team3';
@@ -45,15 +46,15 @@ import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=options1';
 import {cameraSees,createSpotting} from './spotting.js?v=igl1';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=team3';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=mist5';
 import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=glyph1';
-import {blindMap,currentRank} from './player-save.js?v=rank1';
+import {blindMap,currentRank} from './player-save.js?v=mist5';
 import {seedLobby} from './ranked.js';
-import {showResults} from './results.js?v=rank1';
+import {showResults} from './results.js?v=mist5';
 import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=glyph1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=rank1';
@@ -66,7 +67,7 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=half4';
+import {createWeaponAudio} from './weapon-audio.js?v=mist5';
 import {createAbilityVoices} from './ability-voices.js?v=half4';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
@@ -821,10 +822,10 @@ function steer(p,point,dt,combat=false) {
   turnToward(p,angleTo(p,point),dt,combat);
 }
 
-function fight(p,target,plan,dt,map) {
-  const shot=engage(p,target,plan,dt,map,arena,elapsed);
+function fight(p,target,plan,dt,map,spray) {
+  const shot=spray?suppress(p,spray,dt,arena):engage(p,target,plan,dt,map,arena,elapsed);
   if(!shot || !fire(p,shot.gun.mode==='auto')) return;
-  const error=botShot(p,target,shot.gun,elapsed,shot.speed);
+  const error=shot.error||botShot(p,target,shot.gun,elapsed,shot.speed);
   syncBotEyes(p);
   p.recoil.speed=shot.speed;
   traceShot(p,p.eyes,p.recoil,p.scoped,error,shot.range);
@@ -951,16 +952,16 @@ function bot(p,dt) {
     advanceWeapon(p,dt);
     return;
   }
-  const {target,plan,mode,rushing,clue}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
+  const {target,plan,mode,rushing,clue,push,spray}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
   p.aimingDevice=!target && !plan && !rushing && !handsBusy(p) && attackDevice(p,dt,mode,map);
-  if(target) fight(p,target,plan,dt,map);
+  if(target || spray) fight(p,target,plan,dt,map,spray);
   else if(plan) {
     steer(p,plan.watch,dt,true);
     retreat(p,plan,dt,arena);
-  } else if(!p.aimingDevice) navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective,elapsed,remaining(),patrolPoint);
+  } else if(!p.aimingDevice) navigate(p,push||mission,dt,mode,clue,map,arena,roster,order,objective,elapsed,remaining(),patrolPoint);
   p.target=target?trackKey(p,target):null;
   p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});

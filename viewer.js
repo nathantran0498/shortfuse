@@ -1,5 +1,5 @@
 import {goldsmithLibrary} from './goldsmith.js';
-import {weatherMap} from './bruma-preview.js?v=options1';
+import {weatherMap} from './bruma-preview.js?v=mist5';
 import {weatherPlayer} from './bruma-audio.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {mythTimes} from './hand-actions.js?v=optics1';
@@ -15,7 +15,7 @@ import {createLocomotion} from './locomotion.js?v=bruma1';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=glyph1';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
-import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=options1';
+import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
 import {agents,heroes,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
 import {fitWeapon} from './armory-models.js?v=options1';
@@ -24,7 +24,7 @@ import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createSmokePass} from './smoke.js?v=options1';
+import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask} from './enemy-outline.js';
 
 const $=selector=>document.querySelector(selector);

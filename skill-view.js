@@ -20,7 +20,7 @@ import {sandSurface} from './sand-view.js?v=pressure1';
 import {duneRig,isSandTool} from './dune-motion.js?v=throwNow1';
 import {sutureRig,isSutureAction} from './suture-motion.js?v=warpTrail1';
 import {cameraOverlay} from './vision.js?v=spectate1';
-import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=options1';
+import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfumeDuration} from './smoke.js?v=mist5';
 import {duration,effectBar} from './status-effects.js?v=sonic2';
 import {placementView,hasPlacement} from './placement-view.js?v=options1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
@@ -28,7 +28,7 @@ import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=throwNow1';
 import {abilityBar} from './skill-icons.js?v=glyph1';
-import {droneTime} from './skills.js?v=rank1';
+import {droneTime} from './skills.js?v=mist5';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=options1';
 
@@ -308,7 +308,7 @@ function smokeCloud(radius,sand,perfume,cold) {
       ${smokeShading}
       void main() {
         float rim=pow(1.-abs(vEye.z),3.);
-        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim),vLocal,age,rim)':cold?'coldColor(smokeColor(vLocal,age,rim),rim)':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
+        vec3 tint=${perfume?'roseColor(smokeColor(vLocal,age,rim),vLocal,age,rim)':cold?'coldColor(vLocal,age,rim,hostile)':sand?'sandColor(smokeColor(vLocal,age,rim))':'smokeColor(vLocal,age,rim)'};
         gl_FragColor=vec4(${perfume?'roseRim':'smokeRim'}(tint,rim,age,hostile),opacity);
         #include <colorspace_fragment>
       }`
