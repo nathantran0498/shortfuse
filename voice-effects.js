@@ -77,7 +77,8 @@ function spatialVoice(context,source,camera) {
 
 export function createVoiceEffects(context,output,camera,listener) {
   let radio;
-  const echoes=new WeakMap();
+  const echoes=new Map();
+  const channels=new WeakMap();
   const active=new Map();
   function connect(source,name,speaker) {
     if(speaker && name.startsWith('ultimate-v2/')) {
@@ -109,8 +110,8 @@ export function createVoiceEffects(context,output,camera,listener) {
   }
   function start(entry,name,isDistant,speaker) {
     const {voice}=entry;
-    // A clip belongs to a single actor and side for the match. Build its
-    // graph on first play, before the shared radio and echo sends.
+    // Reuse the spatial and radio path across an agent's recordings.
+    // A separate path keeps ultimate echoes out of the radio filter.
     if(!entry.source) {
       entry.source=context.createMediaElementSource(voice);
       if(speaker) {
@@ -121,10 +122,20 @@ export function createVoiceEffects(context,output,camera,listener) {
         entry.analyser.smoothingTimeConstant=.65;
         entry.source.connect(entry.analyser);
       }
-      const spatial=speaker && speaker!==listener && camera && context.createPanner &&
-        spatialVoice(context,entry.source,camera);
-      entry.position=spatial?.position;
-      entry.setRadio=connect(spatial?.panner??entry.source,name,speaker);
+      if(speaker) {
+        const key=name.startsWith('ultimate-v2/')?'ultimate':'speech';
+        if(!channels.has(speaker)) channels.set(speaker,{});
+        const paths=channels.get(speaker);
+        if(!paths[key]) {
+          const input=gain(context,1);
+          const spatial=speaker!==listener && camera && context.createPanner && spatialVoice(context,input,camera);
+          paths[key]={input,position:spatial?.position,setRadio:connect(spatial?.panner??input,name,speaker)};
+        }
+        const path=paths[key];
+        entry.source.connect(path.input);
+        entry.position=path.position;
+        entry.setRadio=path.setRadio;
+      } else entry.source.connect(output);
     }
     if(name.startsWith('ultimate-v2/') && speaker) echoes.get(speaker).gain.value=1;
     entry.position?.(speaker,true);
@@ -147,5 +158,13 @@ export function createVoiceEffects(context,output,camera,listener) {
       entry.setRadio?.(isDistant?.()??false,false);
     }
   }
-  return {start,update,active,silence};
+  function reset(keepVoice) {
+    for(const echo of echoes.values()) echo.gain.value=0;
+    for(const voice of active.keys()) if(voice!==keepVoice) active.delete(voice);
+  }
+  function dispose() {
+    reset();
+    echoes.clear();
+  }
+  return {start,update,active,silence,reset,dispose};
 }

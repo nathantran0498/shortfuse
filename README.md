@@ -132,7 +132,7 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. C và E
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Amoré, Bastion, Myth, Speare, Suture và Vitra dùng một câu báo lỗi riêng. Dune không có thoại đặt sai trong bộ giọng mới. Các đặc vụ còn lại luân phiên hai câu. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại chiêu cuối có tiếng vang riêng, bỏ qua bộ đàm và phát toàn bản đồ. Thoại V2 phát một lần khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay, Miro hay Suture đặt thiết bị thành công hoặc Dune dựng màn bão cát.
 - Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](audio/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](audio/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
-- Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm và giữ số điểm chưa dùng qua các lần hồi sinh và chuyển phase. Đặt Bom khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
+- Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm và giữ số điểm chưa dùng qua các lần hồi sinh và chuyển phase. Đặt Bom thường khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
 ## Thiết kế bản đồ
 
@@ -142,7 +142,7 @@ Khi tạo hoặc sửa bản đồ, áp dụng [quy chuẩn thiết kế bản �
 
 [Vào trận xếp hạng](./defuse.html?mode=ranked) để chơi Đặt Bom với 9 bot. Mỗi trận, kể cả khi chọn Chơi tiếp, hệ thống bốc ngẫu nhiên một trong bốn bản đồ Đặt Bom.
 
-- Đội thắng cần ít nhất 9 ván và dẫn trước 2 ván. Ván 6 là ván cuối trước khi đổi phe ở ván 7. Khi hòa 8–8, bắt đầu **OVERTIME**. Từ ván 17, đổi phe mỗi ván và bắt đầu lượt mua mới với USP, 5.000$ và 5 điểm chiêu cuối. Ví dụ, 9–8 vẫn đấu tiếp, 10–8 hoặc 11–9 sẽ kết thúc trận.
+- Đội thắng cần ít nhất 9 ván và dẫn trước 2 ván. Ván 6 là ván cuối trước khi đổi phe ở ván 7. Trong Xếp hạng, cả hai đội bắt đầu ván 1 và ván 7 với 0 điểm chiêu cuối. Khi hòa 8–8, bắt đầu **OVERTIME**. Từ ván 17, đổi phe mỗi ván và bắt đầu lượt mua mới với USP, 5.000$ và 5 điểm chiêu cuối. Ví dụ, 9–8 vẫn đấu tiếp, 10–8 hoặc 11–9 sẽ kết thúc trận.
 - Mỗi quý theo giờ UTC là một mùa. Ba trận đầu gặp đối thủ có trình độ ngẫu nhiên. Trình độ đối thủ, cách biệt tỉ số và ACS cá nhân quyết định Elo ban đầu. Trận thứ ba công bố bậc đầu tiên. Từ trận tiếp theo, thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Mức thay đổi còn phụ thuộc chênh lệch giữa Elo, bậc hiện tại và trình độ đội địch.
 - Mỗi tier có 100 RR, từ I đến III rồi lên bậc mới. Phần RR dư hoặc thiếu được chuyển qua tier kế tiếp hoặc trước đó. Iron I thấp nhất là 0 RR. Challenger không chia tier. Trong sảnh, mở **Xem các bậc xếp hạng** để xem đủ 10 huy hiệu.
 - Lịch sử giữ huy hiệu tại thời điểm kết thúc từng trận và mức thay đổi RR của bạn. Tiến độ xếp hạng được lưu trên trình duyệt và trong tệp save. Đổi mùa sẽ phân hạng lại và vẫn giữ lịch sử.

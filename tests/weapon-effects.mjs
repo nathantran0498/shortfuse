@@ -118,6 +118,7 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
     currentTime=0;
     state='running';
     createGain(){return {connect:x=>x,gain:{setTargetAtTime(){}}};}
+    createWaveShaper(){return {connect:x=>x};}
     createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
     createBuffer(){return {copyToChannel(){}};}
     createBufferSource(){
@@ -161,6 +162,7 @@ test('Cyclone isolates positioned sound, cuts lingering shots and releases its w
     currentTime=0;
     state='running';
     createGain(){return {gain:{setTargetAtTime(){}},connect:x=>x};}
+    createWaveShaper(){return {connect:x=>x};}
     createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
     createBuffer(){return {copyToChannel(){}};}
     decodeAudioData(bytes){assert(bytes.length>5000);return bytes;}
@@ -200,6 +202,7 @@ test('Both defuse cues cut through existing gunfire without disclosing inaudible
       return {connect,gain:{events,cancelScheduledValues(){events.length=0;},
         setTargetAtTime(...event){events.push(event);}}};
     }
+    createWaveShaper(){return {connect:x=>x};}
     createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
     createBuffer(){return {copyToChannel(){}};}
     createBufferSource(){return {playbackRate:{},connect,start(){played.push(this);},stop(){}};}
@@ -227,5 +230,57 @@ test('Both defuse cues cut through existing gunfire without disclosing inaudible
   audio.play('defuseHalf',0,eye);
   assert.equal(played.at(-1).next.gain.value,.06);
   assert.deepEqual(guns.gain.events,[]);
+  audio.endMatch();
+});
+
+test('Side switch clears static, shot ducking and old announcements while preserving mix levels',async t=>{
+  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const original={AudioContext:globalThis.AudioContext,Audio:globalThis.Audio};
+  t.after(()=>Object.assign(globalThis,original));
+  const gains=[],sounds=[];
+  let limiter;
+  globalThis.Audio=class {
+    paused=true;
+    async play(){this.paused=false;}
+    pause(){this.paused=true;}
+    removeAttribute(){}
+    load(){}
+  };
+  globalThis.AudioContext=class {
+    currentTime=20;
+    state='running';
+    createGain(){
+      const events=[];
+      gains.push(events);
+      return {connect:x=>x,gain:{cancelScheduledValues(){events.length=0;},
+        setTargetAtTime(...event){events.push(event);}}};
+    }
+    createWaveShaper(){return limiter={connect:x=>x};}
+    createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect:x=>x};}
+    createBuffer(){return {copyToChannel(){}};}
+    createMediaElementSource(){return {connect(){},disconnect(){}};}
+    createBufferSource(){
+      return {playbackRate:{},connect(){},start(){sounds.push(this);},stop(at){this.stopAt=at;}};
+    }
+  };
+  const audio=createWeaponAudio(null);
+  audio.start();
+  audio.mix(75,82,61);
+  const past=audio.announce('last-round');
+  audio.hearing(true,true);
+  audio.play('defuseStart');
+  assert.equal(sounds.length,2);
+  audio.resetRound();
+  assert.ok(past.paused);
+  assert.ok(sounds.every(s=>s.stopAt>20 && s.stopAt<20.05));
+  assert.deepEqual(gains.slice(0,4).map(e=>e.at(-1)[0]),[.75,.82,1,.61]);
+  assert.equal(gains[2].length,1);
+  const current=audio.announce('switching-side');
+  assert.ok(!current.paused);
+  audio.hearing(false,false);
+  assert.equal(sounds.length,2);
+  // The output trim maps a sample of 0.5 to curve index 2304.
+  assert.equal(limiter.curve[2304],.5);
+  assert.ok(limiter.curve.every(v=>Math.abs(v)<.97));
   audio.endMatch();
 });

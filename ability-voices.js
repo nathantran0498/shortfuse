@@ -1,6 +1,6 @@
 import {radioClip,radioLabels} from './radio-lines.js';
 import {openingOptions,roundLines} from './round-voices.js?v=brumaVO1';
-import {ultimateVoice} from './weapon-audio.js?v=radio1';
+import {ultimateVoice} from './weapon-audio.js?v=half4';
 import {metre} from './sand.js';
 
 function outsideVoiceRange(speaker,listener) {
@@ -221,6 +221,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     echoReplies.length=0;
     current?.pause();
     opening=pending=current=announcement=ultimate=null;
+    return playing(aceReply)?aceReply:null;
   }
   return {preload,openRound,radio,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
 }

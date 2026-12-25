@@ -31,7 +31,8 @@ test('First to 9, two clear, reversal at 7 and on every overtime buy including 9
       m.startEconomy(roster);
       for(const p of roster) {
         m.startAbilities(p);
-        if(i===6) {assert.equal(p.cash,800);assert.equal(p.kit.X,3);}
+        if(i===0 || i===6) {assert.equal(p.cash,800);assert.equal(p.kit.X,0);}
+        else if(i<16) assert.equal(p.kit.X,(i-1)%2?9:0);
         if(i>=16) {assert.equal(p.cash,5000);assert.equal(p.kit.X,5);assert.equal(p.armor,0);}
         p.kit.X=i%2?9:0;
         p.cash=123;

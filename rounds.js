@@ -42,8 +42,10 @@ export class DefuseMatch {
   get suddenDeath() {return this.call==='sudden-death';}
   get overtime() {return this.call==='overtime';}
   startAbilities(p) {
-    startKit(p,this.round===1 || this.round===this.switchRound || this.overtime,true);
+    const pistol=this.round===1 || this.round===this.switchRound;
+    startKit(p,pistol || this.overtime,true);
     if(this.overtime || this.suddenDeath) p.kit.X=5;
+    else if(this.ranked && pistol) p.kit.X=0;
   }
   advance(dt) {
     if(!this.buying && this.phase!=='break') return;

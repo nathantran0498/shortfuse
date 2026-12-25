@@ -57,7 +57,7 @@ import {showResults} from './results.js?v=rank1';
 import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=glyph1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=rank1';
-import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=economy2';
+import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=half4';
 import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=options1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
@@ -66,8 +66,8 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=team3';
-import {createAbilityVoices} from './ability-voices.js?v=radio1';
+import {createWeaponAudio} from './weapon-audio.js?v=half4';
+import {createAbilityVoices} from './ability-voices.js?v=half4';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
@@ -291,10 +291,12 @@ function changeTeam(p,team) {
 
 function reset() {
   radio.reset();
-  voices.reset();
+  const aceReply=voices.reset();
   caster.cancel();
   for(const p of roster) p.endCast?.();
   skills.clear();
+  const switching=match && (match.round===match.switchRound || match.overtime);
+  audio.resetRound(switching?null:aceReply);
   visual.clear();
   spotting.clear();
   objective?.reset();

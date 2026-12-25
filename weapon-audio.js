@@ -1,4 +1,4 @@
-import {createVoiceEffects} from './voice-effects.js?v=radio1';
+import {createVoiceEffects} from './voice-effects.js?v=half4';
 import {noiseKind} from './acoustics.js?v=duneSand2';
 import {contact,release} from './ak-reload.js';
 import {weaponClip,chamberTime} from './hand-motion.js?v=grip2';
@@ -250,6 +250,20 @@ export function ultimateVoice(caster,listener) {
 }
 
 import {weatherClips,weatherURL} from './bruma-audio.js';
+// Web Audio's compressor adds makeup gain. Coincident shots can still
+// exceed full scale. Keep quiet samples linear, rounding only the peaks.
+function connectOutput(context,compressor) {
+  const trim=context.createGain(),ceiling=context.createWaveShaper();
+  trim.gain.value=.25;
+  ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
+    const x=(i-2048)/512;
+    const excess=Math.abs(x)-.78;
+    return excess<=0?x:Math.sign(x)*(.78+.18*Math.tanh(excess/.18));
+  });
+  compressor.connect(trim);
+  trim.connect(ceiling).connect(context.destination);
+}
+
 export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>false) {
   let context,output,voices,disabled=false;
   const announcements=new Map();
@@ -259,12 +273,12 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   const paused=new Set();
   let muffled=false,nextStatic=0;
   const staticSounds=new Set();
-  const localSounds=new Map();
+  const playing=new Map();
   let wind;
   function hearing(deaf,jammed,nearsight=false,stormLevel=0) {
     // Re-evaluate moving listeners and sources even after a sound started.
-    for(const [node,source] of localSounds) if(isolated(source)) {
-      node.stop();localSounds.delete(node);
+    for(const [node,{source}] of playing) if(source && isolated(source)) {
+      node.stop();playing.delete(node);
     }
     if(voices) for(const {speaker} of voices.active.values()) if(isolated(speaker)) voices.silence(speaker);
     if(stormLevel && buffers.has('brWind')) {
@@ -325,7 +339,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
         limiter.attack.value=.002;
-        output.connect(limiter).connect(context.destination);
+        output.connect(limiter);
+        connectOutput(context,limiter);
         volume();
       }
       if(context.state!=='running' || paused.size) context.resume().catch(()=>{});
@@ -384,15 +399,10 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
       gain.connect(stereo).connect(bus);
     } else gain.connect(bus);
-    if(name==='interference') {
-      staticSounds.add(sound);
-      sound.onended=()=>staticSounds.delete(sound);
-    }
-    if(source && name!=='interference') {
-      // A shot remains at its origin when the shooter crosses the storm.
-      localSounds.set(sound,{x:source.x,z:source.z});
-      sound.onended=()=>localSounds.delete(sound);
-    }
+    if(name==='interference') staticSounds.add(sound);
+    // A shot remains at its origin when the shooter crosses the storm.
+    playing.set(sound,{gain,source:source && {x:source.x,z:source.z}});
+    sound.onended=()=>{playing.delete(sound);staticSounds.delete(sound);};
     sound.start();
   }
   function bind(motion,source=null) {
@@ -418,18 +428,44 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     voice.play().catch(()=>{});
     return voice;
   }
+  // Fade the old round before the opening call. Keep the mixer settings
+  // and decoded samples, but discard positional audio and timed ducking.
+  function resetRound(keepVoice) {
+    if(!context || disabled || loading.signal.aborted) return;
+    const now=context.currentTime;
+    for(const [node,{gain}] of playing) {
+      gain.gain.setTargetAtTime(0,now,.004);
+      node.stop(now+.025);
+    }
+    playing.clear();
+    staticSounds.clear();
+    nextStatic=0;
+    if(wind) {
+      wind.gain.gain.setTargetAtTime(0,now,.01);
+      wind.node.stop(now+.06);
+      wind=null;
+    }
+    shotBus.gain.cancelScheduledValues(now);
+    shotBus.gain.setTargetAtTime(1,now,.008);
+    if(muffled) {muffled=false;volume();}
+    for(const {voice} of announcements.values()) {
+      if(voice===keepVoice) continue;
+      if(!voice.paused) voice.pause();
+      paused.delete(voice);
+    }
+    voices.reset(keepVoice);
+  }
   // Release gameplay audio before starting the result announcer. The output
   // bus and volume control stay available through the scoreboard.
   function endMatch() {
     loading.abort();
-    for(const node of localSounds.keys()) node.stop();
-    for(const node of staticSounds) node.stop();
+    for(const node of playing.keys()) node.stop();
     wind?.node.stop();
     wind=null;
-    localSounds.clear();
+    playing.clear();
     staticSounds.clear();
     buffers.clear();
-    voices?.active.clear();
+    voices?.dispose();
     for(const {voice,source,analyser} of announcements.values()) {
       voice.pause();
       source?.disconnect();
@@ -447,6 +483,6 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     disabled=true;
     if(context && context.state!=='closed') context.close().catch(()=>{});
   }
-  return {start,pause,mix,play,bind,announce,preloadAnnouncement,hearing,endMatch,dispose,silence:p=>voices?.silence(p),
+  return {start,pause,mix,play,bind,announce,preloadAnnouncement,hearing,resetRound,endMatch,dispose,silence:p=>voices?.silence(p),
     get calls(){return master?voices?.active:null;}};
 }

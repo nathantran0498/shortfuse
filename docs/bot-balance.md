@@ -35,7 +35,7 @@ Khi có cảnh báo, bot tìm đường ra khỏi pháo kích Bastion, laser Sco
 
 ## Chạy lại
 
-Từ thư mục gốc, dùng Node.js 24 và các tệp bản đồ có sẵn trong dự án.
+Bộ 760 trận bên dưới dùng phiên bản `e19d47e` với 3 điểm chiêu cuối ở ván 1 và 7. Để tái hiện kết quả, dùng phiên bản đó với Node.js 24 và chạy từ thư mục gốc. Phiên bản hiện tại bắt đầu hai ván này với 0 điểm nên số liệu có thể thay đổi.
 
 ```sh
 node tools/arena/balance.mjs --pairs 20 --seed 8101 --workers 4 --out /tmp/shortfuse.json

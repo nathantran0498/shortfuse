@@ -84,3 +84,28 @@ test('Tactical speech uses the standard spectrum, distance filter and death cuto
   fx.update();
   assert(voice.paused && fx.active.size===0);
 });
+
+test('Changing sides reuses one positional speech path per agent and silences old echo tails',()=>{
+  const {fx,play,panners,returns,output}=graph();
+  const p={hp:100,team:0,x:3,z:4};
+  const old=play(p,'abilities/miro-c-a',()=>false);
+  const ace=play(p,'combat/miro-ace-a',()=>false);
+  const ult=play(p,'ultimate-v2/miro-ally');
+  assert.equal(panners.length,2);
+  const echo=returns.filter(n=>n.outputs.includes(output)).at(-1);
+  fx.reset(ace.voice);
+  assert.deepEqual([...fx.active.keys()],[ace.voice]);
+  assert.equal(echo.gain.value,0);
+  p.team=1;
+  fx.reset();
+  assert.equal(fx.active.size,0);
+  play(p,'radio/miro-holding',()=>true);
+  assert.equal(panners.length,2);
+  assert.deepEqual(panners[0].outputs.map(n=>n.gain.value),[0,1]);
+  fx.start(old,'abilities/miro-c-a',()=>false,p);
+  assert.deepEqual(panners[0].outputs.map(n=>n.gain.value),[1,0]);
+  fx.start(ult,'ultimate-v2/miro-ally',undefined,p);
+  assert.equal(echo.gain.value,1);
+  fx.dispose();
+  assert.equal(fx.active.size,0);
+});
