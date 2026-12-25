@@ -229,3 +229,41 @@ test('Custom key bindings, crosshair and volume mix survive a save transfer',asy
   restoreSave(parseSave(file));
   assert.deepEqual(JSON.parse(values.get(optionsKey)),prefs);
 });
+
+test('Ranked placement, overtime and later RR persist independently of archived standings',async t=>{
+  const values=storage(t);
+  const {currentRank}=await import('../player-save.js');
+  const {seedLobby,settleRank}=await import('../ranked.js');
+  const roster=squad(),viewer=roster[0],old=exportSave();
+  for(const scores of [[9,7],[5,9],[12,10],[8,10]]) {
+    const initial=seedLobby(currentRank(),roster,viewer,()=>.52);
+    const result=settleRank(initial,viewer,roster,scores,180);
+    recordMatch(viewer,roster,scores,scores[0]+scores[1],'temple',result);
+    assert.equal(currentRank().games,result.games);
+    assert.equal(currentRank().points,result.points);
+  }
+  const save=exportSave(),before=recentMatches();
+  assert.equal(before[2].roster[0].rating,null);
+  assert.ok(before[1].roster[0].rating>before[0].roster[0].rating);
+  assert.ok(before[0].ranked.delta<0);
+  assert.equal(before[1].rounds,22);
+  assert.equal(before[0].roster[6].rating,roster[6].rating);
+  assert.deepEqual(recentMatches().map(summarize).map(m=>m.outcome),['loss','win','loss','win']);
+  values.clear();
+  restoreSave(parseSave(save));
+  assert.equal(exportSave(),save);
+  for(const corrupt of [s=>s.ranked.points=-1,s=>s.ranked.elo=NaN,s=>s.history[0].ranked.delta=-21,
+    s=>s.history[0].roster[4].rating=4000,s=>s.history[1].scores=[11,11],s=>s.history[1].rounds=15]) {
+    const data=JSON.parse(save);
+    corrupt(data);
+    assert.throws(()=>parseSave(JSON.stringify(data)));
+  }
+  const last=JSON.parse(save);
+  last.ranked.season='2001-Q1';
+  restoreSave(parseSave(JSON.stringify(last)));
+  assert.equal(currentRank().games,0);
+  assert.deepEqual(recentMatches(),before);
+  restoreSave(parseSave(old));
+  assert.equal(currentRank().points,null);
+  assert.equal(currentRank().games,0);
+});

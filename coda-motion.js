@@ -3,7 +3,7 @@ import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?
 import {metre} from './sand.js';
 
 export const aftershock={range:18*metre,halfAngle:35*Math.PI/180,radius:2.5*metre,height:2*metre,delay:1.5};
-export const sensor={range:12*metre,speed:26*metre,arm:1.25,lifetime:8};
+export const sensor={range:12*metre,speed:26*metre,arm:1.25};
 export const interrupter={range:throwRange*metre,fuse:.5,radius:7.5*metre,sweep:.6,disable:4};
 const up=new Vector3(0,1,0);
 const skin=.0001;
@@ -76,9 +76,9 @@ export function fireSensor(origin,direction,walls,arena,surface) {
   const ready=impact+sensor.arm;
   return {impact,ready,mount,normal:hit.normal,support:face?.box?.panel?face.box:undefined,
     sample(time) {
-      const age=time-impact,active=time>=ready && time<ready+sensor.lifetime;
+      const age=time-impact;
       return {position:origin.clone().addScaledVector(velocity,Math.min(time,impact)),
-        speed:age<0?sensor.speed:0,age,active,expired:time>=ready+sensor.lifetime,
+        speed:age<0?sensor.speed:0,age,active:time>=ready,
         arm:MathUtils.clamp(age/sensor.arm,0,1)};
     }};
 }

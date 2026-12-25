@@ -3,7 +3,10 @@ import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
-import {prepareWeapon} from './bot-combat.js?v=combat1';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js';
+import {restockBot} from './bot-utility.js';
+import {engage,retreat,navigate,disengage} from './bot-movement.js';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=options1';
 
@@ -13,8 +16,8 @@ import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {alloyAge} from './bastion-motion.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {updateGloves} from './myth-motion.js';
-import {coordinate,reportLoss} from './squad.js';
-import {inspectDevice,detourGoal,navigationMap} from './bot-perception.js?v=options1';
+import {coordinate,reportLoss} from './squad.js?v=igl1';
+import {inspectDevice,navigationMap} from './bot-perception.js?v=igl1';
 import {createCasings} from './casings.js';
 import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
 import {createDashView} from './speare-dash.js?v=vitraArms1';
@@ -26,27 +29,29 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=options1';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=options1';
-import {skillView,holdDevice} from './skill-view.js?v=options1';
-import {casting,remoteView,botCast} from './casting.js?v=options1';
-import {agents,heroes,keys as skillKeys,startKit,full,pointFor,purchaseSkill,pace,rate} from './agents.js?v=options1';
-import {planRound,botMission,prepareDefense,coverWithSmoke} from './tactics.js?v=options1';
-import {chooseRoster,teamSize} from './draft.js?v=options1';
+import {createSkills,metre,kindOf} from './skills.js?v=rank1';
+import {skillView,holdDevice} from './skill-view.js?v=rank1';
+import {casting,remoteView} from './casting.js?v=rank1';
+import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
+import {planRound,prepareDefense} from './tactics.js?v=igl1';
+import {chooseRoster,teamSize} from './draft.js?v=rank1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=options1';
-import {cameraSees,createSpotting} from './spotting.js?v=speare1';
-import {trackKey,angleTo,bestClue,botSees,botShot,moveBot,laneVelocity,turnToward,buyForBot,createBrain,findTarget,hear,navigationPace,predict,turnError} from './bot-ai.js?v=combat1';
-import {createAnnouncer} from './announcer.js?v=xrange1';
+import {cameraSees,createSpotting} from './spotting.js?v=igl1';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=igl1';
+import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=damage1';
-import {showResults} from './results.js?v=coins1';
-import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=options1';
+import {blindMap,currentRank} from './player-save.js?v=rank1';
+import {seedLobby} from './ranked.js';
+import {showResults} from './results.js?v=rank1';
+import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=rank1';
 import {Recoil} from './recoil.js?v=amore1';
-import {Objective,fusePulse} from './objective.js?v=bombVO1';
-import {DefuseMatch,winTarget,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=bombVO1';
+import {Objective,fusePulse} from './objective.js?v=rank1';
+import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=rank1';
 import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=options1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
@@ -68,7 +73,7 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=grip2';
 import {createScout,cloneRig} from './scout.js?v=grip2';
-import {createArena,distance,feet} from './arena.js?v=combat1';
+import {createArena,distance,feet} from './arena.js?v=igl1';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas'), play=$('#play'), keys=new Set();
@@ -99,7 +104,10 @@ const tdm=defuse?null:new TeamDeathmatch();
 const score=tdm?.total??[0,0];
 let portHud,showAllies,showOpponents;
 const size=teamSize(defuse);
-const mapKey=defuse && new URLSearchParams(location.search).get('map');
+const params=new URLSearchParams(location.search);
+const competitive=defuse && params.get('mode')==='ranked';
+if(competitive) document.body.dataset.ranked='';
+const mapKey=competitive?blindMap():defuse && params.get('map');
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
 if(temple || bank || lab) {
   document.body.dataset[mapKey]='';
@@ -121,7 +129,7 @@ const board=createBoard(player,roster,!!tdm);
 const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 
-solo=defuse && location.hash==='#solo';
+solo=defuse && !competitive && location.hash==='#solo';
 let outlines,selection,skills,visual,caster,smokePass,thermal,concussion;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,roundSeconds-elapsed);
@@ -273,12 +281,6 @@ function changeTeam(p,team) {
   p.team=team;
 }
 
-function restockBot(p,team,match) {
-  if(match && !p.team && p.hero==='Miro') purchaseSkill(p,'Q');
-  if(match && !p.team && (p.hero==='Suture'||p.hero==='Amore')) purchaseSkill(p,'C');
-  buyForBot(p,team,match);
-  for(const key of p.slot===2?['C','Q','E']:['Q','C','E']) purchaseSkill(p,key);
-}
 function reset() {
   voices.reset();
   caster.cancel();
@@ -307,7 +309,8 @@ function reset() {
   }
   for(const p of roster) {
     beginRound(p,solo || round===1);
-    if(defuse) startKit(p,!match || round===1 || round===5,defuse);
+    if(match) match.startAbilities(p);
+    else if(defuse) startKit(p,true,true);
   }
   if(defuse) {
     const snapshots=roster.map(p=>({team:p.team,armed:p.startedWithPrimary,startCash:p.startCash}));
@@ -319,7 +322,10 @@ function reset() {
     if(defuse) refillInventory(p);
     spawn(p);
   }
-  if(match) order=planRound(objective.layout,roster,arena);
+  if(competitive) {
+    match.staff??=createStaff(roster);
+    order=callRound(objective.layout,roster,arena,match.staff);
+  } else if(match) order=planRound(objective.layout,roster,arena);
   if(defuse) voices.openRound(roster,round,temple||bank||lab?mapKey:'quay',announcer.duration);
   hud();
 }
@@ -384,6 +390,7 @@ function releaseMatch() {
     p.endCast=p.castSkills=p.animateCase=p.showCase=null;
     p.contributors?.clear();
   }
+  if(match) match.staff=null;
   roster.length=wallBoxes.length=0;
   order=objective=caseView=barriers=observer=following=bombCamera=null;
   outlines=skills=visual=caster=smokePass=thermal=concussion=null;
@@ -403,7 +410,7 @@ function pause(end=false) {
   if(end && solo) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
   if(end && !solo) {
     $('#hud').hidden=true;
-    showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio);
+    showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio,match?.profile);
     releaseMatch();
     return;
   }
@@ -542,6 +549,12 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(enemy) pointFor(by,'kill');
   else p.stats.deaths++;
   reportLoss(alive(p.team),p,elapsed);
+  if(competitive && enemy) {
+    order.calls[by.team].enemyCount--;
+    const seen=by.brain?.tracks.get(p.slot);
+    if(seen?.kind==='sight' && elapsed-seen.time<.3)
+      disengage(by,seen,elapsed,navigationMap(by,skills,arena),roster);
+  }
   spotting.forget(p);
   for(const bot of roster) if(bot.brain) bot.brain.tracks.delete(trackKey(bot,p));
   if(p===player) {
@@ -772,9 +785,6 @@ function control(dt) {
   syncCamera();
 }
 
-function destination(p,map) {
-  return botMission(p,order,objective,player,roster,map,elapsed,remaining());
-}
 // TDM patrols continue through lanes and spawn approaches when no one is
 // visible or audible. A route never points at an unseen live actor.
 function patrolPoint(p) {
@@ -790,106 +800,13 @@ function steer(p,point,dt,combat=false) {
   turnToward(p,angleTo(p,point),dt,combat);
 }
 
-function retreat(p,plan,dt) {
-  const {goal,watch}=plan;
-  p.plan=0;
-  p.waypoint=null;
-  if(goal) {
-    const d=distance(p,goal),k=runSpeed(p)*pace(p)/Math.max(d,.1);
-    return moveBot(p,arena,(goal.x-p.x)*k,(goal.z-p.z)*k,dt,d);
-  }
-  const range=distance(p,watch);
-  const k=plan.backpedal && range<8?walkSpeed*pace(p)/Math.max(range,.1):0;
-  return moveBot(p,arena,(p.x-watch.x)*k,(p.z-watch.z)*k,dt);
-}
-
 function fight(p,target,plan,dt,map) {
-  p.goal=null;
-  p.plan=0;
-  const range=distance(p,target);
-  const aim=predict(p.brain.tracks.get(trackKey(p,target)),elapsed,map);
-  steer(p,aim,dt,true);
-  const aimHeight=1.23-.4*target.duck+feet(target);
-  p.pitch=T.MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range),16,dt);
-  if(handsBusy(p)) return;
-  const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
-  if(p.motion.slot===3) {
-    if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
-    if(range<1.6) p.motion.attack(Math.random()<.48);
-    else arena.move(p,dx*dt*runSpeed(p)*pace(p),dz*dt*runSpeed(p)*pace(p));
-    return;
-  }
-
-  const gun=currentGun(p);
-  if(!gun) return;
-  p.scoped=gun.id==='m700' && range>5 && !p.motion.busy;
-  const reach=gun.id==='m700'?35:gun.slot===2?21:gun.id==='mp5'?23:29;
-  // Close the gap when out of range, then stop to group shots.
-  const closing=range>reach-2;
-  const advance=(closing?runSpeed(p):range<2.3?-walkSpeed:0)*pace(p);
-  const b=p.brain;
-  if(!(b.stepUntil>elapsed)) {
-    b.stepUntil=elapsed+.36+Math.random()*.57;
-    b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
-  }
-  const moving=closing || p.cooldown<.115?0:b.strafe;
-  if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
-  const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
-  const speed=plan?retreat(p,plan,dt):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
-  const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
-  if(range>reach || facing>.18 || !fire(p,gun.mode==='auto')) return;
-  const error=botShot(p,target,gun,elapsed,speed);
+  const shot=engage(p,target,plan,dt,map,arena,elapsed);
+  if(!shot || !fire(p,shot.gun.mode==='auto')) return;
+  const error=botShot(p,target,shot.gun,elapsed,shot.speed);
   syncBotEyes(p);
-  p.recoil.speed=speed;
-  traceShot(p,p.eyes,p.recoil,p.scoped,error,range);
-}
-
-function navigate(p,mission,dt,mode,clue,map) {
-  const b=p.brain,task=order?.assignments.get(p);
-  const assigned=defuse && (objective.carrier===p || mission===objective.position);
-  const urgent=defuse && (objective.site?!p.team:!!p.team && remaining()<22);
-  const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
-  const investigate=clue && !assigned && !urgent && !rear && !task?.flank &&
-    distance(p,clue)<(match?11:17) && distance(p,clue)>.9;
-  const detour=!urgent && detourGoal(p,elapsed);
-  if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const goal=detour || (investigate?clue:mission||p.goal||patrolPoint(p));
-  const quiet=mode==='quiet'||!!detour;
-  const speed=(quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
-  b.quiet=speed<=walkSpeed;
-
-  p.plan-=dt;
-  if(p.plan<=0 || (p.waypoint && distance(p,p.waypoint)<.12 && distance(p,goal)>.12)) {
-    p.waypoint=map.next(p,goal);
-    p.plan=.23;
-  }
-  const waypoint=p.waypoint||goal,d=distance(p,waypoint);
-  if(d>.04 && p.waypoint) {
-    const approach=Math.min(speed,Math.sqrt(60*d));
-    if(detour) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
-    else {
-      const {vx,vz}=laneVelocity(p,roster,map,waypoint,approach);
-      moveBot(p,arena,vx,vz,dt,d);
-    }
-  } else {b.vx=b.vz=0;}
-  const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
-  const watching=rear?task.route[Math.max(0,task.index-3)]:task?.watch;
-  let look=clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
-    fallen?b.loss:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
-  if(!look || distance(p,look)<.18) {
-    if(!(b.glanceUntil>elapsed)) {
-      b.glanceUntil=elapsed+.65+Math.random()*1.1;
-      b.glance=(p.team?Math.PI:0)+(Math.random()-.5)*1.8;
-    }
-    turnToward(p,b.glance,dt);
-  } else {
-    let yaw=angleTo(p,look);
-    if(look===waypoint && d<2 && distance(waypoint,goal)>1)
-      yaw+=T.MathUtils.clamp(turnError(angleTo(waypoint,goal),yaw),-.85,.85)*(1-d/2);
-    turnToward(p,yaw,dt);
-  }
-  const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p),Math.max(3,distance(p,look))):0;
-  p.pitch=T.MathUtils.damp(p.pitch,slope-(quiet&&!clue?.155:.045),7,dt);
+  p.recoil.speed=shot.speed;
+  traceShot(p,p.eyes,p.recoil,p.scoped,error,shot.range);
 }
 
 const deviceAim=new T.Vector3();
@@ -1004,8 +921,8 @@ function bot(p,dt) {
     syncBotEyes(p);advanceWeapon(p,dt);return;
   }
   const map=navigationMap(p,skills,arena);
-  const mission=defuse?destination(p,map):null;
-  const working=defuse && !p.kit.stun && (objective.worker===p || (objective.action(p) && distance(p,mission)<(p.team?1.5:1.2))) && operate(p,dt);
+  const mission=defuse?missionFor(p,order,objective,player,roster,map,elapsed,remaining()):null;
+  const working=defuse && shouldWork(p,objective,mission,elapsed,remaining()) && operate(p,dt);
   posture(p,working,dt);
   p.scoped=false;
   if(working) p.pitch=T.MathUtils.damp(p.pitch,-.58,12,dt);
@@ -1020,32 +937,16 @@ function bot(p,dt) {
     advanceWeapon(p,dt);
     return;
   }
-  const onTask=defuse && (objective.carrier===p || mission===objective.position);
-  // Only prioritize rushing the objective over distant threats under time pressure.
-  const rushing=onTask && remaining()<(objective.site?14:18);
-  const target=p.remote?null:findTarget(p,roster,arena,elapsed,rushing?8:35);
-  const clue=bestClue(p,elapsed,map)||spotting.nearest(p);
-  const casts=p.castSkills;
-  const changing=target && p.guns[1]?.ammo===0 && p.guns[2]?.ammo && (p.motion.slot!==2 || p.motion.busy);
-  if(!p.kit.stun && !arena.inBase(p) && (p.remote || (!changing && !p.motion.reloading)) &&
-      (!match || !coverWithSmoke(p,order,objective,casts,map,target||clue,elapsed)))
-    botCast(p,casts,target,clue,dt,!!match);
+  const {target,plan,mode,rushing,clue}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  const task=order?.assignments.get(p);
-  const rush=rushing || (match && !objective.site && p.team && order.style==='push' && !clue && !task.rotate);
-  const quiet=match && !objective.site && p.team && remaining()>24 &&
-    (order.style==='slow'||task.flank||task.rear) && p.z>-24;
-  const mode=rush?'rush':quiet?'quiet':'normal';
-  if(target || rushing) {p.brain.scan=null;p.brain.detour=null;}
-  const plan=!handsBusy(p) && prepareWeapon(p,target,elapsed,map,roster,rushing,clue);
   p.aimingDevice=!target && !plan && !rushing && !handsBusy(p) && attackDevice(p,dt,mode,map);
   if(target) fight(p,target,plan,dt,map);
   else if(plan) {
     steer(p,plan.watch,dt,true);
-    retreat(p,plan,dt);
-  } else if(!p.aimingDevice) navigate(p,mission,dt,mode,clue,map);
+    retreat(p,plan,dt,arena);
+  } else if(!p.aimingDevice) navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective,elapsed,remaining(),patrolPoint);
   p.target=target?trackKey(p,target):null;
   p.group.position.set(p.x,feet(p),p.z);
   const travel=distance(p,{x:oldX,z:oldZ});
@@ -1186,8 +1087,9 @@ function tick(dt) {
   }
   spotting.update(roster,canSee,dt,match?.buying);
   if(!defuse) return;
-  if(match && !match.buying && !intermission && !objective.site) for(const team of [0,1]) {
-    coordinate(order,team,alive(team),spotting.contacts(team),objective.layout.sites,elapsed,remaining(),
+  if(match && !match.buying && !intermission) for(const team of [0,1]) {
+    if(competitive) directTeam(order,team,alive(team),spotting.reports(team),objective,elapsed,remaining());
+    else if(!objective.site) coordinate(order,team,alive(team),spotting.contacts(team),objective.layout.sites,elapsed,remaining(),
       team===1?objective.carrier:null);
   }
   if(intermission) {advancePhase(dt);return;}
@@ -1207,9 +1109,10 @@ function tick(dt) {
     skills.endRound();
     if(match) {
       report.show(match.round);
+      finishCalls(order,objective.winner,objective.site);
       match.award(objective.winner,roster,player,objective);
     } else score[objective.winner]=1;
-    announcer.finishRound(roster,objective,match?.round);
+    announcer.finishRound(roster,objective,match?.round,match?.switchRound);
     if(match?.phase==='break') {
       caster.cancel();
       for(const p of roster) {
@@ -1265,7 +1168,7 @@ function hud(preview) {
   if(match) {
     $('#hud').dataset.phase=match.phase;
     $('#buyKey').hidden=!match.buying;
-    if(!objective.site || state==='finishing') $('#clockLabel').textContent='VÁN '+round+' · ĐẾN '+winTarget;
+    if(!objective.site || state==='finishing') $('#clockLabel').textContent='VÁN '+round+(match.overtime?' · OVERTIME':' · ĐẾN '+match.winTarget);
     if(match.buying) {
       barriers.update(match.seconds);
       $('#clockLabel').textContent='MUA ĐỒ · VÁN '+round;
@@ -1280,7 +1183,8 @@ function hud(preview) {
       $('#result').dataset.won=won;
       $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
       const bonus=match.nextBonus[player.team];
-      const payout=match.suddenDeath?'Ván quyết định · '+money(suddenDeathCash)+' mỗi người':
+      const payout=match.overtime && intermission?'Overtime · '+money(suddenDeathCash)+' · 5 điểm ulti':
+        match.suddenDeath?'Ván quyết định · '+money(suddenDeathCash)+' mỗi người':
         '+'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':'');
       $('#why').textContent=objective.reason+' · '+payout;
       $('#nextRound').textContent=intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận';
@@ -1559,6 +1463,15 @@ window.onkeydown=e=>{
     held=false;
     return;
   }
+  if(defuse && code==='KeyG' && objective.carrier===player && player.motion.slot===4) {
+    keys.delete('Digit4');
+    keys.delete('Numpad4');
+    held=false;
+    objective.drop(player,yaw);
+    restoreWeapon(player);
+    notify('Đã thả bom');
+    return;
+  }
   if(objective?.worker===player) return;
   if(code==='KeyB') {
     if(tdm) {
@@ -1568,10 +1481,7 @@ window.onkeydown=e=>{
     else openShop();
   }
   if(code==='KeyR') reload(player);
-  if(defuse && code==='KeyG') {
-    if(player.motion.slot===4) {objective.drop(player);restoreWeapon(player);}
-    else drops.discard(player,yaw);
-  }
+  if(defuse && code==='KeyG') drops.discard(player,yaw);
   if(defuse && code==='KeyF') {
     const result=drops.collect(player,drops.hovered(player,camera),true,yaw);
     if(result) notify(result);
@@ -1640,7 +1550,7 @@ try {
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   player.team=selection.team;
   if(tdm) portHud=createPortHud(tdm,player,choosePortGun);
-  if(defuse && !solo) match=new DefuseMatch();
+  if(defuse && !solo) match=new DefuseMatch(competitive);
   const context=canvas.getContext('webgl2',{antialias:true,stencil:true}) ||
     canvas.getContext('webgl2',{antialias:false,stencil:true}) || canvas.getContext('webgl',{stencil:true});
   if(!context) throw new Error('WebGL unavailable');
@@ -1737,6 +1647,7 @@ try {
   roster.push(player);
   for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)
     if(!solo && (team!==player.team || slot!==0)) addBot(scout,team,slot);
+  if(competitive) match.profile=seedLobby(currentRank(),roster,player);
   const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player));
   releaseAssets=()=>{
     const roots=new Set([world,view,...assets.map(asset=>asset.scene)]);
@@ -1810,6 +1721,8 @@ try {
     },
     onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {
+      if(competitive && match.phase==='live' && alive(1-p.team).some(q=>canSee(q,p)))
+        reportCast(order,1-p.team,p.slot,key);
       if(handsBusy(p) && p.motion.slot===4) restoreWeapon(p);
       voices.speak(p,voiceKey);
       const kind=kindOf(p,key);

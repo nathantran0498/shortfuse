@@ -1,10 +1,11 @@
+import {rankBadge} from './crests.js';
 import {formatCoins} from './skin-choice.js';
-import {exportSave,parseSave,restoreSave,recentMatches,maps} from './player-save.js?v=options1';
+import {exportSave,parseSave,restoreSave,recentMatches,currentRank,maps} from './player-save.js?v=rank1';
 import {savedName} from './profile.js?v=names1';
 import {agents} from './agents.js?v=options1';
 import {agentIcon} from './avatars.js';
 import {rankMatch} from './scoreboard.js?v=port3';
-import {createStandings,medal} from './results.js?v=coins1';
+import {createStandings,medal} from './results.js?v=rank1';
 
 const el=id=>document.getElementById(id);
 const date=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -83,13 +84,14 @@ function matchCard({match,viewer,me,mvp,ours,theirs,outcome},detail=false) {
   row.style.setProperty('--arena','url("models/'+map+'.webp?v=port3")');
   const badge=outcome==='loss'?'MVP đội thua':'MVP';
   row.innerHTML=`
-    <div class="matchMap"><small>${map==='port'?'TDM 3v3':'Đặt Bom 5v5'}</small><b>${maps[map]}</b></div>
+    <div class="matchMap"><small>${match.ranked?'Xếp hạng · '+match.ranked.season:map==='port'?'TDM 3v3':'Đặt Bom 5v5'}</small><b>${maps[map]}</b></div>
     <div class="matchScore"><small>${{win:'Thắng',loss:'Thua',draw:'Hòa'}[outcome]}</small>
       <b>${ours} <i>–</i> ${theirs}</b></div>
     <div class="matchAgent"><img src="${agentIcon(hero)}" alt=""><div><b>${agents[hero].label||hero}</b>
       ${mvp?`<span class="mvpRibbon">${medal}${badge}</span>`:''}</div></div>
     <div class="matchKda"><small>K / D / A</small><b>${stats.kills} <i>/</i> ${stats.deaths} <i>/</i> ${stats.assists}</b></div>
     <div class="matchAcs"><small>ACS</small><b>${acs.format(me.acs)}</b></div>
+    ${match.ranked?rankBadge(match.ranked):''}
     <time datetime="${new Date(time).toISOString()}">${date.format(time)}<small>${clock.format(time)}</small></time>
     ${detail?'':arrow}`;
   return row;
@@ -109,7 +111,7 @@ export function showHistory(root,id) {
       <div id="results" data-screen="standings"></div>`;
     const board=root.querySelector('#results');
     board.before(matchCard(entry,true));
-    board.append(createStandings(entry.viewer,entry.ranked,entry.match.map!=='port'));
+    board.append(createStandings(entry.viewer,entry.ranked,entry.match.map!=='port',entry.match.ranked));
     const table=board.querySelector('table');
     const scroller=document.createElement('div');
     scroller.className='scrollScores';
@@ -129,13 +131,14 @@ export function showHistory(root,id) {
   const draws=entries.length-wins-losses;
   root.innerHTML=`<div class="historyHeading">
     <div><div class="eyebrow">10 trận gần nhất</div><h1>Lịch sử đấu</h1></div>
+    ${rankBadge(currentRank())}
     ${entries.length?`<div class="totals"><span class="win"><b>${wins}</b> Thắng</span>
       <span class="loss"><b>${losses}</b> Thua</span>${draws?`<span class="draw"><b>${draws}</b> Hòa</span>`:''}
       <span><b>${entries.filter(e=>e.mvp).length}</b> MVP</span></div>`:''}
     </div>`;
   if(!entries.length) {
     root.insertAdjacentHTML('beforeend',`<div class="emptyMatches">
-      <h2>Chưa có trận đấu</h2><p>Hoàn thành một trận TDM hoặc Đặt Bom 5v5 để xem lại bảng điểm tại đây.</p>
+      <h2>Chưa có trận đấu</h2><p>Hoàn thành một trận đấu để xem lại bảng điểm tại đây.</p>
       <a href="#modes">Chơi ngay ${arrow}</a></div>`);
     return;
   }

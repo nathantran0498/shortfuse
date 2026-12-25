@@ -157,3 +157,25 @@ test('Bots can spot a nearby crack but cannot target the invisible trip line or 
   walls.push(new Box3(new Vector3(-1,0,-1.5),new Vector3(1,3,-1)));
   assert(!visibleDevice(p,skills));
 });
+
+test('Ranked pincers put a pair in Mid, wait briefly for backup and keep a sentry on a light rotation',()=>{
+  const layout=labLayout(),arena=createArena(layout);
+  const squad=team=>Array.from({length:5},(_,i)=>({...bot(team,i),mastery:1}));
+  const red=squad(1),blue=squad(0),roster=[...red,...blue];
+  const [a,b]=layout.sites,order=planRound(layout,roster,arena,undefined,0,()=>.99);
+  assert.equal(order.style,'pincer');
+  const mid=red.filter(p=>order.assignments.get(p).lane==='mid');
+  assert.equal(mid.length,2);
+  const task=order.assignments.get(mid[0]);
+  task.index=task.route.length-1;
+  Object.assign(mid[0],task.route.at(-2));
+  const carrier=red.find(p=>!mid.includes(p));
+  const goal=t=>botMission(mid[0],order,{layout,carrier},blue[0],roster,arena,t,60);
+  assert.equal(goal(10),task.route.at(-2));
+  assert.notEqual(goal(13),task.route.at(-2));
+  const weak=blue.filter(p=>order.assignments.get(p).lane===b.name);
+  weak[0].hp=0;
+  coordinate(order,0,blue,[{...a,lost:.2},{...a,lost:.4}],layout.sites,10,65,null);
+  assert.ok(blue.some(p=>order.assignments.get(p).support===a));
+  assert.equal(order.assignments.get(weak[1]).support,undefined);
+});

@@ -1,5 +1,5 @@
 import {keyLabel} from './controls.js';
-import {skillIcon} from './skill-icons.js?v=options1';
+import {skillIcon} from './skill-icons.js?v=rank1';
 import {agents} from './agents.js?v=options1';
 import {avatar} from './avatars.js';
 import {currentGun,guns} from './loadout.js?v=options1';
@@ -75,7 +75,7 @@ export function createWeaponPanel(panel) {
       panel.style.setProperty('--cell',100/(gun?.capacity || 1)+'%');
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
-    const action=slot===4?'Giữ '+keyLabel('Digit4'):({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[p.motion.active]||'Sẵn sàng');
+    const action=slot===4?'Giữ '+keyLabel('Digit4')+' đặt · '+keyLabel('KeyG')+' thả':({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[p.motion.active]||'Sẵn sàng');
     write(el('mag'),gun?item.ammo:'');
     write(el('reserve'),gun?(status||' / '+item.reserve):action);
     panel.classList.toggle('loading',!!status);

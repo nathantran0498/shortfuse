@@ -6,12 +6,12 @@
   <link rel="stylesheet" href="fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=lab1">
+  <link rel="stylesheet" href="lobby.css?v=rank1">
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="collection.css?v=goldsmith1">
-  <link rel="stylesheet" href="results.css?v=coins1">
-  <link rel="stylesheet" href="history.css?v=save1">
+  <link rel="stylesheet" href="results.css?v=rank1">
+  <link rel="stylesheet" href="history.css?v=rank1">
   <link rel="stylesheet" href="storefront.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -60,7 +60,7 @@
     <div id="choices" hidden>
     <div id="modes">
       <div class="eyebrow">Chơi cùng bot</div>
-      <h1>Chơi kiểu nào?</h1>
+      <h1>Chọn chế độ</h1>
       <div class="options">
         <a href="#tdm" class="card">
           <img src="models/port.webp?v=port3" alt="Cảng Đôi">
@@ -76,7 +76,17 @@
           <div class="copy"><h2>Đặt Bom</h2><p>Đặt bom hoặc gỡ bom. Thắng 5 ván trước là thắng trận.</p></div>
           <div class="bottom">4 bản đồ <span>→</span></div>
         </a>
+        <a href="defuse.html?mode=ranked" class="card" id="competitive">
+          <img src="models/temple.webp" alt="">
+          <div id="myRank"></div><span class="tag">5v5</span>
+          <div class="copy"><h2>Xếp hạng</h2><p>Đặt bom trên bản đồ ngẫu nhiên. Thắng ít nhất 9 ván và dẫn trước 2 ván.</p></div>
+          <div class="bottom">Vào trận xếp hạng <span>→</span></div>
+        </a>
       </div>
+      <details id="ladder"><summary></summary><div></div>
+        <p>Đấu 3 trận phân hạng mỗi mùa. Mỗi bậc từ Iron đến Prismatic có 3 tier I, II, III. Đủ 100 RR sẽ lên tier. Thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Challenger không chia tier.</p>
+        <p>Đổi phe ở ván 7. Từ 8–8, hai đội đổi phe từng ván và bắt đầu với 5.000 $ cùng 5 điểm ulti.</p>
+      </details>
     </div>
     <div id="maps" hidden>
       <a href="#" id="back">←　Đổi chế độ</a>
@@ -128,7 +138,10 @@
     import {walletKey} from './skin-choice.js';
     import {createSettings} from './settings.js';
     import {menuMusic} from './music.js?v=options1';
-    import {setupSaves,showHistory} from './history.js?v=options1';
+    import {currentRank} from './player-save.js?v=rank1';
+    import {ranks} from './ranked.js';
+    import {rankBadge,crest} from './crests.js';
+    import {setupSaves,showHistory} from './history.js?v=rank1';
     import {nameField,savedName} from './profile.js?v=names1';
     const el=id=>document.getElementById(id);
     const input=el('nickname'),confirm=nameField(input);
@@ -201,6 +214,10 @@
         showCollection(el('collection'),page,id);
         return;
       }
+      const profile=currentRank();
+      el('myRank').innerHTML=rankBadge(profile);
+      el('ladder').querySelector('summary').textContent='Mùa '+profile.season+' · Xem các bậc xếp hạng';
+      el('ladder').querySelector('div').innerHTML=ranks.map((rank,i)=>`<div>${crest(i*300)}${rank}</div>`).join('');
       const mode=[...modes.querySelectorAll('.card')].find(card=>card.hash==='#'+key);
       maps.hidden=!mode;
       modes.hidden=!!mode;

@@ -8,7 +8,7 @@ import {wallBox} from '../wall-box.js';
 const start=new Vector3(0,1.63,0),ahead=new Vector3(0,0,-1);
 const near=(x,y,d=1e-6)=>assert(Math.abs(x-y)<d,x+' vs '+y);
 const cover=z=>new Box3(new Vector3(-4,0,z-.01),new Vector3(4,4,z));
-test('Sensor sticks to the first surface, arms 1.25 s after impact and listens for 8 s',()=>{
+test('Sensor sticks to the first surface, arms 1.25 s after impact and stays active indefinitely',()=>{
   const sensor=fireSensor(start,ahead,[cover(-8),cover(-3)]);
   near(sensor.impact,3/(26*metre));
   near(sensor.sample(sensor.impact/2).position.z,-1.5);
@@ -16,7 +16,8 @@ test('Sensor sticks to the first surface, arms 1.25 s after impact and listens f
   assert(sensor.normal.equals(new Vector3(0,0,1)));
   assert(!sensor.sample(sensor.impact+1.249).active);
   assert(sensor.sample(sensor.impact+1.25).active);
-  assert(!sensor.sample(sensor.impact+9.25).active);
+  assert(sensor.sample(sensor.ready+8).active);
+  assert(sensor.sample(sensor.ready+3600).active);
   assert.equal(fireSensor(start,ahead,[]),null);
 });
 test('Both throws conserve the 2:1 launch ratio and fuse from floor impact',()=>{

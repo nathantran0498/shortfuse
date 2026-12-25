@@ -2,7 +2,7 @@ import {seamPoint} from './mount-surface.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {Vector3,Ray} from './vendor/three.module.min.js';
 import {distance} from './arena.js';
-import {noticeDevice,bypass} from './bot-ai.js?v=lab1';
+import {noticeDevice,bypass} from './bot-ai.js?v=igl1';
 import {metre} from './sand.js';
 
 const wallRay=new Ray();
@@ -66,7 +66,7 @@ export function visibleDevice(p,skills) {
 
 export function inspectDevice(p,skills,arena,now,dt,mode,random=Math.random) {
   const b=p.brain,o=visibleDevice(p,skills);
-  if(!noticeDevice(b,o,dt,mode,random)) return;
+  if(!noticeDevice(b,o,dt*(.5+(p.mastery??.5)),mode,random)) return;
   if(b.detour?.until>now) return;
   const rift=o.kind==='rift';
   const stealth=mode==='quiet' && !o.trigger && (rift || ['alarm','trap','camera','sensor','atomizer'].includes(o.kind));

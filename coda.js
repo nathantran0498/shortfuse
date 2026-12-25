@@ -2,7 +2,7 @@ import {reflected} from './vitra.js?v=vitra78';
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=options1';
+import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=rank1';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
@@ -56,8 +56,7 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       // The normal device tick deducts the whole frame. Credit the time before contact.
       const offset=Math.max(0,arrival-before);
       if(e.kind==='sensor') {
-        // Re-open at the mount, without replaying flight or granting more listening time.
-        e.listened=(e.listened||0)+Math.max(0,e.age+(e.disabled?0:offset)-e.path.ready);
+        // Re-arm in place after the outage without replaying the flight.
         e.age=e.path.impact;
         e.state=e.path.sample(e.age);
         e.active=false;
@@ -145,7 +144,6 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       const state=o.state=o.path.sample(t);
       if(!o.box && separated?.(o,state.position)) return remove(o);
       move(o,state.position);
-      if(state.expired || t+(o.listened||0)>=o.path.ready+sensor.lifetime) return remove(o);
       if(state.age>=0 && !o.box) {
         o.hp=20;
         const center=pos(o).addScaledVector(o.path.normal,.09);

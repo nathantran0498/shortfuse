@@ -3,7 +3,7 @@ import {rolePaths} from './agent-symbols.js?v=vitra78';
 import {menuMusic} from './music.js?v=options1';
 import {agentCard,agentIcon,avatar} from './avatars.js';
 import {agents,heroes,available,keys} from './agents.js?v=options1';
-import {skillIcon} from './skill-icons.js?v=options1';
+import {skillIcon} from './skill-icons.js?v=rank1';
 import {nextBots} from './profile.js?v=names1';
 
 const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -93,7 +93,7 @@ export function chooseRoster(name,defuse,solo,audio) {
   const size=teamSize(defuse);
   const {map,bank,temple}=document.body.dataset;
   const background=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':defuse?'quay':'port';
-  const mode=solo?'Tập một mình':defuse?'Đặt Bom 5v5':'TDM 3v3';
+  const mode=solo?'Tập một mình':document.body.hasAttribute('data-ranked')?'Xếp hạng 5v5':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';
   view.style.setProperty('--map-art','url("models/'+background+'.webp?v=port3")');

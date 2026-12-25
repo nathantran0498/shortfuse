@@ -1,8 +1,8 @@
 import {mountSurface,seamPoint} from './mount-surface.js';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
-import {aftershock,sensor} from './coda-motion.js?v=options1';
-import {acousticKit,codaKinds} from './coda.js?v=options1';
+import {aftershock} from './coda-motion.js?v=rank1';
+import {acousticKit,codaKinds} from './coda.js?v=rank1';
 import {perfumeDevices,shapeWild,crossesWild,updateWild,atomizerRange,atomizerHalfAngle} from './amore.js?v=setup4';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
@@ -27,19 +27,17 @@ const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume','
 export const satchelFuse=5,droneTime=8,laserTime=10;
 const lifetimes={
   cyclone:stormEnd,pressure:.8,wall:45,rift:6,grenade:5,lock:lockDelay,barrage:barrageDelay+barrageDuration,
-  sensor:sensor.lifetime,staticField:interference.duration,smoke:smokeDuration,
+  staticField:interference.duration,smoke:smokeDuration,
   sandwall:sand.wallTime,sandstorm:sand.stormTime,quicksand:sand.slowTime
 };
 // A travelling wall first shows the stop window. Once stopped, its original
 // cast clock still determines when the curtain disappears.
 export function effectWindow(o) {
-  if(o.disabled || o.flying || o.moving || (o.kind==='rift' && !o.barrier) ||
-      (o.kind==='sensor' && !o.active)) return;
+  if(o.disabled || o.flying || o.moving || (o.kind==='rift' && !o.barrier)) return;
   const total=lifetimes[o.kind];
   if(!total) return;
   const duration=o.duration??total;
-  const elapsed=o.kind==='sensor'?o.age-o.path.ready+(o.listened||0):o.age;
-  const seconds=duration-elapsed;
+  const seconds=duration-o.age;
   if(seconds>0) return {seconds,fraction:seconds/duration};
 }
 export const satchelReady=o=>!o.flying && o.age+1e-8>=.5 && o.age<satchelFuse;
@@ -849,9 +847,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         o.disabled=o.disabled<=dt+1e-8?0:o.disabled-dt;
         if(o.disabled) continue;
       }
-      // A pre-placed sensor can fly and arm now. Keep its full listening window for live play.
-      if(buying && o.kind==='sensor') o.age=Math.min(o.path.ready,o.age+elapsed);
-      else if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume','rift'].includes(o.kind)) o.age+=elapsed;
+      // Devices may arm during setup. Reserved sensors only listen once the barrier drops.
+      if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume','rift','sensor'].includes(o.kind)) o.age+=elapsed;
       if(codaKinds.has(o.kind)) {
         coda.tick(o);
         if(o.kind==='sensor' && !o.owner.hp) disableSetup(o);

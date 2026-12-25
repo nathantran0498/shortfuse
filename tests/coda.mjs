@@ -43,7 +43,7 @@ test('Coda Q, C and X are unavailable during setup. The decoy can stop early wit
   const second=cast('Q');tick(1);
   assert(!s.objects.size && second.z>=-3);
 });
-test('Dò Âm arms after attachment, only hears live opponents, freezes pings, expires and recharges',()=>{
+test('Dò Âm arms after attachment, only hears live opponents, keeps listening and recharges only after destruction',()=>{
   const {s,p,b,ally,cast,tick}=match();
   const o=cast('E',-.5);
   tick(o.path.impact+1.24);
@@ -55,8 +55,14 @@ test('Dò Âm arms after attachment, only hears live opponents, freezes pings, e
   tick(1);assert(!s.pings.size);
   b.height=14;s.listen('step',b);assert(!s.pings.size);
   b.height=0;s.listen('step',b);assert.equal(s.pings.size,1);
-  tick(7);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
-  tick(45);assert.equal(p.kit.E,1);
+  tick(7);assert(s.objects.has(o) && o.active);
+  s.hitObject(o,19);
+  s.tick(120,false);
+  assert.equal(o.hp,1);assert.equal(p.kit.cooldown,0);assert.equal(p.kit.E,0);
+  s.listen('shot',b);assert.equal(s.pings.size,1);
+  s.hitObject(o,1);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
+  tick(1);s.listen('step',b);assert(!s.pings.size);
+  tick(44);assert.equal(p.kit.E,1);
   const next=cast('E',-.5);tick(.2);s.hitObject(next,20);assert.equal(p.kit.cooldown,45);
 });
 test('Decoy rolls 18 m on open ground, without extending hearing range',()=>{
@@ -93,7 +99,7 @@ test('Ngắt Mạch travels in 3D, respects cover, allies, triggered fuses and c
   tick(1.24);assert(s.detectable(edge,0,at));
   tick(.01);assert(!s.detectable(edge,0,at));assert(!s.blasts.size);
 });
-test('Disabled sensor re-opens on its mount, preserves remaining uptime and cancels locks',()=>{
+test('Disabled sensor re-opens on its mount, resumes listening indefinitely and cancels locks',()=>{
   const {s,cast,tick,b,p}=match();
   const sensor=cast('E',-.5);tick(sensor.path.ready+2);
   sensor.owner=b;
@@ -108,8 +114,8 @@ test('Disabled sensor re-opens on its mount, preserves remaining uptime and canc
   assert(sensor.state.position.distanceTo(sensor.path.mount)<1e-6);
   tick(1.24);assert(!sensor.active);
   tick(.01);assert(sensor.active);
-  tick(6-contact-.02);assert(s.objects.has(sensor));
-  tick(.04);assert(!s.objects.has(sensor));
+  tick(12);assert(s.objects.has(sensor) && sensor.active);
+  s.listen('shot',p);assert.equal(s.pings.size,1);
 });
 test('Dư Chấn records only the initial cone, penetrates cover and allows dodging the marked floor',()=>{
   const {p,b,c,s,ally,cast,tick,walls}=match();
@@ -140,11 +146,12 @@ test('Coda reports only the first live enemy ping per sensor, across targets and
   s.listen('step',ally);s.listen('jump',b);assert.equal(calls.length,0);
   s.listen('step',b);s.listen('shot',c);assert.deepEqual(calls,[[p,'e-first-detect']]);
   sensor.disabled=.4;tick(1.1);s.listen('shot',b);assert.equal(calls.length,1);
-  tick(54);cast('E',-.5);tick(1.6);s.listen('land',b);
+  tick(54);s.listen('land',b);assert.equal(calls.length,1);
+  s.hitObject(sensor,20);tick(45);cast('E',-.5);tick(1.6);s.listen('land',b);
   assert.deepEqual(calls,[[p,'e-first-detect'],[p,'e-first-detect']]);
 });
 
-test('Coda can pre-arm or recall E on either side, never across the gate or at the expense of live time',()=>{
+test('Coda can pre-arm or recall E on either side, without listening through the barrier',()=>{
   for(const team of [0,1]) {
     const {p,b,s,tick}=match();
     const yaw=team?Math.PI:0;
@@ -164,7 +171,8 @@ test('Coda can pre-arm or recall E on either side, never across the gate or at t
     s.tick(o.path.ready-.01,true);assert(!o.active);
     s.tick(29,true);assert(o.active);s.listen('step',b);assert.equal(s.pings.size,0);
     tick(.1);assert.equal(p.kit.placed.E,0);s.listen('step',b);assert.equal(s.pings.size,1);
-    tick(7.89);assert(o.active);tick(.01);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
+    tick(9);assert(o.active && s.objects.has(o));assert.equal(p.kit.cooldown,0);
+    s.endRound();assert(!s.objects.size && !s.pings.size);
   }
 });
 test('Dư Chấn previews no targets, then fixes the origin, direction and floor marks until detonation',()=>{

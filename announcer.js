@@ -1,6 +1,7 @@
-import {roundCall,switchRound} from './rounds.js?v=awards1';
+import {roundCall,switchRound} from './rounds.js?v=rank1';
 
 const titles={
+  overtime:'OVERTIME',
   'last-round':'LAST ROUND BEFORE SWITCH', 'switching-side':'SWITCHING SIDE!',
   'match-point':'MATCH POINT!', 'sudden-death':'SUDDEN DEATH!',
   'last-player-standing':'LAST PLAYER STANDING!', 'last-enemy-standing':'LAST ENEMY STANDING!',
@@ -18,7 +19,7 @@ function duration(entry) {
 const side=team=>team?'Attacker Side':'Defender Side';
 
 // Compute all honors from the final roster, including kills before a defusal.
-export function roundHonors(roster,winner,round,clutch) {
+export function roundHonors(roster,winner,round,clutch,half=switchRound) {
   const winners=roster.filter(p=>p.team===winner);
   const others=roster.filter(p=>p.team!==winner);
   if(winners.length<2 || others.length!==winners.length) return [];
@@ -31,7 +32,7 @@ export function roundHonors(roster,winner,round,clutch) {
     else if(flawless) awards.push({id:'flawless',team:winner});
     else if(team.every(p=>p.kills===1)) awards.push({id:'team-ace',team:team[0].team});
   }
-  const pistolRound=round===1 || round===switchRound;
+  const pistolRound=round===1 || round===half;
   if(!pistolRound && !winners.some(p=>p.startedWithPrimary || p.boughtPrimary) &&
       others.some(p=>p.boughtPrimary)) {
     awards.push({id:'thrifty',team:winner});
@@ -40,9 +41,10 @@ export function roundHonors(roster,winner,round,clutch) {
 }
 
 export function openingCalls(match) {
-  if(match.round===switchRound-1) return ['last-round'];
-  const call=roundCall(match.score);
-  if(match.round===switchRound) return call?['switching-side',call]:['switching-side'];
+  const half=match.switchRound??switchRound;
+  if(match.round===half-1) return ['last-round'];
+  const call=roundCall(match.score,match.winTarget);
+  if(match.round===half) return call?['switching-side',call]:['switching-side'];
   return [call];
 }
 
@@ -136,13 +138,13 @@ export function createAnnouncer(hud,audio,onAnnouncement) {
     const id=team===localTeam?'last-player-standing':'last-enemy-standing';
     add({id,team,survivor});
   }
-  function finishRound(roster,objective,round) {
+  function finishRound(roster,objective,round,half) {
     // Eliminating the last attacker does not end a round with a live bomb.
     if(objective.winner===null) return;
     clearStanding();
     if(objective.bombResult) add({id:objective.bombResult,team:objective.winner});
     if(!round) return; // Solo practice has no team honors.
-    const awards=roundHonors(roster,objective.winner,round,clutch);
+    const awards=roundHonors(roster,objective.winner,round,clutch,half);
     // With a bomb call, put the ACE response last so it can finish across the
     // five-second break without delaying another honor past the next round.
     if(objective.bombResult && awards[0]?.id==='ace') awards.push(awards.shift());

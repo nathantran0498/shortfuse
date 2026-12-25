@@ -64,7 +64,10 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
   // Clip a segment to each obstacle. Expand the boxes for walking, but not aiming.
   function open(a,b,pad=0,fromY,toY) {
     const vx=b.x-a.x,vz=b.z-a.z;
+    const left=Math.min(a.x,b.x)-pad,right=Math.max(a.x,b.x)+pad;
+    const near=Math.min(a.z,b.z)-pad,far=Math.max(a.z,b.z)+pad;
     for(const wall of boxes) {
+      if(!wall.frame && (wall.left>right || wall.right<left || wall.near>far || wall.far<near)) continue;
       let start=0,end=1,x=a.x,z=a.z,dx=vx,dz=vz;
       const f=wall.frame;
       if(f) {
@@ -119,6 +122,9 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     }
   }
 
+  // Static goals (sites, holding angles and route markers) share the same
+  // reachable final corners. Bound the cache for moving sound contacts.
+  const approaches=new Map();
   function next(a,b) {
     // A bot can land on the stone during a fight. Rejoin the floor graph
     // at the rim, also when investigating a contact on top.
@@ -126,19 +132,31 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     if(exit) return exit;
     b=dropPoint(b)??b;
     if(open(a,b,radius)) return b;
-    const ends=nodes.map(n=>open(n,b,radius)?distance(n,b):Infinity);
-    let best=Infinity, goal;
-    nodes.forEach((n,i)=>{
-      if(!open(a,n,radius)) return;
-      const first=distance(a,n);
-      ends.forEach((end,j)=>{
-        const cost=first+costs[i][j]+end;
-        if(cost<best) {
-          best=cost;
-          goal=first<.06 ? nodes[hops[i][j]] : n;
-        }
-      });
-    });
+    const key=b.x+','+b.z;
+    let ends=approaches.get(key);
+    if(!ends) {
+      ends=[];
+      for(let j=0;j<nodes.length;j++) {
+        const n=nodes[j];
+        if(open(n,b,radius)) ends.push({j,end:distance(n,b)});
+      }
+      if(approaches.size>=128) approaches.delete(approaches.keys().next().value);
+      approaches.set(key,ends);
+    }
+    let best=Infinity,goal;
+    for(let i=0;i<nodes.length;i++) {
+      const n=nodes[i],first=distance(a,n);
+      if(first>=best) continue;
+      // Reject costly paths before performing a wall trace.
+      let cost=best,via;
+      for(const {j,end} of ends) {
+        const candidate=first+costs[i][j]+end;
+        if(candidate<cost) {cost=candidate;via=j;}
+      }
+      if(via===undefined || !open(a,n,radius)) continue;
+      best=cost;
+      goal=first<.06 ? nodes[hops[i][via]] : n;
+    }
     return goal;
   }
   // Live bodies block travel, not line of sight, projectiles or the route graph.

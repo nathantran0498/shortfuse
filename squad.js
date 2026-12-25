@@ -12,12 +12,13 @@ export function reportLoss(allies,fallen,now) {
 export function coordinate(order,team,allies,contacts,sites,now,remaining,carrier) {
   const squad=order.squads[team];
   if(now<squad.review) return;
-  squad.review=now+.55;
+  const skill=squad.mastery??.5;
+  squad.review=now+.9-.7*skill;
   const living=allies.filter(p=>p.hp && p.team===team);
   const bots=living.filter(p=>p.brain);
   if(!bots.length) return;
   const evidence=[];
-  for(const mark of contacts) if(mark.lost<1.4) evidence.push({x:mark.x,z:mark.z,weight:1});
+  for(const mark of contacts) if(mark.lost<.8+1.2*skill) evidence.push({x:mark.x,z:mark.z,weight:1});
   // Collapse duplicate sound reports from several ears. Keep the best estimate.
   const cues=new Map();
   for(const p of bots) {
@@ -39,10 +40,15 @@ export function coordinate(order,team,allies,contacts,sites,now,remaining,carrie
   if(team===0) {
     // Rotate a helper from mid or the weak side, leaving a sentry behind.
     const hot=pressure(a)>pressure(b)?a:b;
-    if(pressure(hot)<1 || pressure(hot)<=pressure(hot===a?b:a)) return;
+    if(pressure(hot)<(skill<.25?1.6:1) || pressure(hot)<=pressure(hot===a?b:a)) return;
     const anchor=living.find(p=>order.assignments.get(p).lane===hot.name);
     const help=bots.filter(p=>p!==anchor && order.assignments.get(p).lane!==hot.name);
     help.sort((p,q)=>distance(p,hot)-distance(q,hot));
+    // Experienced teams keep a weak-side anchor until a full commitment.
+    if(skill>.65 && pressure(hot)<3) {
+      const sentry=help.findLast(p=>order.assignments.get(p).lane===(hot===a?b:a).name);
+      if(sentry) help.splice(help.indexOf(sentry),1);
+    }
     const count=pressure(hot)>=2?2:1;
     for(const p of help.slice(0,Math.min(count,Math.max(0,living.length-1)))) {
       const task=order.assignments.get(p);
@@ -56,14 +62,17 @@ export function coordinate(order,team,allies,contacts,sites,now,remaining,carrie
   // after sustained resistance, rather than reacting to each individual ping.
   const led=!carrier.brain && carrier.z>-18 && Math.abs(carrier.x)>12;
   const pivot=led?Math.sign(carrier.x)===Math.sign(other.x):
-    carrier.brain && distance(carrier,order.main)>7 && pressure(order.main)>=1.6+pressure(other);
+    carrier.brain && distance(carrier,order.main)>7 && pressure(order.main)>=2.2-1.2*skill+pressure(other);
   if(!pivot) {squad.since=null;return;}
   squad.since??=now;
-  if(now-squad.since<(led?.5:1.55)) return;
+  if(now-squad.since<(led?.5:1.55)*(1.6-1.2*skill)) return;
   squad.since=null;squad.commitUntil=now+14;
   order.main=other;
   for(const p of bots) {
     const task=order.assignments.get(p);
+    // Keep a deep lurker behind the rotation while the main group crosses.
+    if(skill>.72 && task.flank && p!==carrier && task.index>task.route.length/2 &&
+        remaining>36 && living.length>=4) continue;
     task.site=other;task.index=task.route.length;task.flank=false;
     task.rotate=true;task.rear=false;p.plan=0;
   }

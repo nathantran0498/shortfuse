@@ -99,3 +99,36 @@ button:focus-visible{outline:2px solid #ffad75;outline-offset:4px}
   #mapChoices.options .card .copy{padding-top:40px}
   #mapChoices.options p{min-height:3em}
 }
+
+body[data-page=play] main:has(#modes:not([hidden])){width:min(100%,1660px);margin-inline:auto}
+#modes .options{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modes .card{min-height:clamp(310px,43vh,510px)}
+#modes h2{font-size:clamp(28px,2.8vw,50px)}
+#modes p{min-height:4.5em}
+#competitive{border-color:#ffda8fa8;box-shadow:inset 0 3px #ffca76,0 16px 48px #03101266}
+#competitive:before{background:linear-gradient(#3b291975,#d88f3726 22%,#17151af7 68%,#201b1b)}
+#competitive .bottom,#competitive .bottom span{color:#ffcc7f}
+#competitive:hover{border-color:#ffe3a5}
+#myRank{align-self:start;border-radius:6px;background:#13151dec;padding:6px 13px 6px 7px;font-size:clamp(12px,1vw,17px)}
+#ladder{margin-top:20px;font-size:14px}
+#ladder[open]{padding:18px;background:#081925ee;border-radius:9px}
+#ladder summary{width:fit-content;cursor:pointer;color:#ffe1ae;font-weight:700;text-shadow:0 2px 5px #000}
+#ladder>div{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;margin:1.4em 0;gap:12px;font-weight:700}
+#ladder svg{display:block;width:min(100%,86px);margin:0 auto 5px}
+#modes #ladder p{max-width:none;min-height:0;margin:.4em 0}
+@media(max-width:1050px){
+  #ladder>div{grid-template-columns:repeat(5,1fr)}
+  #modes p{min-height:6em}
+}
+@media(max-width:780px){
+  #modes .options{grid-template-columns:1fr}
+  #modes .copy{padding-top:20px}
+  #modes .card{min-height:235px}
+  #modes p{min-height:0;max-width:55ch}
+  #ladder>div{grid-template-columns:repeat(auto-fit,minmax(79px,1fr));font-size:12px}
+}
+body[data-page=play]:has(#modes:not([hidden])) .art img{display:none}
+@media(min-width:781px) and (max-width:879px){
+  #competitive{--space:13px}
+  #myRank{padding-right:7px}
+}

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,refundSkill,full,pace,rate} from '../agents.js';
-import {createSkills,metre,pruneTargets,canUseDuringBuy} from '../skills.js';
+import {createSkills,metre,pruneTargets,canUseDuringBuy,kindOf,effectWindow} from '../skills.js';
 import {createArena} from '../arena.js';
 import {grenadeField} from '../grenade-view.js';
 import {smokeOpacity} from '../smoke.js';
@@ -1107,6 +1107,26 @@ test('Suture conceals the crack immediately by distance from the seam, until the
   assert(!s.detectable(o,b.team,o.seam.clone().setY(6)));
   Object.assign(b,{x:o.x,z:o.z});step(.02);
   assert(o.barrier && s.detectable(o,b.team,eye));
+});
+
+test('Every setup device waits beyond a full round without an expiry timer',()=>{
+  for(const hero of heroes) for(const key of keys) {
+    const kind=kindOf({hero},key);
+    if(!canUseDuringBuy(kind)) continue;
+    const {a,k,s,step,cast}=match(hero,[[0,-38,9,.6,5]]);
+    a.z=-29;
+    if(!k[key]) assert(purchaseSkill(a,key),kind);
+    const device=cast(key,kind==='trap'?-.7:0,true);
+    step(3,true);
+    s.tick(27,true);
+    for(const dt of [.1,8,45,90]) {
+      s.tick(dt,false);
+      assert.equal(s.owned(a,kind),device,kind);
+      assert(!device.trigger && !device.barrier && !device.disabled,kind);
+      assert.equal(effectWindow(device),undefined,kind);
+    }
+    s.clear();assert(!s.objects.size,kind);
+  }
 });
 
 test('Death exposes and disables all seven setup devices until round cleanup or a fresh TDM life',()=>{

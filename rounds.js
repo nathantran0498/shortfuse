@@ -1,3 +1,4 @@
+import {startKit} from './agents.js?v=options1';
 import {settleRound,clearArmor,newAccount} from './loadout.js?v=shop2';
 
 export const roundSeconds=90, buySeconds=30, breakSeconds=5, winTarget=5, switchRound=5, suddenDeathCash=5000;
@@ -8,9 +9,10 @@ export function barrierCue(before,after) {
   return second===1?'countdownLast':'countdown';
 }
 
-export function roundCall(scores) {
-  if(scores.every(score=>score===winTarget-1)) return 'sudden-death';
-  if(scores.includes(winTarget-1)) return 'match-point';
+export function roundCall(scores,target=winTarget) {
+  if(target===9 && scores.every(n=>n>=8)) return 'overtime';
+  if(scores.every(score=>score===target-1)) return 'sudden-death';
+  if(scores.includes(target-1)) return 'match-point';
 }
 
 // One boundary across every exit, including the narrow paths by the dock rail.
@@ -19,7 +21,10 @@ export function roundCall(scores) {
 export const gates=[10.85,-23];
 
 export class DefuseMatch {
-  constructor() {
+  constructor(ranked=false) {
+    this.ranked=ranked;
+    this.switchRound=ranked?7:switchRound;
+    this.winTarget=ranked?9:winTarget;
     this.score=[0,0];
     this.round=1;
     this.phase='buy';
@@ -29,10 +34,17 @@ export class DefuseMatch {
   }
   // Players retain their squad identity while the HUD indexes scores by side.
   sideFor(startTeam) {
-    return this.round<switchRound?startTeam:1-startTeam;
+    const flipped=this.round>=this.switchRound && (!this.overtime || this.round%2===0);
+    return flipped?1-startTeam:startTeam;
   }
   get buying() {return this.phase==='buy';}
-  get suddenDeath() {return roundCall(this.score)==='sudden-death';}
+  get call() {return roundCall(this.score,this.winTarget);}
+  get suddenDeath() {return this.call==='sudden-death';}
+  get overtime() {return this.call==='overtime';}
+  startAbilities(p) {
+    startKit(p,this.round===1 || this.round===this.switchRound || this.overtime,true);
+    if(this.overtime || this.suddenDeath) p.kit.X=5;
+  }
   advance(dt) {
     if(!this.buying && this.phase!=='break') return;
     this.seconds=Math.max(0,this.seconds-dt);
@@ -42,7 +54,7 @@ export class DefuseMatch {
       this.phase='live';
     } else {
       this.round++;
-      if(this.round===switchRound) this.score.reverse();
+      if(this.round===this.switchRound || this.overtime) this.score.reverse();
       this.phase='buy';
       this.seconds=buySeconds;
     }
@@ -51,9 +63,10 @@ export class DefuseMatch {
   // Credit all squad members before opening balances and bot purchases.
   startEconomy(roster) {
     for(const p of roster) {
-      if(this.round===switchRound) {
+      if(this.round===this.switchRound || this.overtime) {
         const initial=newAccount();
-        p.cash=initial.cash;
+        p.cash=this.overtime?suddenDeathCash:initial.cash;
+        p.losses=0;
         p.guns=initial.guns;
         clearArmor(p);
       } else if(this.suddenDeath) p.cash=suddenDeathCash;
@@ -68,12 +81,12 @@ export class DefuseMatch {
       const cash=settleRound(p,p.team===team?1:-1);
       if(p===player) this.reward=cash;
     }
-    if(this.score[team]===winTarget) {
+    if(this.score[team]>=this.winTarget && (!this.ranked || this.score[team]-this.score[1-team]>=2)) {
       this.winner=team;
       this.phase='over';
     } else {
       // A planted bomb can only result in a defender win by defusal.
-      if(this.round+1!==switchRound && !this.suddenDeath && objective?.site) {
+      if(this.round+1!==this.switchRound && !this.suddenDeath && !this.overtime && objective?.site) {
         this.nextBonus[1]=300;
         if(team===0) this.nextBonus[0]=300;
       }

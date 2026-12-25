@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {simulate,maps} from '../tools/arena/match.mjs';
+
+test('Bot scrims use the ranked win condition and reproduce a full game without leaking RNG or actors',()=>{
+  const random=Math.random;
+  const options={seed:39,map:'lab',ratings:[1050,1350]};
+  const game=simulate(options);
+  assert.equal(Math.random,random);
+  const scores=game.stats.map(s=>s.wins);
+  const n=game.rounds.length;
+  assert.ok(scores[game.winner]>=9 && scores[game.winner]-scores[1-game.winner]>=2);
+  assert.equal(scores[0]+scores[1],n);
+  for(const [i,s] of game.stats.entries()) {
+    assert.equal(s.rounds,n);
+    assert.equal(s.wins,game.rounds.filter(r=>r.won===i).length);
+    assert.ok(s.casts && s.reactions && s.firstShots && s.kills && s.headHits);
+    assert.ok(s.headHits<=s.hits && s.hits<=s.shots);
+    assert.ok(s.trades<=s.kills && s.kills<=game.stats[1-i].deaths);
+  }
+  assert.deepEqual(simulate(options),game);
+  assert.equal(Math.random,random);
+});
+test('Only bomb sites and supported simulation steps are accepted',()=>{
+  assert.equal(maps.length,4);
+  for(const args of [{map:'port'},{seed:NaN},{dt:0},{dt:.2},{ratings:[-1,3000]}])
+    assert.throws(()=>simulate(args),RangeError);
+});
+
+test('Balance report counts the stronger squad across side swaps and keeps equal matches separate',async()=>{
+  const {report}=await import('../tools/arena/report.mjs');
+  const games=[[150,450,1],[450,150,0],[150,150,1]].map(([a,b,winner])=>({
+    ratings:[a,b],winner,map:'bank',stats:[{attackWins:0},{attackWins:1}],
+    rounds:[{style:'push',defense:'stack'}]
+  }));
+  const {groups,matchups,layouts,styles,defenses}=report([{games}]);
+  assert.equal(groups.adjacent.wins,2);
+  assert.equal(groups.equal.wins,0);
+  assert.equal(matchups['Bronze / Iron'].winPct,100);
+  assert.equal(matchups.Iron.games,1);
+  assert.equal(layouts.bank.rounds,3);
+  assert.equal(styles.push,3);
+  assert.equal(defenses.stack,3);
+});

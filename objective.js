@@ -35,10 +35,18 @@ export class Objective {
     }
     return this.carrier;
   }
-  drop(p) {
+  drop(p,yaw) {
     this.interrupt(p);
     if(this.carrier!==p) return;
     this.position=this.arena.dropPoint?.(p)??{x:p.x,z:p.z};
+    // Manual tosses stop on the near side of cover and buy barriers.
+    if(Number.isFinite(yaw) && !this.arena.perchAt?.(p.x,p.z)) {
+      for(let step=1;step<=20;step++) {
+        const point={x:p.x-step*.1*Math.sin(yaw),z:p.z-step*.1*Math.cos(yaw)};
+        if(!this.arena.clear(point.x,point.z) || !this.arena.open(p,point)) break;
+        this.position=point;
+      }
+    }
     this.carrier=null;
     this.excluded=p;
   }

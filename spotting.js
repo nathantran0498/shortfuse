@@ -58,5 +58,5 @@ export function createSpotting() {
     }
     return best;
   }
-  return {clear,forget,update,nearest,contacts:team=>teams[team].values()};
+  return {clear,forget,update,nearest,reports:team=>teams[team],contacts:team=>teams[team].values()};
 }

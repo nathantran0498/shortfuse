@@ -1,4 +1,6 @@
-import {recordMatch} from './player-save.js?v=coins1';
+import {crest,rankBadge} from './crests.js';
+import {settleRank} from './ranked.js';
+import {recordMatch} from './player-save.js?v=rank1';
 import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
 import {agents} from './agents.js?v=port3';
@@ -10,7 +12,7 @@ const arrow='<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M0 10H29M20 1L
 export const medal=`<svg viewBox="0 0 64 56" aria-hidden="true" fill="currentColor">
   <path d="M0 10L15 14L25 32L9 25ZM64 10L49 14L39 32L55 25ZM32 0L46 14L32 39L18 14ZM11 32L32 45L53 32L49 43L32 55L15 43Z"/></svg>`;
 
-export function createStandings(viewer,ranked,bomb) {
+export function createStandings(viewer,ranked,bomb,standing) {
   const board=document.createElement('div');
   board.className='standings';
   board.innerHTML=`
@@ -21,6 +23,7 @@ export function createStandings(viewer,ranked,bomb) {
           <th>Sát thương</th>${bomb?'<th>Đặt</th><th>Gỡ</th>':''}</tr></thead>
         <tbody></tbody>
       </table>`;
+  if(standing) board.querySelector('h2').insertAdjacentHTML('afterend',rankBadge(standing));
   const body=board.querySelector('tbody');
   const mvp=ranked.find(row=>row.p.team===viewer.team);
   const bestEnemy=ranked.find(row=>row.p.team!==viewer.team);
@@ -33,6 +36,7 @@ export function createStandings(viewer,ranked,bomb) {
     tr.insertCell().textContent=index+1;
     const identity=tr.insertCell(),name=document.createElement('b');
     name.textContent=p.name;
+    if(standing) identity.innerHTML=crest(p.rating);
     identity.append(avatar(p.hero),name);
     if(p===viewer) identity.insertAdjacentHTML('beforeend','<em>Bạn</em>');
     if(row===mvp || row===bestEnemy) identity.insertAdjacentHTML('beforeend','<span title="MVP đội">'+medal+'</span>');
@@ -44,12 +48,14 @@ export function createStandings(viewer,ranked,bomb) {
   return board;
 }
 
-export function showResults(viewer,roster,scores,rounds,play,audio) {
+export function showResults(viewer,roster,scores,rounds,play,audio,profile) {
   const {mode,map,temple,bank}=document.body.dataset;
   const bomb=mode==='defuse';
   const mapId=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port';
   const ranked=rankMatch(roster,rounds);
   const team=ranked.filter(row=>row.p.team===viewer.team);
+  const standing=profile && settleRank(profile,viewer,roster,scores,team.find(row=>row.p===viewer).acs);
+  if(standing) viewer.rating=standing.points;
   const mvp=team[0],p=mvp.p;
   const ours=scores[viewer.team],theirs=scores[1-viewer.team];
   const outcome=ours===theirs?'draw':ours>theirs?'victory':'defeat';
@@ -62,7 +68,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
     <div class="resultMap"></div>
     <div class="resultTop"><img src="shortfuse.png" alt="Shortfuse">
       <div class="finalScore"><b>${outcome}</b> ${ours} <i>/</i> ${theirs}</div>
-      <div>${bomb?'Đặt Bom 5v5':'TDM 3v3'} <i>/</i> <span></span></div>
+      <div>${standing?'Xếp hạng 5v5':bomb?'Đặt Bom 5v5':'TDM 3v3'} <i>/</i> <span></span></div>
     </div>
     <div class="reveal">
       <div class="ribbon"><strong>${outcome}</strong></div>
@@ -97,11 +103,11 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
     img.title=row.p.name+' · '+(agents[row.p.hero].label||row.p.hero);
     el('.squad').append(img);
   }
-  const standings=createStandings(viewer,ranked,bomb);
+  const standings=createStandings(viewer,ranked,bomb,standing);
   standings.hidden=true;
   root.append(standings);
   try {
-    const earned=recordMatch(viewer,roster,scores,rounds,mapId);
+    const earned=recordMatch(viewer,roster,scores,rounds,mapId,standing);
     const reward=document.createElement('span');
     reward.className='coinReward';
     reward.title='5% ACS cá nhân, tối thiểu 1 xu';
@@ -109,7 +115,7 @@ export function showResults(viewer,roster,scores,rounds,play,audio) {
     el('.resultTop img').after(reward);
   } catch {
     const note=document.createElement('div');
-    note.textContent='Không thể lưu trận và xu thưởng trên trình duyệt này.';
+    note.textContent='Không thể lưu trận, tiến độ và xu thưởng trên trình duyệt này.';
     el('.rules').prepend(note);
   }
   const button=el('button');

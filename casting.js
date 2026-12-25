@@ -1,14 +1,14 @@
 import {keyLabel} from './controls.js';
 import {lensY} from './remote-effects.js';
-import {aftershock} from './coda-motion.js?v=options1';
+import {aftershock} from './coda-motion.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
 import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=options1';
-import {holdDevice} from './skill-view.js?v=options1';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=rank1';
+import {holdDevice} from './skill-view.js?v=rank1';
 import {distance} from './arena.js?v=port3';
 
 export function remoteView(o,camera) {
@@ -210,17 +210,30 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     return;
   }
   if(k.wait>0) return;
-  k.wait=.65;
+  // Avoid exposing the hands at point-blank range. Instant defensive
+  // actions and a ready ultimate are still available.
+  const skill=p.mastery??.5;
   const goal=target||clue;
   const yaw=goal?Math.atan2(p.x-goal.x,p.z-goal.z):p.group.rotation.y;
   const d=goal?distance(p,goal):Infinity;
   const canThrow=d<=throwRange*metre;
-  const use=(key,pitch=-.25)=>skills.cast(p,key,yaw,pitch,false,goal);
   // Aim level on flat ground so a bot can use the full advertised range.
   const dy=(goal?.ground||0)+(goal?.height||0)-(p.ground||0)-(p.height||0)
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
   const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
+  const use=(key,pitch=-.25,lead=false)=>{
+    if(skill>.62 && target && d<5 && key!=='X' && usesDevice(kindOf(p,key))) return false;
+    // Lead moving targets with thrown utility using the bot's own sight track.
+    const track=target && p.brain?.tracks.get(target.slot);
+    let angle=yaw;
+    if(lead && p.mastery>.35 && track?.kind==='sight') {
+      const t=Math.min(.42,d/22)*skill;
+      angle=Math.atan2(p.x-goal.x-t*track.vx,p.z-goal.z-t*track.vz);
+    }
+    return skills.cast(p,key,angle,pitch,false,goal);
+  };
+  const throwAt=key=>use(key,floorPitch,true);
   if(target && k.X===full(p) && (p.hero!=='Vitra'||range<=optics.range*metre) && (p.hero!=='Coda' || (d<=aftershock.range && Math.abs(dy)<=aftershock.height)) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
       use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
   if(p.hero==='Vitra') {
@@ -228,10 +241,10 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     if(back && p.hp<48 && distance(p,back)>2*metre) use('E');
     else if(target && k.Q) use('Q');
     else if(!back && k.E && goal && !target) use('E');
-    else if(k.C && d>5*metre && canThrow) use('C',floorPitch);
+    else if(k.C && d>5*metre && canThrow) throwAt('C');
   } else if(p.hero==='Coda') {
     if(k.E && goal) use('E',floorPitch);
-    else if(k.C && goal && canThrow) use('C',floorPitch);
+    else if(k.C && goal && canThrow) throwAt('C');
     else if(k.Q && !target && !skills.owned(p,'footdisc')) use('Q');
   } else if(p.hero==='Amore') {
     const device=skills.owned(p,'perfume');
@@ -244,17 +257,17 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
       }
     }
   } else if(p.hero==='Speare') {
-    if(target && k.Q && d>6*metre && canThrow) use('Q',floorPitch);
-    else if(clue && !target && k.C && d>5 && canThrow) use('C',floorPitch);
+    if(target && k.Q && d>6*metre && canThrow) throwAt('Q');
+    else if(clue && !target && k.C && d>5 && canThrow) throwAt('C');
     else if(target && k.E && d>10 && d<18 && p.hp>45) use('E');
   } else if(p.hero==='Bruma') {
     if(target && k.Q && range<=12*metre) use('Q',Math.atan2(dy,d));
-    else if(goal && k.C && d>4*metre && canThrow) use('C',floorPitch);
+    else if(goal && k.C && d>4*metre && canThrow) throwAt('C');
     else if(!tactical && !target && clue && k.E && d<=bastionRange*metre && !skills.owned(p,'smoke')) use('E');
   } else if(p.hero==='Dune') {
     const wall=skills.owned(p,'sandwall');
     if(wall?.moving && (wall.age>2.5 || (goal && distance(wall,goal)<3))) skills.stopWall(p);
-    if(goal && k.C && d>5 && canThrow && !skills.owned(p,'quicksand')) use('C',floorPitch);
+    if(goal && k.C && d>5 && canThrow && !skills.owned(p,'quicksand')) throwAt('C');
     else if(goal && k.Q && d>8) use('Q');
     else if(!tactical && goal && k.E && d>6 && canThrow && !skills.owned(p,'smoke')) use('E',floorPitch);
   } else if(p.hero==='Suture') {
@@ -263,12 +276,12 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!target && k.C) use('C',0);
   } else if(p.hero==='Myth') {
     if(target && k.Q) use('Q');
-    else if(target && d>5 && canThrow && k.C) use('C',floorPitch);
+    else if(target && d>5 && canThrow && k.C) throwAt('C');
     else if(k.E && target && d<11) use('E');
   } else if(p.hero==='Scout') {
     const satchel=skills.owned(p,'satchel');
     if(satchel && target && satchelReady(satchel) && distance(target,satchel)<4.5*metre) skills.burst(satchel);
-    else if(target && d>6 && canThrow && k.Q) use('Q',floorPitch);
+    else if(target && d>6 && canThrow && k.Q) throwAt('Q');
     else if(!target && clue && k.C) use('C');
     else if(!target && k.E) use('E',-.65);
   } else if(p.hero==='Bastion') {
@@ -276,7 +289,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!tactical && !target && clue && d<=bastionRange*metre && k.E) use('E');
     else if(target && p.hp<50 && k.C) use('C',-.55);
   } else {
-    if(target && k.C && d>4 && canThrow) use('C',floorPitch);
+    if(target && k.C && d>4 && canThrow) throwAt('C');
     else if(!target && k.Q) use('Q',-.55);
     else if(!target && k.E) use('E',.08);
     else if(!target && !clue) {
@@ -287,5 +300,5 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
       }
     }
   }
-  k.wait=1.2;
+  k.wait=2.05-1.7*skill;
 }

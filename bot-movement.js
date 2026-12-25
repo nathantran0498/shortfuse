@@ -1,0 +1,163 @@
+import {distance,feet} from './arena.js';
+import {pace} from './agents.js?v=options1';
+import {handling} from './recoil.js?v=amore1';
+import {runSpeed,walkSpeed} from './movement.js?v=sonic2';
+import {currentGun} from './loadout.js?v=armory1';
+import {MathUtils} from './vendor/three.module.min.js';
+import {handsBusy} from './hand-actions.js?v=optics1';
+import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=igl1';
+import {detourGoal} from './bot-perception.js?v=igl1';
+import {composure} from './bot-profile.js';
+import {findCover} from './bot-combat.js?v=combat1';
+
+const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
+
+// Probe only a shoulder-width opening that can actually see a remembered
+// contact. Return to the same corner instead of repeatedly wide-swinging.
+export function peekCorner(p,clue,map,now) {
+  const b=p.brain;
+  if(!p.mastery || !clue || p.motion.reloading || p.remote) return;
+  if(b.peek && now<b.peek.end) return now<b.peek.out?b.peek.edge:b.peek.origin;
+  if(now<b.nextPeek || distance(p,clue)>13) return;
+  b.nextPeek=now+.5;
+  if(p.mastery<.35 || map.open(p,clue) || Math.random()>p.mastery) return;
+  const yaw=angleTo(p,clue);
+  for(const k of [-.75,.75]) {
+    const edge={x:p.x+k*Math.cos(yaw),z:p.z-k*Math.sin(yaw)};
+    if(!map.clear(edge.x,edge.z) || !map.open(p,edge,.33) || !map.open(edge,clue)) continue;
+    b.peek={edge,origin:{x:p.x,z:p.z},out:now+.18,end:now+.52};
+    b.nextPeek=now+3;
+    return edge;
+  }
+}
+
+// After a kill, or when isolated against several seen threats, break the
+// angle from the last sighting. Don't use any hidden attacker's position.
+export function disengage(p,threat,now,arena,roster) {
+  if(!p.brain || !p.hp || p.mastery==null || p.mastery<.3 || !threat) return;
+  const b=p.brain;
+  if(b.retryCover>now) return;
+  b.retryCover=now+2;
+  const exit=findCover(p,{x:threat.x,z:threat.z,y:(threat.ground??p.ground)+1.6},arena,roster);
+  if(exit) {
+    b.exit=exit;b.disengageUntil=now+(b.alone?1.65:1.1);
+    b.peek=null;p.plan=0;
+  }
+}
+
+export function retreat(p,plan,dt,arena) {
+  const {goal,watch}=plan;
+  p.plan=0;
+  p.waypoint=null;
+  if(goal) {
+    const d=distance(p,goal),k=runSpeed(p)*pace(p)/Math.max(d,.1);
+    return moveBot(p,arena,(goal.x-p.x)*k,(goal.z-p.z)*k,dt,d);
+  }
+  const range=distance(p,watch);
+  const k=plan.backpedal && range<8?walkSpeed*pace(p)/Math.max(range,.1):0;
+  return moveBot(p,arena,(p.x-watch.x)*k,(p.z-watch.z)*k,dt);
+}
+
+export function engage(p,target,plan,dt,map,arena,elapsed) {
+  p.goal=null;
+  p.plan=0;
+  const range=distance(p,target);
+  const track=p.brain.tracks.get(trackKey(p,target));
+  const aim=p.mastery<.25?track:predict(track,elapsed,map);
+  const skill=composure(p);
+  const gun=currentGun(p);
+  // Compensation moves the sight against the last kick. Never change the
+  // gun profile, random dispersion, damage or the actual recoil accumulator.
+  const grip=gun && p.recoil.id===gun.id && p.mastery!=null?
+    skill*(1-handling[gun.id].sway*.16):0;
+  turnToward(p,angleTo(p,aim)-p.recoil.yaw*grip,dt,true);
+  const aimHeight=(p.mastery==null?1.23:1.17+.36*skill)-.4*target.duck+feet(target);
+  p.pitch=MathUtils.damp(p.pitch,Math.atan2(aimHeight-eyeHeight(p),range)-p.recoil.pitch*grip,16,dt);
+  if(handsBusy(p)) return;
+  const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
+  if(p.motion.slot===3) {
+    if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
+    if(range<1.6) p.motion.attack(Math.random()<.48);
+    else arena.move(p,dx*dt*runSpeed(p)*pace(p),dz*dt*runSpeed(p)*pace(p));
+    return;
+  }
+
+  if(!gun) return;
+  p.scoped=gun.id==='m700' && range>5 && !p.motion.busy;
+  const reach=gun.id==='m700'?35:gun.slot===2?21:gun.id==='mp5'?23:29;
+  // Close the gap when out of range, then stop to group shots.
+  const closing=range>reach-2;
+  const advance=(closing?runSpeed(p):range<2.3?-walkSpeed:0)*pace(p);
+  const b=p.brain;
+  if(!(b.stepUntil>elapsed)) {
+    b.stepUntil=elapsed+.36+Math.random()*.57*(1.6-1.2*(p.mastery??.5));
+    b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
+  }
+  const stopping=p.mastery==null?.115:.02+.14*skill;
+  const moving=closing || p.cooldown<stopping?0:b.strafe;
+  if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
+  const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
+  const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
+  const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
+  if(range>reach || facing>.18 || p.kit.flash || p.kit.stun) return;
+  if(p.mastery!=null && (elapsed<b.readyAt || (skill>.32 && range>5 && !plan && !closing && speed>2.6-1.9*skill))) return;
+  return {gun,speed,range};
+}
+
+export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective,elapsed,left,patrolPoint) {
+  const defuse=!!objective;
+  const b=p.brain,task=order?.assignments.get(p);
+  const assigned=defuse && (objective.carrier===p || mission===objective.position);
+  const urgent=defuse && (objective.site?!p.team:!!p.team && left<22);
+  const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
+  const investigate=!task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
+    distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
+  const detour=!urgent && detourGoal(p,elapsed);
+  if(p.goal && distance(p,p.goal)<.45) p.goal=null;
+  const peek=!urgent && !assigned && !detour && !task?.saving &&
+    peekCorner(p,clue,map,elapsed);
+  const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
+  const quiet=mode==='quiet'||!!detour;
+  const speed=(quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
+  b.quiet=speed<=walkSpeed;
+
+  p.plan-=dt;
+  if(peek || p.plan<=0 || (p.waypoint && distance(p,p.waypoint)<.12 && distance(p,goal)>.12)) {
+    // Keep the next visible corner while the goal is stable. Dynamic cover
+    // invalidates it immediately and moving contacts force a fresh route.
+    const keep=b.routeGoal && distance(b.routeGoal,goal)<.25 && p.waypoint &&
+      distance(p,p.waypoint)>.12 && map.open(p,p.waypoint,.33);
+    if(peek || !keep) {
+      p.waypoint=peek || map.next(p,goal);
+      b.routeGoal=peek?null:{x:goal.x,z:goal.z};
+    }
+    p.plan=.36-.26*(p.mastery??.5);
+  }
+  const waypoint=p.waypoint||goal,d=distance(p,waypoint);
+  if(d>.04 && p.waypoint) {
+    const approach=Math.min(speed,Math.sqrt(60*d));
+    if(peek || detour) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
+    else {
+      const {vx,vz}=laneVelocity(p,roster,map,waypoint,approach);
+      moveBot(p,arena,vx,vz,dt,d);
+    }
+  } else {b.vx=b.vz=0;}
+  const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
+  const watching=rear?task.route[Math.max(0,task.index-3)]:task?.watch;
+  let look=clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
+    fallen?b.loss:task?.look && distance(p,task.look)>.5?task.look:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
+  if(!look || distance(p,look)<.18) {
+    if(!(b.glanceUntil>elapsed)) {
+      b.glanceUntil=elapsed+.65+Math.random()*1.1;
+      b.glance=(p.team?Math.PI:0)+(Math.random()-.5)*1.8;
+    }
+    turnToward(p,b.glance,dt);
+  } else {
+    let yaw=angleTo(p,look);
+    if(look===waypoint && d<2 && distance(waypoint,goal)>1)
+      yaw+=MathUtils.clamp(turnError(angleTo(waypoint,goal),yaw),-.85,.85)*(1-d/2);
+    turnToward(p,yaw,dt);
+  }
+  const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p),Math.max(3,distance(p,look))):0;
+  p.pitch=MathUtils.damp(p.pitch,slope-(p.mastery!=null?.09*(1-p.mastery):quiet&&!clue?.155:.045),7,dt);
+}
