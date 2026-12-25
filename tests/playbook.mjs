@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reactions,personality,recognition,styles,composure} from '../bot-profile.js';
+import {sequence,noteRelease,shapeFight} from '../teamplay.js';
+import {reactions,personality,recognition,styles,composure,adjustConfidence,clearMatchAI} from '../bot-profile.js';
 import {botSees,createBrain,hear,bestClue} from '../bot-ai.js';
 import {safeCast,teamCast,restockBot} from '../bot-utility.js';
 import {peekCorner} from '../bot-movement.js';
@@ -47,13 +48,13 @@ test('Each division has its own reaction interval. Information helps without byp
   hear(p,decoy,'step',1,arena,()=>0);
   assert.equal(bestClue(p,1,arena).z,-7);
 });
-test('Seven role-biased personalities stay attached to the same player across side changes',()=>{
+test('Role-biased personalities stay attached to the same player across side changes',()=>{
   assert.equal(personality('Defender',()=>0),'patient');
   assert.equal(personality('Initiator',()=>0),'support');
   const p=teamOf(1)[1];
   const choices=styles.map((_,i)=>{
     let pass=false;
-    return personality('Vanguard',()=>pass?(i+.5)/7:(pass=true,.9));
+    return personality('Vanguard',()=>pass?(i+.5)/styles.length:(pass=true,.9));
   });
   assert.deepEqual(choices,styles);
   p.style='clutch';
@@ -162,4 +163,136 @@ test('Reserve rifle funds through utility purchases, spend on the last buy',()=>
   p.cash=2200;match.round=6;
   restockBot(p,team,match);
   assert(p.finalBuy && p.guns[1]);
+});
+
+test('Coordinated utility reserves distinct live roles, scales with rank and counts actual releases only',()=>{
+  const {order,red}=fixture(),call=order.calls[1];
+  const carrier=red.at(-1);
+  for(const [i,p] of red.entries()) {
+    Object.assign(p,{x:a.x+i,z:a.z-8});
+    Object.assign(p.kit,{C:1,Q:1});
+    order.assignments.get(p).flank=false;
+  }
+  for(const [skill,max] of [[.1,0],[.35,2],[.6,3],[.9,4]]) {
+    call.skill=skill;call.combo=null;
+    sequence(call,order,a,carrier,5);
+    assert.equal(call.combo?.slots.length??0,max);
+  }
+  const slots=call.combo.slots;
+  assert.deepEqual(slots.map(s=>s.type),['recon','screen','clear','entry']);
+  assert.equal(new Set(slots.map(s=>s.actor)).size,4);
+  assert.ok(slots.every((s,i)=>s.actor!==carrier && (!i || s.at>slots[i-1].at)));
+  const [first,second]=slots;
+  noteRelease(order,first.actor,first.key,4);
+  assert.equal(call.combo.casts,0);
+  noteRelease(order,first.actor,first.key,5);
+  noteRelease(order,first.actor,first.key,5);
+  assert.equal(call.combo.casts,1);
+  noteRelease(order,second.actor,second.key,second.at);
+  assert.equal(call.chains,1);
+  noteRelease(order,slots[2].actor,slots[2].key,call.combo.until+1);
+  assert.equal(call.combo.casts,2);
+});
+
+test('Shared enemy utility estimates require two sightings of the same agent and wait for the cloud to fade',()=>{
+  const {order,red,objective}=fixture(),c=order.calls[1];
+  red.forEach(p=>Object.assign(p,{x:a.x,z:a.z-10}));
+  reportCast(order,1,1,'E','Bruma',2);
+  reportCast(order,1,2,'E','Bastion',3);
+  assert.equal(c.screenGap,undefined);
+  reportCast(order,1,1,'E','Bruma',5);
+  const tick=now=>shapeFight(order,c,1,red,red,[],a,objective,now,45);
+  tick(17);
+  assert.equal(c.pressUntil,undefined);
+  tick(18.1);
+  assert.ok(c.pressUntil>18.1);
+  assert.equal(c.suggestion.key,'rushing');
+  tick(26);
+  assert.ok(!red[0].brain.press);
+});
+
+test('Two teammates take opposite angles on one contact, then protect a lead or isolate a clutch',()=>{
+  const {order,blue,objective}=fixture(),c=order.calls[0];
+  const mark={x:a.x,z:a.z-6};
+  blue.forEach((p,i)=>Object.assign(p,{x:a.x+i,z:a.z}));
+  const tick=(now,bots,marks)=>shapeFight(order,c,0,bots,bots,marks,a,objective,now,44);
+  c.skill=.2;tick(1,blue,[mark]);
+  assert.ok(!c.pairs);
+  c.skill=.9;c.enemyCount=3;
+  tick(2,blue,[mark]);
+  const pairs=blue.map(p=>p.brain.pair).filter(Boolean);
+  assert.equal(pairs.length,2);
+  assert.equal(pairs[0].at,pairs[1].at);
+  assert.equal(pairs[0].side,-pairs[1].side);
+  tick(4,blue,[]);
+  assert.ok(blue.every(p=>!p.brain.pair && p.brain.protect));
+  tick(5,[blue[0]],[mark,b]);
+  assert.ok(blue[0].brain.isolate);
+  assert.equal(blue[0].brain.crossThreat.x,b.x);
+});
+
+test('A fake plant interrupts once, draws a weapon and never delays an urgent plant',()=>{
+  const {objective,red}=fixture(),p=red[0];
+  Object.assign(objective,{carrier:p,worker:p,progress:.5});
+  p.motion={slot:4,equip(slot){this.slot=slot;}};
+  assert.equal(workDecision(p,objective,20,2,true),false);
+  assert.equal(p.motion.slot,1);
+  assert.equal(objective.worker,null);
+  assert.equal(objective.progress,0);
+  assert.equal(workDecision(p,objective,19,2.1,false),false);
+  assert.equal(workDecision(p,objective,7,2.1,true),true);
+  Object.assign(objective,{worker:p,progress:.5});
+  assert.equal(workDecision(p,objective,15,5,true),true);
+});
+
+test('Regular steps lose weight by cadence and an audible M700 opens a brief counter-peek window',()=>{
+  const p=teamOf(0)[0],source={team:1,hp:100,slot:3,z:0,x:1};
+  const map={open:()=>true,clear:()=>true};
+  for(let i=1;i<=5;i++) {
+    source.x=i*1.25;
+    hear(p,source,'step',i*.25,map,()=>0);
+  }
+  const m=p.brain.tracks.get(3);
+  assert.ok(m.repeats>=2 && m.quality<.34);
+  source.x=35;
+  hear(p,source,'shot',2,map,()=>0,'m700');
+  assert.ok(!p.brain.boltWindow);
+  source.x=7;
+  hear(p,source,'shot',3,map,()=>0,'m700');
+  assert.equal(p.brain.boltWindow.slot,3);
+  assert.ok(p.brain.boltWindow.until>4 && p.brain.boltWindow.until<4.2);
+});
+
+test('End of match discards personality, form, assignments, contacts and staff history only',()=>{
+  const {order,roster,red,staff}=fixture(),p=red[0],match={staff};
+  p.rating=2550;
+  const hero=p.hero;
+  for(let i=0;i<20;i++) adjustConfidence(p,.42);
+  assert.equal(p.confidence,1);
+  const tracks=p.brain.tracks;
+  tracks.set(1,{x:4,z:9});
+  reportCast(order,1,2,'E','Bruma',1);
+  finishCalls(order,1,a);
+  assert.ok(staff[1][1].length);
+  clearMatchAI(roster,match,order);
+  assert.equal(p.hero,hero);
+  assert.ok(roster.every(q=>q.brain===null && !('rating' in q) && !('mastery' in q) && !('style' in q) && !('confidence' in q)));
+  assert.equal(tracks.size,0);
+  assert.equal(order.assignments.size,0);
+  assert.ok(order.calls.every(c=>!c.bots.length && !c.combo && !c.history && !c.screens?.size));
+  assert.equal(match.staff,null);
+  assert.ok(staff.flat().every(log=>!log.length));
+});
+
+test('Only repeated isolated late sightings add a flank watch, and the read is local to that side',()=>{
+  const {staff,roster,blue}=fixture();
+  const log=staff[0][0];
+  for(let n=1;n<=2;n++) {
+    log.push({trails:[[3,{lane:'B',late:true}]],holds:[],pushes:[],spent:[]});
+    const next=callRound(layout,roster,arena,staff,()=>.8);
+    const guards=blue.filter(p=>next.assignments.get(p).watchFlank);
+    assert.equal(guards.length,n===1?0:2);
+    assert.ok(guards.every(p=>next.assignments.get(p).lane==='B'));
+    assert.equal(next.calls[1].history.flank,undefined);
+  }
 });

@@ -148,9 +148,11 @@ Khi tạo hoặc sửa bản đồ, áp dụng [quy chuẩn thiết kế bản �
 - Lịch sử giữ huy hiệu tại thời điểm kết thúc từng trận và mức thay đổi RR của bạn. Tiến độ xếp hạng được lưu trên trình duyệt và trong tệp save. Đổi mùa sẽ phân hạng lại và vẫn giữ lịch sử.
 - Bot bậc cao phản ứng nhanh hơn trước thông tin đã thu được, kiểm soát loạt bắn, ngắm đón khi ném kỹ năng, phối hợp vào site từ hai hướng, giữ người canh site còn lại và điều chỉnh thời điểm đảo hướng.
 
-Mỗi đội bot có một người gọi bài. Các bot nhớ tối đa 6 ván gần nhất cho từng phe trong trận để thay đổi hướng đánh, phối hợp kỹ năng và chọn lúc giữ súng. Xem [cách bot ra quyết định và kết quả mô phỏng 5v5](docs/bot-balance.md). Chạy nhanh 38 trận bằng `node tools/arena/balance.mjs --pairs 1`.
+Mỗi đội bot có một người gọi bài. Các bot nhớ tối đa 6 ván gần nhất cho từng phe trong trận để thay đổi hướng đánh, phối hợp kỹ năng và chọn lúc giữ súng. Xem [cách bot ra quyết định và kết quả mô phỏng 5v5](docs/bot-balance.md). Cá tính, độ tự tin, phân công và ký ức về đối thủ được xóa sau mỗi trận. Chạy nhanh 38 trận bằng `node tools/arena/balance.mjs --pairs 1`.
 
 ## Đặt Bom 5v5
+
+Tiếng bắt đầu gỡ bom và tiếng gỡ tiếp từ nửa thanh có cao độ riêng. Âm lượng tiếng súng giảm nhẹ trong 0,26 giây khi nghe tiếng gỡ ở gần.
 
 Mỗi người có một mạng mỗi ván. Đội công có thể đánh nhanh, đi bộ thăm dò, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Khi có dấu hiệu đối thủ tập trung phòng ngự, đội có thể đổi hướng cùng người cầm bom. Đội thủ thay đổi vị trí kê và góc đặt thiết bị mỗi ván, điều người hỗ trợ khi đồng đội bị hạ hoặc có tín hiệu địch áp sát.
 

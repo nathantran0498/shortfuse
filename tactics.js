@@ -1,7 +1,7 @@
-import {placeAtDoor} from './defense.js';
+import {placeAtDoor} from './defense.js?v=team3';
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
-import {angleTo} from './bot-ai.js?v=guard1';
+import {angleTo} from './bot-ai.js?v=team3';
 import {inCastRange,metre,throwRanges} from './skills.js?v=rank1';
 
 const at=(x,z)=>({x,z});
@@ -90,18 +90,18 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
   const order=['Bastion','Dune','Bruma','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
-  const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;
+  const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='lurker'?12:p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;
   const attackers=roster.filter(p=>p.team).sort((a,b)=>priority(a)-priority(b));
   const assignments=new Map();
   // Vary the lurker without pulling the controller or the human out of the entry group.
-  if(attackers.length===5 && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
+  if(attackers.length===5 && attackers[4].style!=='lurker' && random()<.5) [attackers[3],attackers[4]]=[attackers[4],attackers[3]];
   const guard=style==='slow'||style==='default' && random()<.55;
   const splitMid=style==='slow' && random()<.7;
   // On Lab a pair can enter the same site through separate doors.
   const leadShort=layout.routes?.short && random()<.5;
   for(const [i,p] of attackers.entries()) {
-    const flank=style==='flank' && i===4;
-    const split=(style==='default' || style==='fake') && i>=3;
+    const flank=i===4 && (style==='flank' || (p.style==='lurker' && style==='default' && p.mastery>.4));
+    const split=!flank && (style==='default' || style==='fake') && i>=3;
     const mid=flank || (style==='pincer' && i>=3) || (style==='default' && i===2) || (splitMid && i===3);
     const site=split?other:main;
     const short=!!layout.routes?.short && !mid && (i%2===0?leadShort:!leadShort);

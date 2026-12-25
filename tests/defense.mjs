@@ -155,3 +155,17 @@ test('Lab covers both independent entries on each site before contact even on a 
     assert.equal(new Set(tasks.map(t=>t.watch)).size,5);
   }
 });
+test('Bank pairs use the inner shoulder on an eco and keep a deeper line with rifles',()=>{
+  const map=bankLayout(),floor=createArena(map);
+  for(const eco of [true,false]) {
+    const {c,order}=fixture();
+    c.style='crossfire';c.eco=eco;
+    stationDefense(map,order,floor,()=>.9);
+    for(const d of c.doors.slice(0,2)) {
+      const alt=d.posts[1];
+      assert.equal(floor.open(alt,d.edge),true);
+      assert.equal(floor.clear(alt.x,alt.z),true);
+      assert.equal(alt.z<d.edge.z,eco);
+    }
+  }
+});

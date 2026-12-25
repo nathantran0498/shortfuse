@@ -1,10 +1,10 @@
 import {agents,purchaseSkill} from './agents.js?v=options1';
 import {distance} from './arena.js';
-import {angleTo,buyForBot,turnError} from './bot-ai.js?v=economy2';
+import {angleTo,buyForBot,turnError} from './bot-ai.js?v=team3';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {kindOf,throwRanges,metre} from './skills.js?v=rank1';
-import {coverWithSmoke} from './tactics.js?v=squad2';
+import {coverWithSmoke} from './tactics.js?v=team3';
 
 export function restockBot(p,team,match) {
   p.finalBuy=match && (match.overtime || match.round===match.switchRound-1 || match.score.includes(match.winTarget-1));
@@ -54,13 +54,15 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
   if(p.remote) return botCast(p,skills,target,clue,dt,true);
   if(handsBusy(p)||p.kit.channel||p.kit.pulling||p.kit.suppressed||p.kit.flash||task.saving) return;
   const attack=!!p.team,plant=objective.site;
+  const combo=call.combo;
+  const slot=combo?.until>now && combo.slots.find(s=>s.actor===p && !s.used && s.deadline>now);
   const since=now-(plant?call.planted:call.execute);
   const site=plant?objective.position:!attack||task.decoy?task.site:order.main;
   const close=distance(p,site);
   const deny=plant && attack && task.deny;
-  const prep=attack && !plant && !task.flank && !task.decoy && since>=0 && since<3.5;
+  const prep=!!call.execute && attack && !plant && !task.flank && !task.decoy && since>=0 && since<3.5;
   const retake=plant && !attack && since>=0 && close<16;
-  const intent=deny?site:target||clue||(!attack && !plant && task.screen)||((prep||retake||task.decoy)&&close<19?site:null);
+  const intent=deny?site:slot && !target?combo.site:target||clue||(!attack && !plant && task.screen)||((prep||retake||task.decoy)&&close<19?site:null);
   if(!target && !intent && !p.kit.tether && p.hero!=='Miro' && !(p.hero==='Coda' && task.decoy)) return;
   const casts={...skills,cast(actor,key,yaw,pitch,buying,goal) {
     const kind=kindOf(actor,key),type=categories[kind];
@@ -69,7 +71,7 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
       const last=call.reserved?.[type];
       if(last && last.until>now && distance(last,aim)<6) return false;
       if(!safeCast(kind,p,aim,roster,map)) return false;
-      if(!deny && attack && !plant && kind==='grenade' && p.mastery>.5 && !target) return false;
+      if(!deny && attack && !plant && kind==='grenade' && p.mastery>.5 && !target && slot?.key!==key) return false;
     }
     const used=skills.cast(actor,key,yaw,pitch,buying,goal);
     if(used && type && aim) {
@@ -78,6 +80,19 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
     }
     return used;
   }};
+  if(slot && !target && !deny && !p.kit.wait) {
+    if(now<slot.at) return;
+    if(slot.type==='screen') {
+      if(coverWithSmoke(p,order,objective,casts,map,clue,now)) return;
+    } else {
+      const kind=kindOf(p,slot.key),range=distance(p,intent);
+      if(range>4 && range<(throwRanges[kind]??16)*metre && map.open(p,intent)) {
+        const pitch=['drone','warp'].includes(kind)?0:Math.atan2(map.ground(intent.x,intent.z)-p.ground-1.45,range);
+        if(casts.cast(p,slot.key,angleTo(p,intent),pitch,false,intent)) {p.kit.wait=1.25;return;}
+      }
+    }
+    return;
+  }
   if(!target && !p.kit.wait && intent && (prep||retake||deny||task.decoy)) {
     const key=deny?({Miro:'C',Bruma:'C',Dune:'C',Speare:'Q',Scout:'Q'})[p.hero]:
       ({Scout:'C',Coda:'C',Speare:'Q',Myth:'C',Vitra:'C',Bruma:'Q'})[p.hero];

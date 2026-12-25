@@ -1,8 +1,9 @@
-import {stationDefense,deployDefense} from './defense.js';
+import {shapeFight,sequence,noteEnemyAbility} from './teamplay.js?v=team3';
+import {stationDefense,deployDefense} from './defense.js?v=team3';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
-import {personality} from './bot-profile.js';
-import {attackStyle,planRound} from './tactics.js?v=squad2';
+import {personality,adjustConfidence} from './bot-profile.js?v=team3';
+import {attackStyle,planRound} from './tactics.js?v=team3';
 import {coordinate} from './squad.js?v=igl1';
 import {checkpoint,defuseTime} from './objective.js?v=rank1';
 
@@ -12,17 +13,27 @@ const role=p=>agents[p.hero].role;
 const choose=(list,random)=>list[Math.floor(random()*list.length)];
 const leaderScore=p=>p.mastery+(p.style==='tactical'?.3:p.style==='support'?.12:0);
 export function createStaff(roster,random=Math.random) {
-  for(const p of roster) if(p.brain) p.style=personality(role(p),random);
+  for(const p of roster) if(p.brain) {
+    p.style=personality(role(p),random);
+    p.confidence=0;
+    p.mastery??=.5;
+  }
   // Index history by original squad and by the side it was playing. Never
   // retain actors, world objects or positions obtained after loss of sight.
   return [[],[]].map(()=>[[],[]]);
 }
 
 function readHistory(log,sites) {
-  const holds=[],runners=new Map();
+  const holds=[],runners=new Map(),habits=new Map();
   let rotates=0;
   for(const round of log) {
     if(round.rotated) rotates++;
+    for(const [slot,where] of round.trails??[]) {
+      const h=habits.get(slot)||{A:0,B:0,mid:0,late:0};
+      h[where.lane]++;
+      if(where.late) h.late++;
+      habits.set(slot,h);
+    }
     for(const mark of round.holds) {
       const prior=holds.find(h=>distance(h,mark)<3);
       if(prior) prior.count++;
@@ -36,7 +47,9 @@ function readHistory(log,sites) {
   const best=list=>list.sort((a,b)=>b.count-a.count)[0];
   const favorite=sites.find(s=>log.filter(r=>r.plant===s.name).length>=2 &&
     log.filter(r=>r.plant===s.name).length>log.length/2);
-  return {favorite,runner:best([...runners.values()]),angle:best(holds),rotates,
+  const lurker=[...habits.values()].find(h=>h.late>=2);
+  const flank= lurker && ['A','B','mid'].sort((a,b)=>lurker[b]-lurker[a])[0];
+  return {favorite,flank,habits,runner:best([...runners.values()]),angle:best(holds),rotates,
     last:log.at(-1),spent:log.at(-1)?.spent??[]};
 }
 function command(team,roster,staff,sites) {
@@ -45,7 +58,7 @@ function command(team,roster,staff,sites) {
   const history=readHistory(log,sites);
   const armed=bots.filter(p=>p.guns[1]).length;
   return {leader,bots,log,history,skill:leader.mastery,eco:armed<bots.length/2,
-    reports:new Map(),spent:new Set(),pushes:new Map(),holds:[],firstContact:Infinity};
+    trails:new Map(),reports:new Map(),spent:new Set(),pushes:new Map(),holds:[],firstContact:Infinity};
 }
 export function callRound(layout,roster,arena,staff,random=Math.random) {
   const sites=layout.sites;
@@ -65,16 +78,36 @@ export function callRound(layout,roster,arena,staff,random=Math.random) {
       hasEntry?'push':'slow',hasRecon?'pincer':'contact'],random);
     if(style===intel.last?.style && !intel.last.won) style=style==='default'?'contact':'default';
   }
+  // A single long entry exposes the column at Temple. Use a connector
+  // rather than repeating a failed push through the same doorway.
+  if(layout.name==='Temple' && style==='push' && atk.skill>.32 && intel.last && !intel.last.won) style='pincer';
+  // Lab has a long travel time between sites and two approaches per site.
+  // Scout both wings before committing, unless the previous fast hit worked
+  // or the opponents have shown a tendency to abandon a site early.
+  if(layout.name==='Lab' && (style==='push' || style==='contact')) {
+    const repeat=intel.last?.won && intel.last.style===style;
+    const stalled=intel.last?.style==='default' && !intel.last.won;
+    if(!repeat && !stalled && !intel.rotates) style='default';
+  }
   const order=planRound(layout,roster,arena,style,index,random);
   order.calls=[def,atk];
   order.sites=sites;
+  order.map=layout.name;
   for(const c of order.calls) c.enemyCount=roster.filter(p=>p.team!==c.leader.team).length;
   const {assignments}=order;
   const runner=def.history.runner;
   const counter=runner?.count>=2 && random()<def.skill;
   def.style=counter?'ambush':def.history.favorite && random()<def.skill?'stack':
     choose(def.eco?['crossfire','balanced']:['balanced','crossfire','retake'],random);
+  // On Quay a split can isolate shallow holds. With rifles, keep a deeper
+  // pair ready to retake until the team has a successful hold to repeat.
+  if(layout.name==='Quay' && def.style==='balanced' && !def.eco &&
+      (!def.history.last?.won || def.history.rotates)) def.style='retake';
   stationDefense(layout,order,arena,random);
+  for(const p of def.bots) {
+    const t=assignments.get(p);
+    t.watchFlank=def.skill>.52 && def.history.flank===t.lane;
+  }
   for(const p of atk.bots) {
     const task=assignments.get(p);
     task.entry=role(p)==='Vanguard' || p.style==='aggressive';
@@ -85,13 +118,17 @@ export function callRound(layout,roster,arena,staff,random=Math.random) {
 }
 
 // Called only for a cast actually seen by a member of this team.
-export function reportCast(order,team,slot,key) {
-  order?.calls?.[team].spent.add(slot+':'+key);
+export function reportCast(order,team,slot,key,hero,now) {
+  const c=order?.calls?.[team];
+  if(!c) return;
+  c.spent.add(slot+':'+key);
+  noteEnemyAbility(c,slot,hero,key,now);
 }
 export function finishCalls(order,winner,site) {
   if(!order?.calls) return;
   for(const [team,c] of order.calls.entries()) {
-    c.log.push({won:winner===team,style:team?order.style:c.style,main:team?order.main.name:null,
+    for(const p of c.bots) adjustConfidence(p,(winner===team?.17:-.12)+(p.hp?.06:-.04));
+    c.log.push({trails:[...c.trails],won:winner===team,style:team?order.style:c.style,main:team?order.main.name:null,
       plant:site?.name,rotated:c.rotated,pushes:[...c.pushes],holds:c.holds,spent:[...c.spent]});
     if(c.log.length>6) c.log.shift();
   }
@@ -103,6 +140,11 @@ function sightings(c,team,marks,sites,now) {
     c.firstContact=Math.min(c.firstContact,now);
     const site=nearSite(mark,sites)?.name;
     const prev=c.reports.get(slot);
+    const lane=Math.abs(mark.x)<8?'mid':sites.find(s=>s.x*mark.x>0)?.name;
+    if(lane && !c.trails.has(slot)) {
+      const isolated=now>c.firstContact+5 && [...c.reports.values()].some(m=>now-m.time<4 && distance(mark,m)>20);
+      c.trails.set(slot,{lane,late:isolated});
+    }
     if(site && prev?.site && prev.site!==site && now-prev.time<20) c.rotated=true;
     c.reports.set(slot,{...point(mark),time:now,site:site??prev?.site});
     if(now<10 && (team?mark.z<0:mark.z>2) && !c.pushes.has(slot)) c.pushes.set(slot,point(mark));
@@ -139,6 +181,7 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
   if(team && !objective.site && !c.execute && front && distance(front,site)<16 &&
       (order.style!=='late' || left<32 || live.length) && (order.style!=='fake'||c.switched)) {
     c.execute=now;
+    if(left>19) sequence(c,order,site,carrier,now);
   }
   if(objective.site && !team && !c.planted) {
     // Keep one teammate covering the defuser instead of everyone chasing a noise.
@@ -146,7 +189,12 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
   }
   if(objective.site && !c.planted) {
     c.planted=now;
+    c.combo=null;c.suggestion=null;
     c.regroup=now+Math.min(3,Math.max(0,(distance(sorted[1]||sorted[0],site)-7)/6));
+  }
+  if(!team && objective.site && !c.retake && left>16 && distance(sorted[0],site)<15) {
+    c.retake=now;
+    sequence(c,order,site,null,now);
   }
   const need=objective.half?checkpoint:defuseTime;
   const enemyCount=objective.site?c.enemyCount:undefined;
@@ -204,6 +252,7 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
     if(t.trade && !t.saving) t.look=mark||t.trade;
     if(b.alone && live.length>1) t.look=mark;
   }
+  shapeFight(order,c,team,bots,allies,live,site,objective,now,left);
 }
 
 export function tacticalGoal(p,order,objective,normal,now,arena) {
@@ -226,7 +275,21 @@ export function tacticalGoal(p,order,objective,normal,now,arena) {
 // Stop a defuse only with enough time to finish the remaining segment.
 // The first tap baits a peek. The checkpoint is permanent for this bomb.
 export function workDecision(p,objective,left,now,threat,random=Math.random) {
-  if(p.team || !objective.site || p.mastery==null) return true;
+  if(p.mastery==null) return true;
+  if(p.team) {
+    const b=p.brain;
+    if(left<=8 || objective.carrier!==p) return true;
+    if(b.plantPause>now) return false;
+    if(objective.worker===p && !b.plantBait && objective.progress>=.35 && objective.progress<1.3 &&
+        threat && p.mastery>.54 && !b.protect) {
+      b.plantBait=true;b.plantPause=now+.92;
+      objective.interrupt(p);
+      if(p.motion?.slot===4) p.motion.equip(p.guns[1]?1:2,true);
+      return false;
+    }
+    return true;
+  }
+  if(!objective.site) return true;
   const b=p.brain,remaining=objective.half?checkpoint:defuseTime;
   if(left<=remaining+2.2) return true;
   if(b.baitUntil>now) return false;

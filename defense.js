@@ -13,24 +13,24 @@ const entrances={
     [11.5,7,11.6,11.5,11.1,14,15.8,12]
   ],
   Bank:[
-    [25,10.8,25,14.6,25.4,21,24,19.5],
-    [-25,10.8,-25,14.6,-25.4,21,-24,19.5],
-    [20.5,10.5,20.5,14.6,22,15.3,23,14.8],
-    [-20.5,10.5,-20.5,14.6,-22,15.3,-23,14.8],
+    [25,10.8,25,14.6,31,15.1,20,14.1],
+    [-25,10.8,-25,14.6,-31,15.1,-20,14.1],
+    [20.5,10.5,20.5,14.6,26.5,14.6,29.5,15.1],
+    [-20.5,10.5,-20.5,14.6,-26.5,14.6,-29.5,15.1],
     [5.6,7,6,11.7,8,15,5.5,14]
   ],
   Temple:[
-    [21.2,8.5,21,11.7,19,15.8,22,16.2],
-    [-17,8.5,-18.4,11.7,-21,15,-18.2,17],
-    [11.6,9,11.7,11.6,11,16,12,18.5],
-    [-11,8.3,-11.6,11.6,-12.5,16.4,-11,18.5],
+    [21.2,8.5,21,11.7,24.5,19,19,15.8],
+    [-17,8.5,-18.4,11.7,-17,19.5,-23,16],
+    [11.6,9,11.7,11.6,10.5,19.5,11.5,22.5],
+    [-11,8.3,-11.6,11.6,-14.5,19,-11,19.5],
     [4.8,6,5,11.6,6.7,14,3.6,14]
   ],
   Lab:[
-    [26.6,8.5,26.5,11.6,19.5,12.5,20.5,13],
-    [-26.5,9,-26.5,13,-21.5,14,-20,17.5],
-    [12,9,12,13.3,17,14.5,17.8,15.5],
-    [-11,8.6,-11.5,11.6,-17,12.5,-17,13],
+    [26.6,8.5,26.5,11.6,22.5,11.55,28,19.5],
+    [-26.5,9,-26.5,13,-22.5,14.05,-20.5,18],
+    [12,9,12,13.3,16,14.05,19,17.5],
+    [-11,8.6,-11.5,11.6,-15.5,11.55,-18.5,15.5],
     [5.7,8,5.7,11.6,6.8,14,5,16]
   ]
 };
@@ -44,7 +44,14 @@ export function doorways(layout) {
 export function stationDefense(layout,order,arena,random) {
   const c=order.calls[0],doors=doorways(layout);
   if(!doors) return;
+  // Bank's entrances converge. The short angle is exposed from the link.
+  // Take it for a close eco crossfire or an ambush on a repeated approach.
+  const tight=c.style==='ambush' || c.style==='crossfire' && c.eco;
+  if(layout.name==='Bank' && !tight) {
+    for(const door of doors.slice(0,2)) door.posts[1]={x:Math.sign(door.edge.x)*30,z:18.1};
+  }
   c.doors=doors;
+  c.map=layout.name;
   c.floor=arena.knownMap?.([])||arena;
   const occupied=[];
   for(const p of c.bots) {
@@ -54,13 +61,14 @@ export function stationDefense(layout,order,arena,random) {
     t.door=door;
     const [main,alt]=door.posts;
     const cautious=c.style==='retake' || (c.style==='ambush' && distance(c.history.runner,door.edge)<15);
-    const vary=random()<.18+.36*p.mastery;
+    const vary=random()<.18+.36*p.mastery+(p.style==='unpredictable'?.2:0);
     const legal=q=>q.z>gates[0]+.4 && arena.clear(q.x,q.z) && arena.open(q,door.edge) &&
       occupied.every(o=>distance(o,q)>1.1);
     const options=vary?[alt,main]:[main,alt];
     // A deep crossfire leaves space for a second gun at the threshold.
     const depth=q=>distance(q,door.edge);
-    if(cautious || c.style==='crossfire') options.sort((a,b)=>depth(b)-depth(a));
+    const coverSplit=layout.name==='Lab' && door.site && c.style!=='ambush';
+    if(cautious || c.style==='crossfire' || coverSplit) options.sort((a,b)=>depth(b)-depth(a));
     const prefer=options.find(legal);
     if(prefer) t.hold=prefer;
     occupied.push(t.hold);
@@ -72,9 +80,9 @@ export function stationDefense(layout,order,arena,random) {
   for(const door of doors.slice(0,2)) {
     const pair=c.bots.map(p=>order.assignments.get(p)).filter(t=>t.door?.site===door.site);
     const first=pair.find(t=>t.door===door),second=pair.find(t=>t.door.inner);
-    // Lab has two independent entry corridors into each site. Keep a
+    // Lab and Temple have two independent entry corridors into each site. Keep a
     // gun on each until a contact tells us which side to reinforce.
-    if(!first || !second || c.style==='balanced' || layout.name==='Lab') continue;
+    if(!first || !second || c.style==='balanced' || layout.name==='Temple' || layout.name==='Lab') continue;
     const other=door.posts.find(q=>distance(q,first.hold)>2 && arena.clear(q.x,q.z) && arena.open(q,door.edge));
     if(!other) continue;
     if(arena.open(second.hold,door.edge) && distance(second.hold,first.hold)>3) {
@@ -113,7 +121,7 @@ export function readPressure(c,bots,now) {
     const device=m.kind==='alarm'||m.kind==='sonar';
     const gun=m.kind==='shot' || m.kind==='suppressed';
     const strength=device?1.25:gun?.94:.55;
-    const weight=strength*(1-age/2.4)*(.68+.32*m.quality);
+    const weight=strength*(1-age/2.4)*(.68+.32*m.quality)*(m.repeats>=2 && c.skill>.5?.32:1);
     if(device) {
       if(!events.some(e=>distance(e,m)<3)) events.push({...m,weight});
     } else if(!sources.has(slot) || sources.get(slot).weight<weight) sources.set(slot,{...m,weight});
@@ -151,19 +159,28 @@ export function deployDefense(order,bots,allies,now,left) {
   const [hot,other]=sites;
   // A lone audio contact is enough to face a door, never to abandon a site.
   const likely=hot.score>=1.36-.54*c.skill && hot.score-other.score>.36;
-  const committed=hot.score>2.8-.65*c.skill && hot.score>other.score*1.6;
+  // A train of footsteps with only one visual contact can be a fake.
+  const unconfirmed=c.skill>.52 && hot.lane.seen<2 && left>22;
+  const committed=!unconfirmed && hot.score>2.8-.65*c.skill && hot.score>other.score*1.6;
   if(likely) {
     if(c.focus!==hot.site) {
       c.focus=hot.site;c.since=now;
     }
     c.lastProof=now;
   } else if(now-c.lastProof>1.5) c.focus=null;
-  const respond=likely && (now-c.since>=.85-.75*c.skill || committed);
+  // Lab's two separate doors conceal a split until late. Let Mid shade
+  // towards a lane on multiple independent contacts, keeping both anchors.
+  const split=c.map==='Lab' && hot.score>1 && hot.score-other.score>.4 &&
+    entries.filter(e=>e.door.site===hot.site && e.contacts).length===2;
+  const respond=split || likely && (now-c.since>=.85-.75*c.skill || committed);
   const lane=hot.lane;
   const candidates=[];
   for(const p of bots) {
     const t=task(p),home=entries.find(e=>e.door===t.door);
     if(!home) continue;
+    if(t.helping && t.sentAt!=null && distance(p,t.reinforce)<2) {
+      c.turns=(c.turns||0)+1;c.turnTime=(c.turnTime||0)+(now-t.sentAt);t.sentAt=null;
+    }
     const backup=allies.some(q=>q!==p && distance(q,p)<8 &&
       (p.mastery<.5 || c.floor.open(q,t.door.edge)));
     t.anchor=true;
@@ -180,7 +197,7 @@ export function deployDefense(order,bots,allies,now,left) {
       t.look=hot.lane.door.edge;
     // A probe must have a teammate covering the retreat. Cancel immediately
     // on multiple contacts, time pressure, loss of backup or a man advantage.
-    if(home.seen===1 && home.contacts===1 && !committed && backup && left>28 &&
+    if(!p.brain.protect && p.style!=='anchor' && home.seen===1 && home.contacts===1 && !committed && backup && left>28 &&
         allies.length<=c.enemyCount && p.hp>65 && !p.motion.reloading &&
         (p.style==='aggressive'||c.eco) && distance(p,home.door.edge)<6 &&
         home.mark.z<home.door.edge.z && !t.reinforce) {
@@ -191,8 +208,17 @@ export function deployDefense(order,bots,allies,now,left) {
       }
     }
     if(!t.forward && t.probed) t.probeUntil=0;
+    if(respond && !committed && (t.watchFlank || p.style==='anchor') && t.door.site!==hot.site && t.door.site) continue;
     if(respond && !t.forward && home.score<.4 && t.door!==lane.door && !t.reinforce)
       candidates.push(p);
+    // Fall back behind a second angle on an unsupported, confirmed flood.
+    if(committed && !backup && home.seen>=2 && p.mastery>.4 && p.hp<65 && left>15 && !t.fellBack) {
+      const dest=home.door.posts.find(q=>distance(q,p)>2 && distance(q,home.door.edge)>distance(p,home.door.edge));
+      if(dest) {
+        t.fellBack=true;t.hold=dest;p.plan=0;
+        p.brain.exit=dest;p.brain.disengageUntil=now+1.25;
+      }
+    }
     const threat=home.score>.55?home:respond?lane:null;
     if(threat && threat.score>1.14-.68*p.mastery && (threat.seen || threat.contacts>=2 || threat.score>1.25) &&
         !allies.some(q=>distance(q,threat.door.smoke)<3)) t.screen=threat.door.smoke;
@@ -214,7 +240,7 @@ export function deployDefense(order,bots,allies,now,left) {
     // place. Running across the opening exposes both players together.
     const local=t.door.site===hot.site && distance(t.hold,goal)<11 && c.floor.open(t.hold,goal);
     t.reinforce=local?t.hold:post||hot.site;t.helping=hot.site;t.reinforceUntil=now+3+2*p.mastery;
-    t.cover=goal;p.plan=0;
+    t.cover=goal;t.sentAt=t.lane!==hot.site.name && distance(p,t.reinforce)>3?now:null;p.plan=0;
     if(away) weak--;
     if(t.lane!==hot.site.name) quota--;
   }

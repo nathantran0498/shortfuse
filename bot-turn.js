@@ -1,13 +1,13 @@
-import {signalFor} from './radio-strategy.js';
+import {signalFor} from './radio-strategy.js?v=team3';
 import {distance} from './arena.js';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
-import {bestClue,findTarget} from './bot-ai.js?v=guard1';
+import {bestClue,findTarget} from './bot-ai.js?v=team3';
 import {botCast} from './casting.js?v=rank1';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {botMission,coverWithSmoke} from './tactics.js?v=squad2';
-import {tacticalGoal,workDecision} from './playbook.js?v=squad2';
-import {disengage} from './bot-movement.js?v=squad2';
-import {teamCast,keepWeapon} from './bot-utility.js?v=squad2';
+import {botMission,coverWithSmoke} from './tactics.js?v=team3';
+import {tacticalGoal,workDecision} from './playbook.js?v=team3';
+import {disengage} from './bot-movement.js?v=team3';
+import {teamCast,keepWeapon} from './bot-utility.js?v=team3';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
   const normal=botMission(p,order,objective,player,roster,map,now,left);
@@ -54,7 +54,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   if(p.action || p.kit.dash || p.kit.pulling || p.remote) return {};
   const call=order?.calls?.[p.team];
   const contact=order?.style==='contact' && call?.firstContact===Infinity;
-  const rush=rushing || task?.trade || task?.decoy || (order && !objective.site && p.team &&
+  const rush=rushing || b.press || now<b.boltWindow?.until || task?.trade || task?.decoy || (order && !objective.site && p.team &&
     (order.style==='push' || (order.style==='contact' && !contact) ||
      (call?.execute && now-call.execute<5)) && !clue && !task.rotate);
   const quiet=order && !objective.site && p.team && left>24 && (contact || order.style==='late' ||
@@ -67,6 +67,8 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
     return {target,plan:{goal:b.escape,watch},mode:'rush',rushing:true,clue};
   }
   if(call && target && !rushing && !plan && !handsBusy(p)) {
+    if(b.isolate && now-b.crossThreat?.time<.6 && distance(target,b.crossThreat)>3)
+      disengage(p,b.crossThreat,now,map,roster);
     if(b.alone && now>=b.readyAt) {
       for(const mark of call.reports.values()) {
         if(now-mark.time<1 && distance(mark,target)>3 && distance(mark,p)<18) {

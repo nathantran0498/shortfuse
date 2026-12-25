@@ -49,3 +49,15 @@ test('Balance report counts the stronger squad across side swaps and keeps equal
   assert.equal(styles.push,3);
   assert.equal(defenses.stack,3);
 });
+
+test('Map intervals use the whole reversed-side pair as a block',async()=>{
+  const {report}=await import('../tools/arena/report.mjs');
+  const game=winner=>({map:'lab',winner,ratings:[150,150],
+    stats:[0,1].map(i=>({rounds:1,attacks:i,wins:Number(winner===i),attackWins:i*winner})),
+    rounds:[{style:'push',defense:'balanced'}]});
+  const a=game(1),b=game(0);
+  const interval=pairs=>report(pairs.map(games=>({games}))).layouts.lab.defenseInterval95;
+  assert.deepEqual(interval([[a,b],[b,a]]),[50,50]);
+  assert.deepEqual(interval([[a,a],[b,b]]),[0,100]);
+  assert.equal(interval([[a,b]]),undefined);
+});

@@ -1,4 +1,4 @@
-import {signalFor} from './radio-strategy.js';
+import {signalFor} from './radio-strategy.js?v=team3';
 import {distance,feet} from './arena.js';
 import {pace} from './agents.js?v=options1';
 import {handling} from './recoil.js?v=amore1';
@@ -6,27 +6,39 @@ import {runSpeed,walkSpeed} from './movement.js?v=sonic2';
 import {currentGun} from './loadout.js?v=armory1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=guard1';
+import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=team3';
 import {detourGoal} from './bot-perception.js?v=igl1';
-import {composure} from './bot-profile.js';
+import {composure} from './bot-profile.js?v=team3';
 import {findCover} from './bot-combat.js?v=combat1';
 
 const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
 
-// Probe only a shoulder-width opening that can actually see a remembered
-// contact. Return to the same corner instead of repeatedly wide-swinging.
+// A solo probe exposes one shoulder. A timed partner or recent M700 shot
+// can justify a wider swing, provided the path and sightline are clear.
 export function peekCorner(p,clue,map,now) {
   const b=p.brain;
   if(!p.mastery || !clue || p.motion.reloading || p.remote) return;
-  if(b.peek && now<b.peek.end) return now<b.peek.out?b.peek.edge:b.peek.origin;
-  if(now<b.nextPeek || distance(p,clue)>13) return;
+  const coordinated=b.pair?.until>now && distance(b.pair.watch,clue)<4;
+  if(b.protect && !coordinated) return;
+  const sniper=now<b.boltWindow?.until && b.tracks.get(b.boltWindow.slot);
+  const punish=sniper && distance(sniper,clue)<4;
+  if(coordinated && now<b.pair.at) return p;
+  if(coordinated && !b.pair.started) {
+    b.pair.started=true;
+    b.nextPeek=now;
+  } else if(b.peek && now<b.peek.end && !punish) return now<b.peek.out?b.peek.edge:b.peek.origin;
+  if((now<b.nextPeek && !punish) || distance(p,clue)>(punish?22:13)) return;
   b.nextPeek=now+.5;
-  if(p.mastery<.35 || map.open(p,clue) || Math.random()>p.mastery) return;
+  if(p.mastery<.35 || map.open(p,clue) || (!coordinated && !punish && Math.random()>p.mastery)) return;
   const yaw=angleTo(p,clue);
-  for(const k of [-.75,.75]) {
+  const sign=coordinated?b.pair.side:1;
+  const wide=punish || coordinated || (p.mastery>.65 && p.confidence>.3);
+  const reach=wide && (!coordinated || sign<0 || punish)?1.7:.75;
+  for(const k of [-sign*reach,sign*reach]) {
     const edge={x:p.x+k*Math.cos(yaw),z:p.z-k*Math.sin(yaw)};
     if(!map.clear(edge.x,edge.z) || !map.open(p,edge,.33) || !map.open(edge,clue)) continue;
-    b.peek={edge,origin:{x:p.x,z:p.z},out:now+.18,end:now+.52};
+    b.peek={edge,origin:{x:p.x,z:p.z},out:now+(wide?.46:.18),end:now+(wide?.82:.52)};
+    if(punish) b.boltWindow=null;
     b.nextPeek=now+3;
     return edge;
   }
@@ -100,13 +112,18 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
     b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
   }
   const stopping=p.mastery==null?.115:.02+.14*skill;
+  // Brake against actual momentum just before the weapon is ready.
+  const momentum=Math.hypot(b.vx||0,b.vz||0);
+  const brake=skill>.36 && !closing && range>5 && p.cooldown<stopping+momentum/48 && !b.escape;
+  const pair=b.pair?.until>elapsed && distance(target,b.pair.watch)<4;
+  if(pair) b.strafe=elapsed<b.pair.at?0:b.pair.side;
   // When set at the choke, stay planted for the opening burst rather
   // than strafing into the doorway before the weapon has settled.
   const steady=b.holding && elapsed<b.readyAt+.25 && range>3;
   const moving=steady || closing || p.cooldown<stopping?0:b.strafe;
   if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
   const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
-  const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
+  const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,brake?0:dx*advance-dz*strafe,brake?0:dz*advance+dx*strafe,dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
   if(range>reach || facing>.18 || p.kit.flash || p.kit.stun) return;
   if(p.mastery!=null && (elapsed<b.readyAt || (skill>.32 && range>5 && !plan && !closing && speed>2.6-1.9*skill))) return;
@@ -120,11 +137,11 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const urgent=defuse && (objective.site?!p.team:!!p.team && left<22);
   const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
   const signal=signalFor(p,objective,elapsed);
-  const investigate=!signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
+  const investigate=!b.protect && !signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
     distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
   const detour=!urgent && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const peek=!signal?.goal && !task?.anchor && !urgent && !assigned && !detour && !task?.saving &&
+  const peek=!signal?.goal && (!task?.anchor || b.pair?.until>elapsed || b.boltWindow?.until>elapsed) && !urgent && !assigned && !detour && !task?.saving &&
     peekCorner(p,clue,map,elapsed);
   const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   const quiet=mode==='quiet'||!!detour;
@@ -178,6 +195,7 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
       b.held={since:elapsed,yaw:p.group.rotation.y};
     b.held.last=elapsed;
   } else b.held=null;
-  const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p),Math.max(3,distance(p,look))):0;
-  p.pitch=MathUtils.damp(p.pitch,slope-(p.mastery!=null?.09*(1-p.mastery):quiet&&!clue?.155:.045),7,dt);
+  const aimOffset=p.mastery==null?0:1.2+.42*composure(p)-1.63;
+  const slope=look?Math.atan2(arena.ground(look.x,look.z)-feet(p)+aimOffset,Math.max(3,distance(p,look))):0;
+  p.pitch=MathUtils.damp(p.pitch,slope-(p.mastery!=null?0:quiet&&!clue?.155:.045),7,dt);
 }

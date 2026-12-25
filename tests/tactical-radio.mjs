@@ -139,3 +139,16 @@ test('A blocked line is retried briefly and never crosses a death or round bound
     assert.equal(calls.length,1);
   }
 });
+
+test('A fresh team signal uses the existing radio, expires and respects a player refusal',()=>{
+  const {radio,order,calls,tick,choose,ally}=fixture();
+  order.calls=[{}, {leader:ally,suggestion:{key:'holding',until:3}}];
+  tick(.25);tick(.3);
+  assert.deepEqual(calls,[['Bruma','holding']]);
+  choose(8);tick(1);
+  assert.deepEqual(calls,[['Bruma','holding'],['Coda','no']]);
+  radio.reset();
+  order.calls[1].suggestion.until=.9;
+  tick(.3);
+  assert.equal(calls.length,2);
+});

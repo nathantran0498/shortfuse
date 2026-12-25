@@ -32,7 +32,9 @@ Chạy `node tools/arena/coordination.mjs --json` với Node.js 24. Mỗi bậc 
 
 Cả 120 lần gọi đổi site khi đường an toàn đều được chấp nhận. Cả 480 lượt bot công đều đến trong phạm vi 2 đơn vị bản đồ tính từ vị trí chờ, không vượt rào và đã cầm súng khi hết giai đoạn mua. Có 455 lượt rút dao, 257 lượt nhảy và 263 lượt chém rào. Một lượt có thể thực hiện nhiều hành động. Bài thử chạy ở 30 bước mỗi giây và ghi nhận lệnh động tác bằng bộ mô phỏng.
 
-## Đấu bot 5v5
+## Mốc đối chiếu trước đợt nâng cấp AI
+
+Xem [bộ 760 trận mới](bot-balance.md) để kiểm tra cân bằng theo map. Bảng dưới ghi nhận phiên bản `489c68e` với tập seed riêng.
 
 Chạy `node tools/arena/balance.mjs --pairs 4 --seed 731 --workers 4`. Mỗi cặp bậc được thử trên cả bốn bản đồ và đảo phe xuất phát. Mẫu 152 trận gồm 80 trận cùng bậc và 72 trận liền bậc. Đội bậc cao hơn thắng **50/72 trận** (69,44%, khoảng Wilson 95% từ 58,05% đến 78,87%). Với 8 trận mỗi cặp, chưa đủ dữ liệu để kết luận riêng cho từng cặp bậc.
 

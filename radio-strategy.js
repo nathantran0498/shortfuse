@@ -1,5 +1,5 @@
 import {distance} from './arena.js';
-import {doorways} from './defense.js';
+import {doorways} from './defense.js?v=team3';
 import {roundSeconds} from './rounds.js?v=setup1';
 
 export const go=lane=>({A:'go-a',B:'go-b',mid:'go-mid'})[lane];
@@ -79,7 +79,7 @@ function redirect(ctx,site,viaMid,lurker) {
   order.style=link?'pincer':'default';
   if(order.calls) {
     const c=order.calls[1];
-    c.execute=null;c.switched=true;
+    c.execute=null;c.switched=true;c.combo=null;c.suggestion=null;
   }
   for(const [i,p] of bots.entries()) {
     const t=order.assignments.get(p),flank=p===lurker;

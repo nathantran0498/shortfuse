@@ -255,7 +255,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   const announcements=new Map();
   const loading=new AbortController();
   const buffers=new Map();
-  let master=.65,effectsLevel=1,voiceLevel=1,effectsBus,voiceBus;
+  let master=.65,effectsLevel=1,voiceLevel=1,effectsBus,shotBus,voiceBus;
   const paused=new Set();
   let muffled=false,nextStatic=0;
   const staticSounds=new Set();
@@ -318,6 +318,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
             .then(buffer=>{if(!loading.signal.aborted) buffers.set(name,buffer);}).catch(()=>{});
         }
         effectsBus=context.createGain();effectsBus.connect(output);
+        shotBus=context.createGain();shotBus.connect(effectsBus);
         voiceBus=context.createGain();voiceBus.connect(output);
         voices=createVoiceEffects(context,voiceBus,camera,listener);
         const limiter=context.createDynamicsCompressor();
@@ -338,10 +339,11 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     if(loading.signal.aborted) return;
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
-    const gainAtListener=kind && worldSound?worldSound(kind,source):undefined;
+    const gainAtListener=kind && worldSound?worldSound(kind,source,weaponId):undefined;
     if(!context||disabled||!master||gainAtListener===0 || (source && isolated(source))) return;
     if(kind==='suppressed') name='suppressed';
-    let level=name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
+    const defusing=name==='defuseStart' || name==='defuseHalf';
+    let level=defusing?1.2:name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;
       const distance=Math.hypot(dx,dz);
@@ -352,7 +354,15 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       }
       pan=(dx*camera.matrixWorld.elements[0]+dz*camera.matrixWorld.elements[2])/Math.max(1,distance);
     }
-    const shot=isShot(name);
+    // Give both defuse cues room in the gunfire mix, including shots already
+    // ringing out. Scale by audibility so a distant tap cannot mute the fight.
+    if(defusing && level>.08) {
+      const now=context.currentTime,volume=shotBus.gain;
+      volume.cancelScheduledValues(now);
+      volume.setTargetAtTime(1-.34*Math.min(1,level),now,.008);
+      volume.setTargetAtTime(1,now+.26,.045);
+    }
+    const shot=isShot(name),bus=shot?shotBus:effectsBus;
     const key=shot && weaponId ? name+'-'+weaponId : name;
     if(!buffers.has(key)) {
       if(weatherClips.includes(name)) return;
@@ -365,15 +375,15 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     sound.buffer=buffers.get(key);
     const pitch=shot?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const fixedPitch=name.startsWith('countdown') || name==='defuseStart' || name==='defuseHalf' || name==='smokeWarning'||name==='stormWarning';
+    const fixedPitch=name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
     if(source && context.createStereoPanner) {
       const stereo=context.createStereoPanner();
       stereo.pan.value=Math.max(-1,Math.min(1,pan));
-      gain.connect(stereo).connect(effectsBus);
-    } else gain.connect(effectsBus);
+      gain.connect(stereo).connect(bus);
+    } else gain.connect(bus);
     if(name==='interference') {
       staticSounds.add(sound);
       sound.onended=()=>staticSounds.delete(sound);

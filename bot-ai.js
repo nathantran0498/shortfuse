@@ -1,4 +1,4 @@
-import {recognition,composure} from './bot-profile.js';
+import {recognition,composure} from './bot-profile.js?v=team3';
 import {handling} from './recoil.js';
 import {viewKit} from './remote-effects.js';
 import {runSpeed,walkSpeed,crouchSpeed} from './movement.js?v=pace1';
@@ -63,19 +63,30 @@ function observe(p,key,point,now,kind,quality) {
   return track;
 }
 
-export function hear(p,source,kind,now,arena,random=Math.random) {
+export function hear(p,source,kind,now,arena,random=Math.random,weapon) {
   if(!p.hp || !source.hp || p.team===source.team || source.team===undefined) return;
   const strength=audibility(p.remote||p,source,kind,arena);
   if(viewKit(p)?.deaf && strength<.8) return;
   if(!strength) return;
   if(kind==='bomb') p.brain.bombCue={x:source.x,z:source.z,time:now};
   const last=p.brain.tracks.get(source.slot);
+  if(kind==='shot' && weapon==='m700' && p.mastery>.42)
+    p.brain.boltWindow={until:now+1.14,slot:source.slot};
   if(last && (now-last.time<.07 || (last.kind==='sight' && now-last.time<.16))) return;
   const angle=random()*Math.PI*2;
   const error=(1.6-1.2*(p.mastery??.5))*(1-strength)**2*(kind==='step'?.72:1.15)*random();
   const guess={x:source.x+Math.cos(angle)*error,z:source.z+Math.sin(angle)*error};
   const point=arena.clear(guess.x,guess.z) && arena.open(source,guess)?guess:source;
-  observe(p,source.slot,point,now,kind,strength);
+  const heard=observe(p,source.slot,point,now,kind,strength);
+  // Even human footsteps can be regular. Discount a perfectly straight
+  // repeating pattern, never identify a decoy from its internal slot.
+  if(kind==='step' && last?.kind==='step' && now-last.time<.48) {
+    const interval=now-last.time;
+    const straight=last.vx*heard.vx+last.vz*heard.vz>14;
+    heard.beat=interval;
+    heard.repeats=straight && Math.abs(interval-last.beat)<.065?(last.repeats||0)+1:0;
+    if(heard.repeats>=2 && p.mastery>.5) heard.quality*=.34;
+  }
 }
 
 export function predict(track,now,arena) {

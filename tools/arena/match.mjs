@@ -1,3 +1,5 @@
+import {noteRelease} from '../../teamplay.js';
+import {clearMatchAI,adjustConfidence} from '../../bot-profile.js';
 // CPU-only 5v5 harness. Run one match at a time per worker, restoring RNG
 // afterwards. Share the floor plan and visibility graph, never player state.
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy} from '../../buy-phase.js';
@@ -68,6 +70,7 @@ function motion(p) {
 const yaw=p=>p.group.rotation.y;
 const status=['stun','nearsight','mistSight','flash','deaf','paranoia','slow','suppressed','reveal','quicksand','pressure','chill'];
 const metrics=()=>({kills:0,deaths:0,trades:0,evades:0,shots:0,hits:0,headHits:0,heads:0,casts:0,utilityDamage:0,affected:0,
+  combos:0,pairCalls:0,clutches:0,clutchWins:0,retakes:0,retakeWins:0,rotationTime:0,rotations:0,
   reactions:0,reactionMs:0,firstShots:0,firstShotMs:0,plants:0,defuses:0,rounds:0,wins:0,attacks:0,attackWins:0});
 const noop=()=>{};
 export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=false}={}) {
@@ -79,31 +82,35 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
   const base=walls.length;
   let state=seed>>>0;
   Math.random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  let order,match;
   try {
     return play();
   } finally {
     Math.random=original;
+    clearMatchAI(roster,match,order);
     roster.length=0;walls.length=base;arena.setGates(null);arena.setWalls([]);
   }
 
   function play() {
-    const objective=new Objective(layout,arena),match=new DefuseMatch(true),spotting=createSpotting();
+    match=new DefuseMatch(true);
+    const objective=new Objective(layout,arena),spotting=createSpotting();
     const stats=[metrics(),metrics()],rounds=[];
-    let now,order;
+    let now;
     const left=()=>objective.site?objective.fuse:roundSeconds-now;
     const alive=team=>roster.filter(p=>p.hp && p.team===team);
-    const noise=(kind,source)=>{
+    const noise=(kind,source,weapon)=>{
       if(!kind || source?.team==null || !source.hp) return;
       skills.listen(kind,source);
       for(const p of roster) if(p.hp && p.team!==source.team && !skills.separated(p.remote||p,source))
-        hear(p,source,kind,now,arena);
+        hear(p,source,kind,now,arena,Math.random,weapon);
     };
     const audio={play:(name,_,p)=>noise(noiseKind(name),p)};
     const skills=createSkills({roster,layout,arena,walls,objective,damage:(q,p,v)=>damage(q,p,v),
       fx:noop,sound:(name,o,id)=>noise(noiseKind(name,id),o),
       onCast(p,key) {
         p.stats.casts++;
-        if(!match.buying && alive(1-p.team).some(q=>q.sees(p))) reportCast(order,1-p.team,p.slot,key);
+        if(!match.buying) noteRelease(order,p,key,now);
+        if(!match.buying && alive(1-p.team).some(q=>q.sees(p))) reportCast(order,1-p.team,p.slot,key,p.hero,now);
       },
       alert:(team,_,o)=>signal(team,o,'alarm'),onPing:o=>signal(o.team,o,'sonar')});
     function signal(team,o,kind) {
@@ -135,7 +142,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         castSkills:casts,recoil:new Recoil(),sees:q=>visible(p,q)};
       roster.push(p);
     }
-    const staff=createStaff(roster);
+    match.staff=createStaff(roster);
     function damage(q,p,value,zone) {
       if(!q.hp || q.shield || match.buying) return;
       const before=q.hp+q.armor;
@@ -146,15 +153,18 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         else p.stats.utilityDamage+=before-q.hp-q.armor;
       }
       if(q.hp) return;
-      q.stats.deaths++;
+      q.stats.deaths++;adjustConfidence(q,-.28);
       if(p.team!==q.team) {
-        p.stats.kills++;
+        p.stats.kills++;adjustConfidence(p,.32);
         if(zone==='head') p.stats.heads++;
         if(now-q.lastKill<=3) p.stats.trades++;
         p.lastKill=now;rewardKill(p);pointFor(p,'kill');
         if(zone) disengage(p,q,now,arena,roster);
       }
-      order.calls[1-q.team].enemyCount--;
+      const opposition=order.calls[1-q.team];
+      opposition.enemyCount--;
+      opposition.reports.delete(q.slot);
+      if(opposition.enemyCount===1 && order.calls[q.team].enemyCount>=2) order.calls[q.team].clutch=true;
       pointFor(q,'death');skills.onDeath(q);objective.drop(q);spotting.forget(q);
       reportLoss(alive(q.team),q,now);
       for(const bot of roster) bot.brain.tracks.delete(trackKey(bot,q));
@@ -169,7 +179,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         p.stats.firstShots++;p.stats.firstShotMs+=1000*(now-b.noticedAt);b.fired=true;
       }
       p.stats.shots++;p.shield=0;
-      noise(noiseKind('rifle',gun.id),p);
+      noise(noiseKind('rifle',gun.id),p,gun.id);
       const error=botShot(p,q,gun,now,speed);
       rotation.setFromEuler(angles.set(p.pitch+p.recoil.pitch+Math.atan2(error.vertical,range),
         yaw(p)+p.recoil.yaw-Math.atan2(error.lateral,range),0,'YXZ'));
@@ -214,6 +224,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       if(work) {
         const first=objective.worker!==p;
         const action=objective.hold(p,dt,yaw(p));
+        if(first && action==='plant') noise('bomb',p);
         if(first && action==='defuse') noise('bomb',p);
         if(action==='planted') {p.stats.plants++;pointFor(p,'plant');}
         if(action==='defused') {p.stats.defuses++;pointFor(p,'defuse');}
@@ -254,7 +265,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         refillInventory(p);p.motion.slot=p.guns[1]?1:2;
       }
       arena.setGates(gates);
-      order=callRound(layout,roster,arena,staff);
+      order=callRound(layout,roster,arena,match.staff);
       // Resolve defensive setup at the posts. Stage the attacking routes with
       // the same gate, collision, case pickup and weapon rules as the client.
       prepareBuy(order,roster,arena);
@@ -305,6 +316,11 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       const winner=objective.winner,won=match.sideFor(winner);
       for(const team of [0,1]) {
         const m=stats[match.sideFor(team)];
+        const c=order.calls[team];
+        m.combos+=c.chains||0;m.pairCalls+=c.pairs||0;
+        if(c.clutch) {m.clutches++;m.clutchWins+=Number(team===winner);}
+        if(!team && objective.site) {m.retakes++;m.retakeWins+=Number(!winner);}
+        m.rotations+=c.turns||0;m.rotationTime+=c.turnTime||0;
         m.rounds++;m.attacks+=team;
         if(winner===team) {m.wins++;m.attackWins+=team;}
       }

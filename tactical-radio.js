@@ -1,4 +1,4 @@
-import {briefing,commitPlan,counterPlan,go,proficiency,signalFor} from './radio-strategy.js';
+import {briefing,commitPlan,counterPlan,go,proficiency,signalFor} from './radio-strategy.js?v=team3';
 import {radioLabels} from './radio-lines.js';
 
 export const radioOptions=[...Object.keys(radioLabels),'cancel'];
@@ -46,7 +46,7 @@ function agreement(p,call,plan,order,objective,now) {
 // One short conversation per squad. Replies attach to the original call,
 // never to the last "yes". Game time freezes during pause.
 export function createRadio(player,roster,voices,render) {
-  let open=false,call,time,nextCall,checkAt,pending,declined,accepted;
+  let open=false,call,time,nextCall,checkAt,pending,declined,accepted,lastProposal;
   const announced=new Set();
   const alive=p=>p.hp>0 && p.team===player.team;
   const draw=()=>render(open);
@@ -56,6 +56,7 @@ export function createRadio(player,roster,voices,render) {
   function reset() {
     open=false;call=pending=declined=accepted=null;
     for(const p of roster) if(p.brain) p.brain.signal=null;
+    lastProposal=null;
     time=checkAt=0;nextCall=7;
     announced.clear();
     draw();
@@ -73,7 +74,12 @@ export function createRadio(player,roster,voices,render) {
       // A response acknowledges the original speaker, not a new request.
       // A declined suggestion gives another teammate the next turn.
       if(actor===player) {
-        if(key==='no') {declined=call.actor;accepted=null;}
+        if(key==='no') {
+          declined=call.actor;accepted=null;
+          // Give another proposed lane a turn before returning to routine chatter.
+          lastProposal=call.key;
+          nextCall=Math.min(nextCall,time+4);
+        }
         else if(!call.applied) accepted=call;
       }
       call.until=Math.max(call.until,time+3);
@@ -131,7 +137,10 @@ export function createRadio(player,roster,voices,render) {
       accepted=null;
     }
     if(open) return;
-    if(call ? !call.awaiting || time<call.replyAt : time<nextCall) return;
+    const suggestion=order?.calls?.[team].suggestion;
+    const fresh=!buying && !objective?.site && suggestion?.until>now &&
+      suggestion.key!==lastProposal && time>=nextCall-8;
+    if(call ? !call.awaiting || time<call.replyAt : !fresh && time<nextCall) return;
     const bots=squad.filter(p=>p!==call?.actor &&
       !occupied(p) && p!==objective?.worker && !p.shield);
     if(!bots.length) return;
@@ -177,12 +186,22 @@ export function createRadio(player,roster,voices,render) {
       }
       return;
     }
+    if(fresh && !declined) {
+      const speaker=suggestion.key==='lurk'?bots.find(p=>order.assignments.get(p)?.flank):
+        bots.includes(lead)?lead:bots[0];
+      if(speaker && !counterPlan({actor:speaker,key:suggestion.key},ctx) && send(speaker,suggestion.key)) {
+        lastProposal=suggestion.key;
+        announced.add(lastProposal);
+        return;
+      }
+    }
     const main=player.team && order && !objective.site && go(order.main.name);
     const choice=proposals.find(q=>q.key===main && q.actor===lead) ||
       proposals.find(q=>q.key===main) || proposals.find(q=>q.key!=='holding') || proposals[0];
     if(choice && send(choice.actor,choice.key)) {
       call.proposal=!!ctx.sites && !objective.site && choice.key.startsWith('go-') &&
         (!team || (choice.key===main && choice.actor===lead && order.style==='push'));
+      lastProposal=choice.key;
       announced.add(choice.key);
       declined=null;
     } else if(!choice) {

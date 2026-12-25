@@ -1,26 +1,28 @@
+import {noteRelease} from './teamplay.js?v=team3';
+import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=team3';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
-import {signalFor} from './radio-strategy.js';
+import {signalFor} from './radio-strategy.js?v=team3';
 import {avoidDanger} from './bot-danger.js';
 import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=squad2';
-import {restockBot} from './bot-utility.js?v=economy2';
-import {engage,retreat,navigate,disengage} from './bot-movement.js?v=squad2';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=squad2';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=team3';
+import {restockBot} from './bot-utility.js?v=team3';
+import {engage,retreat,navigate,disengage} from './bot-movement.js?v=team3';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=team3';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=glyph1';
 
-import {createRadio,radioMenu} from './tactical-radio.js?v=squad2';
+import {createRadio,radioMenu} from './tactical-radio.js?v=team3';
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {alloyAge} from './bastion-motion.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {updateGloves} from './myth-motion.js';
-import {coordinate,reportLoss} from './squad.js?v=igl1';
+import {reportLoss} from './squad.js?v=igl1';
 import {inspectDevice,navigationMap} from './bot-perception.js?v=igl1';
 import {createCasings} from './casings.js';
 import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
@@ -37,13 +39,13 @@ import {createSkills,metre,kindOf} from './skills.js?v=rank1';
 import {skillView,holdDevice} from './skill-view.js?v=glyph1';
 import {casting,remoteView} from './casting.js?v=rank1';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
-import {planRound,prepareDefense} from './tactics.js?v=squad2';
+import {prepareDefense} from './tactics.js?v=team3';
 import {chooseRoster,teamSize} from './draft.js?v=glyph1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=options1';
 import {cameraSees,createSpotting} from './spotting.js?v=igl1';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=economy2';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=team3';
 import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {matchProfile,savedName} from './profile.js?v=names1';
@@ -64,7 +66,7 @@ import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=options1';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=radio1';
+import {createWeaponAudio} from './weapon-audio.js?v=team3';
 import {createAbilityVoices} from './ability-voices.js?v=radio1';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
@@ -158,12 +160,12 @@ function canSee(observer,target) {
 let arena, renderer, hands, dashView, state='ready', previous=0, elapsed=0;
 let yaw=0,pitch=0,bob=0,drag=false,hit=0,hurt=0;
 
-function worldSound(kind,source) {
+function worldSound(kind,source,weapon) {
   const emitter=source||player;
   if((emitter===player && player.hp || emitter===following) && state==='play') radar.emit(kind);
   if(state==='play' && (!match || match.phase==='live') && emitter.team!==undefined) {
     skills?.listen(kind,emitter);
-    for(const bot of roster) if(bot!==player && !skills?.separated(bot.remote||bot,emitter)) hear(bot,emitter,kind,elapsed,arena);
+    for(const bot of roster) if(bot!==player && !skills?.separated(bot.remote||bot,emitter)) hear(bot,emitter,kind,elapsed,arena,Math.random,weapon);
   }
   if(!source || source===player) return 1;
   return audibility(listener(),source,kind,arena);
@@ -271,6 +273,7 @@ function spawn(p,respawning=false) {
     syncCamera();
   } else {
     p.brain=createBrain();
+    if(tdm) p.style??=personality(agents[p.hero].role);
     p.scoped=p.aimingDevice=false;
     p.pitch=p.bob=0;
     p.recoil.reset();
@@ -328,10 +331,10 @@ function reset() {
     if(defuse) refillInventory(p);
     spawn(p);
   }
-  if(competitive) {
+  if(match) {
     match.staff??=createStaff(roster);
     order=callRound(objective.layout,roster,arena,match.staff);
-  } else if(match) order=planRound(objective.layout,roster,arena);
+  }
   if(match) prepareBuy(order,roster,arena);
   if(defuse) voices.openRound(roster,round,temple||bank||lab?mapKey:'quay',announcer.duration);
   hud();
@@ -387,6 +390,7 @@ function releaseMatch() {
   marks.clear();
   brass.clear();closeBrass.clear();
   sparks.clear();closeSparks.clear();
+  clearMatchAI(roster,match,order);
   releaseAssets();
   releaseAssets=null;
   // Only the rendered scoreboard and its announcer remain. In particular,
@@ -398,7 +402,6 @@ function releaseMatch() {
     p.endCast=p.castSkills=p.animateCase=p.showCase=null;
     p.contributors?.clear();
   }
-  if(match) match.staff=null;
   roster.length=wallBoxes.length=0;
   order=objective=caseView=barriers=observer=following=bombCamera=null;
   outlines=skills=visual=caster=smokePass=thermal=concussion=null;
@@ -559,8 +562,14 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(enemy) pointFor(by,'kill');
   else p.stats.deaths++;
   reportLoss(alive(p.team),p,elapsed);
-  if(competitive && enemy) {
-    order.calls[by.team].enemyCount--;
+  adjustConfidence(p,-.28);
+  if(enemy) adjustConfidence(by,.32);
+  if(order?.calls) {
+    const opposition=order.calls[1-p.team];
+    opposition.enemyCount--;
+    opposition.reports.delete(p.slot);
+  }
+  if(order?.calls && enemy) {
     const seen=by.brain?.tracks.get(p.slot);
     if(seen?.kind==='sight' && elapsed-seen.time<.3)
       disengage(by,seen,elapsed,navigationMap(by,skills,arena),roster);
@@ -1096,9 +1105,7 @@ function tick(dt) {
   spotting.update(roster,canSee,dt,match?.buying);
   if(!defuse) return;
   if(match && !match.buying && !intermission) for(const team of [0,1]) {
-    if(competitive) directTeam(order,team,alive(team),spotting.reports(team),objective,elapsed,remaining());
-    else if(!objective.site) coordinate(order,team,alive(team),spotting.contacts(team),objective.layout.sites,elapsed,remaining(),
-      team===1?objective.carrier:null);
+    directTeam(order,team,alive(team),spotting.reports(team),objective,elapsed,remaining());
   }
   if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);
@@ -1741,8 +1748,10 @@ try {
     },
     onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {
-      if(competitive && match.phase==='live' && alive(1-p.team).some(q=>canSee(q,p)))
-        reportCast(order,1-p.team,p.slot,key);
+      if(match?.phase==='live') {
+        noteRelease(order,p,key,elapsed);
+        if(alive(1-p.team).some(q=>canSee(q,p))) reportCast(order,1-p.team,p.slot,key,p.hero,elapsed);
+      }
       if(handsBusy(p) && p.motion.slot===4) restoreWeapon(p);
       voices.speak(p,voiceKey);
       const kind=kindOf(p,key);

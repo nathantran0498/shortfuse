@@ -4,6 +4,7 @@ import {ranks} from '../../ranked.js';
 export function report(tasks) {
   const groups={},perRank={},layouts={},styles={},defenses={},matchups={};
   const sides={all:{rounds:0,attackWins:0},equal:{rounds:0,attackWins:0},adjacent:{rounds:0,attackWins:0}};
+  const blocks=new Map();
   const two=n=>Number.isFinite(n)?+n.toFixed(2):null;
   const rate=(n,d)=>d?two(100*n/d):null;
   for(const {games} of tasks) for(const m of games) {
@@ -29,6 +30,24 @@ export function report(tasks) {
       defenses[r.defense]=(defenses[r.defense]||0)+1;
     }
   }
+  // Adjacent-rank pairs reverse the starting sides. Keep each pair intact
+  // when estimating uncertainty rather than treating rounds as independent.
+  for(const {games} of tasks) {
+    const key=games[0].map;
+    if(games.some(g=>g.map!==key)) throw Error('A pair must share one map');
+    if(!blocks.has(key)) blocks.set(key,[]);
+    blocks.get(key).push({
+      n:games.reduce((total,g)=>total+g.rounds.length,0),
+      wins:games.reduce((total,g)=>total+g.stats.reduce((n,t)=>n+t.attackWins,0),0)
+    });
+  }
+  for(const [key,pairs] of blocks) {
+    if(pairs.length<2) continue;
+    const e=layouts[key],p=e.attackWins/e.rounds;
+    const ss=pairs.reduce((sum,b)=>sum+(b.wins-p*b.n)**2,0);
+    const se=Math.sqrt(ss*pairs.length/(pairs.length-1))/e.rounds;
+    e.defenseInterval95=[-1,1].map(sign=>two(100*Math.max(0,Math.min(1,1-p+sign*1.96*se))));
+  }
   for(const entry of [...Object.values(groups),...Object.values(matchups)]) {
     entry.winPct=rate(entry.wins,entry.games);
     const n=entry.games,z=1.96,p=entry.wins/n;
@@ -48,7 +67,8 @@ export function report(tasks) {
     stats[name]={rounds:r.rounds,defenseRounds,defenseWins,defensePct:rate(defenseWins,defenseRounds),
       attackPct:rate(r.attackWins,r.attacks),evades:r.evades,hsPct:rate(r.headHits,r.hits),hsKillPct:rate(r.heads,r.kills),accuracyPct:rate(r.hits,r.shots),
       reactionMs:two(r.reactionMs/r.reactions),firstShotMs:two(r.firstShotMs/r.firstShots),
-      tradeKillPct:rate(r.trades,r.kills),damagePerCast:two(r.utilityDamage/r.casts),
+      combos:r.combos,pairCalls:r.pairCalls,clutchPct:rate(r.clutchWins,r.clutches),retakePct:rate(r.retakeWins,r.retakes),
+      rotationSeconds:two(r.rotationTime/r.rotations),tradeKillPct:rate(r.trades,r.kills),damagePerCast:two(r.utilityDamage/r.casts),
       enemyStatusPerCast:two(r.affected/r.casts),plants:r.plants,defuses:r.defuses};
   }
   return {sides,groups,matchups,stats,layouts,styles,defenses,perRank};

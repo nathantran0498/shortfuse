@@ -186,3 +186,46 @@ test('Cyclone isolates positioned sound, cuts lingering shots and releases its w
   audio.hearing(false,false);
   assert.deepEqual(stopped,started);
 });
+
+test('Both defuse cues cut through existing gunfire without disclosing inaudible taps',async t=>{
+  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const old=globalThis.AudioContext,played=[];
+  t.after(()=>{globalThis.AudioContext=old;});
+  const connect=function(node){this.next=node;return node;};
+  globalThis.AudioContext=class {
+    currentTime=2;
+    state='running';
+    createGain(){
+      const events=[];
+      return {connect,gain:{events,cancelScheduledValues(){events.length=0;},
+        setTargetAtTime(...event){events.push(event);}}};
+    }
+    createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect(){}};}
+    createBuffer(){return {copyToChannel(){}};}
+    createBufferSource(){return {playbackRate:{},connect,start(){played.push(this);},stop(){}};}
+  };
+  const eye={x:0,z:0},camera={position:eye,matrixWorld:{elements:[1,0,0]}};
+  let gain=1;
+  const audio=createWeaponAudio(null,camera,()=>gain,eye,p=>p.blocked);
+  audio.start();
+  audio.play('rifle',1,null,'ak');
+  const guns=played[0].next.next;
+  for(const cue of ['defuseStart','defuseHalf']) {
+    audio.play(cue,0,eye);
+    const tap=played.at(-1);
+    assert.equal(tap.playbackRate.value,1);
+    assert.equal(tap.next.gain.value,1.2);
+    assert.equal(tap.next.next,guns.next);
+    assert.deepEqual(guns.gain.events,[[1-.34,2,.008],[1,2+.26,.045]]);
+    guns.gain.events.length=0;
+  }
+  audio.play('defuseHalf',0,{...eye,blocked:true});
+  gain=0;
+  audio.play('defuseStart',0,eye);
+  assert.equal(played.length,3);
+  gain=.05;
+  audio.play('defuseHalf',0,eye);
+  assert.equal(played.at(-1).next.gain.value,.06);
+  assert.deepEqual(guns.gain.events,[]);
+  audio.endMatch();
+});
