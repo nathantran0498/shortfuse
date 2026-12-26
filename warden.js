@@ -86,7 +86,9 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
     } else if(o.kind==='gate') {
       const a=point(o),axis=o.normal;
       o.box=box(a.clone().addScaledVector(axis,.065),.23);
-      o.span=a.distanceTo(o.end)/metre;
+      // The trace allows epsilon at the exact range limit. Keep that
+      // rounding error out of the renderer's strict span check.
+      o.span=Math.min(E.span,a.distanceTo(o.end)/metre);
       o.previous=new Map();
       const end=o.partner={kind:'gateEnd',key:'E',owner:o.owner,main:o,...o.end,age:0,
         hp:E.hp,h:.19,box:box(o.end.clone().addScaledVector(axis,-.065),.23)};

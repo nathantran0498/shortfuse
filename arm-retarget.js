@@ -103,6 +103,15 @@ class ArmPose extends Group {
     });
     const digits=joints.filter(j=>/^Glove_(thumb|index|middle|ring|little)0[123]/.test(j.name));
     const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig);
+    // These left gloves have a different palm plane from the animation rig.
+    // Distribute its rotation at the wrist instead of folding the back of
+    // the hand in half at the base of the metacarpals.
+    const alignPalm=side==='L' && ['Vitra','Bruma','Miro','Warden'].includes(hero);
+    const palmTurn=alignPalm && rotation([0,0,-36]);
+    const counter=alignPalm && palmTurn.clone().invert();
+    const bridge=alignPalm && joints.filter(j=>j.parent===palm);
+    const pivotPoint=alignPalm && palm.getObjectByName('Glove_indexmetaL').position;
+    const palmOffset=alignPalm && pivotPoint.clone().sub(pivotPoint.clone().applyQuaternion(palmTurn));
     this.sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
@@ -116,7 +125,14 @@ class ArmPose extends Group {
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
       const braced=fitGrip(mode,center,aim);
-      if(mode==='gun' || side==='R' && (mode==='knife' || mode==='rifle'))
+      if(alignPalm && (mode==='knife'||hero==='Warden')) {
+        center.add(point.copy(palmOffset).applyQuaternion(aim));
+        aim.multiply(palmTurn);
+        for(const joint of bridge) joint.quaternion.premultiply(counter);
+      }
+      // The magazine solve can fold the support hand well past the
+      // imported glove's range, even when both end poses are valid.
+      if(hero==='Warden' || mode==='gun' || side==='R' && (mode==='knife' || mode==='rifle'))
         for(const joint of digits) limitFingerRotation(joint);
       palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();

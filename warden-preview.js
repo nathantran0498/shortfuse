@@ -13,7 +13,7 @@ const spec=wardenSpec;
 const rangeX=spec.X.radius.toLocaleString('vi-VN')+' m';
 const info={Q:'Sàn, tường hoặc trần  ·  Tầm đặt 7 m  ·  Đánh chặn trong 8 giây',
   C:'Bán kính 3 m  ·  Trói mục tiêu trong 2,25 giây',
-  E:'Tầm đặt 12 m  ·  Cổng rộng tối đa 5 m  ·  Lộ diện 1,5 giây',
+  E:`Tầm đặt 12 m  ·  Cổng rộng tối đa ${spec.E.span} m  ·  Lộ diện 1,5 giây`,
   X:spec.X.hp+' HP  ·  Bán kính '+rangeX+'  ·  Khóa súng chính 8 giây  ·  Lộ diện 2 giây'};
 const lengths={Q:10.65,C:4.15,E:5.45,X:8.7};
 scene.background=new T.Color(0x121428);

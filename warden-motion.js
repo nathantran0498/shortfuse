@@ -9,7 +9,7 @@ const {smoothstep:S,lerp}=MathUtils;
 export const wardenSkills={
   Q:{name:'Thiết Bị Đánh Chặn',text:'Gắn lên mặt phẳng trên sàn, tường hoặc trần trong 7 m. Sau 0,75 giây, nhấn Q để đánh chặn tối đa 3 mục tiêu trong 8 giây.'},
   C:{name:'Bom Từ Trường',text:'Ném bom xuống sàn để trói đối thủ trong bán kính 3 m trong 2,25 giây.'},
-  E:{name:'Cổng Từ',text:'Gắn đầu phát lên tường trong 12 m. Cổng nối sang tường đối diện cách tối đa 5 m và đánh dấu kẻ địch đầu tiên đi qua.'},
+  E:{name:'Cổng Từ',text:`Gắn đầu phát lên tường trong 12 m. Cổng nối sang tường đối diện cách tối đa ${wardenSpec.E.span} m và đánh dấu kẻ địch đầu tiên đi qua.`},
   X:{name:'Tước Khí Giới',text:'Ném bom '+wardenSpec.X.hp+' HP bám bề mặt. Sau 6 giây, sóng quét 12,5 m làm lộ diện đối thủ và khóa súng chính trong 8 giây.'}
 };
 
@@ -130,7 +130,7 @@ export function wardenRig(rig,first) {
       y+(can?.065:wall?.031:0)+wind*(can?.144:disc?-.045:.045)+drive*(dock?-.103:disc?.11:.054),
       -.43+wind*.109-.193*drive);
     const tilt=q().setFromEuler(new Euler((wall?.96:disc?.48:can?.14:.185)-.41*(1-raise)+.125*lock-.35*wind-.22*drive,
-      wall?.32-.84*drive:disc?-.45*wind:.092*Math.sin(age*2),can?-.23-.32*wind:wall?-.35:disc?-.26*wind:0,'YXZ'));
+      wall?.32-.84*drive:disc?-.45*wind:(can?-.34:0)+.092*Math.sin(age*2),can?-.23-.32*wind:wall?-.35:disc?-.26*wind:0,'YXZ'));
     const offset={Q:.057,C:.071,E:.032,X:.036}[key];
     gripFrame.position.set(0,-offset,0).applyQuaternion(tilt).add(center);
     gripFrame.quaternion.copy(basis).multiply(tilt);

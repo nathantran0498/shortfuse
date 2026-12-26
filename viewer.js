@@ -196,7 +196,13 @@ try {
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const centered=action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
-    fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
+    // Keep both hands in frame even in a narrow character studio.
+    // The side-mounted canister and gate extend further than the discs.
+    const knife=!action && slot===3 && current!=='Defuse';
+    const single=action?.kind==='warden' && (action.key==='C'||action.key==='E');
+    const span=knife?1.22:single?1.32:0;
+    fpCamera.zoom=span && h && w?Math.min(1,w/(span*h)):1;
+    fpCamera.setViewOffset(w,h,h*(knife||centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight;

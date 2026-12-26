@@ -24,7 +24,7 @@ for(const [hero,offset,skills,kinds] of [
     globalThis.self=globalThis;
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
-    const {Vector3,AnimationMixer,Triangle}=await import('three');
+    const {Vector3,AnimationMixer,Triangle,Quaternion}=await import('three');
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
     const {sleeves}=await import('../uniforms.js');
     const {cloneRig}=await import('../scout.js');
@@ -42,6 +42,23 @@ for(const [hero,offset,skills,kinds] of [
     for(const clip of arms.animations) for(const track of clip.tracks) {
       assert(track.name.endsWith('.quaternion') || /^forearm[LR]\.position$/.test(track.name),track.name);
       assert(track.values.every(Number.isFinite));
+      if(hero==='Warden' && /0[123][LR]\.quaternion$/.test(track.name)) {
+        for(let i=3;i<track.values.length;i+=4)
+          assert(Math.abs(track.values[i])>=Math.cos(40*Math.PI/180)-1e-6,clip.name+' '+track.name);
+      }
+    }
+    if(hero==='Warden') {
+      // The downloadable GLB opens in the scan's rest pose. Verify that
+      // neither palm is already deformed by its bind matrices.
+      arms.scene.updateMatrixWorld(true);
+      for(const side of 'LR') {
+        const glove=arms.scene.getObjectByName('WardenGlove'+side);
+        const p=new Vector3(),rest=new Vector3(),attr=glove.geometry.attributes.position;
+        for(let i=0;i<attr.count;i++) {
+          rest.fromBufferAttribute(attr,i);
+          assert(glove.getVertexPosition(i,p).distanceTo(rest)<1e-6,side+' bind vertex '+i);
+        }
+      }
     }
     const rig=hands.scene,observer=cloneRig(rig);
     sleeves(observer,null);
@@ -231,7 +248,10 @@ for(const [hero,offset,skills,kinds] of [
     const mixer=new AnimationMixer(rig);
     for(const clip of hands.animations) {
       mixer.clipAction(clip).play();
-      for(let i=0;i<clip.duration*60;i++) {mixer.update(1/60);verify(clip.name);}
+      for(let i=0;i<clip.duration*60;i++) {
+        mixer.update(1/60);verify(clip.name);
+        if(hero==='Warden') checkFingerLimits(clip.name);
+      }
       mixer.stopAllAction();
     }
     // Check contact on the actual replacement skeleton, including the
@@ -265,6 +285,20 @@ for(const [hero,offset,skills,kinds] of [
       motion.weaponId=id;
       motion.play(knife?'KnifeHold':pistol?'Fire':'AKHold');
       verify(id);
+      // Measure against the imported glove's bind, independent of the
+      // camera and arm direction. A folded palm can still pass tip checks.
+      const checkPalm=clip=>{
+        if(hero!=='Warden' && !(knife && ['Miro','Vitra','Bruma'].includes(hero))) return;
+        const skin=gloves[1].glove.skeleton;
+        const wrist=skin.getBoneByName('Glove_wristL');
+        const inverse=bone=>skin.boneInverses[skin.bones.indexOf(bone)];
+        for(const joint of wrist.children.filter(b=>b.name.endsWith('metaL'))) {
+          const rest=inverse(wrist).clone().multiply(inverse(joint).clone().invert());
+          const delta=joint.quaternion.angleTo(new Quaternion().setFromRotationMatrix(rest));
+          assert(delta<.39,hero+' '+clip+' folded '+joint.name+' '+delta);
+        }
+      };
+      checkPalm(id);
       const pad=(side,digit)=>{
         const skin=gloves[side==='R'?0:1].glove.skeleton;
         const tip=skin.getBoneByName('Glove_'+digit+'03'+side);
@@ -292,6 +326,7 @@ for(const [hero,offset,skills,kinds] of [
           for(const digit of ['thumb','index','middle','ring','little'])
             assert(gap[digit]<.002,hero+' '+action+' '+digit+' gap '+gap[digit]);
           checkFingerLimits(action);
+          checkPalm(action);
         }
         continue;
       }
@@ -358,12 +393,16 @@ for(const [hero,offset,skills,kinds] of [
       let previous;
       for(let frame=0;frame<370 && motion.active?.endsWith('Reload');frame++) {
         verify(id+' reload');
-        if(pistol) checkFingerLimits(id+' reload');
+        if(pistol || hero==='Warden') checkFingerLimits(id+' reload');
         if(motion.time>=contacts[0]) {
           contacts.shift();
           const fresh=pistol || id==='ak' || motion.time>.975;
           const mag=gun.getObjectByName((pistol?'':'AK')+(fresh?'Fresh':'')+'Magazine');
           assert.equal(mag.scale.x,1);
+          if(hero==='Warden') {
+            const {collisions}=gripSurface(mag,'device')(gloves[1].glove);
+            assert.deepEqual(collisions,{},id+' magazine at '+motion.time);
+          }
           const gap=magazineGap(mag);
           assert(gap<.014,id+' detached magazine '+gap+' at '+motion.time);
         }

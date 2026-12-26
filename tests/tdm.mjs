@@ -101,9 +101,10 @@ test('Every hero gets full basic abilities with independent 20-second charge tim
       tickKit(p,14.99);
       assert.equal(p.kit[key],0,hero+' '+key);
       tickKit(p,.01);
-      assert.equal(p.kit[key],1);
+      const gate=hero==='Warden' && key==='E';
+      assert.equal(p.kit[key],gate?0:1);
       tickKit(p,5);
-      assert.equal(p.kit[key],max);
+      assert.equal(p.kit[key],gate?0:max);
       assert.equal(p.kit.cooldown,0);
     }
   }

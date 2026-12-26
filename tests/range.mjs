@@ -17,7 +17,8 @@ test('Practice fully equips every agent and restores each spent charge or ultima
       tickKit(p,.999);
       assert.equal(p.kit[key],key==='X'?0:max-1);
       tickKit(p,.001);
-      assert.equal(p.kit[key],max);
+      // A deployed gate holds its charge. Its one-second clock starts on destruction.
+      assert.equal(p.kit[key],hero==='Warden' && key==='E'?0:max);
       assert.deepEqual(p.kit.refills[key],[]);
     }
   }

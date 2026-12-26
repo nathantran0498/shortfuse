@@ -55,9 +55,9 @@ test('C follows its mounting plane, reacts on contact, and can rewind without sc
 
 test('E conceals both poles, supports early destruction and applies the timed reveal',()=>{
   const e=wardenView('E');
-  assert.throws(()=>e.update({age:1,span:5.1}),RangeError);
+  assert.throws(()=>e.update({age:1,span:10.1}),RangeError);
   assert.equal(e.update({age:1,enemyDistance:2.76}).hidden,true);
-  assert.equal(e.update({age:1,span:5,enemyDistance:2.75}).hidden,false);
+  assert.equal(e.update({age:1,span:10,enemyDistance:2.75}).hidden,false);
   const frame=(age,brokenAt)=>e.update({age,triggerAt:2,brokenAt});
   assert.equal(frame(2.64).revealed,false);
   assert.equal(frame(2.65).revealed,true);

@@ -166,7 +166,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     }
     for(const p of roster) p.plan=0;
   }
-  function remove(o,refund=false) {
+  function remove(o,refund=false,retiring=false) {
+    if(refund && o.kind==='gateEnd') o=o.main;
     if(!objects.delete(o)) return;
     remotes.delete(o);
     if(o.kind==='gateEnd'||wardenKeys[o.kind]) warden.detach(o);
@@ -180,8 +181,13 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       o.target.kit.pulling=false;
     }
     if(o.reserved) p.kit.placed[o.key]--;
-    if(refund && o.kind==='gate') p.kit.cooldown=0;
     if(refund) p.kit[o.key]=Math.min(agents[p.hero][o.key].max,p.kit[o.key]+1);
+    else if(o.kind==='gate' && !retiring) {
+      // Removing either endpoint detaches the pair. Only the main emitter
+      // starts the clock, including when it burns out after detection.
+      if(p.kit.refills) p.kit.refills.E.push(p.kit.refillSeconds??20);
+      else p.kit.cooldown=45;
+    }
     else if(!p.kit.refills && (o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume)) p.kit.cooldown=45;
     if(o.hp!==undefined && !refund) fx('break',o,.48);
   }
@@ -208,11 +214,11 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   function onRespawn(p) {
     // Retire old devices before equipping the new life.
-    for(const o of objects) if(o.owner===p && (p.kit.refills || setupSkills.has(o.kind))) remove(o);
+    for(const o of objects) if(o.owner===p && (p.kit.refills || setupSkills.has(o.kind))) remove(o,false,true);
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
-    for(const o of objects) if(wardenKeys[o.kind]||o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
+    for(const o of objects) if(wardenKeys[o.kind]||o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o,false,true);
     for(const p of roster) {
       // Wild Mist affects both teams. Preserve any remaining sandstorm time.
       p.kit.nearsight=Math.min(p.kit.nearsight,p.kit.stormSight||0);

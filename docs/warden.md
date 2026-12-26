@@ -8,7 +8,7 @@ Có thể chọn Warden ở Đặt Bom, Xếp hạng, Cảng Đôi và Trường
 | --- | --- | ---: | --- | --- |
 | Q | Thiết Bị Đánh Chặn | $300 | 1 | Chuẩn bị 0,75 giây, hoạt động 8 giây |
 | C | Bom Từ Trường | $250 | 1 | Trói trong 2,25 giây |
-| E | Cổng Từ | Miễn phí | 1 | Hồi 45 giây |
+| E | Cổng Từ | Miễn phí | 1 | Hồi 45 giây khi cổng bị phá |
 | X | Tước Khí Giới | 8 điểm ultimate | 1 lần khi đủ điểm | Nạp 6 giây sau khi bám, khóa súng chính 8 giây |
 
 **Tổng chi phí mua đủ Q và C là $550.**
@@ -36,18 +36,18 @@ Ngoại lệ Q Suture chỉ áp dụng cho Thiết Bị Đánh Chặn của Ward
 
 ## C · Bom Từ Trường
 
-Trang bị và ném một quả bom từ trường. C bị khóa trong barrier phase. Bom nổ khi **chạm đất**. Vùng nổ bám theo bề mặt sàn, kể cả trên dốc.
+Trang bị và ném một quả bom từ trường. Khi ngắm, C không hiện hình chiếu quỹ đạo hay vùng nổ dự kiến. C bị khóa trong barrier phase. Bom nổ khi **chạm đất**. Vùng nổ bám theo bề mặt sàn, kể cả trên dốc.
 
 Mọi kẻ địch trong bán kính **3 m** tại thời điểm nổ bị trói với tâm vụ nổ trong **2,25 giây**. Mục tiêu vẫn có thể di chuyển bên trong vùng nhưng không thể rời khỏi bán kính đó. Tâm trói cố định tại điểm nổ.
 
 ## E · Cổng Từ
 
 1. Chọn một bức tường trong **12 m** để đặt đầu phát thứ nhất. Thiết bị tự bắn đầu phát thứ hai sang tường đối diện.
-2. Hai bức tường phải **song song**, đối diện nhau và cách nhau **không quá 5 m**. Khi hai đầu kết nối, cổng tàng hình. Tầm phát hiện là **2,75 m**.
+2. Hai bức tường phải **song song**, đối diện nhau và cách nhau **không quá 10 m**. Khi hai đầu kết nối, cổng tàng hình. Tầm phát hiện là **2,75 m**.
 3. **Kẻ địch đầu tiên** bước qua cổng bị làm chậm ngay. Từ lúc này, đối phương có **0,65 giây** để phá ít nhất một trong hai đầu phát.
 4. Nếu cả hai đầu vẫn nguyên vẹn khi hết thời gian phản ứng, mục tiêu bị lộ diện trong **1,5 giây**. Phá một trong hai đầu kịp thời sẽ ngăn lần lộ diện đó.
 
-Mỗi đầu phát có **40 HP**. Cổng giảm **50%** tốc độ di chuyển trong **1,5 giây**. E có **1 lượt miễn phí** và bắt đầu hồi **45 giây** từ lúc đặt. Có thể đặt E trong giai đoạn mua đồ. Cổng chỉ bắt đầu phát hiện sau khi rào hạ.
+Mỗi đầu phát có **40 HP**. Cổng giảm **50%** tốc độ di chuyển trong **1,5 giây**. E có **1 lượt miễn phí** và chỉ bắt đầu hồi **45 giây** khi một đầu bị phá hoặc cổng tự hủy sau khi kích hoạt xong. Thu hồi cổng trong giai đoạn mua đồ sẽ trả lại lượt dùng ngay. Ở Cảng Đôi và Trường Tập Bắn, thời gian hồi sau khi cổng bị phá lần lượt là **20 giây** và **1 giây**. Cổng chỉ bắt đầu phát hiện sau khi rào hạ.
 
 ## X · Tước Khí Giới
 

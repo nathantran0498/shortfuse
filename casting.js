@@ -93,6 +93,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
+    if(kind==='gate' && live) {notify('Cổng Từ đã được đặt');return;}
     if(kind==='interceptor' && live) {
       if(!skills.cast(player,key,yaw,pitch,match?.buying))
         notify(match?.buying?'Chờ rào mở':live.disabled?'Thiết bị bị ngắt mạch':live.activateAt!=null?'Đang đánh chặn':'Đang chuẩn bị thiết bị');

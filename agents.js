@@ -104,11 +104,13 @@ export function useSkill(p,key) {
     // A recall restores the charge, never the right to sell it.
     if(k.refundable[key]) k.refundable[key]--;
     k[key]--;
+    // Both gate endpoints share one charge until the gate breaks.
+    if(key==='E' && p.hero==='Warden') return;
     if(k.refills) {
       k.refills[key].push(k.refillSeconds??20);
       return;
     }
-    if(key==='E' && (p.hero==='Suture'||p.hero==='Warden')) k.cooldown=45;
+    if(key==='E' && p.hero==='Suture') k.cooldown=45;
     if(key==='E' && agents[p.hero].E.max===2) {
       if(k.extra) k.extra=false;
       else k.cooldown=45;

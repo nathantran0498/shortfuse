@@ -88,15 +88,34 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
         assert.ok(cam.position.toArray().every(Number.isFinite));
         assert.equal(weapon.visible,false);
         assert.ok(device.matrixWorld.elements.every(Number.isFinite));
+        if(first) for(const side of 'LR') {
+          const {bones}=hands.getObjectByName('WardenGlove'+side).skeleton;
+          for(const joint of bones) if(/0[123][LR]$/.test(joint.name)) {
+            assert(Math.abs(joint.quaternion.w)>=Math.cos(40*Math.PI/180)-1e-6,
+              key+' '+age+' '+joint.name+' over 80 degrees');
+          }
+        }
         return device.getWorldPosition(new T.Vector3());
       };
       sample(.43);sample(.9);
       if(first && !perform) {
         const check=gripSurface(device,'device');
         for(const side of key==='Q'||key==='X'?'LR':'R') {
-          const {collisions,gap}=check(hands.getObjectByName('WardenGlove'+side));
+          const glove=hands.getObjectByName('WardenGlove'+side);
+          const {collisions,gap}=check(glove);
+          if(key==='C') {
+            // Surface contact alone can leave all five fingers fanned
+            // across one side of the canister. Check the opposing grip.
+            const pad=name=>{
+              const joint=glove.skeleton.getBoneByName('Glove_'+name+'03R');
+              return device.worldToLocal(joint.localToWorld(new T.Vector3(0,.016,0)));
+            };
+            const fingers=['index','middle','ring','little'].map(pad);
+            assert(pad('thumb').z>0 && fingers.every(p=>p.z<0));
+            assert(fingers.slice(1).every((p,i)=>p.y<fingers[i].y));
+          }
           assert.deepEqual(collisions,{},key+' '+side+' '+JSON.stringify(collisions));
-          for(const finger of ['thumb','index','middle','ring','little'])
+          for(const finger of ['wrist','thumb','index','middle','ring','little'])
             assert.ok(gap[finger]<.003,key+' '+side+' '+finger+' '+gap[finger]);
         }
       }

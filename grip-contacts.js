@@ -1,7 +1,7 @@
 import {weaponGrips} from './weapon-grips.js';
 import {deviceGrips} from './device-grips.js';
 import {deviceContact} from './device-contact.js';
-import {supportPoses} from './support-poses.js';
+import {supportPoses,magazinePoses} from './support-poses.js';
 import {pistolPoses} from './pistol-poses.js?v=palm3';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
@@ -129,6 +129,7 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
   const left=side==='L';
   const hand=fittedGrip(pistolPoses[hero+side],side,palm,pistol);
   const support=fittedGrip(left?supportPoses[hero]:weaponGrips[hero],side,palm);
+  const carried=left && fittedGrip(magazinePoses[hero],side,palm);
   const devices=fittedGrip(deviceGrips[hero+side],side,palm);
   // The viewer owns its own mixer, separate from the gameplay controller.
   for(const gun of [long,pistol]) if(gun) gun.userData.magTime??=0;
@@ -155,9 +156,21 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     const mag=carriedMagazine(gun,id,t);
     magFrame.multiplyQuaternions(gun.quaternion,mag.quaternion);
     magPoint.copy(mag.position).applyQuaternion(gun.quaternion).add(gun.position);
+    const slide=floorPlateSlide(spec,t);
+    const grip=carried?.[id] ?? (rifle?null:carried?.pistol);
+    if(grip) {
+      // The whole hand follows the socket. This avoids forcing longer
+      // fingers to reach the same narrow line on every magazine.
+      shift.copy(grip.shift);
+      // Fingers already sit 5 mm lower on the short base plate.
+      shift.y-=slide*.001*(grip===carried.pistol?17/22:1);
+      center.lerp(shift.applyQuaternion(magFrame).add(magPoint),weight);
+      aim.slerp(turn.multiplyQuaternions(magFrame,grip.pose),weight);
+      grip.apply(weight);
+      return;
+    }
     pose.copy(magFrame).invert().multiply(aim);
     knuckles();
-    const slide=floorPlateSlide(spec,t);
     const y=spec.index[1]-slide;
     shift.fromArray(spec.index);
     shift.y-=slide;

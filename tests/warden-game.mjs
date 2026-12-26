@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,BoxGeometry,Mesh,Vector3} from '../vendor/three.module.min.js';
 import {createArena,distance} from '../arena.js';
-import {startKit,pace} from '../agents.js';
+import {startKit,pace,tickKit} from '../agents.js';
+import {hasPlacement} from '../placement-view.js';
+import {equipPractice} from '../range-rules.js';
+import {TeamDeathmatch} from '../tdm.js';
 import {createSkills,metre} from '../skills.js';
 import {interceptPoint} from '../warden.js';
+import {wardenSetup} from '../warden-bot.js';
 import {prepareDefense} from '../tactics.js';
 import {teamCast,keepWeapon} from '../bot-utility.js';
 import {sequence} from '../teamplay.js';
@@ -85,6 +89,8 @@ test('Q arms in buy, needs a live recast, fires three times at least 650 ms apar
 
 test('C binds only enemies present at floor impact and releases on time',()=>{
   const {s,w,b,m,step,throwAt,arena}=match();
+  assert(!hasPlacement('magnet'));
+  for(const kind of ['interceptor','gate','disarm']) assert(hasPlacement(kind));
   m.z=b.z;m.x=-1;
   assert(!s.cast(w,'C',0,0,true));
   const o=throwAt('C');
@@ -107,7 +113,7 @@ test('E needs two walls, hides, trips on the first crossing, and either 40 HP en
     assert(!s.cast(w,'E',0,-.3,true));
     assert(s.cast(w,'E',Math.PI/2,-.3,true));
     const g=s.owned(w,'gate');
-    assert.equal(w.kit.cooldown,45);
+    assert.equal(w.kit.cooldown,0);
     assert.equal(g.partner.hp,40);assert.equal(g.hp,40);
     step(1,true);render(g);
     assert(!s.detectable(g,b.team,b));
@@ -115,11 +121,57 @@ test('E needs two walls, hides, trips on the first crossing, and either 40 HP en
     assert.equal(pace(b),.5);assert(g.trigger);
     step(.64);
     assert(!b.kit.reveal);
+    assert.equal(w.kit.cooldown,0);
     if(destroy) s.hitObject(destroy==='main'?g:g.partner,40,b.team);
     step(.01);
     assert.equal(b.kit.reveal,destroy?0:1.5);
     assert(!s.objects.has(g) && !s.objects.has(g.partner));
+    assert.equal(w.kit.cooldown,destroy?44.99:45);
+    assert.equal(w.kit.E,0);
   }
+});
+
+test('E stays spent until the gate breaks, then refills once on the mode clock',()=>{
+  for(const seconds of [45,20,1]) {
+    const {s,w,b,step}=match(lane);
+    if(seconds===1) equipPractice(w,'Warden');
+    if(seconds===20) {
+      w.guns={};
+      new TeamDeathmatch().spawn(w);
+    }
+    assert(s.cast(w,'E',Math.PI/2,-.3));
+    const g=s.owned(w,'gate');
+    s.hitObject(g,39,b.team);
+    s.hitObject(g.partner,40,w.team);
+    step(46);
+    assert.equal(w.kit.E,0);
+    assert.equal(w.kit.cooldown,0);
+    assert.deepEqual(w.kit.refills?.E??[],[]);
+    assert(!s.cast(w,'E',Math.PI/2,-.3));
+    s.hitObject(g.partner,40,b.team);
+    assert(!s.objects.has(g));
+    if(w.kit.refills) assert.deepEqual(w.kit.refills.E,[seconds]);
+    else assert.equal(w.kit.cooldown,seconds);
+    tickKit(w,seconds-.01);assert.equal(w.kit.E,0);
+    tickKit(w,.01);assert.equal(w.kit.E,1);
+    assert(s.cast(w,'E',Math.PI/2,-.3));
+  }
+});
+
+test('E refunds either endpoint during buy without starting a cooldown or leaking a timer into the next round',()=>{
+  const {s,w}=match(lane);
+  for(const side of ['main','partner']) {
+    assert(s.cast(w,'E',Math.PI/2,-.3,true));
+    const g=s.owned(w,'gate');
+    s.remove(side==='main'?g:g.partner,true);
+    assert.equal(w.kit.E,1);
+    assert.equal(w.kit.cooldown,0);
+    assert.equal(w.kit.placed.E,0);
+    assert.equal(s.objects.size,0);
+  }
+  assert(s.cast(w,'E',Math.PI/2,-.3,true));
+  s.endRound();
+  assert.equal(w.kit.cooldown,0);
 });
 
 test('X has exactly 100 HP. A final hostile point of damage at 5.99 seconds cancels everything',()=>{
@@ -268,14 +320,31 @@ test('Q follows slanted mesh normals and rejects unsupported edges and surfaces 
   }
 });
 
-test('E reaches the first wall at 12 m without increasing the 5 m gate span',()=>{
-  for(const [d,span,valid] of [[12*metre,5*metre,true],[12*metre+.01,4,false],[8,5*metre+.01,false]]) {
+test('E can reach a wall at 12 m and span up to 10 m across the lane',()=>{
+  for(const [d,span,valid] of [[12*metre,10*metre,true],[8,7*metre,true],[12*metre+.01,4,false],[8,10*metre+.01,false]]) {
     const {s,w}=match([[-2,11,.2,18,4],[span-1.8,11,.2,18,4]]);
     const yaw=Math.asin(1.9/d);
     assert.equal(s.preview(w,'gate',yaw,0).valid,valid);
     assert.equal(!!s.cast(w,'E',yaw,0),valid);
-    if(valid) assert(Math.abs(s.owned(w,'gate').span-5)<1e-6);
+    if(valid) {
+      const g=s.owned(w,'gate');
+      assert(Math.abs(g.span-span/metre)<1e-6);
+      render(g);
+    }
   }
+});
+
+test('Warden can line up a gate on two narrow pillars 10 m apart and catch a crossing at the far end',()=>{
+  const half=5*metre;
+  const {w,b,s,step,site}=match([[-half-.1,14,.2,.5,4],[half+.1,14,.2,.5,4]],1);
+  assert(wardenSetup(w,s,site,'E'));
+  const g=s.owned(w,'gate');
+  assert(Math.abs(g.span-10)<1e-6);
+  b.x=half-.4;b.z=13;
+  step(.5);
+  b.z=15;step(.01);
+  assert.equal(g.target,b);
+  assert(b.kit.gateSlow);
 });
 
 test('X warning follows the ground at the 12.5 m scan boundary even on a wall',()=>{

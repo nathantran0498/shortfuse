@@ -4,7 +4,7 @@ import {wardenDevice} from './warden-devices.js';
 import {metre} from './sand.js';
 import {makeSensor} from './coda-devices.js?v=sonic2';
 
-const placements=new Set(['interceptor','gate','magnet','disarm','rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
+const placements=new Set(['interceptor','gate','disarm','rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
   'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm','cyclone']);
 export const hasPlacement=kind=>placements.has(kind);
 const up=new T.Vector3(0,1,0);

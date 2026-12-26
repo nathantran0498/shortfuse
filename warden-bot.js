@@ -22,7 +22,7 @@ export function wardenSetup(p,skills,watch,key,buying=false,entrance=null) {
   if(gate && level>.2) {
     // Aim at both sides of the reported lane, including narrow door frames
     // near the limit of the handheld emitter's reach.
-    for(const side of [-1,1]) for(const width of [1.1,2.4]) {
+    for(const side of [-1,1]) for(const width of [1.1,2.4,wardenSpec.E.span*metre/2]) {
       angles.push(bearing(p,{x:watch.x+side*width*Math.cos(approach),z:watch.z-side*width*Math.sin(approach)}));
     }
   }
