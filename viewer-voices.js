@@ -1,18 +1,19 @@
 import {radioLabels} from './radio-lines.js';
-import {voiceLibrary} from './ability-voices.js?v=radio1';
+import {voiceLibrary} from './ability-voices.js?v=wardenVA1';
 import {agents} from './agents.js?v=brumaVO1';
+import {roundLines} from './round-voices.js?v=wardenVA1';
 
 const groups=[
   ['Đặc vụ','lock','Q','C','E','invalid'],
   ['Chiến thuật',...Object.keys(radioLabels)],
   ['Chiêu cuối','ally','enemy'],
-  ['Tình huống','c-detect','e-detect','e-first-detect','e-recast','x-first-detect','x-destroyed'],
+  ['Tình huống','q-first-intercept','c-detect','e-detect','e-first-detect','e-recast','x-first-detect','x-destroyed'],
   ['Giao tranh','kill','headshot','mirror','c-kill','x-kill','x-nearsighted-kill','ace']
 ];
 const labels={
   ...radioLabels,
   lock:'Khóa đặc vụ',ally:'X · Đồng minh',enemy:'X · Đối phương',invalid:'Đặt sai vị trí',
-  'c-detect':'C · Phát hiện địch','e-detect':'E · Phát hiện địch','e-recast':'E · Tái kích hoạt',
+  'q-first-intercept':'Q · Đánh chặn lần đầu','c-detect':'C · Phát hiện địch','e-detect':'E · Phát hiện địch','e-recast':'E · Tái kích hoạt',
   'e-first-detect':'E · Phát hiện đầu tiên','x-first-detect':'X · Phát hiện địch','x-destroyed':'X · Bản sao biến mất',
   mirror:'Hạ đối thủ cùng đặc vụ',kill:'Hạ địch',headshot:'Headshot',ace:'ACE','c-kill':'Hạ địch bằng C','x-kill':'Hạ địch bằng X',
   'x-nearsighted-kill':'X · Hạ địch bị cận thị'
@@ -21,11 +22,20 @@ const labels={
 const mapNames={quay:'Khu Cảng Bỏ Hoang',bank:'Phi Vụ Thế Kỷ',lab:'Phòng Thí Nghiệm',temple:'Ngôi Đền Cổ'};
 const sections={map:'Mở đầu bản đồ',ally:'Về đồng minh',enemy:'Về đối phương'};
 function subject(kind,target) {
+  if(kind==='reply')return target;
   if(kind==='map') return mapNames[target];
-  return target.split('-').map(id=>agents[id].label||id).join(' hoặc ');
+  return target.split('-').map(id=>agents[id]?.label||id).join(' hoặc ');
 }
 
-export function voicePlayer() {
+// In a single-agent preview, the other speakers are not available in the roster.
+export function incomingLines(hero){
+  return Object.keys(agents).filter(id=>id!==hero).flatMap(id=>roundLines(id)
+    .filter(line=>line.kind!=='map'&&line.target.split('-').includes(hero))
+    .map(({key,kind,clips})=>({key:id+'-'+key,kind:'reply',clips,
+      target:(agents[id].label||id)+(kind==='ally'?' · Đồng minh':' · Đối phương')})));
+}
+
+export function voicePlayer(roster=agents) {
   const $=id=>document.getElementById(id);
   const audio=new Audio(),tracks=[],list=$('lines'),seek=$('seek');
   let hero,index=0;
@@ -78,12 +88,18 @@ export function voicePlayer() {
   function load(id) {
     if(hero===id) return;
     stop();hero=id;
-    $('speaker').textContent=agents[id].label||id;
+    $('speaker').textContent=agents[id]?.label||id;
     tracks.length=0;list.replaceChildren();
     const lines=voiceLibrary(id);
-    const library=new Map(lines.map(g=>[g.key,g]));
+
     const contextual=Object.entries(sections).map(([kind,heading])=>
       [heading,...lines.filter(line=>line.kind===kind).map(line=>line.key)]);
+    if(id==='Warden'){
+      const replies=incomingLines(id);
+      lines.push(...replies);
+      contextual.push(['Đặc vụ khác nói về Warden',...replies.map(r=>r.key)]);
+    }
+    const library=new Map(lines.map(g=>[g.key,g]));
     for(const [heading,...keys] of [...groups,...contextual]) {
       if(!keys.some(k=>library.has(k))) continue;
       const head=document.createElement('div');
@@ -95,7 +111,7 @@ export function voicePlayer() {
         const {clips,kind,target}=library.get(key);
         const row=document.createElement('div'),text=document.createElement('span');
         row.className='line';
-        text.textContent=kind?subject(kind,target):labels[key]||key+' · '+agents[id][key].name;
+        text.textContent=kind?subject(kind,target):labels[key]||key+' · '+roster[id][key].name;
         row.append(text);list.append(row);
         clips.forEach((name,n)=>{
           const button=document.createElement('button'),i=tracks.length;

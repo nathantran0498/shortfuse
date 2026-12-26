@@ -1,3 +1,6 @@
+import {weaponGrips} from './weapon-grips.js';
+import {deviceGrips} from './device-grips.js';
+import {deviceContact} from './device-contact.js';
 import {supportPoses} from './support-poses.js';
 import {pistolPoses} from './pistol-poses.js?v=palm3';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
@@ -122,10 +125,11 @@ function fittedGrip(poses,side,palm,pistol) {
   return result;
 }
 
-export function gripContacts(side,palm,pistol,long,knife,hero) {
+export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
   const left=side==='L';
   const hand=fittedGrip(pistolPoses[hero+side],side,palm,pistol);
-  const support=left && fittedGrip(supportPoses[hero],side,palm);
+  const support=fittedGrip(left?supportPoses[hero]:weaponGrips[hero],side,palm);
+  const devices=fittedGrip(deviceGrips[hero+side],side,palm);
   // The viewer owns its own mixer, separate from the gameplay controller.
   for(const gun of [long,pistol]) if(gun) gun.userData.magTime??=0;
   const fingers=digits.map(name=>{
@@ -185,12 +189,12 @@ export function gripContacts(side,palm,pistol,long,knife,hero) {
     const distance=rest.distanceTo(target.fromArray(neutral[mode][side]).multiplyScalar(.001));
     const weight=1-MathUtils.smoothstep(distance,.002,rifle?(left?.19:.12):.066);
     if(!weight) return;
-    const contact=rifle && support?support[id||'ak']:mode==='gun' && hand?.[id==='bm93r'?'p228':id||'usp'];
+    const contact=blade?support?.knife:rifle?support?.[id||'ak']:hand?.[id==='bm93r'?'p228':id||'usp'];
     if(contact) {
       center.lerp(target.copy(contact.shift).applyQuaternion(gun.quaternion).add(gun.position),weight);
       aim.slerp(turn.multiplyQuaternions(gun.quaternion,contact.pose),weight);
       contact.apply(weight);
-      return rifle?weight:0;
+      return rifle && left?weight:0;
     }
     pose.copy(left?(rifle?cradle:brace):trigger);
     const rail=rails[id]||rails.ak;
@@ -257,6 +261,18 @@ export function gripContacts(side,palm,pistol,long,knife,hero) {
     }
   }
   return (mode,center,aim)=>{
+    if(mode==='utility') {
+      const mount=deviceContact(rig);
+      const grip=mount && devices?.[mount.key];
+      if(grip && mount.model.visible) {
+        const {model,weight}=mount;
+        // The mesh scale is already baked into the contact positions.
+        center.lerp(target.copy(grip.shift).applyQuaternion(model.quaternion).add(model.position),weight);
+        aim.slerp(turn.multiplyQuaternions(model.quaternion,grip.pose),weight);
+        grip.apply(weight);
+      }
+      return;
+    }
     const braced=fitWeapon(mode,center,aim)||0;
     if(!left || (mode!=='rifle' && mode!=='gun')) return;
     const gun=mode==='rifle'?long:pistol;

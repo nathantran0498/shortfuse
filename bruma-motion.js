@@ -1,3 +1,4 @@
+import {setDeviceContact} from './device-contact.js';
 import {Quaternion,Vector3} from './vendor/three.module.min.js';
 import {armRig,palm} from './hand-poses.js';
 import {bindArm} from './case-motion.js?v=throwNow1';
@@ -16,6 +17,7 @@ export function weatherRig(rig,first=false) {
   const arms=['L','R'].map((s,i)=>armRig(rig,s,bindings[i]));
   let model;
   function hide() {
+    if(first)setDeviceContact(rig,null);
     if(!model) return;
     model.removeFromParent();model.userData.dispose();model=null;
     weapon.visible=true;
@@ -44,6 +46,7 @@ export function weatherRig(rig,first=false) {
         palm(v(-s*((map ? .42 : .77)-.51*push),.09+.14*push-.28*follow,-1),v(s,map ? .6 : .07,-.65));
       arms[i].move(world(wrist),frame,(map ? .09 : dial ? .11 : .18)-.085*open,basis,raise*(1-drop),v(s,-.78,.3));
     }
+    if(first)setDeviceContact(rig,model,kind,raise*(1-drop)*(1-open));
     model.visible=!spent && charge>0;
     if(model.visible) {
       if(first) model.position.copy(center);

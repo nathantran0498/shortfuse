@@ -52,8 +52,14 @@ E có **1 lượt miễn phí**, hồi **45 giây**.
 Trang bị bom từ trường cực mạnh. **Chuột trái** để ném. Bom dính vào **bề mặt đầu tiên chạm phải** và bắt đầu nạp ngay tại điểm bám.
 
 - Trong **6 giây** nạp, kẻ địch trong tầm quét nhận được cảnh báo trước khi bom nổ. Đối phương có thể phá bom để ngăn phát sóng.
-- Khi nạp xong, một lớp sóng từ trường lan từ điểm bám ra đến bán kính **10 m**.
+- Khi nạp xong, một lớp sóng từ trường lan từ điểm bám ra đến bán kính **12,5 m**.
 - Từng kẻ địch bị sóng quét trúng sẽ bị **khóa vũ khí chính trong 8 giây** và **lộ diện trong 2 giây**. Cả hai hiệu ứng bắt đầu khi sóng chạm mục tiêu.
+
+## Phòng xem nhân vật
+
+Mở [phòng xem Warden](../scout.html?hero=Warden), chọn **Toàn thân** hoặc **Góc nhìn thứ nhất**, rồi chọn **Kỹ năng**. Nhấn Q, C, E hoặc X để chọn thiết bị. Chọn **Cầm** để xem tư thế chờ và **Sử dụng** để xem trọn động tác cùng hiệu ứng hình ảnh và âm thanh.
+
+Phòng xem mô phỏng lần nhấn Q thứ hai, các vật phóng đến và hình nhân đi qua cổng. Các động tác kỹ năng được tính trực tiếp trên bộ xương khi phát. Nút **Tải rig** xuất tệp GLB cơ sở. Warden vẫn nằm ngoài danh sách chọn đặc vụ vào trận.
 
 ## Chi tiết còn mở khi triển khai
 

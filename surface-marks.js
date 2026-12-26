@@ -9,7 +9,7 @@ export function bladePath(animations) {
   const points=[];
   for(let i=0;i<=24;i++) {
     const t=.08+i*.005;
-    const tip=new T.Vector3(0,.306,0)
+    const tip=new T.Vector3(0,.25176,0)
       .applyQuaternion(new T.Quaternion().fromArray(rotation.evaluate(t)))
       .add(new T.Vector3().fromArray(position.evaluate(t)));
     points.push(new T.Vector2(tip.x,tip.y));

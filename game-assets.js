@@ -1,7 +1,8 @@
 import {finish} from './finishes.js';
 // Keep the release identifier in sync with changes to the shared rigs.
-export const armModel=hero=>({Bruma:'BrumaArms',Scout:'ScoutArms',Bastion:'BastionArms',Myth:'MythArms',Miro:'MiroArms',Suture:'SutureArms',Speare:'SpeareArms',Dune:'DuneArms',Amore:'AmoreArms',Coda:'CodaArms',Vitra:'VitraArms'})[hero];
+export const armModel=hero=>({Warden:'WardenArms',Bruma:'BrumaArms',Scout:'ScoutArms',Bastion:'BastionArms',Myth:'MythArms',Miro:'MiroArms',Suture:'SutureArms',Speare:'SpeareArms',Dune:'DuneArms',Amore:'AmoreArms',Coda:'CodaArms',Vitra:'VitraArms'})[hero];
 export function modelURL(name) {
+  if(name==='Warden'||name==='WardenArms') return './models/'+name+'.glb?v=warden1';
   if(name==='Bruma'||name==='BrumaArms') return './models/'+name+'.glb?v=bruma1';
   if(name==='Port') return './models/Port.glb?v=walls1';
   if(name==='VitraArms') return './models/VitraArms.glb?v=prism1';
@@ -11,20 +12,20 @@ export function modelURL(name) {
   if(name==='SpeareArms') return './models/SpeareArms.glb?v=gold1';
   if(name==='SutureArms') return './models/SutureArms.glb?v=warp3';
   if(name==='MiroArms') return './models/MiroArms.glb?v=lapel1';
-  if(name==='MythArms') return './models/MythArms.glb?v=sprint1';
+  if(name==='MythArms') return './models/MythArms.glb?v=jersey2';
   if(name==='BastionArms') return './models/BastionArms.glb?v=brass1';
   if(name==='WeaponDriver') return './models/WeaponDriver.glb?v=finish3';
   if(name==='ScoutArms') return './models/ScoutArms.glb?v=glove2';
   if(name==='Scout') return './models/Scout.glb?v=scout78';
-  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'walls1':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'walls1':name==='Arsenal'?'black1':name==='Hands'?'knife4':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 
 const weaponClips=['LeftDraw','LeftReload','BoltDraw','BoltReload','BoltFire','AKHold','AKDraw','AKFire','AKReload','Draw','Fire','Reload','KnifeHold','KnifeDraw','Slash','Stab'];
 function validateModel(name,asset) {
-  if(name==='Bruma'||name==='Vitra'||name==='Amore'||name==='Coda'||name==='Speare'||name==='Myth'||name==='Suture'||name==='Bastion'||name==='Dune'||name==='Miro'||name==='Scout') {
+  if(name==='Warden'||name==='Bruma'||name==='Vitra'||name==='Amore'||name==='Coda'||name==='Speare'||name==='Myth'||name==='Suture'||name==='Bastion'||name==='Dune'||name==='Miro'||name==='Scout') {
     const clips=new Set(asset.animations.map(c=>c.name));
-    const skills=name==='Bruma'?[]:name==='Vitra'?['Q_Reflect','C_Prism','E_Return','X_Wave']:
+    const skills=['Warden','Bruma'].includes(name)?[]:name==='Vitra'?['Q_Reflect','C_Prism','E_Return','X_Wave']:
       name==='Scout'?['Q_Satchel','C_Drone','E_Trap','X_Laser']:
       name==='Miro'?['Q_Alarm','C_Grenade','E_Camera','X_Lock']:
       name==='Dune'?['Q_Sandwall','C_Quicksand','E_Sandorb','X_Sandstorm']:
@@ -39,14 +40,14 @@ function validateModel(name,asset) {
     if(asset.scene.getObjectByName(name)?.skeleton?.bones.length!==(name==='Amore'?85:['Dune','Miro'].includes(name)?84:78) ||
        !required.every(k=>clips.has(k))) throw new Error('Thiếu khung xương hoặc hoạt ảnh '+name);
   }
-  if(name==='BrumaArms'||name==='VitraArms'||name==='CodaArms'||name==='AmoreArms'||name==='DuneArms'||name==='SpeareArms'||name==='SutureArms'||name==='ScoutArms'||name==='BastionArms'||name==='MythArms'||name==='MiroArms') {
+  if(name==='WardenArms'||name==='BrumaArms'||name==='VitraArms'||name==='CodaArms'||name==='AmoreArms'||name==='DuneArms'||name==='SpeareArms'||name==='SutureArms'||name==='ScoutArms'||name==='BastionArms'||name==='MythArms'||name==='MiroArms') {
     const hero=name.slice(0,-4);
     if(hero==='Bastion' && !asset.scene.getObjectByName('WristProjector'))
       throw new Error('Thiếu đồng hồ Bastion');
     for(const side of ['L','R']) {
       const glove=asset.scene.getObjectByName(hero+'Glove'+side);
       const skin=glove?.skeleton,fore=skin?.bones[0];
-      const sleeveReady=['Bruma','Miro','Suture','Speare','Dune','Amore','Coda','Vitra'].includes(hero)
+      const sleeveReady=['Warden','Bruma','Miro','Suture','Speare','Dune','Amore','Coda','Vitra'].includes(hero)
         ? skin?.bones.length===23 && skin.getBoneByName('upperSleeve'+side) && skin.getBoneByName('elbowFold'+side)
         : skin?.bones.length===21 && fore.getObjectByName('Cuff'+side) && fore.getObjectByName('Sleeve'+side);
       if(!sleeveReady || !glove.material.map || !glove.material.normalMap)

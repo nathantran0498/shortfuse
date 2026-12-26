@@ -1,3 +1,5 @@
+import {attachMythAura} from './myth-aura.js';
+import {mythLining} from './myth-glove.js';
 import {showArmRig} from './arm-retarget.js?v=grip2';
 import {bastionGrip} from './bastion-grip.js';
 import {miroGrip} from './miro-grip.js';
@@ -84,6 +86,7 @@ function cuff(profile) {
   return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),36);
 }
 const circle=cuff([[0,-.5],[.9,-.5],[.97,-.45],[1,-.32],[1,.32],[.97,.45],[.9,.5],[0,.5]]);
+const mythCuff=cuff([[0,-.5],[1,-.5],[1.04,-.44],[.94,-.16],[.81,.23],[.72,.46],[.69,.5],[0,.5]]);
 const cloth=cuff([[0,-.5],[.98,-.5],[1,-.46],[1.04,-.39],[.99,-.34],[1.035,-.29],
   [.99,-.23],[.975,-.1],[.942,.13],[.89,.24],[.95,.3],[.89,.34],[.92,.4],[.82,.49],[0,.5]]);
 const box=new T.BoxGeometry();
@@ -182,7 +185,12 @@ const brumaGrip={
   R:{...vitraGrip.R,flexion:.85},
   L:{...vitraGrip.L,flexion:.84}
 };
-const armFits={Bruma:brumaGrip,Scout:scoutGrip,Bastion:bastionGrip,Myth:mythGrip,Miro:miroGrip,Suture:sutureGrip,Speare:speareGrip,Dune:duneGrip,Amore:amoreGrip,Coda:codaGrip,Vitra:vitraGrip};
+const wardenGrip={
+  name:'WardenGlove',
+  R:{...vitraGrip.R,flexion:.83},
+  L:{...vitraGrip.L,flexion:.82}
+};
+const armFits={Warden:wardenGrip,Bruma:brumaGrip,Scout:scoutGrip,Bastion:bastionGrip,Myth:mythGrip,Miro:miroGrip,Suture:sutureGrip,Speare:speareGrip,Dune:duneGrip,Amore:amoreGrip,Coda:codaGrip,Vitra:vitraGrip};
 export function sleeves(rig,hero,arms) {
   const fitted=showArmRig(rig,hero,arms,armFits[hero]);
   if(fitted && hero!=='Myth') {
@@ -443,30 +451,39 @@ export function sleeves(rig,hero,arms) {
             .sub(native.getObjectByName(side+'_Pinky1').position);
           palm.rotation.y=Math.atan2(axis.x,axis.z);
         }
-        part(gauntlet,circle,ink,0,-.097,0,.054,.152,.054);
+        part(gauntlet,mythCuff,ink,0,-.097,0,.055,.152,.055);
         for(const y of [-.163,-.033]) {
-          alloy(part(gauntlet,circle,shadow,0,y,0,.059,.023,.059));
-          part(gauntlet,circle,amber,0,y,0,.060,.006,.060);
+          const r=y<-.1?.059:.043;
+          alloy(part(gauntlet,circle,shadow,0,y,0,r,.023,r));
+          part(gauntlet,circle,amber,0,y,0,r+.001,.006,r+.001);
         }
         for(let i=0;i<6;i++) {
           const section=new T.Group();section.rotation.y=Math.PI*i/3;gauntlet.add(section);
-          alloy(part(section,box,shadow,0,-.097,.054,.044,.093,.010));
-          part(section,box,ink,0,-.097,.060,.025,.079,.005);
+          const panel=new T.Group();
+          section.add(panel);panel.position.set(0,-.097,.049);panel.rotation.x=-.13;
+          alloy(part(panel,box,shadow,0,0,0,.041,.108,.009));
+          part(panel,box,ink,0,0,.006,.025,.089,.005);
           for(const s of [-1,1]) {
-            part(section,box,amber,.006*s,-.093,.064,.006,.045,.004).rotation.z=-s*.32;
+            part(panel,box,amber,.006*s,.004,.010,.006,.045,.004).rotation.z=-s*.32;
           }
         }
-        part(palm,circle,ink,0,.045,0,.030,.084,.048);
-        alloy(part(palm,box,shadow,sign*.026,.054,0,.012,.058,.068));
-        part(palm,box,amber,sign*.033,.054,0,.004,.032,.032).rotation.x=Math.PI/4;
-        part(palm,box,ink,sign*.036,.054,0,.005,.021,.021).rotation.x=Math.PI/4;
-        part(palm,box,0xffee91,sign*.039,.054,0,.003,.012,.012).rotation.x=Math.PI/4;
-        if(scan) {
-          // Fit the energy shell to the scanned hand. Only the shell grows.
-          gauntlet.scale.set(.81,.91,.81);
-          palm.scale.set(.84,.91,.87);
+        const skin=native?rig.userData.outfit.getObjectByName('Myth'):scan && rig.getObjectByName('MythGlove'+side);
+        const lining=skin && mythLining(skin,wrist,palm,side,!!native);
+        if(lining)cuffs.push(lining);
+        else {
+          part(palm,circle,ink,0,.045,0,.030,.084,.048);
+          alloy(part(palm,box,shadow,sign*.026,.054,0,.012,.058,.068));
+          part(palm,box,amber,sign*.033,.054,0,.004,.032,.032).rotation.x=Math.PI/4;
+          part(palm,box,ink,sign*.036,.054,0,.005,.021,.021).rotation.x=Math.PI/4;
+          part(palm,box,0xffee91,sign*.039,.054,0,.003,.012,.012).rotation.x=Math.PI/4;
         }
-        assembleGlove(gauntlet,palm,side);
+        if(scan)gauntlet.scale.set(.91,.87,.91);
+        else if(native)gauntlet.scale.set(.92,.94,.92);
+        if(scan || native && side==='R'){
+          const fog=attachMythAura(scan?group:rig,!!scan,scan?wrist:rig);
+          cuffs.push(fog);
+        }
+        assembleGlove(gauntlet,palm,side,lining);
         gauntlet.visible=palm.visible=false;
         rig.userData.power.push(gauntlet,palm);
       } else if(hero==='Suture') {

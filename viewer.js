@@ -1,3 +1,6 @@
+import {wardenPlayer} from './warden-audio.js';
+import {wardenSkills,wardenTake} from './warden-motion.js';
+import {wardenStage} from './warden-stage.js';
 import {makeDefuser} from './defuser.js?v=plant1';
 import {defuseTime} from './objective.js';
 import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
@@ -9,7 +12,7 @@ import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
 import {bindCase,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
-import {voicePlayer} from './viewer-voices.js?v=radio1';
+import {voicePlayer} from './viewer-voices.js?v=wardenVA1';
 import {createCasings} from './casings.js';
 import {weaponAnimation,actionRate} from './hand-motion.js?v=prism1';
 import {boltEjection} from './inventory.js?v=grip2';
@@ -18,7 +21,7 @@ import {skillIcon,rolePaths} from './agent-symbols.js?v=glyph1';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
-import {agents,heroes,keys} from './agents.js?v=options1';
+import {agents as roster,heroes as playable,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
 import {fitWeapon} from './armory-models.js?v=pottery2';
 import {guns} from './loadout.js?v=options1';
@@ -33,10 +36,14 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('#stage');
 const previewDefuse=location.hash==='#defuse';
 const initial=new URLSearchParams(location.search).get('hero');
+// Studio previews stay outside the playable roster.
+const wardenPreview=initial==='Warden';
+const heroes=wardenPreview?['Warden']:playable;
+const agents=wardenPreview?{Warden:{country:'Na Uy',role:'Defender',color:'#b889ff',...wardenSkills}}:roster;
 let hero=heroes.includes(initial)?initial:heroes[0];
 const label=h=>agents[h].label||h;
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
-const player=voicePlayer();
+const player=voicePlayer(agents);
 let voices=location.hash==='#voices',impact=location.hash==='#impact';
 function linkView() {
   history.replaceState(null,'','?hero='+hero+(voices?'#voices':impact?'#impact':''));
@@ -81,7 +88,7 @@ profile();
 try {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,20);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,wardenPreview?120:20);
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
   const load=name=>loadModel(loader,renderer,name);
@@ -95,7 +102,7 @@ try {
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
   let framedImpact=false, previewTime=0, falling=false;
-  const fpCamera=new T.PerspectiveCamera(60,1,.02,16);
+  const fpCamera=new T.PerspectiveCamera(60,1,.02,wardenPreview?80:16);
   hands.scene.visible=false;
   scene.add(hands.scene);
   const lift=new T.Group();lift.add(model);
@@ -130,7 +137,13 @@ try {
   let team=0,close=false;
   const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
   const backdrop=new T.Color(0x263c49);
-  const sfx=weatherPlayer(),projectMap=weatherMap(canvas,hands.scene,fpCamera);
+  const sfx=wardenPreview?wardenPlayer():weatherPlayer();
+  if(wardenPreview){
+    window.addEventListener('pointerdown',sfx.unlock);
+    window.addEventListener('keydown',sfx.unlock);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.clear();});
+  }
+  const projectMap=weatherMap(canvas,hands.scene,fpCamera);
   const stage=skillStage(scene,model,hands.scene,hands.animations);
   const service=[model,hands.scene].map(rig=>bindCase(rig,new T.Group()));
   const terminal=makeDefuser(),bomb=bombAsset.scene,socket=new T.Vector3();
@@ -180,7 +193,7 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
     fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
@@ -227,7 +240,7 @@ try {
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
-  let active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
+  let demonstration,active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
   let section=impact?'impact':previewDefuse?'weapons':'skills',key='Q',perform=false,action,paused=false,age=0;
   const installed={};
   function play(run) {
@@ -238,6 +251,7 @@ try {
     for(const binding of service) binding.show(false);
     terminal.hide();bomb.visible=false;
     if(current==='Defuse' && name!=='Defuse') resetView();
+    demonstration?.dispose();demonstration=null;
     stage.clear();sfx.clear();
     brass.clear();sparks.clear();reaction.reset();
     mixers.forEach(m=>m.stopAllAction());
@@ -246,7 +260,11 @@ try {
     hands.scene.visible=first;
     hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
     current=name;
-    action=section==='skills'?rehearsal(hero,key,perform):null;
+    action=section==='skills'?(wardenPreview?wardenTake(key,perform):rehearsal(hero,key,perform)):null;
+    if(wardenPreview) {
+      base.visible=rim.visible=!first&&!action;
+      if(action)demonstration=wardenStage(scene,model,hands.scene,first,action);
+    }
     if(first) frameHands();
     const death=name.startsWith('Death');
     if(death!==falling || impact!==framedImpact) {
@@ -314,7 +332,7 @@ try {
     for(const [i,b] of [...$('.weapons').children].entries()) pressed(b,slot===i+1);
     $('.clips').replaceChildren();
     if(skill) {
-      const info=agents[hero][key],instant=!canEquip(hero,key);
+      const info=agents[hero][key],instant=!wardenPreview && !canEquip(hero,key);
       $('#abilities').replaceChildren(...keys.map(k=>{
         const b=document.createElement('button');
         b.innerHTML=skillIcon(hero,k)+k;b.title=agents[hero][k].name;
@@ -407,16 +425,18 @@ try {
   const clock=new T.Clock();
   renderer.setAnimationLoop(()=>{
     const dt=Math.min(.1,clock.getDelta());
-    const seconds=dt*Number($('#speed').value);
-    if(!paused && !splash.open) {
+    const stepTime=dt*Number($('#speed').value);
+    const seconds=demonstration?sfx.elapsed(action,stepTime):stepTime;
+    if(!paused && !splash.open && (!demonstration||(!document.hidden&&!voices))) {
       age+=seconds;
       hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
       if(action) {
         if(action.advance(seconds)) select(key);
-        if(action.gesture && !action.gesture.lowering && !action.finished) {
+        if(demonstration || action.gesture && !action.gesture.lowering && !action.finished) {
           if(active) {mixer.stopAllAction();active=null;}
         } else mixer.update(seconds);
-        lift.position.y=.52*stage.show(action,hero,first,seconds);
+        if(demonstration)demonstration.update(seconds);
+        else lift.position.y=.52*stage.show(action,hero,first,seconds);
       } else if(current==='Defuse') {
         const t=age%(defuseTime+.6);
         duck=T.MathUtils.smoothstep(t,0,.32);
@@ -463,7 +483,7 @@ try {
       }
     }
     projectMap(action,first);
-    sfx.update(action,Number($('#speed').value),paused||splash.open);
+    sfx.update(action,Number($('#speed').value),paused||splash.open||document.hidden||voices,team&&!first);
     camera.position.setFromSpherical(orbit);
     if(!first && action?.kind==='cyclone' && action.weatherAge) {
       const zoom=T.MathUtils.smoothstep(action.weatherAge,.15,1.5);
@@ -474,6 +494,7 @@ try {
     camera.position.add(focus);
     camera.position.y+=lift.position.y*.82;
     camera.lookAt(focus.x,focus.y+lift.position.y*.82,focus.z);
+    if(!close)demonstration?.follow(camera,focus);
     reaction.apply();
     if(team && !first && !falling) outline.add(model);
     alloyCoat(hands.scene,first && action?.kind==='armor'?Math.max(0,duration.armor-action.age):0,true);

@@ -67,7 +67,7 @@ export function skillStage(scene,body,hands,animations) {
     if(flight) flight.visible=false;
     fp(null);third(null);dash.rig.visible=false;
     for(const rig of [hands,body]) {
-      for(const part of rig.userData.power||[]) part.visible=false;
+      updateGloves(rig,null);
     }
   }
   function show(action,hero,first,dt) {
@@ -122,7 +122,7 @@ export function skillStage(scene,body,hands,animations) {
     }
     if(hero==='Myth') {
       if(age<mythTimes[kind]) kit.mythGesture={kind,age};
-      updateGloves(hands,kit);
+      updateGloves(hands,kit,dt);
     }
     if(kind==='reflect') Object.assign(kit,{lightKey:key,lightAge:age,reflect:duration.reflect-age});
     if(kind==='anchor') {

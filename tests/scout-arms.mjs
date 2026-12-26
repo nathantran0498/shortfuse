@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
 
 for(const [hero,offset,skills,kinds] of [
-  ['Bruma',0,[],[]],
+  ['Warden',0,[],[]],
+  ['Bruma',0,[],['mistJet','pressure','coldSmoke','cyclone']],
   ['Scout',-.086,['Q_Satchel','C_Drone','E_Trap','X_Laser'],['satchel','drone','trap','laser']],
   ['Vitra',0,['Q_Reflect','C_Prism','E_Return','X_Wave'],['prism','optic']],
   ['Coda',0,['Q_Footsteps','C_Interrupter','E_Sensor','X_Aftershock'],['footdisc','interrupter','sensor','aftershock']],
@@ -46,7 +47,7 @@ for(const [hero,offset,skills,kinds] of [
     sleeves(observer,null);
     assert(!observer.getObjectByName(hero+'GloveL'));
     sleeves(rig,hero,arms);sleeves(observer,hero,arms);
-    const fullSleeve=['Miro','Suture','Speare','Dune','Amore','Coda','Vitra','Bruma'].includes(hero);
+    const fullSleeve=['Miro','Suture','Speare','Dune','Amore','Coda','Vitra','Bruma','Warden'].includes(hero);
     const gloves=['R','L'].map(side=>{
       const glove=rig.getObjectByName(hero+'Glove'+side);
       assert(!rig.getObjectByName('Hand'+side).visible);
@@ -192,6 +193,15 @@ for(const [hero,offset,skills,kinds] of [
     if(hero==='Myth') {
       const {showMythHands}=await import('../case-motion.js');
       const {updateGloves}=await import('../myth-motion.js');
+      const mist=rig.getObjectsByProperty('name','OverdriveMist');
+      assert.equal(mist.length,2);
+      const linings=gloves.map(({glove})=>{
+        const cloth=glove.getObjectByName('OverdriveWeave'+glove.name.at(-1));
+        assert.equal(cloth.skeleton,glove.skeleton);
+        assert.equal(cloth.geometry.attributes.skinWeight,glove.geometry.attributes.skinWeight);
+        assert(cloth.geometry.index.count>0);
+        return cloth;
+      });
       const {mythTimes}=await import('../hand-actions.js');
       const finger=name=>gloves[0].glove.skeleton.getBoneByName('Glove_'+name+'03R');
       assert.equal(rig.userData.power.length,4);
@@ -199,7 +209,7 @@ for(const [hero,offset,skills,kinds] of [
       for(const [kind,duration] of Object.entries(mythTimes)) {
         for(let i=0;i<duration*120;i++) {
           const action={kind,age:i/120};
-          updateGloves(rig,{boost:kind==='boost',mythGesture:action});
+          updateGloves(rig,{boost:kind==='boost',mythGesture:action},1/120);
           const restore=showMythHands(rig,action);
           verify(kind);
           if(kind==='haste' && i===22) {
@@ -207,12 +217,16 @@ for(const [hero,offset,skills,kinds] of [
             const middle=finger('middle').localToWorld(new Vector3(0,.020,0));
             assert(thumb.distanceTo(middle)<.003,'snap contact');
           }
-          if(kind==='boost' && action.age>.70) assert(rig.userData.power.every(m=>m.visible));
+          if(kind==='boost' && action.age>.70) {
+            assert(rig.userData.power.every(m=>m.visible));
+            assert(mist.every(m=>m.visible && m.material.uniforms.time.value>0));
+            assert(linings.every(m=>m.visible && m.userData.seal.value===1));
+          }
           restore();
         }
       }
       updateGloves(rig,{});
-      assert(!rig.userData.power.some(m=>m.visible));
+      assert(![...rig.userData.power,...linings,...mist].some(m=>m.visible));
     }
     const mixer=new AnimationMixer(rig);
     for(const clip of hands.animations) {
@@ -256,6 +270,13 @@ for(const [hero,offset,skills,kinds] of [
         const tip=skin.getBoneByName('Glove_'+digit+'03'+side);
         return gun.worldToLocal(tip.localToWorld(new Vector3(0,.016,0)));
       };
+      if(!pistol) {
+        const {collisions,gap}=gripSurface(gun,'rear')(gloves[0].glove);
+        assert.deepEqual(collisions,{},hero+' '+id+' right hand '+JSON.stringify(collisions));
+        for(const digit of ['wrist','thumb','index','middle','ring','little'])
+          assert(gap[digit]<.002,hero+' '+id+' right '+digit+' gap '+gap[digit]);
+        checkFingerLimits(id);
+      }
       if(knife) {
         for(const digit of ['index','middle','ring','little','thumb']) {
           const {x,z}=pad('R',digit);
@@ -264,6 +285,14 @@ for(const [hero,offset,skills,kinds] of [
         }
         const wrist=gloves[0].glove.skeleton.getBoneByName('Glove_wristR');
         assert(Math.abs(wrist.quaternion.w)>.95,'knife wrist');
+        for(const [action,time] of [['KnifeDraw',.28],['Slash',.14],['Stab',.3],['Stab',.55]]) {
+          motion.play(action,time);rig.updateMatrixWorld(true);
+          const {collisions,gap}=gripSurface(gun,'rear')(gloves[0].glove);
+          assert.deepEqual(collisions,{},hero+' '+action+' blade intersections');
+          for(const digit of ['thumb','index','middle','ring','little'])
+            assert(gap[digit]<.002,hero+' '+action+' '+digit+' gap '+gap[digit]);
+          checkFingerLimits(action);
+        }
         continue;
       }
       const trigger=pad('R','index');
@@ -357,6 +386,21 @@ for(const [hero,offset,skills,kinds] of [
         if(!gesture.advance(1/60,()=>true)) break;
         if(!gesture.lowering) hold(kind,0,1/60,gesture.sample());
         verify(kind);
+        if(i===41 && ['satchel','drone','trap','laser','footdisc','interrupter','sensor','aftershock',
+          'atomizer','perfume','wild','alarm','grenade','camera','lock','flash','wall','cyclone','pressure','mistJet','scrambler','echo'].includes(kind)) {
+          const mount=hero==='Bruma'?rig.getObjectByName('Bruma_'+{cyclone:'X',pressure:'C',mistJet:'Q'}[kind]):
+            rig.getObjectByName('Presentation').children.find(part=>part.children[0]?.userData.gripScale);
+          assert(mount?.visible,kind);
+          const check=gripSurface(mount,'device');
+          for(const {glove} of gloves) {
+            const {collisions,gap}=check(glove);
+            assert.deepEqual(collisions,{},kind+' '+glove.name+' '+JSON.stringify(collisions));
+            const free=glove.name.endsWith('L') && ['satchel','interrupter','grenade','flash'].includes(kind);
+            if(!free && !['pressure','mistJet','scrambler','echo'].includes(kind))
+              for(const finger of ['index','middle','ring','little','thumb'])
+                assert(gap[finger]<.0035,kind+' '+glove.name+' '+finger+' '+gap[finger]);
+          }
+        }
         if(hero==='Coda' && (i===41 || (kind==='aftershock' && i===63))) {
           const mount=rig.getObjectByName('Presentation').children.find(
             part=>part.children[0]?.userData.gripScale);

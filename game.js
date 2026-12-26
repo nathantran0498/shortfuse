@@ -201,7 +201,7 @@ function tick(dt) {
     p.group.updateMatrixWorld();
   }
 }
-function render() {
+function render(dt) {
   const k=player.kit,effects=viewKit(player),limit=limitedSight(player)?sand.sight:0;
   renderer.clear();
   let depth;
@@ -211,7 +211,7 @@ function render() {
   audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);
   if(!scope.active && !player.remote && state!=='ready') {
     renderer.clearDepth();
-    updateGloves(hands,k);alloyCoat(hands,player.hero==='Bastion'?k.armor:0,true);
+    updateGloves(hands,k,dt);alloyCoat(hands,player.hero==='Bastion'?k.armor:0,true);
     const restore=k.mythGesture?showMythHands(hands,k.mythGesture):
       player.hero==='Amore'?showCalm(hands,duration.calm-k.calm):
       player.hero==='Vitra' && k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
@@ -232,7 +232,7 @@ function frame(now) {
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
-  syncCamera();updateHUD(dt);render();
+  syncCamera();updateHUD(dt);render(dt);
 }
 function leave(next) {
   scope.update(false);hud.hidden=true;dot.style.opacity='0';

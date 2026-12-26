@@ -1,3 +1,5 @@
+import {floorMotion} from './stride-motion.js';
+import {knifeBody} from './knife-body.js';
 import {thirdPersonAK} from './ak-third.js';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {akReload} from './ak-reload.js';
@@ -21,6 +23,7 @@ import {weaponClip} from './hand-motion.js?v=grip2';
 import {duration as effects} from './status-effects.js?v=rose2';
 
 const skillClips={
+  Warden:{},
   Bruma:{},
   Scout:{Q:'Q_Satchel',C:'C_Drone',E:'E_Trap',X:'X_Laser'},
   Vitra:{Q:'Q_Reflect',C:'C_Prism',E:'E_Return',X:'X_Wave'},
@@ -126,7 +129,7 @@ export function bindNative(rig,asset,hero) {
   const relative=new Matrix4(),world=new Matrix4(),parentInv=new Matrix4();
   const offset=new Group(),saved=new Group(),start=new Group();
   const waist=root.getObjectByName('Waist'),boneRoot=root.getObjectByName('BoneRoot');
-  let cycle=0,idle=0,caseAge=0,air=0,landing=0,prior,blend=1,prevDuck=0;
+  let cycle=0,idle=0,caseAge=0,air=0,landing=0,prior,blend=1;
   const myth=hero==='Myth',bastion=hero==='Bastion';
   const hammer=bastion && bastionBody(rig,root,toolRoot.getObjectByName('Bastion_X'));
   const throwArms=(scout || hero==='Miro' || myth) && ['L','R'].map(side=>armRig(rig,side));
@@ -153,10 +156,11 @@ export function bindNative(rig,asset,hero) {
     if(monitor) monitor(false,0);
     preparing=flying=false;leapTime=0;
     prior=impact=null;
-    age=air=landing=caseAge=idle=cycle=prevDuck=0;
+    age=air=landing=caseAge=idle=cycle=0;floor.reset();
     move='Hold';stepTime=0;
   }
   function travel(dt,speed,duck,dir) {
+    floor.travel(dt,speed,duck,dir);
     idle+=dt;
     const side=dir && Math.abs(dir.x)>Math.abs(dir.z)*1.25;
     if(duck>.55) move=speed>.12?'CrouchWalk':'Crouch';
@@ -179,13 +183,12 @@ export function bindNative(rig,asset,hero) {
   function pose(dt,motion,duck=0,height=0,cast=null,plant=0,calm=0,dash=null,kit=null,remote=null) {
     const {slot,active,weaponId}=motion;
     const dead=impact?.startsWith('Death');
-    const low=duck>0 && duck<1;
     const onGround=!height && !dead;
     let gait=move,t=stepTime;
     // Phi Bộ has its own anticipation and one-knee tuck. Use actual lift
     // and touchdown, including low ceilings, quicksand and raised platforms.
     if(myth) {
-      updateGloves(rig,kit);
+      updateGloves(rig,dead?null:kit,dt);
       if(dead) preparing=flying=false;
       else if(kit?.flight>0) {
         preparing=true;flying=false;leapTime=effects.flight-kit.flight;
@@ -206,21 +209,22 @@ export function bindNative(rig,asset,hero) {
       gait='Jump';t=.17+air*.74;
     } else if(onGround && landing>0) {
       air=0;gait='Jump';t=.92-landing;landing=Math.max(0,landing-dt);
-    } else if(low && (move==='Hold'||move==='Crouch')) {
-      const down=duck>=prevDuck;
-      gait=down?'CrouchDown':'StandUp';t=.46*(down?duck:1-duck);
+    } else if(onGround) {
+      // Locomotion shares the idle pointing pose. The floor solver supplies
+      // all weight transfer, including partial crouches during a shot.
+      gait='Hold';t=idle%clips.get(gait).duration;
     }
-    prevDuck=duck;
     let name=gait,at=t,holdTime=0;
     if(slot===1 && clips.has('AK'+gait)) name='AK'+gait;
     if(slot===3 || (slot===1 && !name.startsWith('AK'))) {
-      name=slot===3?(gait==='Run'?'KnifeRun':'KnifeHold'):'AKHold';
+      name=slot===3?'KnifeHold':'AKHold';
       at=idle%clips.get(name).duration;
     }
     caseAge=slot===4?caseAge+dt:0;
     if(active && !motion.lowering && !active.endsWith('Hold')) {
       name=active==='AKReload' && weaponId==='ak'?swap.name:weaponClip(active,weaponId);at=motion.time;
     }
+    if(slot===3 && !cast && !dead) {name='KnifeHold';at=idle%clips.get(name).duration;}
     if(slot===4) {name=plant?'CasePlant':'CaseDraw';at=plant||caseAge;}
     const watching=monitor && !dead && !cast && remote?.kind==='camera';
     if(watching) {name='Hold';at=idle%clips.get(name).duration;}
@@ -325,10 +329,14 @@ export function bindNative(rig,asset,hero) {
       if(name!==gait && name!=='AK'+gait && !(hero==='Suture' && name===skill.X && gait==='Hold' && !duck)) {
         const base=clips.get(gait);
         sample(base,t,legs);
-        if(duck) {
+        if(duck && gait!=='Hold') {
           const w=.58*duck;
           sample(base,t,bends,w);
         }
+      }
+      if(gait==='Hold' && onGround) {
+        if(duck || move!=='Hold') sample(clips.get('Hold'),0,legs);
+        floor.apply(duck,name==='KnifeHold');
       }
       if(impulse && (slot!==2 || hero==='Vitra')) {
         const action=clips.get(impulse[0]);
@@ -408,6 +416,9 @@ export function bindNative(rig,asset,hero) {
     mount.matrixAutoUpdate=false;
     mount.matrix.multiplyMatrices(parentInv.copy(mount.parent.matrixWorld).invert(),world);
     mount.matrixWorldNeedsUpdate=true;
+    if(name==='KnifeHold' && !dead && !cast && !sliding && mount.visible) {
+      bladePose(active,motion.time||0,chest.rotation.x,onGround?floor.swing:0,duck);
+    }
     if(name===swap.name) ak.place(at);
     const profile=magazines[weaponId];
     if(profile && name.endsWith('Reload')) {
@@ -462,6 +473,7 @@ export function bindNative(rig,asset,hero) {
     vec.fromArray(sample).sub(anchor);
     const scale=move==='Hold'||move==='Crouch'?.46:.36*bob;
     hands.position.set(vec.x*scale,vec.y*scale,vec.z*scale*.45);
+    floor.sway(hands.position,bob);
     if(myth) {
       if(preparing || flying) {
         const compress=preparing?Math.sin(Math.PI*leapTime/.33):0;
@@ -472,6 +484,9 @@ export function bindNative(rig,asset,hero) {
       }
     }
   }
+  sample(clips.get('Hold'),0,legs);
+  const floor=floorMotion(rig,root,hero,rotateJoint);
+  const bladePose=knifeBody(rig,root,mount,hero,rotateJoint);
   pose(0,{slot:2});
   return {root,skeleton:skin.skeleton,viewSway,pose,travel,hit,reset,dispose(){
     for(const hand of hands) hand.visible=true;

@@ -10,7 +10,7 @@ function rotation([x=0,y=0,z=0]=[]) {
 }
 
 // Fitted holds stay below this angle. Guard the animated transitions into
-// and out of a pistol grip, including the support hand carrying a magazine.
+// and out of a grip, including the support hand carrying a magazine.
 const fingerLimit=MathUtils.degToRad(80);
 const minFingerW=Math.cos(fingerLimit/2);
 function limitFingerRotation(joint) {
@@ -102,7 +102,7 @@ class ArmPose extends Group {
       return {joint,driver:live[i],poses};
     });
     const digits=joints.filter(j=>/^Glove_(thumb|index|middle|ring|little)0[123]/.test(j.name));
-    const fitGrip=gripContacts(side,palm,pistol,long,knife,hero);
+    const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig);
     this.sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
@@ -116,7 +116,8 @@ class ArmPose extends Group {
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
       const braced=fitGrip(mode,center,aim);
-      if(mode==='gun') for(const joint of digits) limitFingerRotation(joint);
+      if(mode==='gun' || side==='R' && (mode==='knife' || mode==='rifle'))
+        for(const joint of digits) limitFingerRotation(joint);
       palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
       palm.quaternion.premultiply(roll.invert());
@@ -139,6 +140,10 @@ class ArmPose extends Group {
         // a primary. Blend back to the authored elbow on release. The
         // counter-rotation preserves every contact in weapon space.
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
+        // At full knife extension the elbow should drop toward the ribs.
+        // Keep the end of a long sleeve below the near edge of the view.
+        if(upper && mode==='knife' && side==='R')
+          target.y-=.46*MathUtils.smoothstep(-center.z,.44,.63);
         elbow.copy(root.position).applyMatrix4(presentation.matrix);
         const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);
         const swing=Math.max(braced||0,upper ? .64*lift*lift*(3-2*lift) : 0);

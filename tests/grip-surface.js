@@ -21,11 +21,16 @@ const cells=(box,visit)=>{
     for(let y=Math.floor(min.y*100);y<=Math.floor(max.y*100);y++)
       for(let z=Math.floor(min.z*100);z<=Math.floor(max.z*100);z++) visit((x*256+y)*256+z);
 };
-export function gripSurface(gun) {
+export function gripSurface(gun,region='default') {
+  const rear=region==='rear',device=region==='device';
   const rifle=gun.name==='AK47';
-  const back=rifle?-.1:-.38;
-  const grid=new Map(),inv=gun.matrixWorld.clone().invert();
+  const back=rear || device?Infinity:rifle?-.1:-.38;
+  // Device mounts can have nonuniform scale. Keep distances in metres.
+  const grid=new Map(),inv=gun.matrixWorld.clone();
+  if(device) inv.extractRotation(gun.matrixWorld).copyPosition(gun.matrixWorld);
+  inv.invert();
   function register(mesh,support=false) {
+    if(device && (mesh.name==='Fragrance' || mesh.material?.transparent && mesh.material.opacity<.85)) return;
     if(!mesh.isMesh||!mesh.matrixWorld.determinant()) return;
     const g=mesh.geometry,m=inv.clone().multiply(mesh.matrixWorld);
     const pos=g.attributes.position;
@@ -34,7 +39,7 @@ export function gripSurface(gun) {
     for(let i=0;i<(g.index||pos).count;i+=3) {
       const tri=new Triangle(p(i),p(i+1),p(i+2));
       const box=new Box3().setFromPoints([tri.a,tri.b,tri.c]);
-      if(box.max.z<-.62 || box.min.z>back || (support && box.min.x>.17)) continue;
+      if((rear && box.max.z<-.133) || box.max.z<-.62 || box.min.z>back || (support && box.min.x>.17)) continue;
       const entry={tri,box,name:mesh.name,support};
       cells(box,k=>{
         if(!grid.has(k)) grid.set(k,[]);
@@ -46,14 +51,17 @@ export function gripSurface(gun) {
   return glove=>{
     const {geometry:g,skeleton}=glove,mat=inv.clone().multiply(glove.matrixWorld);
     const {skinIndex,skinWeight,position}=g.attributes;
-    const names=skeleton.bones.map(b=>b.name.slice(6,-1).replace(/(meta|0[123])$/,''));
+    const native=skeleton.bones.some(b=>b.name==='R_Hand');
+    const names=skeleton.bones.map(b=>native
+      ? /^R_(Hand|Thumb|Index|Mid|Ring|Pinky)/.exec(b.name)?.[1]
+      : b.name.slice(6,-1).replace(/(meta|0[123])$/,''));
     const points=[],digits=[],gap={},collisions={};
     for(let i=0;i<position.count;i++) {
-      const v=glove.getVertexPosition(i,new Vector3()).applyMatrix4(mat);
-      points.push(v);
       let best=0;
-      for(let j=1;j<4;j++) if(skinWeight.getComponent(i,j)>skinWeight.getComponent(i,best)) best=j;
-      digits.push(names[skinIndex.getComponent(i,best)]);
+      for(let j=1;j<4;j++) if(skinWeight['get'+'XYZW'[j]](i)>skinWeight['get'+'XYZW'[best]](i)) best=j;
+      const label=names[skinIndex['get'+'XYZW'[best]](i)];
+      digits.push(label);
+      points.push(label && glove.getVertexPosition(i,new Vector3()).applyMatrix4(mat));
     }
     const tri=new Triangle(),box=new Box3(),near=new Box3();
     const test=k=>{
@@ -67,7 +75,7 @@ export function gripSurface(gun) {
         }
         const digit=digits[index];
         if(e.support && digit==='thumb') continue;
-        if(digit==='index' && glove.name.endsWith('R') && e.name!=='Trigger') continue;
+        if(!rear && !device && digit==='index' && glove.name.endsWith('R') && e.name!=='Trigger') continue;
         const d=e.tri.closestPointToPoint(tri.a,hit).distanceTo(tri.a);
         gap[digit]=Math.min(gap[digit]??Infinity,d);
       }
@@ -76,6 +84,7 @@ export function gripSurface(gun) {
     let index;
     for(let i=0;i<(g.index||position).count;i+=3) {
       index=at(i);
+      if(!points[index] || !points[at(i+1)] || !points[at(i+2)]) continue;
       tri.set(points[index],points[at(i+1)],points[at(i+2)]);
       box.makeEmpty().expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c);
       if(box.min.z>back) continue;
@@ -84,7 +93,7 @@ export function gripSurface(gun) {
     }
     // The support fingers wrap over the firing hand. Its thumb must
     // still touch the pistol itself.
-    if(!rifle && glove.name.endsWith('R')) register(glove,true);
+    if(!rear && !device && !rifle && glove.name.endsWith('R')) register(glove,true);
     return {collisions,gap};
   };
 }

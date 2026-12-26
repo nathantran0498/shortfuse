@@ -1,10 +1,13 @@
-import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
+import {Euler,MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
 import {armRig,palm} from './hand-poses.js';
 import {heldCoda} from './coda-devices.js?v=sonic2';
 import {brace} from './coda-motion.js?v=sonic2';
 
 const v=(...args)=>new Vector3(...args),world=joint=>joint.getWorldPosition(v());
 const ease=MathUtils.smoothstep;
+// Cylinder grip measured from Coda's knuckles, with independent thumb opposition.
+const canisterCurl=[.57215,.57925,.54091,.48709,.92722];
+const thumbAngles=[[.557,-.95056],[-.06542,.10719],[.02511,.06564]];
 const devices={Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'};
 
 // The weapon driver has a different arm span. Attach the electronics to
@@ -35,11 +38,18 @@ export function codaBody(rig,mount) {
     if(key==='C') {
       const {push}=state;
       const hand=arms[1],frame=palm(v(-.43+.36*push,.17-.46*follow,-1),v(.08,1,.13));
-      hand.move(at(.234-.12*push,-.16+bob+.16*push-.075*follow,-.34-.16*push),
-        frame,.84-.74*open,basis,grip,v(1,-1,.31));
+      const fingers=canisterCurl.map((curl,i)=>MathUtils.lerp(curl,.1+.025*i,open));
+      const lift=ease(raise,0,.55),pinch=lift*(1-drop);
+      hand.move(at(.234-.12*push,-.16+bob+.16*push-.075*follow-.16*(1-raise),-.34-.16*push+.108*(1-raise)),
+        frame,fingers,basis,pinch,v(1,-1,.31));
+      for(const [j,[x,z]] of thumbAngles.entries()){
+        const weight=pinch*(1-open);
+        hand.digits[4][j].quaternion.premultiply(new Quaternion().setFromEuler(new Euler(x*weight,0,z*weight)));
+      }
       const base=world(hand.digits[0][0]).lerp(world(hand.digits[3][0]),.5);
-      place(base.add(v(-.043,.018,0).applyQuaternion(frame).applyQuaternion(basis)),
+      place(base.add(v(-.071,-.0077,-.01545).applyQuaternion(frame).applyQuaternion(basis)),
         frame.multiply(new Quaternion().setFromAxisAngle(v(1,0,0),Math.PI/2)));
+      if(lift<.97)m.visible=false;
       return;
     }
     const disc=key==='Q',ult=key==='X';

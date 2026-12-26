@@ -1338,7 +1338,7 @@ function frame(now) {
   audio.hearing(eye.hp && effects?.deaf,eye.hp && effects?.jammed && state==='play',limit>0,state==='play' && eye.hp?effects?.cyclone:0);
   showComms(audio.calls);
   if(!eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
-    updateGloves(following?observer.hands:hands,eye.kit);
+    updateGloves(following?observer.hands:hands,eye.kit,animating()?frameTime:0);
     const sliding=!!eye.kit?.dash && !!dashView;
     hands.visible=!following && !sliding;
     if(observer) observer.hands.visible=!!following && !sliding;

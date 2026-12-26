@@ -65,6 +65,8 @@ export function makeSensor() {
 
 export function makeInterrupter() {
   const root=new T.Group();
+  // The casing has one physical size from the glove to the first bounce.
+  root.scale.set(.62,.81,.62);
   cylinder(root,.055,.122,0,metal);
   for(const sign of [-1,1]) {
     cylinder(root,.061,.018,sign*.056,graphite);
@@ -107,7 +109,7 @@ export function heldCoda(kind) {
     g.add(sensor.root);g.scale.set(.62,.53,.62);
   } else if(kind==='interrupter') {
     const body=makeInterrupter().root;
-    body.scale.set(.76,1,.76);body.position.y=.029;g.add(body);
+    body.position.y=.019;g.add(body);
   } else if(kind==='footdisc') {
     const disc=puck();disc.position.y=.032;g.add(disc);
   } else {
@@ -156,7 +158,7 @@ function releasePose(g,o) {
   const end=Math.min(impact??Infinity,.09);
   if(o.age>=end) {g.scale.setScalar(1);return;}
   const fade=1-T.MathUtils.smoothstep(o.age,0,end);
-  if(cylinder) g.scale.set(1-.24*fade,1,1-.24*fade);
+  if(cylinder) g.scale.setScalar(1);
   else g.scale.set(1-.38*fade,1-.47*fade,1-.38*fade);
   const delta=o.path.sample(Math.min(impact??Infinity,.01)).position.clone().sub(o.path.sample(0).position);
   const reach=Math.min(.52,delta.length()/.01*end*.7);

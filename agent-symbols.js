@@ -20,6 +20,17 @@ const flare=(x,y,r)=>transform(`translate(${x} ${y}) scale(${r/12})`,
   ink('M0-12Q1-1 12 0Q1 1 0 12Q-1 1-12 0Q-1-1 0-12Z'));
 
 const symbols={
+  // Warden — split magnetic poles, a captive core and a radial pulse.
+  Warden:{
+    Q:mirrored(ink('M3 12 11 16 17 27H22V34H13ZM7 37H22V42H3ZM5 3 14 6 17 12Z'))+
+      flare(24,14,12),
+    C:ink('M12 12H36L40 18H8ZM18 4H30V9H18ZM13 21H19V28A5 5 0 0 0 29 28V21H35V28A11 11 0 0 1 13 28Z'+gem(24,25,3,5))+
+      mirrored(ink('M2 22 9 27V32L12 36 6 34ZM9 39 18 41 22 46 13 44Z')),
+    E:mirrored(ink('M2 11 9 5V43L2 37ZM12 11 17 16V32L12 37Z'))+
+      ink('M24 8 30 24 24 40 18 24Z'+gem(24,24,2.4,6)),
+    X:spin(4,ink('M14 5Q24 0 34 5L31 10Q24 7 17 10ZM11 9 14 14 9 11Z'))+
+      ink('M24 10 28 20 38 24 28 28 24 38 20 28 10 24 20 20Z'+gem(24,24,4))
+  },
   // Scout — chamfered casings, a single lens and split targeting marks.
   Scout:{
     Q:transform('rotate(-25 24 26)',

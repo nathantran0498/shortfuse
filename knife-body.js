@@ -1,0 +1,87 @@
+import {Vector3,Quaternion,Matrix4,MathUtils} from './vendor/three.module.min.js';
+import {reachArm,palm} from './hand-poses.js';
+import {knifeGrips} from './knife-grips.js';
+
+const v=(...p)=>new Vector3(...p),q=()=>new Quaternion();
+const ease=(t,a,b)=>MathUtils.smoothstep(t,a,b);
+function pulse(t,a,b,c) {return ease(t,a,b)*(1-ease(t,b,c));}
+
+// Use one rigid relationship for all actions, including recovery and locomotion.
+// A change in reach moves the elbow, never the fingers along the handle.
+export function knifeBody(rig,root,mount,hero,rotate) {
+  const waist=root.getObjectByName('Waist'),neck=root.getObjectByName('Head');
+  const data=knifeGrips[hero],blade=mount.getObjectByName('Dagger');
+  const wrist=v().fromArray(data,1).multiplyScalar(.001);
+  const rotation=i=>{
+    const axis=v().fromArray(data,4+i*3),radians=axis.length()*.001;
+    return q().setFromAxisAngle(axis.normalize(),radians);
+  };
+  const grip=rotation(0),digits=[];
+  for(const finger of ['Index','Mid','Ring','Pinky','Thumb']) for(let i=1;i<=3;i++)
+    digits.push([root.getObjectByName('R_'+finger+i),rotation(digits.length+1)]);
+  const arms=[-1,1].map(s=>{
+    const bone=n=>root.getObjectByName((s>0?'R_':'L_')+n);
+    const upper=bone('Upperarm'),fore=bone('Forearm'),hand=bone('Hand');
+    const axis=bone('Mid1').position.clone();
+    const up=bone('Index1').position.clone().sub(bone('Pinky1').position);
+    const frame=s>0?palm(axis.applyQuaternion(grip),v(0,1,0)):palm(axis,up);
+    return {s,upper,fore,hand,inverse:frame.invert()};
+  });
+  const actor=q(),aim=q(),world=q(),local=q(),pitchAxis=v(1,0,0);
+  const out=v(),target=v(),elbow=v(),origin=v(),along=v(),tip=v(),scale=v();
+  const relative=new Matrix4(),desired=new Matrix4(),inv=new Matrix4();
+  return function pose(action,t,pitch,swing,low) {
+    if(!blade || blade.scale.x<.001) return;
+    const slash=action==='Slash',heavy=action==='Stab';
+    const draw=action==='KnifeDraw'?1-ease(t,0,.42):0;
+    const wind=slash?pulse(t,0,.068,.147):heavy?pulse(t,0,.142,.29):0;
+    const strike=slash?pulse(t,.057,.143,.231):heavy?pulse(t,.124,.30,.59):0;
+    const follow=slash?pulse(t,.11,.213,.45):heavy?pulse(t,.30,.473,.875):0;
+    const cut=slash?follow:0,drive=heavy?strike:0;
+    const brace=slash?pulse(t,0,.158,.43):heavy?pulse(t,0,.29,.78):0;
+    const twist=.114*swing*(1-brace)-.23*wind+.285*strike+.234*cut;
+    rotate(waist,-.088*strike,twist,-.047*cut);
+    rotate(neck,.069*strike,-twist,0);
+    rig.getWorldQuaternion(actor);
+    aim.setFromAxisAngle(pitchAxis,pitch).premultiply(actor);
+    const factor=rig.getWorldScale(scale).x;
+    for(const {s,upper,fore,hand,inverse} of arms) {
+      const right=s>0;
+      upper.getWorldPosition(origin);fore.getWorldPosition(elbow);
+      const length=origin.distanceTo(elbow)+elbow.distanceTo(hand.getWorldPosition(target));
+      // Wrist heights differ by about one palm width. Oppose the stepping leg.
+      const pump=s*swing*(1-brace)*(1-.47*low);
+      if(right) {
+        out.set(.155+.307*wind-.37*strike-.775*cut-.183*drive,
+          -.326+.302*wind+.28*strike-.17*follow-.417*draw+.119*pump,
+          -.722+.133*wind-.264*strike+.135*cut+.32*draw-.147*pump);
+        tip.set(-.54+.47*wind-1.02*strike-.68*cut,.94-.99*cut-.63*drive,-.47-.55*strike-.26*follow);
+      } else {
+        out.set(-.051-.225*brace,-.172-.288*brace-.096*draw+.088*pump,-.763+.442*brace-.133*pump);
+        tip.set(.31,.89,-.29);
+      }
+      if(out.length()>.975) out.setLength(.975);
+      target.copy(out).multiplyScalar(length).applyQuaternion(aim).add(origin);
+      elbow.set(s*(.57+.33*wind),-1,.28).applyQuaternion(aim);
+      reachArm(upper,fore,hand,target,elbow,null,1);
+      hand.getWorldPosition(target);fore.getWorldPosition(elbow);
+      along.subVectors(target,elbow).normalize();
+      // Permit a small downward deviation while keeping knuckles in line
+      // with the forearm. Guide the edge from the shoulder through the cut.
+      along.add(out.set(right?-.094-.17*strike:.145,-.159+.267*strike,-.08).applyQuaternion(aim));
+      world.copy(palm(along,tip.applyQuaternion(aim))).multiply(inverse);
+      hand.quaternion.copy(fore.getWorldQuaternion(local).invert()).multiply(world);
+      if(!right) continue;
+      hand.quaternion.multiply(grip);
+      for(const [joint,rotation] of digits) joint.quaternion.copy(rotation);
+      scale.setScalar(factor*data[0]);
+      target.sub(out.copy(wrist).multiplyScalar(scale.x).applyQuaternion(world));
+      desired.compose(target,world,scale);
+      // Keep the driver and its animation tracks intact for weapon swaps.
+      blade.updateWorldMatrix(true,false);
+      relative.copy(blade.matrixWorld).invert().multiply(mount.matrixWorld);
+      mount.matrix.copy(inv.copy(mount.parent.matrixWorld).invert()).multiply(desired).multiply(relative);
+      mount.matrixWorldNeedsUpdate=true;
+    }
+  };
+}

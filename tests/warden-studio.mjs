@@ -1,0 +1,125 @@
+import {gripSurface} from './grip-surface.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as module from 'node:module';
+import * as T from '../vendor/three.module.min.js';
+
+test('Warden studio | hold, release, surface contact and clean rig switches in both views',
+ {skip:!module.registerHooks&&'Three import map requires Node 22.15+'},async t=>{
+  const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
+  const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
+  globalThis.self=globalThis;
+  globalThis.createImageBitmap=async()=>({width:1,height:1});
+  t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
+  const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
+  const {dress,sleeves}=await import('../uniforms.js');
+  const {wardenStage}=await import('../warden-stage.js');
+  const {wardenTake,intercepts,recast,crossing}=await import('../warden-motion.js');
+  const {wardenCues,wardenSound}=await import('../warden-audio.js');
+  const loader=new GLTFLoader();
+  const [driver,gloves,model,arms]=await Promise.all(['WeaponDriver','Hands','Warden','WardenArms'].map(name=>{
+    const buf=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+    return loader.parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
+  }));
+  const scene=new T.Scene(),body=driver.scene,hands=gloves.scene;
+  scene.add(body,hands);
+  dress(body,model,'Warden');sleeves(hands,'Warden',arms);
+  for(const key of 'QCEX'){
+    const action=wardenTake(key,true),cues=wardenCues(action);
+    const times=id=>cues.filter(c=>c.id===id).map(c=>c.at);
+    assert.deepEqual(times('impact'),[action.contact]);
+    if(key==='Q'){
+      assert.deepEqual(times('switch'),[action.contact+recast]);
+      assert.deepEqual(times('zap'),intercepts.map(t=>action.contact+t));
+    }
+    if(key==='E')assert.deepEqual(times('scan'),[action.contact+(crossing+.65)]);
+    if(key==='X'){
+      assert.deepEqual(times('pulse'),[action.contact+6]);
+      assert.equal(times('alarm').length,8);
+    }
+    for(const channel of wardenSound(action,16000)){
+      assert.ok(channel.every(x=>Number.isFinite(x)&&Math.abs(x)<1));
+      for(const time of times('impact').concat(times('pulse'),times('zap'))){
+        const start=Math.round(time*16000);
+        assert.ok(channel.subarray(start,start+1600).some(x=>Math.abs(x)>.08));
+      }
+    }
+    for(const first of [true,false])for(const perform of [false,true]){
+      hands.visible=first;body.visible=!first;
+      const take=wardenTake(key,perform),cam=new T.PerspectiveCamera(36,1,.015,120);
+      const weapon=(first?hands:body).getObjectByName(first?'USP':'WeaponMount'),initial=weapon.visible;
+      const stage=wardenStage(scene,body,hands,first,take);
+      const device=scene.children.find(o=>o.name==='Warden_'+key);
+      const sample=age=>{
+        const dt=age-take.age;
+        take.advance(dt);stage.update(dt);
+        cam.position.set(2,1.65,-1.85);stage.follow(cam,new T.Vector3(0,.92,-.1));
+        scene.updateMatrixWorld(true);
+        assert.ok(cam.position.toArray().every(Number.isFinite));
+        assert.equal(weapon.visible,false);
+        assert.ok(device.matrixWorld.elements.every(Number.isFinite));
+        return device.getWorldPosition(new T.Vector3());
+      };
+      sample(.43);sample(.9);
+      if(first && !perform) {
+        const check=gripSurface(device,'device');
+        for(const side of key==='Q'||key==='X'?'LR':'R') {
+          const {collisions,gap}=check(hands.getObjectByName('WardenGlove'+side));
+          assert.deepEqual(collisions,{},key+' '+side+' '+JSON.stringify(collisions));
+          for(const finger of ['thumb','index','middle','ring','little'])
+            assert.ok(gap[finger]<.003,key+' '+side+' '+finger+' '+gap[finger]);
+        }
+      }
+      const wrist=(first?hands:body).getObjectByName(first?'wristR':'R_Hand');
+      assert.ok(wrist.getWorldPosition(new T.Vector3()).distanceTo(device.position)<.24,key);
+      if(!perform){
+        sample(20);
+        assert.equal(device.visible,true);
+        assert.ok(!wardenCues(take).some(e=>e.id==='impact'));
+      }else{
+        const before=sample(take.release-.00001),launch=sample(take.release+.00001);
+        assert.ok(before.distanceTo(launch)<.003);
+        assert.ok(launch.distanceTo(sample(take.contact-.0001))>1);
+        assert.equal(device.visible,true);
+        sample(take.contact+.0001);
+        assert.equal(device.visible,false);
+        sample(take.contact+1.24);sample(take.duration-.6);
+        assert.equal(take.advance(.7),true);
+      }
+      stage.dispose();
+      assert.equal(weapon.visible,initial);
+      assert.deepEqual(scene.children,[body,hands]);
+    }
+  }
+});
+
+test('Warden audio uses a continuous clock on slow frames, resumes at the right sample and stops on weapon swap',
+ {skip:!module.registerHooks&&'Three import map requires Node 22.15+'},async t=>{
+  const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
+  const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
+  const {wardenPlayer}=await import('../warden-audio.js');
+  const {wardenTake}=await import('../warden-motion.js');
+  const sources=[],clock={currentTime:0,state:'running',
+    createBuffer:(n,s,r)=>({duration:s/r,copyToChannel(){}}),
+    createBufferSource(){
+      const node={connect(){},disconnect(){},playbackRate:{},
+        start(at,offset){this.offset=offset;},stop(){this.stopped=true;}};
+      sources.push(node);return node;
+    }
+  };
+  globalThis.AudioContext=class {constructor(){return clock;}};
+  globalThis.window={AudioContext};
+  t.after(()=>{hook.deregister();delete globalThis.window;delete globalThis.AudioContext;});
+  const player=wardenPlayer(),take=wardenTake('Q',true);
+  player.unlock();player.update(take,1,false);
+  clock.currentTime=.55;
+  take.advance(player.elapsed(take,.1));
+  player.update(take,1,false);
+  assert.equal(sources.length,1);assert.equal(take.age,.55);
+  player.update(take,1,true);assert.ok(sources[0].stopped);
+  clock.currentTime=4;player.update(take,.5,false);
+  assert.equal(sources[1].offset,.55);assert.equal(sources[1].playbackRate.value,.5);
+  clock.currentTime=5;assert.equal(player.elapsed(take,.1),.5);
+  player.update(null,1,false);assert.ok(sources[1].stopped);
+});

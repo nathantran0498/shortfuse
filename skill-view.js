@@ -1,3 +1,4 @@
+import {setDeviceContact} from './device-contact.js';
 import {glare,flashColors} from './flash.js';
 import {viewKit} from './remote-effects.js?v=prism1';
 import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
@@ -233,6 +234,7 @@ export function holdDevice(rig,animations) {
   const full=!!rig.getObjectByName('WeaponMount');
   let last,suture,dune,laser,weather;
   return (kind,team,dt,pose)=>{
+    if(!full && last!==kind) setDeviceContact(rig,null);
     if(last && last!==kind) {
       if(isWeather(last)) weather?.hide();
       else if(isSandTool(last)) dune.hide();
@@ -285,6 +287,11 @@ export function holdDevice(rig,animations) {
       holder.scale.setScalar(ult?.82+.27*charge:.8);
       gem.rotation.y+=dt*charge*8;
     } else binding.device(gripFor[kind]||kind,pose,gripFor[kind]?kind:null);
+    if(!full && !isSandTool(kind)) {
+      const release=kind==='aftershock'?0:T.MathUtils.smoothstep(pose.open,.06,.88);
+      const weight=T.MathUtils.smoothstep(pose.raise,.06,.78)*(1-pose.drop)*(1-release);
+      setDeviceContact(rig,holder,kind,weight);
+    }
     if(full) pose.blend?.(pose.raise,pose.drop);
   };
 }

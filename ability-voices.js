@@ -1,5 +1,5 @@
 import {radioClip,radioLabels} from './radio-lines.js';
-import {openingOptions,roundLines} from './round-voices.js?v=brumaVO1';
+import {openingOptions,roundLines} from './round-voices.js?v=wardenVA1';
 import {ultimateVoice} from './weapon-audio.js?v=half4';
 import {metre} from './sand.js';
 
@@ -14,6 +14,7 @@ const retryDelay=1600;
 // preloading and playback, including kills credited to a specific ability.
 const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',mirror:'ab',headshot:'abc',ace:'ab'};
 const banks={
+  Warden:{...base,invalid:'a',kill:'abcd','q-first-intercept':'a','e-detect':'a'},
   Bruma:{...base,invalid:''},
   Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab','x-first-detect':'a','x-destroyed':'a'},
   Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
@@ -33,7 +34,7 @@ function nextTake(speaker,p,key) {
   return variants[index];
 }
 const combatClip=(p,key,take)=>'combat/'+p.hero.toLowerCase()+'-'+key+'-'+take;
-const isAbility=key=>key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
+const isAbility=key=>key==='q-first-intercept' || key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
 function recordings(p,includePrivate) {
   const groups=[];
   for(const [key,variants] of Object.entries(bank(p))) {
@@ -161,7 +162,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   }
   function onAnnouncement(voice,soloist) {
     announcement=voice;
-    if(!soloist || soloist.hp<=0 || soloist.team!==listener.team) return false;
+    if(!soloist || soloist.hp<=0 || soloist.team!==listener.team || !bank(soloist).ace) return false;
     pending={p:soloist,key:'ace',priority:6,age:0,call:voice};
     return true;
   }

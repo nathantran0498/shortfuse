@@ -1,3 +1,4 @@
+import {gripSurface} from './grip-surface.js';
 import {createHitZones} from '../hit-zones.js';
 import {checkArmIsolation} from './garment-check.js';
 import test from 'node:test';
@@ -37,7 +38,7 @@ test('Only live opponents are marked, including the observer’s paranoia and si
   }
 });
 
-for(const hero of ['Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro']) test(hero+' uses an independent native skeleton, one live weapon, and no extra hands',
+for(const hero of ['Warden','Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Suture','Bastion','Dune','Miro']) test(hero+' uses an independent native skeleton, one live weapon, and no extra hands',
   {skip:!module.registerHooks && 'Node 22.15+ required for the Three.js import map'},async t=>{
     const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
     const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
@@ -180,8 +181,60 @@ for(const hero of ['Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Sutur
     const standing=world(head).y;
     d.travel(.3,0,1);d.pose(.3,motion,1);verify();
     assert(standing-world(head).y>.39);
-    assert(world(d.root.getObjectByName('R_Calf')).y<.15);
-    assert(world(d.root.getObjectByName('L_Calf')).y>.35);
+    // A two-foot crouch keeps both knees off the floor.
+    assert(world(d.root.getObjectByName('R_Calf')).y>.24);
+    assert(world(d.root.getObjectByName('L_Calf')).y>.24);
+    {
+      const bone=n=>d.root.getObjectByName(n),at=n=>world(bone(n));
+      const blade=scene.getObjectByName('Dagger');
+      d.reset();motion.play('KnifeHold');d.travel(.3,0,0);d.pose(.3,motion);verify();
+      const gap=at('L_Hand').y-at('R_Hand').y;
+      assert(gap>.032 && gap<.13,hero+' knife guard height '+gap);
+      const pad=n=>blade.worldToLocal(at('R_'+n));
+      const grip=['Hand','Index3','Mid3','Ring3','Pinky3','Thumb3'].map(n=>[n,pad(n)]);
+      const surface=gripSurface(blade,'rear'),contacts={};
+      scene.userData.outfit.traverse(mesh=>{
+        if(!mesh.isSkinnedMesh || !mesh.name.startsWith(hero)) return;
+        const check=surface(mesh);
+        assert.deepEqual(check.collisions,{},hero+' knife intersects '+JSON.stringify(check.collisions));
+        for(const [finger,space] of Object.entries(check.gap))
+          contacts[finger]=Math.min(contacts[finger]??Infinity,space);
+      });
+      for(const digit of ['Index','Mid','Ring','Pinky','Thumb'])
+        assert(contacts[digit]<.002,hero+' knife '+digit+' clearance '+contacts[digit]);
+      const axis=n=>new T.Vector3(0,1,0).transformDirection(bone('R_'+n).matrixWorld);
+      for(const finger of ['Index','Mid','Ring','Pinky','Thumb']) for(const j of [1,2])
+        assert(axis(finger+j).angleTo(axis(finger+(j+1)))<80*Math.PI/180,hero+' folded '+finger);
+      for(const [action,duration] of [['Slash',.45],['Stab',.9]]) for(let i=0;i<30;i++) {
+        const duck=i/30,dt=duration/30;
+        motion.play(action,dt*i);d.travel(dt,6.35-4.4*duck,duck);d.pose(dt,motion,duck);
+        scene.updateMatrixWorld(true);
+        for(const [n,p] of grip) assert(p.distanceTo(pad(n))<.0001,hero+' blade slipping during '+action);
+        const wrist=at('R_Hand');
+        assert(at('R_Mid1').sub(wrist).angleTo(wrist.sub(at('R_Forearm')))<.45,hero+' bent wrist');
+      }
+      // Test the actual skeleton through a full stride, in both directions.
+      for(const [speed,duck,heading] of [[6.35,0,{x:0,z:-6.35/60}],[2.5,0,{x:0,z:1}],[1.95,1,{x:1.95/60,z:0}]]) {
+        d.reset();motion.play('Hold');d.pose(.2,motion);
+        const feet=['L_Foot','R_Foot'],floor=feet.map(n=>at(n).y),peak=[0,0];
+        let back=Infinity,front=-Infinity;
+        for(let i=0;i<60;i++) {
+          d.travel(1/60,speed,duck,heading);d.pose(1/60,motion,duck);
+          const step=at(feet[0])[heading.x?'x':'z'];
+          back=Math.min(step,back);front=Math.max(step,front);
+          const lift=feet.map((n,k)=>at(n).y-floor[k]);
+          for(const k of [0,1]) {
+            assert(lift[k]>-.012,hero+' boot under floor');
+            peak[k]=Math.max(peak[k],lift[k]);
+          }
+          if(duck) assert(Math.min(...lift)<.009,hero+' airborne crouch');
+          assert(at('L_Foot').x<at('R_Foot').x,hero+' crossed feet');
+        }
+        assert(front-back>(speed>5?.75:.26),hero+' short stride '+(front-back));
+        assert(Math.min(...peak)>(speed>5?.19:.035),hero+' stride did not recover');
+      }
+      d.reset();d.travel(.3,0,0);d.pose(.3,motion);
+    }
     for(const id of ['ak','mp5','acr','m700','m1a']) {
       motion.weaponId=id;
       for(const active of ['AKDraw','AKFire','AKReload']) {
@@ -342,6 +395,8 @@ for(const hero of ['Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Sutur
       kit.boost=true;
       kit.mythGesture={kind:'boost',age:.15};step(.15);
       const cuff=scene.getObjectByName('MythGauntletR');
+      const aura=scene.getObjectByName('OverdriveAura');
+      assert(aura.visible && aura.material.depthTest && !aura.material.depthWrite);
       const initial=cuff.children[0].scale.y;
       kit.mythGesture.age=.37;step(.22);
       assert(cuff.children[0].scale.y>initial && cuff.children[0].scale.y<.152);
@@ -385,7 +440,7 @@ for(const hero of ['Bruma','Vitra','Scout','Coda','Amore','Speare','Myth','Sutur
       d.pose(.1,motion);verify();
       assert(!p.kit.dash && mount.visible);
     }
-    const skills=hero==='Bruma'?{}:hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'echo'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
+    const skills=['Warden','Bruma'].includes(hero)?{}:hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'echo'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
     for(const [key,kind] of Object.entries(skills)) {
       const gesture=castMotion(kind);
       for(let i=0;i<60;i++) {

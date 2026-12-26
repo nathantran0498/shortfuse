@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortfuse · Warden</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6f5ff;background:#090b18;overflow:hidden;--accent:#cba6ff;--edge:clamp(14px,4vw,72px);font-size:clamp(12px,1.22vw,18px)}
+canvas,.veil{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.veil{pointer-events:none;background:linear-gradient(180deg,#06071590,transparent 25%,transparent 55%,#060714bb 81%,#060714),radial-gradient(ellipse at center,transparent 48%,#07071473)}
+header,footer{position:absolute;left:var(--edge);right:var(--edge)}
+header,.brand,.tools,.row,button,nav,.event{display:flex;align-items:center}
+header{top:4vh;justify-content:space-between;pointer-events:none}.brand{gap:.95em}
+.brand img{width:4.4em;height:4.4em;object-fit:contain;filter:drop-shadow(0 0 15px #a355fd55)}
+small{font-size:.66em;letter-spacing:.20em;color:var(--accent);font-weight:800}
+h1{font-weight:800;font-style:italic;line-height:1.06;letter-spacing:-.055em;margin:0;font-size:2.55em}
+button{font-weight:700;font-size:.95em;color:#bec3d7;background:#16182ac9;border:1px solid #ffffff25;cursor:pointer;border-radius:5px;justify-content:center;gap:.65em;transition:background .16s}
+button:hover,button:focus-visible{color:white;background:#443458}
+.tools{pointer-events:auto;gap:.36em}.tools button{padding:.78em 1.1em;font-size:.85em}.tools .selected{color:#160d27;background:var(--accent)}
+footer{bottom:4vh;pointer-events:none}.event{gap:1em;margin-bottom:.94em;text-shadow:0 1px 5px #05020f}
+#glyph{width:3.45em;line-height:0}#glyph svg{filter:drop-shadow(0 0 10px #b458ff77)}
+h2{font-size:1.65em;line-height:1.3;letter-spacing:-.035em;margin:0}
+#detail{margin-top:.24em;color:#d4d4e9;font-size:.91em}#state{color:var(--accent);font-size:1em;font-weight:700;margin-left:auto;align-self:end;padding-bottom:.18em}
+.row,nav{gap:.7em;pointer-events:auto}
+.row button{background:none;border:none;color:white;font-size:1.24em;width:1.5em;padding:0}
+input{margin:0;flex:1;min-width:0;accent-color:var(--accent);cursor:pointer;height:1.4em}
+output{font-size:.84em;font-variant-numeric:tabular-nums;color:#d1cee0}
+nav{margin-top:1.04em}nav button{position:relative;padding:.85em .35em;flex:1;min-width:0}
+nav svg{width:2.1em;flex-shrink:0}nav .selected{color:white;border-color:#c197f7;background:linear-gradient(105deg,#543480c9,#271d45dc);box-shadow:inset 0 -2px #c197f7}
+kbd{font-size:.77em;font-weight:800;background:#cec1e725;border-radius:.28em;padding:.27em .53em}
+.selected kbd{background:var(--accent);color:#190f2c}.model .row{display:none}
+#cue{align-self:end;pointer-events:auto;padding:.55em .9em;margin-left:.15em;color:#e4d5ff;border-color:#bc98f477;font-size:.82em}
+@media(max-width:680px){#cue{display:none}}
+@media(max-width:850px){nav span{display:none}nav button{padding:.55em .22em}#state{font-size:.91em}.brand img{width:3.1em;height:3.1em}h1{font-size:1.86em}}
+@media(max-width:540px){.tools button{padding:.75em .65em}.brand{gap:.4em}.brand small{font-size:.55em}.event{flex-wrap:wrap;gap:.44em}#state{width:100%;margin-left:0}#glyph{display:none}h2{font-size:1.44em}nav svg{width:1.8em}}
+@media(max-height:500px){.brand img,#glyph,nav span{display:none}.event{margin:0}nav{margin-top:.42em}nav button{padding:.27em}.row{gap:.28em}h1,h2{font-size:1.45em}}
+</style></head>
+<body><canvas aria-label="Mô hình 3D của Warden"></canvas><div class="veil"></div>
+<header><div class="brand"><img src="models/agents/Warden.webp" alt=""><div><small>SHORTFUSE　/　DEFENDER</small><h1>WARDEN</h1></div></div>
+<div class="tools"><button id="demo" class="selected">Trình diễn</button><button id="model">Mô hình</button></div></header>
+<footer>
+<div class="event"><div id="glyph"></div><div><h2></h2><div id="detail"></div></div><div id="state"></div><button id="cue"></button></div>
+<div class="row"><button id="play" aria-label="Phát hoặc tạm dừng">Ⅱ</button><input type="range" min="0" max="10" value="0" step=".001" aria-label="Thời gian"><output></output><button id="reset" aria-label="Xem lại">↻</button></div>
+<nav aria-label="Kỹ năng"></nav></footer>
+<script type="module" src="warden-preview.js"></script></body></html>

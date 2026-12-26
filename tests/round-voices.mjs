@@ -36,9 +36,9 @@ test('Only a friendly agent with an opening for the actual map can speak in roun
 });
 
 test('Only the correct team activates each interaction and a shared take counts once',()=>{
-  const lines=heroes.flatMap(roundLines);
-  assert.equal(lines.filter(x=>x.kind==='ally').length,48);
-  assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,60);
+  const lines=[...heroes,'Warden'].flatMap(roundLines);
+  assert.equal(lines.filter(x=>x.kind==='ally').length,56);
+  assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,68);
   const bastion=agent('Bastion');
   const options=(...actors)=>openingOptions([bastion,...actors],0,2,'lab')
     .filter(o=>o.p===bastion).map(o=>o.name);
@@ -176,4 +176,38 @@ test('Coda, Scout, Dune and Amoré refer to Bruma on the correct side only',()=>
       assert.deepEqual(names,sides.includes(side)?['round/'+hero.toLowerCase()+'-'+side+'-bruma']:[]);
     }
   }
+});
+
+test('Warden picks the three matching maps, falls back in Temple and counts each group line once',()=>{
+  const w=agent('Warden');
+  const options=(map,...others)=>openingOptions([w,...others],0,1,map).filter(o=>o.p===w).map(o=>o.name);
+  for(const id of ['quay','lab','bank'])
+    assert.deepEqual(options(id,agent('Scout',1)),['round/warden-map-'+id]);
+  assert.deepEqual(options('temple',agent('Scout')),['round/warden-ally-miro-coda-scout']);
+  const later=(...others)=>openingOptions([w,...others],0,2,'temple').filter(o=>o.p===w).map(o=>o.name);
+  assert.deepEqual(later(agent('Miro'),agent('Scout'),agent('Coda')),
+    ['round/warden-ally-miro-coda-scout']);
+  assert.deepEqual(later(agent('Myth'),agent('Vitra')),['round/warden-ally-myth-vitra-amore']);
+  assert.deepEqual(options('temple',agent('Warden',1)),['round/warden-enemy-warden']);
+  for(const [id,ally,enemy] of [['Dune',true,true],['Bastion',true,true],['Coda',true,false],['Suture',false,true]]){
+    const p=agent(id);
+    for(const side of [0,1]){
+      const lines=openingOptions([p,agent('Warden',side)],0,2,'lab').filter(o=>o.p===p);
+      assert.equal(lines.length,Number(side?enemy:ally),id);
+    }
+  }
+});
+
+test('Warden rotates both ACE replies and reports interceptions and gate detections separately',()=>{
+  const w=agent('Warden'),{voices,heard}=director(w);
+  voices.speak(w,'q-first-intercept');
+  voices.speak(w,'e-detect');
+  heard.at(-1).ended=true;
+  for(let i=0;i<2;i++){
+    voices.reset();
+    assert.ok(voices.onAnnouncement({ended:true},w));
+    voices.advance(.1);voices.advance(.2);heard.at(-1).ended=true;
+  }
+  assert.deepEqual(heard.map(o=>o.name),['abilities/warden-q-first-intercept-a','abilities/warden-e-detect-a',
+    'combat/warden-ace-a','combat/warden-ace-b']);
 });

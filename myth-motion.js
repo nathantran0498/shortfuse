@@ -1,4 +1,5 @@
 import {Vector3,Quaternion,MathUtils,TorusGeometry,MeshBasicMaterial,Mesh,AdditiveBlending} from './vendor/three.module.min.js';
+import {updateMythAura} from './myth-aura.js';
 import {handOverlay,palm,reachArm} from './hand-poses.js';
 import {mythTimes} from './hand-actions.js';
 
@@ -105,7 +106,7 @@ export const mythHands=(rig,bindArm)=>handOverlay(rig,animate(rig,bindArm));
 
 const ring=new TorusGeometry(.063,.0028,6,40);
 const light=new MeshBasicMaterial({color:0xffce68,blending:AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false});
-export function assembleGlove(cuff,palmPlate,side) {
+export function assembleGlove(cuff,palmPlate,side,lining) {
   const scan=new Mesh(ring,light);
   scan.rotation.x=Math.PI/2;
   const core=cuff.children.slice(0,5),plates=cuff.children.slice(5);
@@ -131,15 +132,24 @@ export function assembleGlove(cuff,palmPlate,side) {
     }
     scan.visible=t>.11 && t<.65;
     scan.position.y=-.17+.17*ease(t,.11,.65);
-    scan.scale.setScalar(1+.09*Math.sin(40*t));
+    scan.scale.setScalar((1-.26*ease(t,.11,.65))*(1+.05*Math.sin(40*t)));
     const seal=ease(t,.395,.63);
+    if(lining) {
+      lining.visible=seal>0;
+      lining.userData.seal.value=seal;
+    }
     palmPlate.visible=seal>0;
     palmPlate.scale.copy(rest).multiplyScalar(seal);
   };
 }
-export function updateGloves(rig,kit) {
+export function updateGloves(rig,kit,dt=0) {
+  if(!rig.userData.power?.length)return;
   const cast=kit?.mythGesture;
   const time=cast?.kind==='boost'?cast.age:mythTimes.boost;
   for(const part of rig.userData.power||[]) part.visible=!!kit?.boost;
-  if(kit?.boost) for(const part of rig.userData.power||[]) part.userData.form?.(time);
+  for(const part of rig.userData.cuffs) {
+    if(part.name==='OverdriveMist'||part.name==='OverdriveAura')updateMythAura(part,!!kit?.boost,time,dt);
+    if(part.userData.seal && !kit?.boost)part.visible=false;
+  }
+  if(kit?.boost)for(const part of rig.userData.power)part.userData.form?.(time);
 }

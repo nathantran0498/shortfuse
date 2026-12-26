@@ -1,14 +1,16 @@
 // A shared recording counts once even when both potential subjects are present.
 const topics={
+  Warden:{map:['quay','bank','lab'],ally:['Bastion','Speare','Amore','Myth-Vitra-Amore','Miro-Coda-Scout'],
+    enemy:['Myth','Scout','Speare','Vitra','Warden']},
   Bruma:{map:['quay','temple','lab'],ally:['Bastion','Miro-Coda-Scout','Myth','Speare'],enemy:['Bastion','Bruma','Coda','Dune','Miro-Scout','Speare']},
-  Bastion:{map:['quay','bank'],ally:['Coda','Dune','Miro','Scout'],enemy:['Bastion','Coda-Myth','Miro','Suture']},
+  Bastion:{map:['quay','bank'],ally:['Warden','Coda','Dune','Miro','Scout'],enemy:['Warden','Bastion','Coda-Myth','Miro','Suture']},
   Miro:{map:['temple','lab'],ally:['Amore','Bastion','Myth','Vitra'],enemy:['Dune','Miro','Speare','Suture']},
   Myth:{map:['temple','bank'],ally:['Bastion','Dune','Speare','Suture'],enemy:['Amore','Coda','Miro','Myth','Vitra']},
   Scout:{map:['lab'],ally:['Bastion','Bruma','Coda','Speare','Suture'],enemy:['Amore','Dune','Scout','Vitra']},
-  Suture:{map:['quay','temple','bank'],ally:['Bastion','Myth','Scout','Vitra'],enemy:['Coda','Dune','Speare','Suture']},
+  Suture:{map:['quay','temple','bank'],ally:['Bastion','Myth','Scout','Vitra'],enemy:['Warden','Coda','Dune','Speare','Suture']},
   Amore:{map:['quay','bank','lab'],ally:['Dune','Miro','Myth','Scout','Speare'],enemy:['Amore','Bastion-Scout','Bruma','Coda','Suture','Vitra']},
-  Coda:{map:['quay','temple','bank'],ally:['Amore','Bruma','Miro','Myth','Scout'],enemy:['Bruma','Coda','Dune','Scout','Speare','Suture','Vitra']},
-  Dune:{map:['quay','temple','bank'],ally:['Amore','Bastion','Myth','Vitra'],enemy:['Bastion','Bruma','Dune','Scout','Speare','Suture']},
+  Coda:{map:['quay','temple','bank'],ally:['Warden','Amore','Bruma','Miro','Myth','Scout'],enemy:['Bruma','Coda','Dune','Scout','Speare','Suture','Vitra']},
+  Dune:{map:['quay','temple','bank'],ally:['Warden','Amore','Bastion','Myth','Vitra'],enemy:['Warden','Bastion','Bruma','Dune','Scout','Speare','Suture']},
   Speare:{map:['quay','temple','bank'],ally:['Amore','Bastion','Coda','Myth'],enemy:['Amore','Bastion','Dune','Speare','Suture','Vitra']},
   Vitra:{map:['temple','lab'],ally:['Amore','Bastion','Coda','Miro','Speare'],enemy:['Amore','Dune','Myth','Scout','Suture','Vitra']}
 };
