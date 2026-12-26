@@ -1,3 +1,5 @@
+import {wardenKit,gatePlacement,wardenKeys} from './warden.js';
+import {wardenSpec} from './warden-devices.js';
 import {applyFlash} from './flash.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {mountSurface,seamPoint} from './mount-surface.js';
@@ -25,9 +27,10 @@ import {gates} from './rounds.js?v=setup1';
 import {releaseCue} from './bruma-audio.js';
 import {stormEnd,stormDistance,inCyclone,coldBoundary,pressureField} from './bruma.js';
 
-const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume','sensor']);
+const setupSkills=new Set(['interceptor','gate','gateEnd','alarm','camera','trap','rift','atomizer','perfume','sensor']);
 export const satchelFuse=5,droneTime=8,laserTime=10;
 const lifetimes={
+  magnet:wardenSpec.C.duration,disarm:wardenSpec.X.fuse,
   wild:wildDuration,cyclone:stormEnd,pressure:.8,wall:45,rift:6,grenade:5,lock:lockDelay,barrage:barrageDelay+barrageDuration,
   staticField:interference.duration,smoke:smokeDuration,
   sandwall:sand.wallTime,sandstorm:sand.stormTime,quicksand:sand.slowTime
@@ -36,6 +39,10 @@ const lifetimes={
 // cast clock still determines when the curtain disappears.
 export function effectWindow(o) {
   if(o.disabled || o.flying || o.moving || (o.kind==='rift' && !o.barrier)) return;
+  if(o.kind==='interceptor' && o.activateAt!=null) {
+    const seconds=wardenSpec.Q.duration-(o.age-o.activateAt);
+    return {seconds,fraction:seconds/wardenSpec.Q.duration};
+  }
   const total=lifetimes[o.kind];
   if(!total) return;
   const duration=o.duration??total;
@@ -50,6 +57,7 @@ export {metre,throwRange};
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=MathUtils.clamp;
 const type={
+  Warden:{Q:'interceptor',C:'magnet',E:'gate',X:'disarm'},
   Vitra:{Q:'reflect',C:'prism',E:'anchor',X:'optic'},
   Coda:{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'},
   Amore:{Q:'calm',C:'atomizer',E:'perfume',X:'wild'},
@@ -63,16 +71,17 @@ const type={
   Miro:{Q:'alarm',C:'grenade',E:'camera',X:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
-const strength={atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40,echo:100};
+const strength={interceptor:wardenSpec.Q.hp,gate:wardenSpec.E.hp,disarm:wardenSpec.X.hp,atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40,echo:100};
 export const bastionRange=21;
 const deviceRange=6.5;
 export const throwRanges={
+  magnet:throwRange,disarm:throwRange,
   pressure:throwRange,prism:throwRange,
   shockorb:throwRange,scrambler:throwRange,satchel:throwRange,flash:throwRange,
   grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
 };
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
-export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:interference.radius/metre,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:12.5,alarm:setupRanges.alarm.effect,trap:setupRanges.trap.effect,satchel:4.5,grenade:4.5};
+export const radii={interceptor:wardenSpec.Q.radius,magnet:wardenSpec.C.radius,disarm:wardenSpec.X.radius,cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:interference.radius/metre,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:12.5,alarm:setupRanges.alarm.effect,trap:setupRanges.trap.effect,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,p.controlled?lensY(p):1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -134,6 +143,10 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   const blasts=new Set();
   const surface=mountSurface(architecture,walls,base);
+  const simpleSurface=architecture && mountSurface(null,walls,base);
+  const gateProbe=simpleSurface && ((p,yaw,pitch,buying)=>gatePlacement(simpleSurface,eyes(p),forward(yaw,pitch),
+    buying,pos=>insideGate(p.team,pos.z)));
+  const warden=wardenKit({objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp});
   const coda=acousticKit({surface,separated,targets,roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
   const light=opticsKit({arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
   const scent=perfumeDevices({separated,targets,roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
@@ -152,6 +165,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   function remove(o,refund=false) {
     if(!objects.delete(o)) return;
     remotes.delete(o);
+    if(o.kind==='gateEnd'||wardenKeys[o.kind]) warden.detach(o);
     if(o.kind==='cyclone') for(const q of targets(true)) q.kit.cyclone=q.hp?inCyclone(objects,q):0;
     const p=o.owner;
     if(o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='aftershock') o.kit.channel=0;
@@ -162,6 +176,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       o.target.kit.pulling=false;
     }
     if(o.reserved) p.kit.placed[o.key]--;
+    if(refund && o.kind==='gate') p.kit.cooldown=0;
     if(refund) p.kit[o.key]=Math.min(agents[p.hero][o.key].max,p.kit[o.key]+1);
     else if(!p.kit.refills && (o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume)) p.kit.cooldown=45;
     if(o.hp!==undefined && !refund) fx('break',o,.48);
@@ -193,7 +208,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
-    for(const o of objects) if(o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
+    for(const o of objects) if(wardenKeys[o.kind]||o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o);
     for(const p of roster) {
       // Wild Mist affects both teams. Preserve any remaining sandstorm time.
       p.kit.nearsight=Math.min(p.kit.nearsight,p.kit.stormSight||0);
@@ -205,7 +220,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     for(const p of roster) {
       p.remote=null;
       endDash(p);
-      if(p.kit) Object.assign(p.kit,{mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,mistSight:0});
+      if(p.kit) Object.assign(p.kit,{magnet:0,gateSlow:0,bindings:null,disarmed:0,disarmWarning:0,mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,mistSight:0});
     }
     coda.pings.clear();blasts.clear();
     objects.clear();remotes.clear();
@@ -263,12 +278,13 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     for(const o of objects) if(o.owner===p && !o.perfume && !o.trigger && o.kind!=='oilJet' && (o.kind!=='sensor'||o.box) && within(p,o.seam||o,8) && !o.flying) {
       const delta=(o.seam?seamPoint(o,new Vector3()):vec(o).add(v(0,o.h/2,0))).sub(view.position);
       const n=dir.dot(delta.clone().normalize())-.003*delta.length();
-      if(n>score && (!gun || n>.96)) {best=o;score=n;}
+      if(n>score && (!gun || n>.96)) {best=o.main||o;score=n;}
     }
     return best;
   }
   // Resolve both the hologram and the real click against current obstacles.
   function placement(p,kind,yaw,pitch,buying,wallYaw=yaw) {
+    if(kind==='gate') return gatePlacement(surface,eyes(p),forward(yaw,pitch),buying,pos=>insideGate(p.team,pos.z));
     if(kind==='rift' || kind==='camera' || kind==='atomizer') {
       const start=eyes(p),hit=surface.trace(start,forward(yaw,pitch),placementRange*metre);
       const reason=`Chọn mặt tường đủ phẳng trong phạm vi ${placementRange} m`;
@@ -306,7 +322,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       return {valid:valid && allowed,reason:!flat?reason:!allowed?'Ngoài khu vực mua đồ':camera?'Chọn mặt tường cao tối đa 2,75 m':'Chọn mặt tường cao tối đa 2,8 m',
         at:{x:pivot.x,y:pivot.y,z:pivot.z,yaw:base,base,tilt,pitch:tilt,support,w:.29,h:.3,d:.29}};
     }
-    const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='perfume'?placementRange*metre:kind==='drone'?1:kind==='wall'?5:6);
+    const pos=floor(p,yaw,pitch,kind==='interceptor'?placementRange*metre:kind==='alarm'?deviceRange*metre:kind==='perfume'?placementRange*metre:kind==='drone'?1:kind==='wall'?5:6);
     const at={x:pos.x,z:pos.z,y:pos.y};
     let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
     if(kind==='wall') {
@@ -374,19 +390,19 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       const {mount,normal}=probe.path;
       return {valid:!buying || insideGate(p.team,mount.z),at:mount,normal};
     }
-    if(kind!=='trap') {
+    if(!['trap','magnet','disarm'].includes(kind)) {
       const result=placement(p,kind,yaw,pitch,buying,wallYaw);
       if(kind==='atomizer') Object.assign(result,{range:atomizerRange,halfAngle:atomizerHalfAngle});
-      if(kind==='perfume'||kind==='lock') return {...result,kind,radius:radii[kind]*metre};
+      if(kind==='perfume'||kind==='lock'||kind==='interceptor') return {...result,kind,radius:radii[kind]*metre};
       return result;
     }
     const probe={kind,owner:p,...launch(p,kind,yaw,pitch,shortThrow)};
     const path=[vec(probe)];
     for(let i=1;i<=480 && probe.flying;i++) {
-      moveProjectile(probe,flightStep,buying);
+      if(moveProjectile(probe,flightStep,buying,true)===false) return {kind,valid:false,at:vec(probe),path};
       if(i%9===0 || !probe.flying) path.push(vec(probe));
     }
-    return {valid:!probe.flying,at:vec(probe),path,reason:'Không thể đặt ở đây'};
+    return {kind,radius:(radii[kind]||0)*metre,valid:!probe.flying,at:vec(probe),path,reason:'Không thể đặt ở đây'};
   }
   function rejectPlacement(p) {
     onInvalidPlacement?.(p);
@@ -395,6 +411,10 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   // One confirmation can spend both smoke charges. Speak once, after success.
   function cast(p,key,yaw,pitch,buying=false,target,shortThrow=false) {
     if(arena.inBase?.(p)) return false;
+    if(p.hero==='Warden' && key==='Q') {
+      const live=owned(p,'interceptor');
+      if(live) return !!(p.hp && !buying && !p.kit.stun && !p.kit.suppressed && warden.activate(live));
+    }
     if(p.hero==='Coda' && key==='Q') {
       const disc=owned(p,'footdisc');
       if(disc) {
@@ -523,6 +543,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       k.placed[key]=(k.placed[key]||0)+1;
     }
     objects.add(o);
+    if(p.hero==='Warden') warden.mount(o);
     p.onSkill?.(kind);
     if(kind==='wall') rebuild();
     if(kind==='drone' || kind==='camera') {
@@ -533,7 +554,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       o.kit.cyclone=inCyclone(objects,o);
       if(kind==='drone') p.remote=o;
     }
-    if(p.hero==='Bruma') {
+    if(p.hero==='Warden') sound(o.flying?'wd-throw':'wd-impact',o);
+    else if(p.hero==='Bruma') {
       sound(releaseCue[kind],kind==='cyclone'?p:o);
       if(o.cold) coldBoundary(o,targets());
     } else sound(kind==='surge'?'surge':kind==='smoke'?'smokeDrop':kind==='warp'?'warp':'deploy',o);
@@ -658,7 +680,14 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     if(hit || edge || pos.y<=baseY+(o.bounces ? .075 : .1)) {
       const floor=hit?.horizontal || (!hit && !edge && pos.y<=baseY+.1);
       const floorY=hit?.horizontal?hit.pos.y:baseY;
-      if(o.kind==='prism' && !bouncing) {
+      if(o.kind==='disarm') {
+        o.normal=floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):hit?.ceiling?v(0,-1,0):
+          hit?forward(hit.yaw):Math.abs(pos.x)>layout.bounds[0]-.2?v(-Math.sign(pos.x),0,0):v(0,0,-Math.sign(pos.z));
+        if(hit) pos.copy(hit.pos).addScaledVector(o.normal,.01);
+        else if(edge) pos.copy(start);
+        else pos.y=baseY+.06;
+        o.flying=false;vel.set(0,0,0);
+      } else if(o.kind==='prism' && !bouncing) {
         if(hit) pos.copy(hit.pos).addScaledVector(dir,-.06);
         else if(edge) pos.copy(start);
         else pos.y=baseY+.08;
@@ -697,11 +726,11 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
           o.flying=false;vel.set(0,0,0);
         }
       } else if(hit?.horizontal && hit.pos.y>=hit.box.max.y-.001) {
-        if(o.kind==='quicksand' || o.kind==='pressure') o.support=hit.box;
+        if(o.kind==='quicksand' || o.kind==='pressure' || o.kind==='magnet') o.support=hit.box;
         pos=hit.pos;pos.y+=.055;o.flying=false;
       } else if(hit || edge) {
         pos=hit?hit.pos.addScaledVector(dir,-.06):start;
-        if(['grenade','trap','quicksand','pressure'].includes(o.kind) && pos.y>baseY+.12) {
+        if(['grenade','trap','quicksand','pressure','magnet'].includes(o.kind) && pos.y>baseY+.12) {
           // Soft pouches and floor devices shed energy against cover. Keep a
           // little tangential motion so a glancing impact slides down the face.
           if(hit && !edge && !hit.ceiling) {
@@ -772,6 +801,12 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   function detectable(o,team,eye) {
     const range=setupRanges[o.kind]?.detect;
     if(!range || o.owner.team===team || o.disabled) return true;
+    if(o.kind==='gate' || o.kind==='gateEnd') {
+      const main=o.main||o;
+      return main.disabled || main.age<wardenSpec.E.link || main.trigger ||
+        within(main,eye,range) || within(main.end,eye,range);
+    }
+    if(o.kind==='interceptor' && (o.activateAt!=null || o.age<wardenSpec.Q.arm)) return true;
     if(o.kind==='rift') {
       // Measure against the crack on the wall, never the centre of its trip line.
       if(o.barrier) return true;
@@ -869,9 +904,11 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       if(o.age+1e-8>=stormEnd) remove(o);
     }
     light.advance(dt);
+    if(!buying) warden.intercept(dt);
     coda.advance(dt);
     for(const o of [...objects]) {
       if(!objects.has(o)) continue;
+      if(o.kind==='gateEnd') {o.disabled=o.main.disabled;continue;}
       // Refresh while watching so all exit paths (including forced exits) share the same delay.
       if(o.kind==='camera') o.cameraGrace=o.owner.remote===o ? setupRanges.camera.linger : Math.max(0,(o.cameraGrace||0)-dt);
       if(!buying && o.reserved) {o.owner.kit.placed[o.key]--;o.reserved=false;}
@@ -880,12 +917,18 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       if(o.disabled===Infinity) continue;
       let elapsed=dt;
       if(o.disabled) {
+        // Suppression silences a live interceptor but never extends its eight seconds.
+        if(o.kind==='interceptor' && o.activateAt!=null) {
+          o.age+=Math.min(dt,o.disabled);
+          warden.tick(o,buying);
+          if(!objects.has(o)) continue;
+        }
         elapsed=Math.max(0,dt-o.disabled);
         o.disabled=o.disabled<=dt+1e-8?0:o.disabled-dt;
         if(o.disabled) continue;
       }
       // Devices may arm during setup. Reserved sensors only listen once the barrier drops.
-      if(!buying || o.flying || o.perfume || ['alarm','trap','atomizer','perfume','rift','sensor'].includes(o.kind)) o.age+=elapsed;
+      if(!buying || o.flying || o.perfume || setupSkills.has(o.kind)) o.age+=elapsed;
       if(codaKinds.has(o.kind)) {
         coda.tick(o);
         if(o.kind==='sensor' && !o.owner.hp) disableSetup(o);
@@ -927,12 +970,19 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
             o.h=.15;o.box=boxFor(o);
             if(!o.owner.hp) disableSetup(o);
           }
-          if(o.kind==='pressure') {pressureField(o,targets(),arena,sound,alignDrone);sound('brSuction',o);}
+          if(o.kind==='magnet'||o.kind==='disarm') {
+            if(o.kind==='magnet') {
+              o.normal=o.support?v(0,1,0):floorNormal(o.x,o.z);
+              o.y=(o.support?.max.y??ground(o.x,o.z))+.025;
+            }
+            warden.land(o);
+          } else if(o.kind==='pressure') {pressureField(o,targets(),arena,sound,alignDrone);sound('brSuction',o);}
           else if(o.kind!=='prism') sound('catch',o);
         }
 
         continue;
       }
+      if(wardenKeys[o.kind]) {warden.tick(o,buying);continue;}
       if(buying) continue;
       const p=o.owner,t=o.age+1e-8;
       switch(o.kind) {
@@ -1158,6 +1208,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
           break;
       }
     }
+    warden.sync();
     for(const q of targets()) q.kit.cyclone=q.hp?inCyclone(objects,q):0;
   }
   function stopWall(p) {
@@ -1167,5 +1218,5 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     sound('catch',wall);
     return true;
   }
-  return {predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {gateProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

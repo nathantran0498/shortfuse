@@ -887,6 +887,7 @@ function bindBotCast(p) {
 // voice at release only if the bot can still use the skill.
 function botSkills(skills) {
   return {...skills,cast(p,key,yaw,pitch,buying=false,target) {
+    if(p.hero==='Warden' && key==='Q' && skills.owned(p,'interceptor')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.hero==='Vitra' && key==='E' && skills.owned(p,'anchor')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.hero==='Amore' && key==='E' && skills.owned(p,'perfume')) return skills.cast(p,key,yaw,pitch,buying);
     if(p.action || handsBusy(p) || !p.kit[key] || p.kit.stun || p.kit.suppressed || (key==='X' && p.kit.X<full(p))) return false;
@@ -1707,6 +1708,10 @@ try {
   roster.push(player);
   for(let team=0;team<2;team++) for(let slot=0;slot<size;slot++)
     if(!solo && (team!==player.team || slot!==0)) addBot(scout,team,slot);
+  for(const p of roster) {
+    p.motion.primaryLocked=()=>p.kit?.disarmed;
+    p.motion.backupSlot=()=>p.guns[2]?2:3;
+  }
   if(competitive) match.profile=seedLobby(currentRank(),roster,player);
   const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player));
   releaseAssets=()=>{

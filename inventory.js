@@ -6,7 +6,7 @@ import {currentGun,guns} from './loadout.js?v=armory1';
 export const boltEjection=.345;
 
 export function reload(p) {
-  if(p.kit?.dash || handsBusy(p)) return;
+  if(p.kit?.disarmed && p.motion.slot===1 || p.kit?.dash || handsBusy(p)) return;
   const {motion}=p, item=p.guns[motion.slot];
   if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<currentGun(p).capacity)
     motion.play(item.slot===1?'AKReload':'Reload');
@@ -15,7 +15,7 @@ export function reload(p) {
 // Only automatic guns accept a held trigger. Carry fractional time between
 // shots so that a 13 Hz weapon doesn't silently round down to 10 Hz.
 export function fireGun(p,held=false) {
-  if(p.kit?.dash || handsBusy(p)) return false;
+  if(p.kit?.disarmed && p.motion.slot===1 || p.kit?.dash || handsBusy(p)) return false;
   const {motion}=p, gun=currentGun(p);
   if(!gun || (held && gun.mode!=='auto') || !p.guns[gun.slot].ammo ||
      p.cooldown>1e-8 || (motion.fireBlocked??motion.busy) || p.bolt) return false;

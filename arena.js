@@ -223,6 +223,13 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
         nx=q.x+(nx-q.x)*diameter/d;
         nz=q.z+(nz-q.z)*diameter/d;
       }
+      for(const field of p.kit?.bindings||[]) {
+        const d=Math.hypot(nx-field.x,nz-field.z);
+        if(d>field.radius) {
+          nx=field.x+(nx-field.x)*field.radius/d;
+          nz=field.z+(nz-field.z)*field.radius/d;
+        }
+      }
       moveTerrain(p,nx-x,nz-z);
       if(blocker(p,p.x,p.z,(p.ground||0)+(p.height||0))) {
         // The wall may have rejected one axis of the slide.

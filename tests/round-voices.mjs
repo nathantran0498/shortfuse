@@ -23,10 +23,10 @@ function director(player) {
 test('Only a friendly agent with an opening for the actual map can speak in round one',()=>{
   const roster=heroes.flatMap(hero=>[agent(hero),agent(hero,1)]);
   for(const [map,eligible] of Object.entries({
-    lab:['Amore','Bruma','Miro','Scout','Vitra'],
+    lab:['Amore','Bruma','Miro','Scout','Vitra','Warden'],
     temple:['Bruma','Coda','Dune','Miro','Myth','Speare','Suture','Vitra'],
-    quay:['Amore','Bastion','Bruma','Coda','Dune','Speare','Suture'],
-    bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture']
+    quay:['Amore','Bastion','Bruma','Coda','Dune','Speare','Suture','Warden'],
+    bank:['Amore','Bastion','Coda','Dune','Myth','Speare','Suture','Warden']
   })) {
     const choices=openingOptions(roster,1,1,map);
     assert(choices.every(({p,name})=>p.team===1 && name.endsWith('-map-'+map)));
@@ -36,7 +36,7 @@ test('Only a friendly agent with an opening for the actual map can speak in roun
 });
 
 test('Only the correct team activates each interaction and a shared take counts once',()=>{
-  const lines=[...heroes,'Warden'].flatMap(roundLines);
+  const lines=heroes.flatMap(roundLines);
   assert.equal(lines.filter(x=>x.kind==='ally').length,56);
   assert.equal(lines.filter(x=>x.kind==='enemy').flatMap(x=>x.clips).length,68);
   const bastion=agent('Bastion');

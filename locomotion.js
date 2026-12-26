@@ -88,7 +88,7 @@ const stepLift=[[0,0,0],[.46,0,0],[.69,1,0],[.88,.58,-3],[1,0,0]];
 
 // Distance from ankle to the end of each boot and its effective contact
 // depth as the heel rises. Heels, trainers and long boots roll differently.
-const kneeDrop={Warden:.111,Bruma:.105,Vitra:.114,Coda:.096,Amore:.077,Miro:.080,Scout:.058,Bastion:.083,Myth:.072,Dune:.048,Speare:.111,Suture:.071};
+const kneeDrop={Warden:.165,Bruma:.105,Vitra:.114,Coda:.096,Amore:.077,Miro:.080,Scout:.058,Bastion:.083,Myth:.072,Dune:.048,Speare:.111,Suture:.071};
 // Lead foot, trailing toe and lateral spacing for each kneeling silhouette.
 const support={
   Warden:[-.32,.49,.056],

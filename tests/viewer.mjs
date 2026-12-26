@@ -7,7 +7,7 @@ import {openingOptions} from '../round-voices.js';
 import {heroes,keys} from '../agents.js';
 
 test('The gallery lists each active voice take exactly once, including both ultimate calls',()=>{
-  const all=[],speakers=[...heroes,'Warden'];
+  const all=[],speakers=heroes;
   for(const hero of speakers) {
     const p={hero,team:0},live=['lock/'+hero.toLowerCase()];
     createAbilityVoices({preloadAnnouncement:name=>live.push(name)},p).preload([p,{hero,team:1}]);

@@ -409,7 +409,9 @@ test('Only a successful ultimate triggers a voice, once for players and bots',()
       assert.deepEqual(ultimates,[]);
       if(bot) {
         k.wait=0;
-        botCast(a,s,b,null,.016);
+        // Warden uses a reported location from cover and keeps his gun up in a duel.
+        if(hero==='Warden') botCast(a,s,null,b,.016);
+        else botCast(a,s,b,null,.016);
       } else assert(s.cast(a,'X',0,0,false,b));
       assert.equal(k.X,0);
       assert(!s.cast(a,'X',0,0,false,b));
@@ -1115,10 +1117,12 @@ test('Every setup device waits beyond a full round without an expiry timer',()=>
   for(const hero of heroes) for(const key of keys) {
     const kind=kindOf({hero},key);
     if(!canUseDuringBuy(kind)) continue;
-    const {a,k,s,step,cast}=match(hero,[[0,-36.7,9,.6,5]]);
+    const corridor=kind==='gate'?[[0,-32,9,.6,5],[0,-28,9,.6,5]]:[[0,-36.7,9,.6,5]];
+    const {a,k,s,step,cast}=match(hero,corridor);
     a.z=-29;
     if(!k[key]) assert(purchaseSkill(a,key),kind);
-    const device=cast(key,kind==='trap'||kind==='perfume'?-.7:0,true);
+    cast(key,['trap','perfume','interceptor'].includes(kind)?-.7:0,true);
+    const device=s.owned(a,kind);
     step(3,true);
     s.tick(27,true);
     for(const dt of [.1,8,45,90]) {

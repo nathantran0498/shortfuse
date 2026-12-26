@@ -146,6 +146,10 @@ export function createHandMotion({scene, animations}, companion) {
     motion.onInterval?.(clip,-1,offset);
   }
   function equip(number,force=false) {
+    if(number===1 && motion.primaryLocked?.()) {
+      if(!force) return;
+      number=motion.backupSlot();
+    }
     if (!draw[number]) return;
     if (strikes[name()] && !force) {
       queued = number;

@@ -1,3 +1,5 @@
+import {wardenDecision} from './warden-bot.js';
+import {wardenSpec} from './warden-devices.js';
 import {agents,purchaseSkill} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {angleTo,buyForBot,turnError} from './bot-ai.js?v=team3';
@@ -8,7 +10,7 @@ import {coverWithSmoke} from './tactics.js?v=team3';
 
 export function restockBot(p,team,match) {
   p.finalBuy=match && (match.overtime || match.round===match.switchRound-1 || match.score.includes(match.winTarget-1));
-  const key=!p.team && ({Miro:'Q',Suture:'C',Amore:'C'})[p.hero];
+  const key=!p.team && ({Warden:'Q',Miro:'Q',Suture:'C',Amore:'C'})[p.hero];
   if(key) purchaseSkill(p,key);
   const reserve=buyForBot(p,team,match)||0;
   const priority=p.mastery>.3?({Controller:['E','C','Q'],Initiator:['C','Q','E'],
@@ -20,7 +22,7 @@ export function restockBot(p,team,match) {
 
 // A team reserves one short casting window per effect and area, including the
 // hand wind-up. The original cast always decides validity and spends charges.
-const categories={flash:'blind',prism:'blind',satchel:'stun',shockorb:'stun',grenade:'damage',
+const categories={magnet:'slow',disarm:'disarm',flash:'blind',prism:'blind',satchel:'stun',shockorb:'stun',grenade:'damage',
   quicksand:'slow',pressure:'slow',smoke:'screen',coldSmoke:'screen',sandorb:'screen',drone:'recon'};
 export function safeCast(kind,p,goal,allies,arena) {
   if(!goal) return true;
@@ -41,7 +43,7 @@ export function keepWeapon(skills) {
   if(guardedKits.has(skills)) return guardedKits.get(skills);
   const guarded={...skills,cast(p,key,...args) {
     const kind=kindOf(p,key);
-    const recast=(kind==='anchor'||kind==='perfume') && skills.owned(p,kind);
+    const recast=(kind==='anchor'||kind==='perfume'||kind==='interceptor') && skills.owned(p,kind);
     if(!recast) return false;
     return skills.cast(p,key,...args);
   }};
@@ -62,8 +64,18 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
   const deny=plant && attack && task.deny;
   const prep=!!call.execute && attack && !plant && !task.flank && !task.decoy && since>=0 && since<3.5;
   const retake=plant && !attack && since>=0 && close<16;
+  // A friendly field is a shared cue, including one thrown by the player.
+  // Do not look up the identities or count of hidden enemies caught inside.
+  let bind;
+  if((p.mastery??.5)>.34) for(const o of skills.objects||[]) {
+    if(o.owner?.team!==p.team || o.flying || o.disabled) continue;
+    if(o.kind==='magnet' && o.age<wardenSpec.C.duration-.65 && distance(p,o)<19 && p.hero==='Miro') bind=o;
+    if(o.kind==='disarm' && p.mastery>.54 && o.age>wardenSpec.X.fuse-.32*p.mastery &&
+        distance(p,o)<18 && distance(site,o)<wardenSpec.X.radius*metre)
+      call.pressUntil=Math.max(call.pressUntil||0,now+1+2*p.mastery);
+  }
   const intent=deny?site:slot && !target?combo.site:target||clue||(!attack && !plant && task.screen)||((prep||retake||task.decoy)&&close<19?site:null);
-  if(!target && !intent && !p.kit.tether && p.hero!=='Miro' && !(p.hero==='Coda' && task.decoy)) return;
+  if(!target && !intent && p.hero!=='Warden' && !p.kit.tether && p.hero!=='Miro' && !(p.hero==='Coda' && task.decoy)) return;
   const casts={...skills,cast(actor,key,yaw,pitch,buying,goal) {
     const kind=kindOf(actor,key),type=categories[kind];
     const aim=goal||(kind==='sandorb' && !attack && task.screen)||intent;
@@ -74,7 +86,7 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
       const last=call.reserved?.[type];
       if(last && last.until>now && distance(last,aim)<6) return false;
       if(!safeCast(kind,p,aim,roster,map)) return false;
-      if(!deny && attack && !plant && kind==='grenade' && p.mastery>.5 && !target && slot?.key!==key) return false;
+      if(!deny && attack && !plant && kind==='grenade' && !bind && p.mastery>.5 && !target && slot?.key!==key) return false;
     }
     const used=skills.cast(actor,key,yaw,pitch,buying,goal);
     if(used && type && aim) {
@@ -83,6 +95,14 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
     }
     return used;
   }};
+  if(p.hero==='Warden') return wardenDecision(p,casts,{target,clue:clue||indirect,task,
+    site:slot?combo.site:site,slot,objective,prep,retake,deny,now,dt,roster});
+  if(bind && !target && !deny && !p.kit.wait && p.kit.C && !slot && map.open(p,bind)) {
+    const yaw=angleTo(p,bind),pitch=Math.atan2(-1.45,distance(p,bind));
+    const impact=skills.predictThrow?.(p,'grenade',yaw,pitch);
+    if(impact && distance(impact,bind)<3.5 && safeCast('grenade',p,impact,roster,map) &&
+       casts.cast(p,'C',yaw,pitch,false,bind)) {p.kit.wait=1.25;return;}
+  }
   if(slot && !target && !deny && !p.kit.wait) {
     if(now<slot.at) return;
     if(slot.type==='screen') {

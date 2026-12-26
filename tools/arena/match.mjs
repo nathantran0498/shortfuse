@@ -60,7 +60,7 @@ function motion(p) {
     get busy(){return this.time>0;},
     get reloading(){return this.busy && this.active.endsWith('Reload');},
     advance(dt){this.time=Math.max(0,this.time-dt);if(!this.busy) this.active='';},
-    equip(slot){this.slot=slot;this.play(slot===1?'AKDraw':'Draw');},
+    equip(slot){if(slot===1 && p.kit?.disarmed) return;this.slot=slot;this.play(slot===1?'AKDraw':'Draw');},
     play(name) {
       const id=currentGun(p)?.id;
       this.active=name;
@@ -69,7 +69,7 @@ function motion(p) {
     attack(){}};
 }
 const yaw=p=>p.group.rotation.y;
-const status=['stun','nearsight','mistSight','flash','deaf','paranoia','slow','suppressed','reveal','quicksand','pressure','chill'];
+const status=['stun','nearsight','mistSight','flash','deaf','paranoia','slow','suppressed','reveal','quicksand','pressure','chill','disarmed','magnet','gateSlow'];
 const metrics=()=>({kills:0,deaths:0,trades:0,evades:0,shots:0,hits:0,headHits:0,heads:0,casts:0,utilityDamage:0,affected:0,
   combos:0,pairCalls:0,clutches:0,clutchWins:0,retakes:0,retakeWins:0,rotationTime:0,rotations:0,
   reactions:0,reactionMs:0,firstShots:0,firstShotMs:0,plants:0,defuses:0,rounds:0,wins:0,attacks:0,attackWins:0});
@@ -120,7 +120,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
     // Use real charge, wind-up and recovery clocks without loading hand meshes.
     const casts={...skills,cast(p,key,angle,pitch,buying=false,goal) {
       const kind=kindOf(p,key);
-      if(buying || !usesDevice(kind) || (kind==='perfume'||kind==='anchor') && skills.owned(p,kind))
+      if(buying || !usesDevice(kind) || (kind==='perfume'||kind==='anchor'||kind==='interceptor') && skills.owned(p,kind))
         return skills.cast(p,key,angle,pitch,buying,goal);
       if(p.action || !p.kit[key]) return false;
       const gesture=castMotion(kind);

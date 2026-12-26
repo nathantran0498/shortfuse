@@ -1,3 +1,4 @@
+import {wardenHands} from './warden-live.js';
 import {floorMotion} from './stride-motion.js';
 import {knifeBody} from './knife-body.js';
 import {thirdPersonAK} from './ak-third.js';
@@ -90,6 +91,7 @@ export function bindNative(rig,asset,hero) {
   const coda=hero==='Coda' && codaBody(rig,mount);
   const vitra=hero==='Vitra' && vitraBody(rig,root,toolRoot);
   const rose=hero==='Amore'?amoreBody(rig,toolRoot):null;
+  const warden=hero==='Warden'?wardenHands(rig,false):null;
   const bruma=hero==='Bruma'?weatherRig(rig):null;
   const dune=hero==='Dune'?duneBody(rig,toolRoot):null;
   const weave=hero==='Suture' && sutureBody(rig,toolRoot);
@@ -231,7 +233,7 @@ export function bindNative(rig,asset,hero) {
     const piloting=scout && !dead && remote?.kind==='drone' && remote.age>=.14;
     let scoutCast,strike,throwPose,energy,weaving,sandPose,lightPose,codaPose;
     if(cast && !cast.gesture.lowering) {
-      name=bruma?'Hold':skill[cast.key];
+      name=bruma||warden?'Hold':skill[cast.key];
       const state=cast.gesture.sample();
       if(speare && !dead) energy=state;
       if(dune && !dead) sandPose=state;
@@ -396,6 +398,10 @@ export function bindNative(rig,asset,hero) {
     if(spraying) rose.spray(sprayAge,chest.rotation.x);
     if(rose && toolRoot.visible && name===skill.X) rose.animate(dt);
     if(throwing && throwArms) releaseDevice(throwPose,scout && cast.key==='E');
+    if(warden) {
+      if(cast && !cast.gesture.lowering && !dead) warden.show(cast.kind,cast.gesture.sample());
+      else warden.hide();
+    }
     if(bruma) bruma.update(cast?.kind,cast && !cast.gesture.lowering && !dead?cast.gesture.sample():null,chest.rotation.x);
     if(coda) coda(cast?.key,codaPose,chest.rotation.x);
     if(vitra) vitra(lightPose?cast.key:reflecting?'Q':impulse?'E':null,lightPose,kit,chest.rotation.x,dead,duck);
@@ -492,6 +498,7 @@ export function bindNative(rig,asset,hero) {
     for(const hand of hands) hand.visible=true;
     if(tools.length) mount.visible=true;
     mount.matrixAutoUpdate=true;mount.updateMatrix();
+    warden?.hide();
     if(coda) coda.dispose();
     if(vitra) vitra.dispose();
     rose?.dispose();

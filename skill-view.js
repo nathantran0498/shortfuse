@@ -1,3 +1,5 @@
+import {wardenHands,fieldDevice} from './warden-live.js';
+import {wardenKeys} from './warden.js';
 import {setDeviceContact} from './device-contact.js';
 import {glare,flashColors} from './flash.js';
 import {viewKit} from './remote-effects.js?v=prism1';
@@ -232,11 +234,12 @@ import {stormView,mistView,pressureView} from './bruma-view.js';
 export function holdDevice(rig,animations) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   const full=!!rig.getObjectByName('WeaponMount');
-  let last,suture,dune,laser,weather;
+  let last,suture,dune,laser,weather,warden;
   return (kind,team,dt,pose)=>{
     if(!full && last!==kind) setDeviceContact(rig,null);
     if(last && last!==kind) {
-      if(isWeather(last)) weather?.hide();
+      if(wardenKeys[last]) warden?.hide();
+      else if(isWeather(last)) weather?.hide();
       else if(isSandTool(last)) dune.hide();
       else if(isSutureAction(last)) suture.show(false);
       else binding.show(false);
@@ -244,6 +247,13 @@ export function holdDevice(rig,animations) {
       if(gripFor[last] || isSandTool(last) || last==='wild') holder.children[0]?.userData.dispose?.();
       holder.clear();
       last=null;
+    }
+    if(wardenKeys[kind]) {
+      if(!full) {
+        warden??=wardenHands(rig,true);
+        warden.show(kind,pose);last=kind;
+      }
+      return;
     }
     if(isWeather(kind)) {
       if(!full) {
@@ -352,6 +362,7 @@ function smokeSide(cloud,eye,o) {
 }
 
 export function createDevice(o,createEcho,ground) {
+  if(wardenKeys[o.kind]||o.kind==='gateEnd') return fieldDevice(o);
   if(o.kind==='mistJet') return mistView(o);
   if(o.kind==='cyclone') return stormView(o);
   if(o.kind==='pressure') return pressureView(o,ground);
@@ -699,7 +710,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
         if(o.kind==='lock') g.children[0].rotation.y=o.age*.68;
         g.userData.updateZone(pov,camera);
       }
-      if(o.trigger && !o.perfume && o.kind!=='perfume') g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
+      if(o.trigger && o.kind!=='gate' && !o.perfume && o.kind!=='perfume') g.scale.setScalar(1.08+.08*Math.sin(o.age*25));
       if(o.kind==='smoke') {
         const mat=g.children[0].material;
         mat.uniforms.age.value=o.age+(smokeDuration-(o.duration??smokeDuration));
@@ -730,7 +741,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     for(const p of roster) {
       p.kit.lockWarning=zonesActive?lockWarning(skills.objects,p):0;
       if(!p.lockIcon) {p.lockIcon=warning.clone();world.add(p.lockIcon);}
-      p.lockIcon.visible=!!(p.kit.lockWarning && (p!==pov || p.model.scene.visible) &&
+      p.lockIcon.visible=!!((p.kit.lockWarning||p.kit.disarmWarning) && (p!==pov || p.model.scene.visible) &&
         (!p.group || p.group.visible) && !skills.blocked(camera.position,p));
       if(p.lockIcon.visible) p.lockIcon.position.set(p.x,(p.ground||0)+p.height+2.42-p.duck*.44,p.z);
       if(!p.aura) {

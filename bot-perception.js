@@ -70,7 +70,7 @@ export function inspectDevice(p,skills,arena,now,dt,mode,random=Math.random) {
   if(!noticeDevice(b,o,dt*(.5+(p.mastery??.5)),mode,random)) return;
   if(b.detour?.until>now) return;
   const rift=o.kind==='rift';
-  const stealth=mode==='quiet' && !o.trigger && (rift || ['alarm','trap','camera','sensor','atomizer'].includes(o.kind));
+  const stealth=mode==='quiet' && !o.trigger && (rift || ['alarm','trap','camera','sensor','atomizer','gate','gateEnd','interceptor'].includes(o.kind));
   if(stealth && b.scan.choice<.66 && now>=(b.retryAt||0)) {
     const hazard=rift?o.seam:o;
     const path=bypass(p,hazard,arena,o.kind==='alarm'?setupRanges.alarm.trigger*metre:1.35);

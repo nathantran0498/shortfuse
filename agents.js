@@ -56,7 +56,12 @@ export const agents={
     Q:ability('Bước Chân Giả',200,'Thả đĩa phát tiếng chạy để đánh lạc hướng địch. Kích hoạt lại để dừng đĩa.',2),
     C:ability('Ngắt Mạch',300,'Ném bộ phát xung tạm vô hiệu hóa bẫy và thiết bị trinh sát của địch. Tường chắn được xung.'),
     E:ability('Dò Âm',0,'Bắn cảm biến bám bề mặt. Khi địch gây tiếng động, cả đội thấy vị trí phát âm trên bản đồ.'),
-    X:ability('Dư Chấn',0,'Quét xuyên tường theo hình quạt. Vòng âm tại vị trí địch làm choáng những kẻ chưa kịp thoát ra.',8)}
+    X:ability('Dư Chấn',0,'Quét xuyên tường theo hình quạt. Vòng âm tại vị trí địch làm choáng những kẻ chưa kịp thoát ra.',8)},
+  Warden:{role:'Defender',color:'#b889ff',
+    Q:ability('Thiết Bị Đánh Chặn',300,'Đặt thiết bị rồi kích hoạt lại để bắn hạ vật phóng và thiết bị trinh sát của địch.'),
+    C:ability('Bom Từ Trường',250,'Ném bom phát nổ khi chạm đất, trói chân kẻ địch trong vùng từ trường.'),
+    E:ability('Cổng Từ',0,'Nối hai tường song song bằng một cổng ẩn. Cổng làm chậm kẻ địch đầu tiên đi qua và làm lộ chúng nếu cổng còn nguyên.'),
+    X:ability('Tước Khí Giới',0,'Ném bom dính phát sóng từ trường sau khi đếm ngược. Sóng khóa súng chính và làm lộ kẻ địch trúng chiêu.',8)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
@@ -103,7 +108,7 @@ export function useSkill(p,key) {
       k.refills[key].push(k.refillSeconds??20);
       return;
     }
-    if(key==='E' && p.hero==='Suture') k.cooldown=45;
+    if(key==='E' && (p.hero==='Suture'||p.hero==='Warden')) k.cooldown=45;
     if(key==='E' && agents[p.hero].E.max===2) {
       if(k.extra) k.extra=false;
       else k.cooldown=45;
@@ -122,7 +127,7 @@ export function tickKit(p,dt) {
       k[key]=key==='X'?max:Math.min(k[key]+1,max);
     }
   }
-  for(const key of ['weak','reflect','calm','intoxicated','paranoia','chill','mistSight','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
+  for(const key of ['disarmed','gateSlow','magnet','weak','reflect','calm','intoxicated','paranoia','chill','mistSight','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {
     if(!k[key]) continue;
     k[key]=k[key]<=dt+1e-8?0:k[key]-dt;
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);
@@ -132,5 +137,5 @@ export function tickKit(p,dt) {
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
-export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.chill || p.kit?.pressure ? .5 : 1)*(p.kit?.quicksand?sand.slowFactor:1);
+export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.gateSlow || p.kit?.chill || p.kit?.pressure ? .5 : 1)*(p.kit?.quicksand?sand.slowFactor:1);
 export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

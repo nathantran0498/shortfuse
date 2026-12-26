@@ -37,7 +37,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
           now+=1600;
           if(hero==='Dune' || hero==='Bruma') continue;
         } else voices.speak(player,key);
-        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra','Suture'].includes(hero);
+        const single=key==='invalid' && ['Bastion','Myth','Speare','Amore','Vitra','Suture','Warden'].includes(hero);
         const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
         expected.push(name);
         assert(loaded.includes(name));
@@ -48,7 +48,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
     }
     assert.deepEqual(heard,expected);
   }
-  assert.equal(recordings.size,heroes.length*8-10);
+  assert.equal(recordings.size,heroes.length*8-11);
 });
 
 test('team calls survive a side switch, errors stay private and ultimates retain their two perspectives',()=>{
@@ -166,7 +166,7 @@ test('Combat recordings rotate independently per agent and survive round resets'
   for(const hero of heroes) {
     const {player,voices,heard,loaded}=demo(hero);
     voices.preload([player]);
-    const kills=hero==='Scout'?'abcda':'abca';
+    const kills=['Scout','Warden'].includes(hero)?'abcda':'abca';
     const headshots=hero==='Vitra'?'abcda':'abca';
     const aces=['Miro','Bastion','Amore','Coda','Suture'].includes(hero)?'aaa':'aba';
     for(const [kind,sequence] of [['kill',kills],['headshot',headshots],['ace',aces]]) {
@@ -185,7 +185,7 @@ test('Combat recordings rotate independently per agent and survive round resets'
     }
     assert.equal(heard.length,kills.length+headshots.length+aces.length);
   }
-  assert.equal(recordings.size,heroes.length*8+2-5);
+  assert.equal(recordings.size,heroes.length*8+3-5);
 });
 
 test('Combat lines stay on team radio, prefer local headshots, and do not award an ACE in TDM',()=>{

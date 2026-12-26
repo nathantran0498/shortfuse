@@ -1,3 +1,4 @@
+import {wardenSetup} from './warden-bot.js';
 import {placeAtDoor} from './defense.js?v=team3';
 import {gates} from './rounds.js?v=setup1';
 import {distance} from './arena.js?v=temple1';
@@ -87,7 +88,7 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
     return route;
   }
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Bruma','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
+  const order=['Bastion','Dune','Bruma','Warden','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='lurker'?12:p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;
@@ -225,6 +226,7 @@ export function prepareDefense(p,task,skills,dt) {
   const yaw=angleTo(p,task.watch)+(task.offset||0);
   const step=task.setup++,pitch=-(task.pitch??.55);
   task.wait=1.5-(p.mastery??.5);
+  if(p.hero==='Warden') return wardenSetup(p,skills,task.setupPoint||task.watch,step?'E':'Q',true,task.door?.smoke);
   if(task.setupPoint && placeAtDoor(p,task,skills,step)) return;
   // A close buy barrier or console can invalidate the original floor mark.
   // Try a shorter reach or an adjacent angle before abandoning the setup.

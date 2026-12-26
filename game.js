@@ -405,6 +405,8 @@ try {
   hands=grip.scene;view.add(hands);
   marks=createMarks(world,grip.animations,architecture);
   player.motion=motion=createHandMotion(grip);
+  motion.primaryLocked=()=>player.kit?.disarmed;
+  motion.backupSlot=()=>player.guns[2]?2:3;
   player.onEject=id=>brass.emit(hands,id);
   library=await goldsmithLibrary(loader,arsenal.scene);
   bindArsenal(player,library,hands);

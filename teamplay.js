@@ -7,6 +7,7 @@ import {distance} from './arena.js';
 const steps=[
   ['recon',{Scout:'C',Coda:'C'}],
   ['screen',{Bastion:'E',Bruma:'E',Dune:'E'}],
+  ['bind',{Warden:'C'}],
   ['clear',{Miro:'C',Dune:'C',Bruma:'C',Suture:'Q'}],
   ['entry',{Myth:'C',Speare:'Q',Vitra:'C'}]
 ];

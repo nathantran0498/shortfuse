@@ -77,6 +77,7 @@ Giá mua và cách hồi chiêu theo mạng hạ gục hoặc sau 45 giây dư�
 | Scout · Initiator | Túi Mù · 250$ | Drone Do Thám · 300$ | Bẫy Ảnh | Laser Bộc Phá · 8 điểm |
 | Bastion · Controller | Giáp Hợp Kim · 300$ | Kiên Cố · 300$ | Hạ Khói · 250$ cho lượt thứ hai | Vùng Chiến Tranh · 8 điểm |
 | Myth · Vanguard | Hành Cước · 300$ | Bom Choáng · 250$ | Phi Bộ | Găng Tay Tăng Lực · 7 điểm |
+| [Warden · Defender](docs/warden.md) | Thiết Bị Đánh Chặn · 300$ | Bom Từ Trường · 250$ | Cổng Từ | Tước Khí Giới · 8 điểm |
 | Miro · Defender | Robot Báo Động · 250$ | Lựu Đạn Nổ · 200$ mỗi quả, tối đa 2 | Máy Quay Trộm | Thiết Bị Khoá Chân · 8 điểm |
 | Suture · Defender | Bẻ Cong Không Gian · 250$ | Bức Tường Vô Định · 300$ | Sợi Dây Thực Tại | Thực Tế Ảo · 8 điểm |
 | Dune · Controller | Tường Cát · 300$ | Cát Lún · 200$ mỗi bọc, tối đa 2 | Bão Cát · 250$ cho lượt thứ hai | Cát Càn Quét · 8 điểm |

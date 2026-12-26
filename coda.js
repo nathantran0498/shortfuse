@@ -5,7 +5,7 @@ import {feet,distance} from './arena.js';
 import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=balance7';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
-const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
+const electronics=new Set(['interceptor','gate','gateEnd','alarm','trap','camera','atomizer','sensor']);
 const noises=new Set(['step','land','shot','suppressed']);
 const pos=o=>new Vector3(o.x,o.y,o.z);
 const feetAt=p=>new Vector3(p.x,feet(p),p.z);
@@ -55,6 +55,13 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       if(covered(from,at) || layout.occludes?.(from,at)) continue;
       // The normal device tick deducts the whole frame. Credit the time before contact.
       const offset=Math.max(0,arrival-before);
+      if(e.kind==='gateEnd' || e.kind==='gate' || e.kind==='interceptor') {
+        const main=e.main||e;
+        main.disabled=Math.max(main.disabled||0,interrupter.disable+offset);
+        if(main.partner) {wave.seen.add(main.partner);wave.seen.add(main);}
+        onDisabled?.(main.owner,main);
+        continue;
+      }
       if(e.kind==='sensor') {
         // Re-arm in place after the outage without replaying the flight.
         e.age=e.path.impact;

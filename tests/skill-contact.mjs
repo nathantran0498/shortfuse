@@ -27,8 +27,8 @@ function setup(hero,walls=[],options={}) {
   const step=n=>{for(let i=0;i<n;i++) s.tick(tick,false);};
   return {a,b,c,k:a.kit,s,boxes,arena,step,sounds,damage};
 }
-const throws=[['Bruma','C'],['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
-const bouncing=['shockorb','scrambler','flash'],sticky=['prism','satchel','sandorb'];
+const throws=[['Warden','C'],['Warden','X'],['Bruma','C'],['Vitra','C'],['Speare','Q'],['Speare','C'],['Myth','C'],['Miro','C'],['Scout','Q'],['Scout','E'],['Dune','C'],['Dune','E']];
+const bouncing=['shockorb','scrambler','flash'],sticky=['disarm','prism','satchel','sandorb'];
 test('Scout trap clears the owner camera on release and rejoins the simulated flight',()=>{
   for(const short of [true,false]) for(const yaw of [0,Math.PI/2]) {
     const {a,k,s,step,arena}=setup('Scout');
@@ -58,7 +58,7 @@ test('Every throwable respects angled thin panels, for short and long throws at 
       const {a,k,s,boxes}=setup(hero);
       const panel=wallBox({x:0,z:-2,y:0,w:12,h:4,d:.035,yaw:.4});
       boxes.push(panel);
-      k[key]=1;
+      k[key]=key==='X'?8:1;
       assert(s.cast(a,key,0,0,false,null,short));
       const o=[...s.objects][0],kind=o.kind;
       let bounced=false;
@@ -90,7 +90,7 @@ test('All throws meet the bank ceiling and both Temple roofs from below without 
       a.x=x;a.z=z;a.ground=ground(x,z);
     } else a.z=-25.55;
     const ceiling=options.overhead(a.x,a.z);
-    k[key]=1;
+    k[key]=key==='X'?8:1;
     assert(s.cast(a,key,0,1.53));
     const o=[...s.objects][0],kind=o.kind;
     let apex=0;

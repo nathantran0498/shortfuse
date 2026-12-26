@@ -35,6 +35,7 @@ const actions={
   cancel:['huỷ','M5 5l14 14M19 5 5 19']
 };
 const clicks={
+  interceptor:'place',magnet:'toss',gate:'mount',disarm:'toss',
   prism:'throwPrism',prismBounce:'throwPrism',optic:'fire',
   footdisc:'place',interrupter:'toss',sensor:'fire',aftershock:'fire',
   shockorb:'toss',scrambler:'toss',surge:'fire',
@@ -49,7 +50,7 @@ const clicks={
 function mouseHint(kind) {
   const left=clicks[kind];
   if(!left) return '';
-  const right=kind==='pressure'?'cancel':kind==='prism'?'bounce':kind==='prismBounce'?'bounceOn':kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
+  const right=['pressure','magnet','disarm'].includes(kind)?'cancel':kind==='prism'?'bounce':kind==='prismBounce'?'bounceOn':kind==='laser'?null:kind==='wall'?'rotate':left==='toss'?'shortToss':left==='pin'?'confirm':left==='ally'?'self':'cancel';
   const label='Chuột trái '+actions[left][0]+(right?', chuột phải '+actions[right][0]:'');
   const width=right?126:64;
   const icon=(action,x,color)=>`<path data-action="${action}" transform="translate(${x} 5)"
@@ -83,6 +84,7 @@ function satchelHint(ready) {
 }
 
 const repeatActions={
+  interceptor:['Bấm Q để đánh chặn','M12 3 3 7l3 10 6 4 6-4 3-10ZM7 12l3 3 7-7'],
   footdisc:['Bấm Q để dừng đĩa','M6 6h12v12H6z'],
   sandwall:['Bấm Q để dừng tường cát','M8 5v14m8-14v14'],
   anchor:['Bấm E để trở về dấu mốc','M9 5l-6 6 6 6M3 11h12a6 6 0 0 1 0 12'],
@@ -150,7 +152,12 @@ export function abilityBar(kit) {
     };
     let rearm='',repeat='',fraction=1;
     const owned=kind=>skills.owned(pov,kind);
-    if(pov.hero==='Scout') {
+    if(pov.hero==='Warden') {
+      const dock=owned('interceptor');
+      if(dock && dock.activateAt==null && !dock.disabled && !dock.reserved && dock.age>=.75) {
+        rearm='Q';repeat='interceptor';
+      }
+    } else if(pov.hero==='Scout') {
       if(remote?.kind==='drone') {
         rearm='C';repeat='drone';fraction=1-remote.age/droneTime;
       } else if(active?.kind==='laser' && !active.release) fraction=active.time/laserTime;

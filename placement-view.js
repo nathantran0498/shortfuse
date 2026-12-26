@@ -1,8 +1,10 @@
 import * as T from './vendor/three.module.min.js';
+import {wardenKeys} from './warden.js';
+import {wardenDevice} from './warden-devices.js';
 import {metre} from './sand.js';
 import {makeSensor} from './coda-devices.js?v=sonic2';
 
-const placements=new Set(['rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
+const placements=new Set(['interceptor','gate','magnet','disarm','rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
   'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm','cyclone']);
 export const hasPlacement=kind=>placements.has(kind);
 const up=new T.Vector3(0,1,0);
@@ -196,7 +198,7 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
       }
     } else {
       if(!['tether','cyclone','sandstorm','sandwall','aftershock','optic','surge'].includes(kind)) {
-        const body=kind==='sensor'?makeSensor().root:makeGadget(kind);
+        const body=wardenKeys[kind]?wardenDevice(wardenKeys[kind]).root:kind==='sensor'?makeSensor().root:makeGadget(kind);
         if(kind==='echo') body.position.y=.055;
         if(kind==='footdisc') {
           body.children[0].position.y=0;
@@ -230,11 +232,17 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
     const model=models.get(kind)||create(kind);
     for(const child of models.values()) child.visible=child===model;
     model.position.set(at.x,at.y,at.z);
+    if(kind==='gate') {
+      if(!model.userData.span) model.userData.span=part(model,new T.BoxGeometry(.035,1,.035),ink,0,0,0);
+      const beam=model.userData.span;
+      beam.visible=!!at.end;
+      if(at.end) beam.position.y=(beam.scale.y=at.end.distanceTo(at))/2;
+    }
     if(kind==='rift') model.scale.set(at.w,at.h,at.d);
     if(kind==='laser') {
       model.scale.set(result.width,result.width,result.length);
       model.rotation.set(result.pitch,at.yaw,0,'YXZ');
-    } else if(result.normal) model.quaternion.setFromUnitVectors(up,result.normal);
+    } else if(result.normal||at.normal) model.quaternion.setFromUnitVectors(up,result.normal||at.normal);
     else model.rotation.set(at.tilt||0,at.yaw||0,0,'YXZ');
     uniforms.time.value+=dt;
     const tint=uniforms.tint.value.setHex(valid?color:0xff354c);

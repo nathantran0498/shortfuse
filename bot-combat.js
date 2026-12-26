@@ -39,7 +39,7 @@ export function findCover(p,enemy,map,roster) {
 // The caller keeps aiming and can fire the pistol throughout the retreat.
 // Return a movement override only when breaking contact or holding cover.
 export function prepareWeapon(p,target,now,map,roster,urgent,clue) {
-  const b=p.brain,{motion}=p,primary=p.guns[1],pistol=p.guns[2];
+  const b=p.brain,{motion}=p,primary=p.kit?.disarmed?null:p.guns[1],pistol=p.guns[2];
   if(target) b.threat={x:target.x,z:target.z,y:feet(target)+1.63-.44*target.duck,time:now};
   if(b.threat && now-b.threat.time>3.5) b.threat=null;
   const enemy=b.threat;

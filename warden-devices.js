@@ -4,10 +4,10 @@ import {metre} from './sand.js';
 // Authored in centimetres, Y points out of the mounting surface.
 // Times are relative to physical contact. A negative age is the held model.
 export const wardenSpec={
-  Q:{arm:.75,duration:8,interval:.65,capacity:3,radius:10},
+  Q:{hp:40,arm:.75,duration:8,interval:.65,capacity:3,radius:10},
   C:{radius:3,duration:2.25},
-  E:{span:5,detect:2.75,link:.34,delay:.65,reveal:1.5},
-  X:{fuse:6,radius:12.5,sweep:1.25,lock:8,reveal:2}
+  E:{hp:40,span:5,detect:2.75,link:.34,delay:.65,slow:1.5,reveal:1.5},
+  X:{hp:100,fuse:6,radius:12.5,sweep:1.25,lock:8,reveal:2}
 };
 const tau=Math.PI*2,smooth=T.MathUtils.smoothstep;
 const finish={

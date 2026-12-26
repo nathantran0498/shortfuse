@@ -1,5 +1,5 @@
 import {wardenPlayer} from './warden-audio.js';
-import {wardenSkills,wardenTake} from './warden-motion.js';
+import {wardenTake,wardenSkills} from './warden-motion.js';
 import {wardenStage} from './warden-stage.js';
 import {makeDefuser} from './defuser.js?v=plant1';
 import {defuseTime} from './objective.js';
@@ -21,7 +21,7 @@ import {skillIcon,rolePaths} from './agent-symbols.js?v=glyph1';
 import {origins} from './origins.js?v=vitra78';
 import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
-import {agents as roster,heroes as playable,keys} from './agents.js?v=options1';
+import {agents,heroes,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
 import {fitWeapon} from './armory-models.js?v=pottery2';
 import {guns} from './loadout.js?v=options1';
@@ -36,10 +36,8 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('#stage');
 const previewDefuse=location.hash==='#defuse';
 const initial=new URLSearchParams(location.search).get('hero');
-// Studio previews stay outside the playable roster.
+// Warden's extended stage has a longer camera range and its own audio clock.
 const wardenPreview=initial==='Warden';
-const heroes=wardenPreview?['Warden']:playable;
-const agents=wardenPreview?{Warden:{country:'Na Uy',role:'Defender',color:'#b889ff',...wardenSkills}}:roster;
 let hero=heroes.includes(initial)?initial:heroes[0];
 const label=h=>agents[h].label||h;
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
@@ -172,6 +170,10 @@ try {
   $('#roster').onclick=async e=>{
     const id=e.target.closest('button')?.dataset.hero;
     if(!id || id===hero && $('#load').hidden) return;
+    if((id==='Warden')!==wardenPreview) {
+      location.assign('?hero='+id+location.hash);
+      return;
+    }
     player.stop();
     const n=++request;
     $('#load').hidden=false;
@@ -332,7 +334,7 @@ try {
     for(const [i,b] of [...$('.weapons').children].entries()) pressed(b,slot===i+1);
     $('.clips').replaceChildren();
     if(skill) {
-      const info=agents[hero][key],instant=!wardenPreview && !canEquip(hero,key);
+      const info=wardenPreview?wardenSkills[key]:agents[hero][key],instant=!wardenPreview && !canEquip(hero,key);
       $('#abilities').replaceChildren(...keys.map(k=>{
         const b=document.createElement('button');
         b.innerHTML=skillIcon(hero,k)+k;b.title=agents[hero][k].name;

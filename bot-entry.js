@@ -16,7 +16,7 @@ import {checkpoint,defuseTime,plantTime,reach} from './objective.js?v=rank1';
 // screen. New fields inherit the sight and projectile rules from skills.
 const piercingFirst=['X',...keys.filter(key=>key!=='X')];
 const personal=new Set(['reflect','armor','haste','calm']);
-const throws=new Set(['satchel','shockorb','grenade','pressure','quicksand','flash','prism']);
+const throws=new Set(['satchel','shockorb','grenade','pressure','quicksand','flash','prism','magnet']);
 const eye=p=>feet(p)+1.63-.44*p.duck;
 const near=(reservation,goal,now)=>reservation?.until>now && distance(reservation,goal)<6;
 
@@ -43,7 +43,7 @@ function throwPlan(p,kind,goal,yaw,map,allies,budget) {
   if(flash) {
     // A flash must land on the far side. The screen protects the entry team.
     if(skills.screened(at,goal) || allies.some(q=>map.open(q,at,0,eye(q),at.y) && !skills.blocked(q,at))) return;
-  } else if(!safeArea(allies,at,radii[kind]*metre,delay)) return;
+  } else if(kind!=='magnet' && !safeArea(allies,at,radii[kind]*metre,delay)) return;
   return {pitch};
 }
 

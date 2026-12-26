@@ -25,6 +25,35 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
   const scene=new T.Scene(),body=driver.scene,hands=gloves.scene;
   scene.add(body,hands);
   dress(body,model,'Warden');sleeves(hands,'Warden',arms);
+  // Exercise the live cast clock separately from the scripted studio take.
+  const {castMotion}=await import('../cast-motion.js');
+  const {holdDevice}=await import('../skill-view.js');
+  const {wardenKeys}=await import('../warden.js');
+  const hold=holdDevice(hands,gloves.animations),motion={slot:2};
+  body.position.set(4,1,-8);body.rotation.y=.6;
+  for(const [kind,key] of Object.entries(wardenKeys)) {
+    const gesture=castMotion(kind),action={kind,key,gesture};
+    gesture.advance(.8,()=>true);
+    hold(kind,0,.016,gesture.sample());
+    body.userData.deform.pose(.016,motion,0,0,action);
+    scene.updateMatrixWorld(true);
+    for(const rig of [hands,body]) {
+      const prop=rig.getObjectByName('Warden_'+key);
+      assert(prop?.visible);
+      assert(prop.matrixWorld.elements.every(Number.isFinite));
+      assert(prop.getWorldPosition(new T.Vector3()).distanceTo(rig.position)<2.2);
+    }
+    gesture.commit();
+    gesture.advance(.2,()=>true);
+    hold(kind,0,.016,gesture.sample());
+    body.userData.deform.pose(.016,motion,0,0,action);
+    for(const rig of [hands,body]) assert(!rig.getObjectByName('Warden_'+key).visible);
+    hold(null);
+    body.userData.deform.pose(.016,motion);
+    for(const rig of [hands,body]) assert(!rig.getObjectByName('Warden_'+key));
+    assert(body.getObjectByName('WeaponMount').visible);
+  }
+  body.position.set(0,0,0);body.rotation.y=0;scene.updateMatrixWorld(true);
   for(const key of 'QCEX'){
     const action=wardenTake(key,true),cues=wardenCues(action);
     const times=id=>cues.filter(c=>c.id===id).map(c=>c.at);

@@ -140,6 +140,25 @@ function pairedWeapon(id) {
   return {p,step,third,item,cases,rigs};
 }
 
+test('Disarm blocks forced and manual primary draws in both rigs without touching the rifle',()=>{
+  const {p,item,third,step}=pairedWeapon('ak');
+  p.guns[2]=freshGun('usp');
+  p.kit={disarmed:8};
+  p.motion.primaryLocked=()=>p.kit.disarmed;
+  p.motion.backupSlot=()=>2;
+  const ammo=--item.ammo;
+  step(1);
+  assert(!fireGun(p,false));
+  reload(p);assert(!p.motion.reloading);
+  p.motion.equip(1,true);
+  p.motion.equip(1);step(1);
+  assert.equal(p.motion.slot,2);assert.equal(third.slot,2);
+  assert.equal(item.ammo,ammo);
+  p.kit.disarmed=0;
+  p.motion.equip(1);step(1);
+  assert.equal(p.motion.slot,1);assert.equal(third.slot,1);
+});
+
 test('Draw and reload move the correct handle in both rigs without spending a round',()=>{
   for(const id of Object.keys(guns)) {
     const {p,item,cases,step,rigs}=pairedWeapon(id);

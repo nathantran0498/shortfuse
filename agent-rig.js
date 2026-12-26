@@ -5,6 +5,7 @@ import {Bone,Group,Quaternion,Skeleton,Vector3} from './vendor/three.module.min.
 // Per side: shoulder socket, elbow. The arm lengths are derived, never scaled
 // from the agent's overall height.
 const arms={
+  Warden:[[-209,1456,-63,-156,1246,-303],[212,1455,-61,222,1251,-310]],
   Scout:  [[-201,1443,-66,-156,1246,-302],[202,1443,-66,221,1251,-310]],
   Miro:   [[-184,1440,-69,-154,1241,-301],[185,1441,-69,220,1249,-307]],
   Bruma:  [[-179,1414,-61,-158,1226,-295],[182,1413,-62,214,1233,-302]],

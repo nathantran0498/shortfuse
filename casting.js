@@ -1,3 +1,4 @@
+import {wardenDecision} from './warden-bot.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {keyLabel} from './controls.js';
 import {lensY} from './remote-effects.js';
@@ -62,7 +63,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       active.release=false;
       const wallHint=`Ngắm tường trong ${placementRange} m`;
       notify(kind==='atomizer'?wallHint+', cao tối đa 2,8 m':kind==='camera'?wallHint+', cao tối đa 2,75 m':
-        kind==='rift'?wallHint:kind==='sensor'?`Ngắm bề mặt trong ${placementRange} m`:
+        kind==='gate'?'Cần hai tường song song cách nhau tối đa 5 m':kind==='rift'?wallHint:kind==='sensor'?`Ngắm bề mặt trong ${placementRange} m`:
         kind==='tether'?`Đứng trên mặt đất và ngắm đồng đội trong ${placementRange} m`:'Không thể đặt ở đây');
       return false;
     },true);
@@ -92,6 +93,11 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(active?.key===key) {retract();return;}
     cancel();
     const live=skills.owned(player,kind);
+    if(kind==='interceptor' && live) {
+      if(!skills.cast(player,key,yaw,pitch,match?.buying))
+        notify(match?.buying?'Chờ rào mở':live.disabled?'Thiết bị bị ngắt mạch':live.activateAt!=null?'Đang đánh chặn':'Đang chuẩn bị thiết bị');
+      return;
+    }
     if(match?.buying && live && (kind==='camera'||kind==='perfume')) {
       notify('Chờ rào mở để kích hoạt');return;
     }
@@ -159,7 +165,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       }
     } else if(active.gesture.tossing) {
       if(e.button===2 && active.kind==='prism') {active.bounce=!active.bounce;return;}
-      if(e.button===2 && ['pressure','footdisc'].includes(active.kind)) {retract();return;}
+      if(e.button===2 && ['magnet','disarm','pressure','footdisc'].includes(active.kind)) {retract();return;}
       const short=e.button===2;
       const target=active.kind==='prism'?{bounce:active.bounce}:null;
       // Resolve aim, charge and launch together, before another mousemove
@@ -217,6 +223,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     if(target || o.age>3) skills.remove(o);
     return;
   }
+  if(p.hero==='Warden') return wardenDecision(p,skills,{target,clue,dt});
   if(k.wait>0) return;
   // Avoid exposing the hands at point-blank range. Instant defensive
   // actions and a ready ultimate are still available.

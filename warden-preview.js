@@ -14,7 +14,7 @@ const rangeX=spec.X.radius.toLocaleString('vi-VN')+' m';
 const info={Q:'Chuẩn bị 0,75 giây  ·  Tối đa 3 lần đánh chặn trong 8 giây',
   C:'Bán kính 3 m  ·  Trói mục tiêu trong 2,25 giây',
   E:'Khoảng cách tối đa 5 m  ·  Lộ diện trong 1,5 giây',
-  X:'Bán kính '+rangeX+'  ·  Khóa súng chính 8 giây  ·  Lộ diện 2 giây'};
+  X:spec.X.hp+' HP  ·  Bán kính '+rangeX+'  ·  Khóa súng chính 8 giây  ·  Lộ diện 2 giây'};
 const lengths={Q:10.65,C:4.15,E:5.45,X:8.7};
 scene.background=new T.Color(0x121428);
 scene.add(new T.HemisphereLight(0xe6ecff,0xaaa6dc,1.74));

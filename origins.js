@@ -1,5 +1,10 @@
 // Lobby biographies use the same internal IDs as the draft and voice banks.
 export const origins={
+  Warden:{
+    country:'Na Uy',
+    description:'Warden dựng cổng từ, đánh chặn vật phóng và tước súng chính của đối thủ để giữ vững phòng tuyến.',
+    story:'Erik Halvorsen lớn lên ở Tromsø. Giữa những đêm cực dài, anh học cách nhận ra một nhiễu động rất nhỏ trên máy đo từ trường. Bây giờ, chỉ một bước chân qua cổng từ cũng đủ để anh báo cho cả đội biết nơi cần giữ.'
+  },
   Scout:{
     country:'Thụy Điển',
     description:'Trinh sát ít lời, luôn tìm được góc khuất để đặt bẫy và mở đường cho đồng đội.',

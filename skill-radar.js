@@ -4,7 +4,7 @@ import {interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 import {surge} from './speare.js';
 
 const tau=2*Math.PI;
-const radial=new Set(['cyclone','pressure','optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
+const radial=new Set(['interceptor','magnet','disarm','cyclone','pressure','optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
   'scrambler','staticField','grenade','quicksand','sensor','interrupter']);
 const seenByNobody=()=>false;
 
@@ -34,6 +34,9 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       ctx.beginPath();
       for(const d of [-1,1]) {ctx.moveTo(-.65*unit,d*.65*unit);ctx.lineTo(.65*unit,-d*.65*unit);}
       paint(false);
+    } else if(o.kind==='gate' && o.end) {
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(o.end.x-o.x,o.end.z-o.z);paint(false);
+      disk(.6*unit);disk(.6*unit,o.end.x-o.x,o.end.z-o.z);
     } else if(o.kind==='anchor') {
       const size=unit*(1.17+.12*Math.sin(4*o.age));
       ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(.72*size,0);

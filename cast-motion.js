@@ -10,6 +10,10 @@ const smooth=MathUtils.smoothstep;
 // Players, full-body bots and spectating hands sample the same clock.
 const toss={tossing:true,wind:0,recover:.34};
 const moves={
+  interceptor:{ready:.49,wind:.15,recover:.49},
+  magnet:{ready:.48,...toss,recover:.49},
+  gate:{ready:.48,wind:.14,recover:.49},
+  disarm:{ready:.62,...toss,recover:.51},
   prism:    {ready:.36,...toss},
   optic:    {ready:.41,wind:0,recover:duration.channel+.23},
   footdisc: {ready:.32,...toss,recover:.24},

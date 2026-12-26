@@ -10,7 +10,7 @@ export const wardenSkills={
   Q:{name:'Thiết Bị Đánh Chặn',text:'Đặt thiết bị, chờ 0,75 giây rồi nhấn Q lần nữa để đánh chặn tối đa 3 mục tiêu trong 8 giây.'},
   C:{name:'Bom Từ Trường',text:'Ném bom xuống sàn để trói đối thủ trong bán kính 3 m trong 2,25 giây.'},
   E:{name:'Cổng Từ',text:'Gắn đầu phát lên tường. Cổng tự nối sang tường đối diện và đánh dấu kẻ địch đầu tiên đi qua.'},
-  X:{name:'Tước Khí Giới',text:'Ném bom bám bề mặt. Sau 6 giây, sóng quét 12,5 m làm lộ diện đối thủ và khóa súng chính trong 8 giây.'}
+  X:{name:'Tước Khí Giới',text:'Ném bom '+wardenSpec.X.hp+' HP bám bề mặt. Sau 6 giây, sóng quét 12,5 m làm lộ diện đối thủ và khóa súng chính trong 8 giây.'}
 };
 
 // Rehearsal events are measured from release and first surface contact.

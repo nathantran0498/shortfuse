@@ -50,7 +50,9 @@ const isShot=name=>name==='pistol'||name==='rifle'||name==='suppressed';
 
 // Short mono samples built locally. Layer the transient, filtered air,
 // resonant metal and early reflections, then cache for automatic fire.
+import {wardenSample} from './warden-audio.js';
 export function synthesize(name,rate=44100,weaponId) {
+  if(name.startsWith('wd-')) return wardenSample(name,rate);
   const mix=new Float32Array(Math.ceil(rate*.85));
   let end=0;
   function layer(at,duration,volume,freq,tail,noise=false,attack=.0006) {

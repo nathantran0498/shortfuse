@@ -39,11 +39,15 @@ export function wardenCues({key,perform,release,contact}){
 
 // Dry metallic transients, narrow electrical whines and a low magnetic bed.
 // Seed the noise so the recording and the studio play identical takes.
-export function wardenSound(action,rate=48000){
+export function wardenSample(name,rate) {
+  const id=name.slice(3),length=id==='pulse'?wardenSpec.X.sweep:0;
+  return wardenSound({perform:true,duration:length+1.05},rate,[{id,at:0,pan:0,gain:1,length}])[0];
+}
+export function wardenSound(action,rate=48000,cues=wardenCues(action)){
   const size=Math.ceil(rate*(action.perform?action.duration:1.22));
   const left=new Float32Array(size),right=new Float32Array(size);
   let seed=871;
-  for(const {id,at,pan,gain,length} of wardenCues(action)){
+  for(const {id,at,pan,gain,length} of cues){
     const start=Math.round(rate*at);
     function layer(offset,duration,hz,end,volume,noise=0,shape=4,attack=.004,drift=0,mod=0){
       const base=start+Math.round(rate*offset),n=Math.min(size-base,Math.floor(duration*rate));

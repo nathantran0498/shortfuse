@@ -11,6 +11,8 @@ function warning(p,o,map,skills) {
   if(o.kind==='laser') return o.owner.hp && o.age<beams.laser.delay && hitsAgent(o,p);
   const d=distance(p,o);
   if(d>o.radius+4) return false;
+  if(o.kind==='disarm') return o.owner.team!==p.team && p.kit.disarmWarning>0 &&
+    !!p.guns?.[1] && !p.kit.disarmed && p.kit.disarmWarning<2.3+2.5*(p.mastery??.5);
   if(o.kind==='barrage') return o.age<barrageDelay+barrageDuration;
   if(o.kind==='alarm') {
     if(!o.trigger || o.trigger<=o.age || Math.abs(feet(p)-map.ground(o.x,o.z))>o.radius) return false;
@@ -71,7 +73,7 @@ export function avoidDanger(p,skills,map,roster,objective,mission,now,left) {
   if(p.remote || p.kit.stun || p.kit.pulling || p.kit.channel) return;
   const active=[];
   for(const o of skills.objects) {
-    if(o.kind!=='laser' && o.kind!=='barrage' && o.kind!=='grenade' && o.kind!=='alarm') continue;
+    if(o.kind!=='laser' && o.kind!=='barrage' && o.kind!=='grenade' && o.kind!=='alarm' && o.kind!=='disarm') continue;
     if(warning(p,o,map,skills)) active.push(o);
   }
   if(!active.length) {b.warning=null;return;}
