@@ -63,7 +63,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       active.release=false;
       const wallHint=`Ngắm tường trong ${placementRange} m`;
       notify(kind==='atomizer'?wallHint+', cao tối đa 2,8 m':kind==='camera'?wallHint+', cao tối đa 2,75 m':
-        kind==='gate'?'Cần hai tường song song cách nhau tối đa 5 m':kind==='rift'?wallHint:kind==='sensor'?`Ngắm bề mặt trong ${placementRange} m`:
+        kind==='interceptor'||kind==='gate'?skills.preview(player,kind,yaw,pitch,match?.buying).reason??'Không thể đặt ở đây':kind==='rift'?wallHint:kind==='sensor'?`Ngắm bề mặt trong ${placementRange} m`:
         kind==='tether'?`Đứng trên mặt đất và ngắm đồng đội trong ${placementRange} m`:'Không thể đặt ở đây');
       return false;
     },true);

@@ -13,6 +13,7 @@ import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
 import {createWeaponAudio} from './weapon-audio.js?v=options1';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
+import {captureGameShortcuts} from './game-keyboard.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=grip2';
 import {freshGun,currentGun,guns,damageAt} from './loadout.js?v=economy2';
 import {loadModel,armModel} from './game-assets.js?v=finish4';
@@ -311,10 +312,10 @@ canvas.onmousedown=e=>{
   dragged=true;held=e.button===0;shoot(e.button===2);
 };
 window.onmouseup=()=>dragged=held=false;
+captureGameShortcuts(()=>state);
 window.onkeydown=e=>{
   const code=actionCode(e.code);
   if(!code || !['play','shop','picker'].includes(state))return;
-  if(['Escape','Tab','Space'].includes(e.code)||code.startsWith('Arrow')) e.preventDefault();
   if(e.repeat) return;
   if(state==='shop') {if(['KeyB','Escape'].includes(code)) closeShop();return;}
   if(state==='picker') {if(['KeyV','Escape'].includes(code)) resume();return;}

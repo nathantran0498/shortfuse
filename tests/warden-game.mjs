@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3} from '../vendor/three.module.min.js';
+import {Box3,BoxGeometry,Mesh,Vector3} from '../vendor/three.module.min.js';
 import {createArena,distance} from '../arena.js';
 import {startKit,pace} from '../agents.js';
 import {createSkills,metre} from '../skills.js';
@@ -12,8 +12,8 @@ import {ranks} from '../ranked.js';
 import {fieldDevice} from '../warden-live.js';
 
 const lane=[[-2,18,.2,14,4],[2,18,.2,14,4]];
-function match(walls=[],mastery=.7) {
-  const layout={bounds:[40,40],walls,spawns:[]};
+function match(walls=[],mastery=.7,{architecture,...options}={}) {
+  const layout={bounds:[40,40],walls,spawns:[],...options};
   const roster=['Warden','Miro','Miro'].map((hero,i)=>{
     const p={hero,team:i===1?1:0,hp:100,x:0,z:[20,14,21][i],slot:i,duck:0,ground:0,height:0,rise:0,mastery,brain:{},group:{rotation:{y:0}}};
     startKit(p,true,true);
@@ -22,7 +22,7 @@ function match(walls=[],mastery=.7) {
   });
   const [w,b,m]=roster,events=[],arena=createArena(layout,roster);
   const boxes=arena.boxes.map(r=>new Box3(new Vector3(r.left,0,r.near),new Vector3(r.right,r.height,r.far)));
-  const s=createSkills({roster,layout,arena,walls:boxes,sound:id=>events.push(id),damage(){},fx(){},alert(){}});
+  const s=createSkills({roster,layout,arena,architecture,walls:boxes,sound:id=>events.push(id),damage(){},fx(){},alert(){}});
   const step=(n,buy=false)=>{
     while(n>1e-8) {const dt=Math.min(.01,n);s.tick(dt,buy);n-=dt;}
   };
@@ -225,4 +225,76 @@ test('Vitra absorbs the first magnetic debuff, and cleanup leaves no stale field
   assert(!b.kit.disarmed && b.kit.reveal>0);
   s.clear();
   assert(!s.objects.size && !b.kit.bindings && !b.kit.disarmWarning);
+});
+
+test('Q mounts flush on a floor, wall or ceiling with the hitbox and emitter on the exposed side',()=>{
+  for(const [walls,pitch,normal] of [
+    [[],-Math.PI/2,new Vector3(0,1,0)],
+    [[[0,16,5,.2,4]],0,new Vector3(0,0,1)],
+    [[],Math.PI/2,new Vector3(0,-1,0)]
+  ]) {
+    const {s,w,b,step}=match(walls,.7,{overhead:()=>4});
+    const hint=s.preview(w,'interceptor',0,pitch,true);
+    assert(hint.valid && hint.at.normal.distanceTo(normal)<1e-6);
+    assert(s.cast(w,'Q',0,pitch,true));
+    const q=s.owned(w,'interceptor');
+    assert(q.box.getCenter(new Vector3()).distanceTo(new Vector3().copy(hint.at).addScaledVector(normal,.14))<1e-6);
+    step(.8);
+    assert(s.cast(w,'Q',0,0));
+    b.z=18;
+    assert(s.cast(b,'C',Math.PI,0));
+    step(.02);
+    assert.equal(q.hits.length,1);
+    const g=fieldDevice(q);
+    g.userData.animate(.01,b);
+    assert(new Vector3(0,1,0).applyQuaternion(g.quaternion).distanceTo(normal)<1e-6);
+    g.userData.dispose();
+  }
+});
+
+test('Q follows slanted mesh normals and rejects unsupported edges and surfaces beyond 7 m',()=>{
+  const architecture=new Mesh(new BoxGeometry(4,4,.2));
+  architecture.position.set(0,1.6,16);
+  architecture.rotation.x=.33;
+  architecture.updateMatrixWorld();
+  const {s,w}=match([],.7,{architecture});
+  const hint=s.preview(w,'interceptor',0,0);
+  assert(hint.valid && hint.at.normal.distanceTo(new Vector3(0,0,1).applyQuaternion(architecture.quaternion))<1e-6);
+  for(const [d,width,valid] of [[7*metre,4,true],[7*metre+.01,4,false],[2,.18,false]]) {
+    const {s,w}=match([[0,20-d-.1,width,.2,4]]);
+    assert.equal(s.preview(w,'interceptor',0,0).valid,valid);
+    assert.equal(!!s.cast(w,'Q',0,0),valid);
+    if(!valid) assert.equal(w.kit.Q,1);
+  }
+});
+
+test('E reaches the first wall at 12 m without increasing the 5 m gate span',()=>{
+  for(const [d,span,valid] of [[12*metre,5*metre,true],[12*metre+.01,4,false],[8,5*metre+.01,false]]) {
+    const {s,w}=match([[-2,11,.2,18,4],[span-1.8,11,.2,18,4]]);
+    const yaw=Math.asin(1.9/d);
+    assert.equal(s.preview(w,'gate',yaw,0).valid,valid);
+    assert.equal(!!s.cast(w,'E',yaw,0),valid);
+    if(valid) assert(Math.abs(s.owned(w,'gate').span-5)<1e-6);
+  }
+});
+
+test('X warning follows the ground at the 12.5 m scan boundary even on a wall',()=>{
+  const {w,b,throwAt}=match([[0,17,8,.1,4]]);
+  const o=throwAt('X',12),ground=(x,z)=>.08*x+.02*z;
+  const g=fieldDevice(o,ground);
+  g.userData.animate(.01,b);
+  g.updateMatrixWorld(true);
+  const ring=g.getObjectByName('DisarmWarning'),u=ring.material.uniforms;
+  assert(ring.visible && u.danger.value===1 && u.urgency.value===0);
+  for(let i=1;i<ring.geometry.attributes.position.count;i+=3) {
+    const p=new Vector3().fromBufferAttribute(ring.geometry.attributes.position,i).applyMatrix4(ring.matrixWorld);
+    p.y-=.024*metre;
+    assert(Math.abs(p.y-ground(p.x,p.z))<.001);
+    assert(Math.abs(p.distanceTo(o)-12.5*metre)<.002);
+  }
+  o.age=5;g.userData.animate(.01,w);
+  assert(u.urgency.value===1 && u.danger.value===0);
+  o.age=6;g.userData.animate(.01,w);
+  assert(!ring.visible);
+  g.userData.dispose();
 });

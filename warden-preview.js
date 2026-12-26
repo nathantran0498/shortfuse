@@ -11,9 +11,9 @@ const V=T.Vector3,smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
 const names={Q:'Thiết Bị Đánh Chặn',C:'Bom Từ Trường',E:'Cổng Từ',X:'Tước Khí Giới'};
 const spec=wardenSpec;
 const rangeX=spec.X.radius.toLocaleString('vi-VN')+' m';
-const info={Q:'Chuẩn bị 0,75 giây  ·  Tối đa 3 lần đánh chặn trong 8 giây',
+const info={Q:'Sàn, tường hoặc trần  ·  Tầm đặt 7 m  ·  Đánh chặn trong 8 giây',
   C:'Bán kính 3 m  ·  Trói mục tiêu trong 2,25 giây',
-  E:'Khoảng cách tối đa 5 m  ·  Lộ diện trong 1,5 giây',
+  E:'Tầm đặt 12 m  ·  Cổng rộng tối đa 5 m  ·  Lộ diện 1,5 giây',
   X:spec.X.hp+' HP  ·  Bán kính '+rangeX+'  ·  Khóa súng chính 8 giây  ·  Lộ diện 2 giây'};
 const lengths={Q:10.65,C:4.15,E:5.45,X:8.7};
 scene.background=new T.Color(0x121428);
@@ -138,15 +138,15 @@ function draw(t){
     status(age<0?'Đầu phát thứ nhất':!state.linked?'Đang kết nối':age<triggerAt?'Đã nối  ·  Góc nhìn đồng minh':
       state.revealed?'Lộ diện':age<triggerAt+spec.E.delay?'Làm chậm  ·  0,65 s':'Kết thúc');
   }else{
-    const age=t-.62,q=age-spec.X.fuse,p=smooth(q,-.48,.91);
-    const state=view.update({age});
+    const age=t-.62,q=age-spec.X.fuse,p=smooth(age,.36,1.98);
     root.position.y=.21*(1-smooth(t,.02,.62));
-    plane=lerp(.34,1.2*spec.X.radius,p);dist=lerp(.89,4.5*spec.X.radius,p);angle=1.05-.45*p;
-    orbit=.46*Math.cos(t*.86);focus=.045+root.position.y+2.0*p;
+    const state=view.update({age});
+    plane=lerp(.34,1.2*spec.X.radius,p);dist=lerp(.89,(3.38+.92*smooth(q,-.26,1.08))*spec.X.radius,p);angle=1.05-.36*p;
+    orbit=.46*Math.cos(t*.86);focus=.045+root.position.y+2*p*smooth(q,-.26,1.08);
     uniforms.flux.value=state.radius;uniforms.lit.value=state.charging?.44:0;
     if(p>.01)[[-3,1],[1.3,-5.4],[6.5,.5],[-10,-6]].forEach(([x,z],i)=>
       markers[i](x,z,state.radius>=Math.hypot(x,z)));
-    status(age<0?'Bám bề mặt':state.charging?'Đang nạp   ·   '+state.remaining.toFixed(2)+' s':
+    status(age<0?'Bám bề mặt':state.charging?'Cảnh báo   ·   '+state.remaining.toFixed(2)+' s':
       state.scanning?'Đang quét   ·   '+state.radius.toFixed(1).replace('.',',')+' m':'Đã quét '+rangeX);
   }
   uniforms.size.value=plane;

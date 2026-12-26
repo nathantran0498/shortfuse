@@ -1,3 +1,4 @@
+import {fullscreenControls} from './game-keyboard.js';
 import {groups,controls,limits,optionsKey,readOptions,keyLabel,rebind,resetKeys,defaultSight} from './controls.js';
 
 function read(key,initial) {
@@ -36,6 +37,7 @@ export function createSettings({menu,reticle,audio,onMusic}={}) {
       </div>
       <div data-page-id="keys" hidden>
         ${slider('mouse','Độ nhạy chuột',[10,300],5)}
+        <div class="sfBind sfFullscreen" hidden><span>Chặn thêm phím tắt khi chơi</span><button type="button"></button></div>
         <div class="sfNote" role="status"></div>
         <div class="sfGrid">${Object.entries(groups).map(([title,items])=>`<div><div class="sfCaption">${title}</div>
           ${Object.entries(items).map(([code,name])=>`<div class="sfBind">${name}<button aria-label="Đổi phím ${name}" data-bind="${code}"></button></div>`).join('')}</div>`).join('')}</div>
@@ -51,6 +53,7 @@ export function createSettings({menu,reticle,audio,onMusic}={}) {
   document.body.append(modal);
   const find=s=>modal.querySelector(s),all=s=>modal.querySelectorAll(s);
   const status=find('.sfBottom span'),note=find('.sfNote');
+  if(menu) fullscreenControls(find('.sfFullscreen'),status);
   let pane='sound';
   function mix() {audio?.mix(prefs.volume,controls.effects,controls.voices);}
   mix();renderSight(reticle);

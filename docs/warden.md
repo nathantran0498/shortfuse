@@ -15,7 +15,7 @@ Có thể chọn Warden ở Đặt Bom, Xếp hạng, Cảng Đôi và Trường
 
 ## Q · Thiết Bị Đánh Chặn
 
-1. Trang bị và đặt thiết bị. Thiết bị cần **0,75 giây** để sẵn sàng. Warden có thể đặt trước trong barrier phase. Thiết bị có **40 HP**. Địch phát hiện thiết bị trong bán kính **3,5 m**.
+1. Ngắm một mặt phẳng trên sàn, tường hoặc trần trong **7 m**. Chân đế phải nằm gọn trên bề mặt. Thiết bị cần **0,75 giây** để sẵn sàng. Warden có thể đặt trước trong barrier phase. Thiết bị có **40 HP**. Địch phát hiện thiết bị trong bán kính **3,5 m**.
 2. Khi barrier đã hạ và thiết bị sẵn sàng, nhấn **Q lần nữa** để bắt đầu đánh chặn. Hạ barrier không tự kích hoạt Q.
 3. Trong **8 giây kể từ lần tái kích hoạt**, thiết bị phóng tia màu tím để phá hủy tối đa **3 mục tiêu** trong bán kính **10 m** quanh thiết bị. Hai lần đánh chặn liên tiếp cách nhau ít nhất **0,65 giây**.
 4. Hết 8 giây, thiết bị tự hủy kể cả khi chưa dùng hết lượt đánh chặn.
@@ -42,7 +42,7 @@ Mọi kẻ địch trong bán kính **3 m** tại thời điểm nổ bị trói
 
 ## E · Cổng Từ
 
-1. Chọn một bức tường để đặt đầu phát thứ nhất. Thiết bị tự bắn đầu phát thứ hai sang tường đối diện.
+1. Chọn một bức tường trong **12 m** để đặt đầu phát thứ nhất. Thiết bị tự bắn đầu phát thứ hai sang tường đối diện.
 2. Hai bức tường phải **song song**, đối diện nhau và cách nhau **không quá 5 m**. Khi hai đầu kết nối, cổng tàng hình. Tầm phát hiện là **2,75 m**.
 3. **Kẻ địch đầu tiên** bước qua cổng bị làm chậm ngay. Từ lúc này, đối phương có **0,65 giây** để phá ít nhất một trong hai đầu phát.
 4. Nếu cả hai đầu vẫn nguyên vẹn khi hết thời gian phản ứng, mục tiêu bị lộ diện trong **1,5 giây**. Phá một trong hai đầu kịp thời sẽ ngăn lần lộ diện đó.
@@ -53,7 +53,7 @@ Mỗi đầu phát có **40 HP**. Cổng giảm **50%** tốc độ di chuyển 
 
 Khi rào đã hạ, trang bị bom từ trường có **100 HP**. **Chuột trái** để ném. Bom dính vào **bề mặt đầu tiên chạm phải** và bắt đầu nạp ngay tại điểm bám.
 
-- Trong **6 giây** nạp, kẻ địch trong tầm quét nhận được cảnh báo trước khi bom nổ. Đối phương có thể phá bom để ngăn phát sóng.
+- Trong **6 giây** nạp, kẻ địch trong tầm quét nhận được cảnh báo trước khi bom nổ. Vòng sáng trên sàn cho biết ranh giới quét. Địch trong vùng cảnh báo còn thấy đường biên và thời gian còn lại trên minimap, kể cả khi có tường che. Trong 2 giây cuối, vòng chớp nhanh hơn và chuyển sang màu cam đỏ với đối phương. Phá bom trước khi hết giờ sẽ tắt cảnh báo và ngăn phát sóng.
 - Khi nạp xong, một lớp sóng từ trường lan xuyên tường từ điểm bám đến bán kính **12,5 m** trong **1,25 giây**.
 - Từng kẻ địch bị sóng quét trúng sẽ bị **khóa vũ khí chính trong 8 giây** và **lộ diện trong 2 giây**. Cả hai hiệu ứng bắt đầu khi sóng chạm mục tiêu. Người đang cầm súng chính chuyển sang súng phụ hoặc dao. Hết khóa, người chơi có thể rút lại khẩu súng chính còn nguyên đạn.
 

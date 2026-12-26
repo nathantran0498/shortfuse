@@ -58,10 +58,10 @@ export const agents={
     E:ability('Dò Âm',0,'Bắn cảm biến bám bề mặt. Khi địch gây tiếng động, cả đội thấy vị trí phát âm trên bản đồ.'),
     X:ability('Dư Chấn',0,'Quét xuyên tường theo hình quạt. Vòng âm tại vị trí địch làm choáng những kẻ chưa kịp thoát ra.',8)},
   Warden:{role:'Defender',color:'#b889ff',
-    Q:ability('Thiết Bị Đánh Chặn',300,'Đặt thiết bị rồi kích hoạt lại để bắn hạ vật phóng và thiết bị trinh sát của địch.'),
+    Q:ability('Thiết Bị Đánh Chặn',300,'Gắn thiết bị lên sàn, tường hoặc trần rồi kích hoạt lại để bắn hạ vật phóng và thiết bị trinh sát của địch.'),
     C:ability('Bom Từ Trường',250,'Ném bom phát nổ khi chạm đất, trói chân kẻ địch trong vùng từ trường.'),
     E:ability('Cổng Từ',0,'Nối hai tường song song bằng một cổng ẩn. Cổng làm chậm kẻ địch đầu tiên đi qua và làm lộ chúng nếu cổng còn nguyên.'),
-    X:ability('Tước Khí Giới',0,'Ném bom dính phát sóng từ trường sau khi đếm ngược. Sóng khóa súng chính và làm lộ kẻ địch trúng chiêu.',8)}
+    X:ability('Tước Khí Giới',0,'Ném bom dính tạo vòng cảnh báo. Khi hết đếm ngược, sóng từ trường khóa súng chính và làm lộ kẻ địch trúng chiêu.',8)}
 };
 export const heroes=Object.keys(agents);
 export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));

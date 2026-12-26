@@ -3,7 +3,7 @@ import {wardenSpec} from './warden-devices.js';
 import {distance,feet} from './arena.js';
 import {metre} from './sand.js';
 import {reflected} from './vitra.js';
-import {placementRange} from './setup-ranges.js';
+import {setupRanges} from './setup-ranges.js';
 
 const {Q,C,E,X}=wardenSpec;
 const v=(...xyz)=>new Vector3(...xyz);
@@ -22,9 +22,22 @@ export function interceptPoint(o) {
     return o.box?.getCenter(v())??point(o);
 }
 function box(center,size) {return new Box3().setFromCenterAndSize(center,v(size,size,size));}
+export function interceptorPlacement(surface,start,dir,buying,allowed) {
+  const range=setupRanges.interceptor.place;
+  const hit=surface.trace(start,dir,range*metre+eps);
+  const reason=`Chọn mặt phẳng trên sàn, tường hoặc trần trong phạm vi ${range} m`;
+  if(!hit) return {valid:false,reason};
+  const {pos,normal,box}=hit;
+  const at={...pos,normal,support:box?.panel?box:null};
+  if(box?.gate || box?.transparent || normal.dot(dir)>=0 || !surface.supported(hit,.16))
+    return {valid:false,reason,at};
+  if(buying && !allowed(pos)) return {valid:false,reason:'Ngoài khu vực mua đồ',at};
+  return {valid:true,at};
+}
+
 export function gatePlacement(surface,start,dir,buying,allowed) {
-  const reason='Chọn hai mặt tường song song, cách nhau tối đa 5 m';
-  const a=surface.trace(start,dir,placementRange*metre);
+  const reason=`Chọn tường trong ${setupRanges.gate.place} m, đối diện tường song song cách tối đa ${E.span} m`;
+  const a=surface.trace(start,dir,setupRanges.gate.place*metre+eps);
   const solid=h=>h && !h.box?.gate && !h.box?.transparent && Math.abs(h.normal.y)<.35;
   if(!solid(a)) return {valid:false,reason};
   const fail={valid:false,reason,at:a.pos};
@@ -50,7 +63,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
          o.age-o.activateAt>=Q.duration || o.hits.length>=Q.capacity) continue;
       const next=(o.hits.at(-1)?.at??-Infinity)+Q.interval;
       if(next>o.age+dt+eps || next>=o.activateAt+Q.duration) continue;
-      const center=point(o),start=center.clone();start.y+=.14;
+      const center=point(o),start=center.clone().addScaledVector(o.normal,.14);
       let chosen,spot,best=Infinity;
       for(const item of objects) {
         if(item.owner.team===o.owner.team) continue;
@@ -68,7 +81,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
   }
   function mount(o) {
     if(o.kind==='interceptor') {
-      o.box=box(point(o).add(v(0,.14,0)),.32);
+      o.box=box(point(o).addScaledVector(o.normal,.14),.32);
       sound('wd-servo',o);
     } else if(o.kind==='gate') {
       const a=point(o),axis=o.normal;

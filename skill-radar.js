@@ -2,6 +2,7 @@ import {setupRanges} from './setup-ranges.js';
 import {metre} from './sand.js';
 import {interrupter,sensor,aftershock} from './coda-motion.js?v=sonic2';
 import {surge} from './speare.js';
+import {wardenSpec} from './warden-devices.js';
 
 const tau=2*Math.PI;
 const radial=new Set(['interceptor','magnet','disarm','cyclone','pressure','optic','trap','alarm','perfume','smoke','sandstorm','sandorb','satchel','shockorb',
@@ -12,7 +13,12 @@ const seenByNobody=()=>false;
 export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenByNobody,preview) {
   function draw(o,aiming=false) {
     const ally=o.owner.team===player.team;
-    if(!ally && (buying || (!o.disabled && !seen(o)))) return;
+    // The wave crosses cover. Only a player already warned by this charge
+    // gets its perimeter without line of sight. Never draw a hidden device pin.
+    const charging=o.kind==='disarm' && !aiming && !o.flying && o.age<wardenSpec.X.fuse;
+    const dy=charging?(player.ground??0)+(player.height??0)-o.y:0;
+    const warned=charging && player.kit?.disarmWarning>0 && Math.hypot(o.x-player.x,dy,o.z-player.z)<=o.radius+1e-8;
+    if(!ally && (buying || (!warned && !o.disabled && !seen(o)))) return;
     const color=aiming?(o.valid?'#45ffdb':'#ff515a'):o.disabled?'#ffad53':!ally?'#ff686d':o.owner===player?'#67ffe0':'#86cbff';
     const pending=!o.disabled && (o.flying || o.kind==='interrupter' && !o.sweep ||
       o.kind==='sensor' && !o.active || o.kind==='perfume' && !o.trigger);
@@ -34,6 +40,12 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       ctx.beginPath();
       for(const d of [-1,1]) {ctx.moveTo(-.65*unit,d*.65*unit);ctx.lineTo(.65*unit,-d*.65*unit);}
       paint(false);
+    } else if(charging) {
+      const r=Math.sqrt(Math.max(0,o.radius**2-dy**2));
+      const remaining=wardenSpec.X.fuse-o.age;
+      ctx.beginPath();ctx.arc(0,0,r,0,tau);paint(false);
+      ctx.beginPath();ctx.arc(0,0,Math.max(0,r-.67*unit),-tau/4,tau*(remaining/wardenSpec.X.fuse-.25));
+      ctx.strokeStyle=ally?'#a4eaff':remaining<=2?'#ff733e':'#dba4ff';ctx.lineWidth=.53*unit;ctx.stroke();
     } else if(o.kind==='gate' && o.end) {
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(o.end.x-o.x,o.end.z-o.z);paint(false);
       disk(.6*unit);disk(.6*unit,o.end.x-o.x,o.end.z-o.z);

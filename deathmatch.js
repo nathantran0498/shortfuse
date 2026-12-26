@@ -72,6 +72,7 @@ import {createWeaponAudio} from './weapon-audio.js?v=mist5';
 import {createAbilityVoices} from './ability-voices.js?v=half4';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
+import {captureGameShortcuts} from './game-keyboard.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
 import {freshGun,currentGun,damageAt,guns,store,money,pistolCash,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=economy2';
 import {createDrops} from './drops.js?v=options1';
@@ -1443,6 +1444,7 @@ canvas.onmousedown=e=>{
   if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}
 };
 window.onmouseup=()=>drag=held=false;
+captureGameShortcuts(()=>state);
 window.onkeydown=e=>{
   const code=actionCode(e.code);
   // Physical digits select a line even with remapped weapons. Consume them
@@ -1453,7 +1455,6 @@ window.onkeydown=e=>{
     return;
   }
   if(!code) return;
-  if((state==='play'||state==='shop') && (code==='Escape'||code==='Tab'||e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))) e.preventDefault();
   if(code==='Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && (state==='play'||state==='finishing')) {
     e.preventDefault();
     if(!solo && !e.repeat) board.show(match?.score || score,match?.round??tdm?.phase??1);
@@ -1475,7 +1476,6 @@ window.onkeydown=e=>{
   }
   if(e.repeat && !keys.has(code)) return;
   keys.add(code);
-  if(code.startsWith('Arrow')||code==='Space') e.preventDefault();
   if(e.repeat) return;
   if(code==='Escape') {pause();return;}
   if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;

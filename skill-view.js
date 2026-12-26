@@ -362,7 +362,7 @@ function smokeSide(cloud,eye,o) {
 }
 
 export function createDevice(o,createEcho,ground) {
-  if(wardenKeys[o.kind]||o.kind==='gateEnd') return fieldDevice(o);
+  if(wardenKeys[o.kind]||o.kind==='gateEnd') return fieldDevice(o,ground);
   if(o.kind==='mistJet') return mistView(o);
   if(o.kind==='cyclone') return stormView(o);
   if(o.kind==='pressure') return pressureView(o,ground);

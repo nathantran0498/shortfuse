@@ -13,7 +13,7 @@ const {Q,C,X}=wardenSpec;
 export function wardenSetup(p,skills,watch,key,buying=false,entrance=null) {
   if(!watch || !p.kit[key] || !skills.preview) return false;
   const level=p.mastery??.5,forward=bearing(p,watch),gate=key==='E';
-  const candidates=[];
+  const candidates=[],probe=gate?skills.gateProbe:skills.dockProbe;
   const approach=entrance?bearing(watch,entrance):forward;
   const turns=gate?[1.57,-1.57,1.14,-1.14,.76,-.76,2,-2,.4,-.4,2.48,-2.48,0,3.14]:
     [0,.68,-.68,1.3,-1.3,2.1,-2.1,3.14];
@@ -27,8 +27,7 @@ export function wardenSetup(p,skills,watch,key,buying=false,entrance=null) {
     }
   }
   for(const yaw of angles) {
-    for(const pitch of gate?[-.15,-.36]:[-.34,-.72,-1.12]) {
-      const probe=gate && skills.gateProbe;
+    for(const pitch of gate?[-.075,-.15,-.36]:[-.34,-.72,-1.12,.04,.52,1.28]) {
       const {valid,at}=probe?probe(p,yaw,pitch,buying):skills.preview(p,gate?'gate':'interceptor',yaw,pitch,buying);
       if(!valid || !at) continue;
       let score=distance(at,watch);
@@ -51,7 +50,7 @@ export function wardenSetup(p,skills,watch,key,buying=false,entrance=null) {
   // Shortlist on collision boxes before the more expensive mesh traces.
   candidates.sort((a,b)=>a.score-b.score);
   for(const {yaw,pitch} of candidates.slice(0,3)) {
-    if(gate && skills.gateProbe && !skills.preview(p,'gate',yaw,pitch,buying).valid) continue;
+    if(probe && !skills.preview(p,gate?'gate':'interceptor',yaw,pitch,buying).valid) continue;
     return skills.cast(p,key,yaw,pitch,buying);
   }
   return false;

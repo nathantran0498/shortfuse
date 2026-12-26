@@ -37,7 +37,7 @@ export function wardenHands(rig,first) {
   return {show,hide};
 }
 
-export function fieldDevice(o) {
+export function fieldDevice(o,ground) {
   if(o.kind==='gateEnd') {
     // The main device draws both ends. Anchor the second outage indicator here.
     const end=new Group();
@@ -49,18 +49,23 @@ export function fieldDevice(o) {
     model.root.userData.dispose=model.dispose;
     return model.root;
   }
-  const view=wardenView(o.key),g=view.root;
+  const view=wardenView(o.key,ground),g=view.root;
   g.position.copy(o);
   if(o.kind==='gate') {
     g.position.lerp(o.end,.5);
     g.quaternion.setFromUnitVectors(v(1,0,0),o.normal);
   } else if(o.normal) g.quaternion.setFromUnitVectors(v(0,1,0),o.normal);
   const inverse=g.quaternion.clone().invert();
-  g.userData.animate=()=>{
+  const hits=[];
+  g.userData.animate=(dt,pov)=>{
+    while(hits.length<(o.hits?.length??0)) {
+      const {at,to}=o.hits[hits.length];
+      hits.push({at,to:to.clone().applyQuaternion(inverse)});
+    }
     let targets;
     if(o.bound) targets=Array.from(o.bound,p=>v(p.x,feet(p)+.38,p.z)
       .sub(g.position).applyQuaternion(inverse).divideScalar(metre));
-    view.update({age:o.age,activateAt:o.activateAt,hits:o.hits,targets,span:o.span,triggerAt:o.triggerAt});
+    view.update({age:o.age,activateAt:o.activateAt,hits,targets,span:o.span,triggerAt:o.triggerAt,enemy:pov?.team!==o.owner?.team});
   };
   g.userData.dispose=view.dispose;
   return g;

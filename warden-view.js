@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {metre} from './sand.js';
+import {disarmWarning} from './warden-warning.js';
 import {wardenDevice,wardenSpec} from './warden-devices.js';
 
 const tau=Math.PI*2,V=T.Vector3,smooth=T.MathUtils.smoothstep;
@@ -218,16 +219,18 @@ function gateView(fx,[a,b]){
   };
 }
 
-function disarmView(root,fx,[device]){
+function disarmView(root,fx,[device],ground){
+  const warning=disarmWarning(root,ground);
   const spec=wardenSpec.X,origin=new V(0,.074,0);
   const place=pulseView(fx,origin,.58),flash=fx.flare(),burst=fx.burst();
   const charge=fx.circle(),front=fx.circle(.012),echo=fx.circle(.016);
   const shell=fx.surface(root,new T.SphereGeometry(1,80,48),sphere);
-  return ({age,brokenAt=Infinity,sweep=spec.sweep})=>{
+  return ({age,brokenAt=Infinity,sweep=spec.sweep,enemy=true})=>{
     const t=age-spec.fuse,cancel=brokenAt<spec.fuse&&age>=brokenAt;
     const remaining=Math.max(0,-t),charging=!cancel&&age>=0&&t<0;
     const p=T.MathUtils.clamp(t/sweep,0,1),radius=spec.radius*p;
     const alpha=cancel||t<0?0:1-smooth(t,sweep,sweep+.28);
+    warning(spec,charging?remaining:0,enemy);
     const beat=(.5+.5*Math.cos(age*tau*(remaining<=2?4:1)))**3;
     device.update({age});if(cancel)device.root.visible=false;
     place(cancel?-1:age,violet);
@@ -242,13 +245,13 @@ function disarmView(root,fx,[device]){
 
 // Positions and distances in the local plane are in metres. Set root.quaternion
 // to align +Y to the hit normal (Q/C/X). E runs from -X to +X about its midpoint.
-export function wardenView(key){
+export function wardenView(key,ground){
   const root=new T.Group(),fxRoot=new T.Group(),devices=[wardenDevice(key,1)];
   fxRoot.scale.setScalar(metre);root.add(fxRoot);
   if(key==='E')devices.push(wardenDevice(key,1));
   for(const d of devices)fxRoot.add(d.root);
   const fx=optics(fxRoot);
-  const update=key==='X'?disarmView(fxRoot,fx,devices):
+  const update=key==='X'?disarmView(fxRoot,fx,devices,ground):
     ({Q:trackingView,C:bindView,E:gateView})[key](fx,devices);
   function dispose(){
     for(const d of devices){d.root.removeFromParent();d.dispose();}

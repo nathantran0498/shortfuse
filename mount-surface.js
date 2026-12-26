@@ -1,9 +1,36 @@
 import {Matrix3,Raycaster,Vector3} from './vendor/three.module.min.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 
+// Simulations have height fields in place of the visible floor and ceiling.
+// Find the first crossing, including ramps and overhead platforms.
+function terrainHit(start,dir,limit,terrain) {
+  const p=new Vector3();
+  for(let lo=0;lo<limit;) {
+    let hi=Math.min(limit,lo+.15);
+    p.copy(start).addScaledVector(dir,hi);
+    const top=p.y>=terrain.ceiling(p.x,p.z);
+    if(!top && p.y>terrain.ground(p.x,p.z)) {lo=hi;continue;}
+    const height=top?terrain.ceiling:terrain.ground;
+    for(let i=0;i<14;i++) {
+      const mid=(lo+hi)/2;
+      p.copy(start).addScaledVector(dir,mid);
+      if(top?p.y>=height(p.x,p.z):p.y<=height(p.x,p.z)) hi=mid;
+      else lo=mid;
+    }
+    p.copy(start).addScaledVector(dir,hi);
+    const {x,z}=p,y=height(x,z);
+    if(!Number.isFinite(y) || Math.abs(y-p.y)>.002) return;
+    const dx=height(x-.02,z)-height(x+.02,z),dz=height(x,z-.02)-height(x,z+.02);
+    if(!Number.isFinite(dx+dz)) return;
+    const normal=new Vector3(dx,.04,dz).normalize();
+    if(top) normal.negate();
+    return {pos:p.setY(y),normal};
+  }
+}
+
 // Navigation boxes cannot describe tapered pillars or bevels. Trace the
 // rendered architecture, then test temporary cover in its own coordinates.
-export function mountSurface(architecture,walls,base) {
+export function mountSurface(architecture,walls,base,terrain) {
   const gates=walls.slice(0,base).filter(b=>b.gate);
   const ray=new Raycaster(),point=new Vector3(),matrix=new Matrix3();
   function trace(origin,dir,range) {
@@ -35,6 +62,7 @@ export function mountSurface(architecture,walls,base) {
       if(matrix) normal.transformDirection(matrix);
       nearest={pos,normal,box};
     }
+    if(terrain && !architecture) return terrainHit(origin,dir,range,terrain)??nearest;
     return nearest;
   }
   function supported(hit,radius) {
@@ -45,7 +73,7 @@ export function mountSurface(architecture,walls,base) {
     for(const x of [-radius,radius]) for(const y of [-radius,radius]) {
       const edge=pos.clone().addScaledVector(right,x).addScaledVector(up,y);
       const sample=trace(edge.clone().addScaledVector(normal,.05),back,.075);
-      if(!sample || sample.box?.transparent || sample.normal.dot(normal)<.985 || sample.pos.distanceTo(edge)>.018) return false;
+      if(!sample || sample.box?.gate || sample.box?.transparent || sample.normal.dot(normal)<.985 || sample.pos.distanceTo(edge)>.018) return false;
     }
     return true;
   }

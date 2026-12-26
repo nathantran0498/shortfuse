@@ -70,9 +70,16 @@ test('X counts from impact, scans to 12.5 metres, and a destroyed bomb emits no 
   const x=wardenView('X');
   const frame=(age,brokenAt)=>x.update({age,brokenAt});
   assert.equal(frame(-1).charging,false);
+  assert(!x.root.getObjectByName('DisarmWarning'));
   assert.equal(frame(0).remaining,6);
+  const ring=x.root.getObjectByName('DisarmWarning');
+  assert(ring.visible);
+  frame(.5,.4);
+  assert(!ring.visible);
   assert.equal(frame(5.99).scanning,false);
+  assert(ring.visible);
   assert.equal(frame(6).scanning,true);
+  assert(!ring.visible);
   assert.equal(frame(6.625).radius,6.25);
   assert.equal(frame(7.25).radius,12.5);
   assert.equal(frame(7.25,5.99).radius,0);

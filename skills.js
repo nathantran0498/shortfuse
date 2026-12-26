@@ -1,4 +1,4 @@
-import {wardenKit,gatePlacement,wardenKeys} from './warden.js';
+import {wardenKit,gatePlacement,interceptorPlacement,wardenKeys} from './warden.js';
 import {wardenSpec} from './warden-devices.js';
 import {applyFlash} from './flash.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
@@ -143,6 +143,10 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   const blasts=new Set();
   const surface=mountSurface(architecture,walls,base);
+  const terrainSurface=mountSurface(null,walls,base,{ground,ceiling:arena.ceiling??(()=>Infinity)});
+  const dockSurface=architecture?surface:terrainSurface;
+  const dockProbe=architecture && ((p,yaw,pitch,buying)=>interceptorPlacement(terrainSurface,eyes(p),forward(yaw,pitch),
+    buying,pos=>insideGate(p.team,pos.z)));
   const simpleSurface=architecture && mountSurface(null,walls,base);
   const gateProbe=simpleSurface && ((p,yaw,pitch,buying)=>gatePlacement(simpleSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
@@ -284,6 +288,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   // Resolve both the hologram and the real click against current obstacles.
   function placement(p,kind,yaw,pitch,buying,wallYaw=yaw) {
+    if(kind==='interceptor') return interceptorPlacement(dockSurface,eyes(p),forward(yaw,pitch),buying,pos=>insideGate(p.team,pos.z));
     if(kind==='gate') return gatePlacement(surface,eyes(p),forward(yaw,pitch),buying,pos=>insideGate(p.team,pos.z));
     if(kind==='rift' || kind==='camera' || kind==='atomizer') {
       const start=eyes(p),hit=surface.trace(start,forward(yaw,pitch),placementRange*metre);
@@ -322,7 +327,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       return {valid:valid && allowed,reason:!flat?reason:!allowed?'Ngoài khu vực mua đồ':camera?'Chọn mặt tường cao tối đa 2,75 m':'Chọn mặt tường cao tối đa 2,8 m',
         at:{x:pivot.x,y:pivot.y,z:pivot.z,yaw:base,base,tilt,pitch:tilt,support,w:.29,h:.3,d:.29}};
     }
-    const pos=floor(p,yaw,pitch,kind==='interceptor'?placementRange*metre:kind==='alarm'?deviceRange*metre:kind==='perfume'?placementRange*metre:kind==='drone'?1:kind==='wall'?5:6);
+    const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='perfume'?placementRange*metre:kind==='drone'?1:kind==='wall'?5:6);
     const at={x:pos.x,z:pos.z,y:pos.y};
     let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
     if(kind==='wall') {
@@ -1218,5 +1223,5 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     sound('catch',wall);
     return true;
   }
-  return {gateProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

@@ -139,11 +139,11 @@ export function wardenStage(scene,body,hands,first,action){
   function follow(camera,focus){
     if(first)return;
     const a=action.landed,wide=Math.max(1,1.42/camera.aspect);
-    const p=S(action.time,-.08,action.flight+.4),sweep=ult?S(a,5.24,7.2):0;
+    const p=S(action.time,-.08,action.flight+.4),sweep=ult?S(a,.7,2.8):0;
     const aim=center.clone();
     aim.y=snare?.49:dock?.61:ult?1.44:1.09;
     const pos=snare?v(4.66,5.4,4.73):gate?v(.09,1.21,3.89):dock?v(2.57,1.53,2.48):
-      v(.93-1.49*S(a,.28,5.36),.46-.32*S(a,.31,4.67),2.34-1.09*S(a,.4,5.31)).lerp(v(21,22,36),sweep);
+      v(.93-1.49*S(a,.28,5.36),.46-.32*S(a,.31,4.67),2.34-1.09*S(a,.4,5.31)).lerp(v(18,23,32).multiplyScalar(1+.21*S(a,5.7,7.1)),sweep);
     if(ult)aim.y+=sweep*2.9;
     camera.position.lerp(pos.multiplyScalar(wide).add(aim),p);
     camera.position.x+=Math.sin(p*Math.PI)*2.15;

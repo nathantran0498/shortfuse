@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {actionCode,controls,cleanOptions,keyLabel,rebind,resetKeys} from '../controls.js';
 import {skillSlot} from '../skill-icons.js';
+import {captureGameShortcuts} from '../game-keyboard.js';
+import {gait,crouchSpeed} from '../movement.js';
 
 test('Key swaps are reversible, aliases follow the action and Escape is reserved',t=>{
   t.after(resetKeys);
@@ -50,4 +52,44 @@ test('Radio can swap with another action and old key sets using V are preserved'
   assert(rebind('KeyV','KeyQ'));
   assert.equal(actionCode('KeyQ'),'KeyV');
   assert.equal(actionCode('KeyV'),'KeyQ');
+});
+
+test('Ctrl + Shift + movement suppresses browser commands but still reaches crouch and strafe, including repeats',()=>{
+  const host=new EventTarget(),keys=new Set();
+  let state='play';
+  captureGameShortcuts(()=>state,host);
+  host.addEventListener('keydown',e=>keys.add(actionCode(e.code)));
+  host.addEventListener('keyup',e=>keys.delete(actionCode(e.code)));
+  function blocked(code,options={},type='keydown') {
+    const e=Object.assign(new Event(type,{cancelable:true}),{code,...options});
+    return !host.dispatchEvent(e);
+  }
+  const both={ctrlKey:true,shiftKey:true};
+  for(const key of ['ControlLeft','ShiftRight','KeyD']) assert(blocked(key,both));
+  assert(blocked('KeyD',{...both,repeat:true}));
+  assert(keys.has('KeyD') && keys.has('ShiftLeft') && keys.has('ControlLeft'));
+  const player={duck:0};
+  assert.equal(gait(player,keys,.2),crouchSpeed);
+  assert.equal(player.duck,1);
+  for(const key of ['KeyD','ShiftRight','ControlLeft']) assert(blocked(key,{},'keyup'));
+  assert.equal(keys.size,0);
+  for(const key of ['KeyS','KeyD','KeyR','KeyA','KeyF','KeyB','Digit1','Tab','Equal','Minus','KeyW'])
+    assert(blocked(key,{ctrlKey:true}));
+  assert(blocked('KeyD',{metaKey:true}));
+  assert(blocked('ArrowLeft',{altKey:true}));
+  assert(blocked('F5'));
+  assert(blocked('Escape') && keys.has('Escape'));
+  assert(blocked('',both,'wheel'));
+  assert(!blocked('',{},'wheel'));
+  host.matches=()=>true;
+  assert(!blocked('KeyD',both));
+  host.document={pointerLockElement:{}};
+  assert(blocked('KeyD',both));
+  delete host.matches;
+  for(state of ['picker','shop','finishing']) assert(blocked('KeyD',both));
+  for(state of ['ready','loading','paused','end']) {
+    assert(!blocked('KeyD',both));
+    assert(!blocked('Tab'));
+    assert(!blocked('',both,'wheel'));
+  }
 });

@@ -39,10 +39,10 @@ test('running overrides silenced fire until footsteps fade, then the ring clears
   assert.equal(trail.read(1700),undefined);
 });
 
-function capture(objects,blasts=[],buying=false,seen) {
+function capture(objects,blasts=[],buying=false,seen,player={team:0}) {
   const calls=[];
   const ctx=new Proxy({}, {get:(_,key)=>(...args)=>calls.push([key,...args])});
-  drawCastRanges(ctx,{team:0},objects,blasts,1,buying,seen);
+  drawCastRanges(ctx,player,objects,blasts,1,buying,seen);
   return calls;
 }
 test('Speare locks a 20 by 9 m rectangle in the selected direction on radar and in combat',()=>{
@@ -192,4 +192,17 @@ test('Radar follows the active viewpoint across the full arena with a fixed 35 m
   p.x=42;p.z=-60;check(p,Math.PI/2);
   p.remote={x:-12,z:9,yaw:-.7,kit:{}};
   check(p.remote,Math.PI);
+});
+
+test('Warden X shows only the relevant warning ring through cover, at the observer elevation',()=>{
+  const charge={owner:{team:1},kind:'disarm',x:2,y:5,z:-3,radius:12.5*metre,age:3};
+  const player={team:0,x:0,z:0,ground:2,height:0,kit:{disarmWarning:3}};
+  const read=(patch={})=>capture([{...charge,...patch}],[],false,undefined,player);
+  const arcs=read().filter(c=>c[0]==='arc');
+  assert.equal(arcs.length,2);
+  assert.equal(arcs[0][3],Math.sqrt(charge.radius**2-9));
+  assert.equal(arcs[1][5]-arcs[1][4],Math.PI);
+  for(const patch of [{x:22},{y:25},{age:6},{flying:true}]) assert.equal(read(patch).length,0);
+  player.kit.disarmWarning=0;
+  assert.equal(read().length,0);
 });
