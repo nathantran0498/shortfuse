@@ -49,7 +49,7 @@ test('Diagonal cover has no invisible corners for walking, gunfire, spotting or 
     initBeam(beam,at(-8,offset),along);
     assert.equal(hitsDevice(beam,wall.box),hit);
   }
-  s.hitObject(wall,600);
+  s.hitObject(wall,600,1-wall.owner.team);
   assert(arena.open(at(2,2),at(2,-2)) && visible(-1.5));
   p.kit.C=1;p.z=-18;
   assert(!s.preview(p,'wall',0,0,false,false,Math.PI/4).valid);
@@ -67,12 +67,12 @@ test('Armour gauge drains, cracks spread and both destruction and expiry release
     assert(full>0 && cracks.geometry.drawRange.count===0);
     let last=0;
     for(const damage of [150,150,150]){
-      s.hitObject(wall,damage);g.userData.animate(.1);
+      s.hitObject(wall,damage,1-wall.owner.team);g.userData.animate(.1);
       assert(Math.abs(gauge()/full-wall.hp/600)<1e-6);
       assert(cracks.geometry.drawRange.count>last);
       last=cracks.geometry.drawRange.count;
     }
-    if(destroy) s.hitObject(wall,150);
+    if(destroy) s.hitObject(wall,150,1-wall.owner.team);
     else {wall.age=44.99;s.tick(.02,false);}
     assert.deepEqual(effects,[['break',destroy?0:150]]);
     const debris=wallBreak(wall,()=>0);

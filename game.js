@@ -18,18 +18,18 @@ import {freshGun,currentGun,guns,damageAt} from './loadout.js?v=economy2';
 import {loadModel,armModel} from './game-assets.js?v=finish4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=grip2';
+import {createHandMotion,knifeDamage} from './hand-motion.js?v=prism1';
 import {createArena,distance,feet} from './arena.js?v=squad2';
 import {agents,heroes,keys as skillKeys,startKit,pace,rate} from './agents.js?v=options1';
 import {agentIcon} from './avatars.js';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
-import {createScout} from './scout.js?v=grip2';
-import {createSkills} from './skills.js?v=balance7';
+import {createScout} from './scout.js?v=prism1';
+import {createSkills} from './skills.js?v=prism1';
 import {casting,remoteView} from './casting.js?v=balance7';
-import {skillView} from './skill-view.js?v=balance7';
+import {skillView} from './skill-view.js?v=prism1';
 import {createSmokePass} from './smoke.js?v=mist5';
 import {thermalPass,concussionPass} from './vision.js?v=spectate1';
-import {limitedSight,viewKit} from './remote-effects.js';
+import {limitedSight,viewKit} from './remote-effects.js?v=prism1';
 import {sand} from './sand.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {showCalm} from './amore-motion.js?v=rose2';
@@ -136,7 +136,7 @@ function checkHit(range,kind,gun,strike) {
   const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible),...enemies.map(p=>p.group)],true)[0];
   const device=skills.intersect(ray.ray,Math.min(limit,hit?.distance??Infinity));
   if(device) {
-    skills.hitObject(device.o,gun?damageAt(gun,device.d).body:strike.damage);
+    if(gun) skills.hitObject(device.o,damageAt(gun,device.d).body,player.team);
     return;
   }
   if(!hit || hit.distance>limit) return;
@@ -145,7 +145,7 @@ function checkHit(range,kind,gun,strike) {
     const result=drill.hit(target);
     if(result) {notify(result);hints();}
   } else if(dummy) {
-    report(dummy,gun?damageAt(gun,hit.distance)[zone]:strike.damage,zones[zone],hit.distance);
+    report(dummy,gun?damageAt(gun,hit.distance)[zone]:knifeDamage(strike,player,dummy,dummy.group.rotation.y),zones[zone],hit.distance);
   } else {
     marks.place(hit,kind,camera);
     if(strike) audio.play('cut',3);

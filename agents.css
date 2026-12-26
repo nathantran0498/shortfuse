@@ -23,7 +23,21 @@
 .ultPoints{justify-content:space-between}
 .ultPoints i{width:.52em;height:.52em;border-radius:50%}
 #status:not(:empty){padding:.55em .9em;background:#051721d9;color:#ffe1a8;border-radius:4px}
-#glare{position:absolute;inset:0;background:#fffbe8;pointer-events:none;opacity:0;z-index:5}
+#debuffEdges{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#debuffEdges.fractured::before,#debuffEdges.locked::after{content:"";position:absolute;inset:0}
+#debuffEdges.fractured::before{background:linear-gradient(90deg,#04ffb343,transparent 7% 93%,#04ffb343);box-shadow:inset 0 0 18px #9affdb70}
+#debuffEdges.locked::after{background:linear-gradient(0deg,#a357f95e,transparent 15%);border-bottom:3px dashed #dfb4ffbd}
+#glare{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;background:#fffbe8}
+#glare canvas{display:none}
+#glare[data-source="atomizer"]{background:#ffb8d7}
+#glare[data-source="atomizer"] canvas{display:block;width:100%;height:100%}
+#glare:is([data-source="flash"],[data-source="prism"]){
+  background:radial-gradient(ellipse farthest-corner at 50% 48%,white 0% 21%,var(--core) 44%,var(--rim) 77%,var(--edge) 100%)
+}
+#glare:is([data-source="flash"],[data-source="prism"])::after{
+  content:"";position:absolute;inset:0;opacity:var(--bloom);
+  background:radial-gradient(ellipse at 50% 48%,white 0% 66%,#ffffff40 97%)
+}
 #hud #tablet{position:fixed;inset:0;transform:none;z-index:3;pointer-events:none;background:#04152650}
 #tablet canvas{display:block;width:100vw;height:100vh}
 #hud:has(#board:not([hidden])) :is(#tablet,#status,#kit){visibility:hidden}
@@ -119,3 +133,4 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 #abilityStack>#pickup.tetherWindow{position:relative;bottom:auto;left:auto;overflow:hidden}
 #pickup.tetherWindow:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:#bfa1ff;
   transform-origin:left;transform:scaleX(var(--remaining))}
+#debuffEdges.silenced{background:linear-gradient(180deg,#eb65ff50,transparent 12%);border-top:2px dashed #ffbafaab}

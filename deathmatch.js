@@ -6,13 +6,13 @@ import {avoidDanger} from './bot-danger.js?v=balance7';
 import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
-import {viewKit,limitedSight} from './remote-effects.js';
+import {viewKit,limitedSight} from './remote-effects.js?v=prism1';
 import {createHitZones} from './hit-zones.js?v=combat1';
 import {suppress} from './bot-concealment.js?v=mist5';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=plant1';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=support1';
 import {restockBot} from './bot-utility.js?v=balance7';
 import {engage,retreat,navigate,disengage} from './bot-movement.js?v=plant1';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=plant1';
+import {createStaff,callRound,directTeam,finishCalls,reportCast,reportAttack} from './playbook.js?v=support1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=glyph1';
 
@@ -36,8 +36,8 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=balance7';
-import {skillView,holdDevice} from './skill-view.js?v=balance7';
+import {createSkills,metre,kindOf} from './skills.js?v=prism1';
+import {skillView,holdDevice} from './skill-view.js?v=prism1';
 import {casting,remoteView} from './casting.js?v=balance7';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
 import {prepareDefense} from './tactics.js?v=plant1';
@@ -45,7 +45,7 @@ import {chooseRoster,teamSize} from './draft.js?v=glyph1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
 import {createRadar} from './radar.js?v=balance7';
-import {cameraSees,createSpotting} from './spotting.js?v=igl1';
+import {cameraSees,cameraSeesPoint,createSpotting} from './spotting.js?v=support1';
 import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=plant1';
 import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
@@ -57,7 +57,7 @@ import {seedLobby} from './ranked.js';
 import {showResults} from './results.js?v=mist5';
 import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=glyph1';
 import {Recoil} from './recoil.js?v=amore1';
-import {Objective,fusePulse} from './objective.js?v=rank1';
+import {Objective,fusePulse} from './objective.js?v=support1';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=half4';
 import {createBarriers} from './barriers.js?v=port3';
 import {createCase,signs} from './quay.js?v=plant1';
@@ -78,8 +78,8 @@ import {loadModel,armModel} from './game-assets.js?v=walls1';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion} from './hand-motion.js?v=grip2';
-import {createScout,cloneRig} from './scout.js?v=grip2';
+import {createHandMotion,knifeDamage} from './hand-motion.js?v=prism1';
+import {createScout,cloneRig} from './scout.js?v=prism1';
 import {createArena,distance,feet} from './arena.js?v=squad2';
 
 const $=selector=>document.querySelector(selector);
@@ -145,6 +145,14 @@ const wallBoxes=[],spotting=createSpotting();
 function listener() {
   const pov=following||player;
   return pov.hp?pov.remote||pov:camera.position;
+}
+function seesCase(p,point) {
+  const kit=viewKit(p);
+  if(kit.flash || kit.stun || (p.remote && kit.suppressed)) return false;
+  if(p.remote) remoteView(p.remote,remoteLens);
+  const lens=p.remote?remoteLens:p===player?camera:p.eyes;
+  return cameraSeesPoint(lens,!p.remote && (p===player?scope.active:p.scoped),wallBoxes,point,
+    (a,b)=>skills.blocked(a,b,p));
 }
 function canSee(observer,target) {
   if(skills?.separated(observer.remote||observer,target)) return false;
@@ -229,13 +237,8 @@ function addBot(asset,team,slot) {
   const model=createScout(asset);
   const group=new T.Group();
   group.add(model.scene);
-  const shadow=new T.Mesh(new T.CircleGeometry(.38,18),
-    new T.MeshBasicMaterial({color:0x102033,transparent:true,opacity:.4}));
-  shadow.rotation.x=-Math.PI/2;
-  shadow.position.y=.03;
-  group.add(shadow);
   world.add(group);
-  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,shadow,model,motion:model.motion};
+  const bot={team,slot,chest:model.scene.getObjectByName('Chest'),name:'',group,model,motion:model.motion};
   bot.eyes=new T.PerspectiveCamera(normalFov,camera.aspect,camera.near,camera.far);
   bot.recoil=new Recoil();
   bot.sees=target=>!bot.kit.flash && cameraSees(bot.eyes,bot.scoped,wallBoxes,target,(a,b)=>skills.blocked(a,b,bot));
@@ -279,7 +282,6 @@ function spawn(p,respawning=false) {
     p.scoped=p.aimingDevice=false;
     p.pitch=p.bob=0;
     p.recoil.reset();
-    p.shadow.visible=true;
     p.group.position.set(p.x,feet(p),p.z);
     p.group.rotation.y=p.team?Math.PI:0;
     syncBotEyes(p);
@@ -517,6 +519,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   const durability=p.hp+p.armor;
   applyDamage(p,value*(p.kit.armor?.5:1));
   const dealt=durability-p.hp-p.armor;
+  if(dealt>0 && !p.team && by.team && match?.phase==='live') reportAttack(order,p,elapsed);
   recordHit(p,by,dealt,bulletZone);
   if(!solo && !match?.buying) {
     report.record(p,by,dealt,bulletZone,skill);
@@ -584,7 +587,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   if(p===player) {
     held=false;
     startDeathCamera();
-  } else p.shadow.visible=false;
+  }
   if(match?.phase==='live' && objective.winner===null) announcer.onDeath(roster,p,objective);
   objective?.drop(p);
   p.showCase?.(false);
@@ -652,7 +655,7 @@ function melee(p,strike) {
       victim=q;
     }
   }
-  if(victim) damage(victim,p,strike.damage);
+  if(victim) damage(victim,p,knifeDamage(strike,p,victim,victim===player?yaw:victim.group.rotation.y));
   else if(p===player) {
     syncCamera();
     // Reach is always measured from the player, even in the chase camera.
@@ -705,7 +708,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   if(device) {
     if(skills.separated(origin,ray.at(device.d,point))) return;
     const meters=origin.distanceTo(ray.at(device.d,point));
-    skills.hitObject(device.o,damageAt(gun,meters).body);
+    skills.hitObject(device.o,damageAt(gun,meters).body,shooter.team);
     return;
   }
   // A visible shoulder can be hit even when the target's centre is hidden.
@@ -1119,7 +1122,7 @@ function tick(dt) {
   spotting.update(roster,canSee,dt,match?.buying);
   if(!defuse) return;
   if(match && !match.buying && !intermission) for(const team of [0,1]) {
-    directTeam(order,team,alive(team),spotting.reports(team),objective,elapsed,remaining());
+    directTeam(order,team,alive(team),spotting.reports(team),objective,elapsed,remaining(),seesCase);
   }
   if(intermission) {advancePhase(dt);return;}
   const taken=objective.pickup(roster);

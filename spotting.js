@@ -2,21 +2,26 @@ import {intersectCover} from './wall-box.js?v=speare1';
 import {Ray,Vector3} from './vendor/three.module.min.js';
 
 const sample=new Vector3(),screen=new Vector3(),hit=new Vector3(),ray=new Ray();
+export function cameraSeesPoint(camera,scoped,boxes,point,blocked) {
+  ray.origin.copy(camera.position);
+  sample.set(point.x,point.y,point.z);
+  screen.copy(sample).project(camera);
+  if(Math.abs(screen.z)>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) return false;
+  if(scoped && Math.hypot(screen.x*camera.aspect,screen.y)>.88*Math.min(1,camera.aspect)) return false;
+  if(blocked?.(ray.origin,sample)) return false;
+  ray.direction.subVectors(sample,ray.origin);
+  const distanceSq=ray.direction.lengthSq();
+  ray.direction.normalize();
+  return !boxes.some(box=>!box.transparent && intersectCover(ray,box,hit) && hit.distanceToSquared(ray.origin)<distanceSq);
+}
+
 // Use the actual view (including recoil, chase camera and zoom). Test several
 // heights so a visible head can be spotted even with the torso behind cover.
 export function cameraSees(camera,scoped,boxes,target,blocked) {
   const {x,z,height,duck}=target;
-  ray.origin.copy(camera.position);
   for(const y of [1.68-.44*duck,1.2-.34*duck,.5-.14*duck]) {
     sample.set(x,(target.ground||0)+height+y,z);
-    screen.copy(sample).project(camera);
-    if(Math.abs(screen.z)>1 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) continue;
-    if(scoped && Math.hypot(screen.x*camera.aspect,screen.y)>.88*Math.min(1,camera.aspect)) continue;
-    if(blocked?.(ray.origin,sample)) continue;
-    ray.direction.subVectors(sample,ray.origin);
-    const distanceSq=ray.direction.lengthSq();
-    ray.direction.normalize();
-    if(!boxes.some(box=>!box.transparent && intersectCover(ray,box,hit) && hit.distanceToSquared(ray.origin)<distanceSq)) return true;
+    if(cameraSeesPoint(camera,scoped,boxes,sample,blocked)) return true;
   }
   return false;
 }

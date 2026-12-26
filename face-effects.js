@@ -1,3 +1,4 @@
+import {flashColors} from './flash.js';
 import {CanvasTexture,Sprite,SpriteMaterial,Vector3,SRGBColorSpace,LinearFilter} from './vendor/three.module.min.js';
 
 // Each state occupies a distinct part of the head so e.g. Speare's two
@@ -5,10 +6,11 @@ import {CanvasTexture,Sprite,SpriteMaterial,Vector3,SRGBColorSpace,LinearFilter}
 export function faceMask({hp,kit:k}) {
   if(!hp) return 0;
   return (k.flash?1:0)|(k.stun?2:0)|(k.deaf?4:0)|(k.nearsight||k.cyclone?8:0)|
-    (k.boost && !k.regen && hp<100?16:0)|(k.haste || k.dash?32:0);
+    (k.boost && !k.regen && hp<100?16:0)|(k.haste || k.dash?32:0)|
+    (k.intoxicated?64:0)|(k.paranoia?128:0)|(k.jammed?256:0);
 }
 
-export function paintFace(ctx,mask,t) {
+export function paintFace(ctx,mask,t,source) {
   const tau=2*Math.PI;
   ctx.clearRect(0,0,256,256);
   ctx.save();
@@ -41,21 +43,46 @@ export function paintFace(ctx,mask,t) {
     ctx.beginPath();ctx.arc(0,0,11+3*Math.sin(t*6),0,tau);ctx.stroke();
     path(-18,18,18,-18);
   }
-  if(mask&1) {
+  if((mask&1) && source==='atomizer') {
+    ctx.fillStyle='#ffa6cbee';
+    for(let i=0;i<12;i++) {
+      ctx.beginPath();
+      ctx.arc(Math.sin(i*2.4)*i*8,Math.cos(i*2.4)*i*5+8*Math.sin(t+i),50-i*3,0,tau);
+      ctx.fill();
+    }
+    ink('#ffdeed',7);path(-33,-9,-22,-23,-11,-26);
+  } else if(mask&1) {
     ctx.save();
     ctx.translate(0,5);
     ctx.scale(1,1.13);
     const flare=ctx.createRadialGradient(0,0,0,0,0,119+4*Math.sin(t*13));
     flare.addColorStop(0,'#ffffff');
     flare.addColorStop(.42,'#fffffa');
-    flare.addColorStop(.61,'#fff4c9f5');
-    flare.addColorStop(.77,'#ffbf5288');
-    flare.addColorStop(1,'#ff940000');
+    const palette=flashColors[source]||flashColors.atomizer;
+    flare.addColorStop(.61,palette.core+'f5');
+    flare.addColorStop(.77,palette.rim+'99');
+    flare.addColorStop(1,palette.edge+'00');
     ctx.fillStyle=flare;ctx.fillRect(-128,-128,256,256);
     ctx.globalCompositeOperation='lighter';
     ctx.scale(1,.052);
     ctx.fillStyle=flare;ctx.fillRect(-128,-128,256,256);
     ctx.restore();
+  }
+  if(mask&128) {
+    ink('#fe65ac',6);
+    for(const s of [-1,1]) path(49*s,-22,68*s,-39,63*s,-11,76*s,-6);
+  }
+  if(mask&64) {
+    ink('#ff8bbb',5);
+    for(const x of [-28,0,28]) {
+      ctx.beginPath();
+      for(let i=0;i<45;i++) ctx.lineTo(x+5*Math.sin(i*.14+t*4+x),94-i);
+      ctx.stroke();
+    }
+  }
+  if(mask&256) {
+    ink('#9ce9ff',5);
+    for(const s of [-1,1]) path(76*s,21,91*s,10,81*s,39,101*s,27);
   }
   if(mask&2) {
     ink('#ffad17',4);
@@ -129,7 +156,7 @@ export function faceEffects(world) {
     const frame=Math.floor(time*24);
     if(badge.frame===frame && badge.mask===mask) return;
     badge.frame=frame;badge.mask=mask;
-    paintFace(badge.ctx,mask,time);
+    paintFace(badge.ctx,mask,time,p.kit.flashSource);
     sprite.material.map.needsUpdate=true;
   }
   return (roster,pov,camera,dt,skills,buying)=>{

@@ -56,14 +56,14 @@ test('Dò Âm arms after attachment, only hears live opponents, keeps listening 
   b.height=14;s.listen('step',b);assert(!s.pings.size);
   b.height=0;s.listen('step',b);assert.equal(s.pings.size,1);
   tick(7);assert(s.objects.has(o) && o.active);
-  s.hitObject(o,39);
+  s.hitObject(o,39,1-o.owner.team);
   s.tick(120,false);
   assert.equal(o.hp,1);assert.equal(p.kit.cooldown,0);assert.equal(p.kit.E,0);
   s.listen('shot',b);assert.equal(s.pings.size,1);
-  s.hitObject(o,1);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
+  s.hitObject(o,1,1-o.owner.team);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
   tick(1);s.listen('step',b);assert(!s.pings.size);
   tick(44);assert.equal(p.kit.E,1);
-  const next=cast('E',-.5);tick(.2);s.hitObject(next,40);assert.equal(p.kit.cooldown,45);
+  const next=cast('E',-.5);tick(.2);s.hitObject(next,40,1-next.owner.team);assert.equal(p.kit.cooldown,45);
 });
 test('Decoy rolls 18 m on open ground, without extending hearing range',()=>{
   const {cast,tick,s,b}=match();
@@ -124,7 +124,7 @@ test('Dư Chấn records only the initial cone, penetrates cover and allows dodg
   const o=cast('X');assert.equal(p.kit.X,0);assert.equal(o.marks.length,1);
   b.x=8;c.height=0;c.z=ally.z=-6;
   tick(1.49);assert(!c.kit.stun);tick(.01);
-  assert.equal(c.kit.stun,2.25);assert.equal(c.hp,100);assert(!b.kit.stun && !ally.kit.stun);
+  assert.equal(c.kit.stun,2.25);assert.equal(c.hp,100);assert(!b.kit.stun);assert.equal(ally.kit.stun,2.25);assert(!p.kit.stun);
   assert(!s.objects.size);
 });
 
@@ -147,7 +147,7 @@ test('Coda reports only the first live enemy ping per sensor, across targets and
   s.listen('step',b);s.listen('shot',c);assert.deepEqual(calls,[[p,'e-first-detect']]);
   sensor.disabled=.4;tick(1.1);s.listen('shot',b);assert.equal(calls.length,1);
   tick(54);s.listen('land',b);assert.equal(calls.length,1);
-  s.hitObject(sensor,40);tick(45);cast('E',-.5);tick(1.6);s.listen('land',b);
+  s.hitObject(sensor,40,1-sensor.owner.team);tick(45);cast('E',-.5);tick(1.6);s.listen('land',b);
   assert.deepEqual(calls,[[p,'e-first-detect'],[p,'e-first-detect']]);
 });
 
@@ -224,4 +224,13 @@ test('Coda releases C and E in front of the lens and rejoins the simulation by f
     assert(device.position.distanceTo(o)<1e-6);
     device.userData.dispose();
   }
+});
+
+test('Dư Chấn does not mark teammates or stun them after leaving the marked zone',()=>{
+  const {ally,b,c,cast,tick}=match();
+  b.z=ally.z=-5;c.z=6;
+  const marks=cast('X').marks;
+  assert.equal(marks.length,1);
+  tick(1.44);ally.x=10;tick(.06);
+  assert(!ally.kit.stun && b.kit.stun);
 });

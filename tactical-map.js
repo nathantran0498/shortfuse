@@ -1,14 +1,20 @@
 import * as T from './vendor/three.module.min.js';
 import {metre,bastionRange,radii,inCastRange} from './skills.js?v=options1';
 
-// Keep targets in world coordinates. Only the projection moves with Bastion.
+// Same heading as the minimap. Keep queued casts in world space and
+// invert the view rotation for both mouse modes, including between clicks.
 export const mapRadius=360;
 export function projection(player) {
-  const scale=mapRadius/(bastionRange*metre),unit=scale*(player.team?-1:1);
+  const scale=mapRadius/(bastionRange*metre);
+  const heading=player.lookYaw??(player.team?Math.PI:0);
+  const c=Math.cos(heading),s=Math.sin(heading);
   return {
-    scale,
-    screen:p=>({x:(p.x-player.x)*unit,y:(p.z-player.z)*unit}),
-    world:(u,v)=>({x:player.x+u/unit,z:player.z+v/unit})
+    scale,heading,
+    screen(p) {
+      const x=(p.x-player.x)*scale,z=(p.z-player.z)*scale;
+      return {x:c*x-s*z,y:s*x+c*z};
+    },
+    world:(u,v)=>({x:player.x+(c*u+s*v)/scale,z:player.z+(-s*u+c*v)/scale})
   };
 }
 
@@ -87,18 +93,17 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,
     }
     ctx.save();
     ctx.beginPath();ctx.arc(0,0,range,0,Math.PI*2);ctx.clip();
-    const center=screen({x:0,z:0});
+    // Rotate the floor as a unit, then draw numbers and labels upright.
+    const center={x:-player.x*scale,y:-player.z*scale};
     const bx=w*scale,bz=h*scale;
-    ctx.save();
+    ctx.save();ctx.rotate(map.heading);
     ctx.beginPath();
     if(layout.outline) {
-      for(const [x,z] of layout.outline) {
-        const p=screen({x,z});
-        ctx.lineTo(p.x,p.y);
-      }
+      for(const [x,z] of layout.outline) ctx.lineTo(center.x+x*scale,center.y+z*scale);
       ctx.closePath();
     } else ctx.rect(center.x-bx,center.y-bz,bx*2,bz*2);
-    ctx.fillStyle='#0d303f';ctx.fill();ctx.clip();
+    ctx.fillStyle='#0d303f';ctx.fill();
+    ctx.strokeStyle='#acfff4';ctx.lineWidth=4;ctx.stroke();ctx.clip();
     ctx.lineWidth=1.5;ctx.strokeStyle='#1a4957';
     for(let i=-405;i<=405;i+=45) {
       const gx=i+center.x%45,gy=i+center.y%45;
@@ -107,12 +112,12 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,
     disk(self.x,self.y,range,'#1effe025',true);
     for(const [wx,wz,ww,wd,,kind] of layout.walls) {
       if(kind==='edge') continue;
-      const wall=screen({x:wx,z:wz});
-      const left=wall.x-ww*scale/2,top=wall.y-wd*scale/2;
+      const left=center.x+(wx-ww/2)*scale,top=center.y+(wz-wd/2)*scale;
       ctx.fillStyle='#547583';ctx.fillRect(left,top,ww*scale,wd*scale);
       ctx.fillStyle='#96b9bb';ctx.fillRect(left,top,ww*scale,2.1);
     }
 
+    ctx.restore();
     for(const site of layout.sites||[]) {
       const p=screen(site);
       disk(p.x,p.y,21,gold,true);label(site.name,p.x,p.y,26,'#061d2d');
@@ -131,10 +136,9 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,
     const valid=!far && arena.clear(point.x,point.z);
     disk(active.x,active.y,radius,valid?accent:'#ff7575',false,3);
     disk(active.x,active.y,5,'white',true);
-    ctx.restore();
-    ctx.strokeStyle='#acfff4';ctx.lineWidth=4;
-    ctx.strokeRect(center.x-bx,center.y-bz,bx*2,bz*2);
-    disk(self.x,self.y,15,'#062435',true);disk(self.x,self.y,9,'#fff',true);disk(self.x,self.y,14,cyan);
+    disk(0,0,15,'#062435',true);disk(0,0,14,cyan);
+    ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,8);ctx.lineTo(0,4);ctx.lineTo(-8,8);
+    ctx.closePath();ctx.fillStyle='white';ctx.fill();
     ctx.restore();
     disk(0,0,range,cyan,false,2);
     for(const sy of [-1,1]) {

@@ -1,10 +1,11 @@
+import {applyFlash} from './flash.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {mountSurface,seamPoint} from './mount-surface.js';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
 import {aftershock} from './coda-motion.js?v=balance7';
-import {acousticKit,codaKinds} from './coda.js?v=balance7';
-import {perfumeDevices,shapeWild,crossesWild,updateWild,wildDuration,atomizerRange,atomizerHalfAngle} from './amore.js?v=balance7';
+import {acousticKit,codaKinds} from './coda.js?v=prism1';
+import {perfumeDevices,shapeWild,crossesWild,updateWild,wildDuration,atomizerRange,atomizerHalfAngle} from './amore.js?v=prism1';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js?v=balance7';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
@@ -15,7 +16,7 @@ import {duration} from './status-effects.js?v=rose2';
 import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=mist5';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=balance7';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
-import {lensY,limitedSight} from './remote-effects.js';
+import {lensY,limitedSight} from './remote-effects.js?v=prism1';
 import {agents,full,useSkill,tickKit,pace} from './agents.js?v=options1';
 import {distance,feet} from './arena.js?v=fort1';
 import {metre,sand,crossesWall,crossesStorm,inSand} from './sand.js?v=pressure1';
@@ -210,8 +211,11 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     objects.clear();remotes.clear();
     if(walls.length>base) rebuild();
   }
-  function hitObject(o,value) {
-    if(o.hp===undefined || !objects.has(o)) return;
+  // Cover still intercepts a friendly shot. Only hostile fire and damaging
+  // abilities can reduce durability, regardless of paranoia or team colour.
+  function hitObject(o,value,sourceTeam) {
+    if(o.hp===undefined || !objects.has(o) || !(value>0) ||
+       (sourceTeam!==0 && sourceTeam!==1) || sourceTeam===o.owner.team) return;
     o.hp-=value;
     if(o.hp<=0) {
       remove(o);
@@ -731,7 +735,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       damage(q,o.owner,amount(q),o.key);
     if(!deviceDamage) return;
     for(const other of objects) if(other!==o && other.box && other.box.distanceToPoint(vec(o))<=o.radius)
-      hitObject(other,deviceDamage);
+      hitObject(other,deviceDamage,o.owner.team);
   }
   function burst(o) {
     o.flying=false;
@@ -749,7 +753,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
         if((o.kind==='prism' && !direct) || reflected(p,'flash')) continue;
         const time=direct?duration.flash:duration.glance;
-        if(time>=k.flash) k.flash=k.flashDuration=time;
+        applyFlash(k,o.kind,time);
       } else {
         if(reflected(p,'stun')) continue;
         if(k.stun<=duration.stun) k.stun=k.stunDuration=duration.stun;
@@ -1142,7 +1146,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
               if(q.team!==p.team) reveal(q,duration.reveal);
               damage(q,p,q.team===p.team?65:100,o.key);
             }
-            for(const other of objects) if(other.box && hitsDevice(o,other.box)) hitObject(other,100);
+            for(const other of objects) if(other.box && hitsDevice(o,other.box)) hitObject(other,100,p.team);
             sound('boom',o);fx('laser',o,o.radius);remove(o);
           }
           break;

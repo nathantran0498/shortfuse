@@ -1,12 +1,12 @@
 import {guardPlant} from './bot-concealment.js?v=mist5';
 import {shapeFight,sequence,noteEnemyAbility} from './teamplay.js?v=team3';
-import {stationDefense,deployDefense} from './defense.js?v=team3';
+import {stationDefense,deployDefense,observeCase} from './defense.js?v=support1';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {personality,adjustConfidence} from './bot-profile.js?v=mist5';
 import {attackStyle,planRound} from './tactics.js?v=plant1';
 import {coordinate,updateApproach,rethinkEntry,reviseCall} from './squad.js?v=plant1';
-import {checkpoint,defuseTime} from './objective.js?v=rank1';
+import {checkpoint,defuseTime} from './objective.js?v=support1';
 
 const point=o=>({x:o.x,z:o.z});
 const nearSite=(p,sites)=>sites.find(s=>distance(p,s)<14);
@@ -153,8 +153,19 @@ function sightings(c,team,marks,sites,now) {
   }
 }
 
-export function directTeam(order,team,allies,marks,objective,now,left) {
+// Under fire: share only the ally's location, even for a blind hit through smoke.
+export function reportAttack(order,p,now) {
+  const c=order?.calls?.[0];
+  if(!c?.doors || p.team) return;
+  c.hitPosts??=new Map();
+  const previous=c.hitPosts.get(p.slot);
+  if(!previous || now-previous.time>1) c.next=now;
+  c.hitPosts.set(p.slot,{...point(p),time:now});
+}
+
+export function directTeam(order,team,allies,marks,objective,now,left,seesCase) {
   const c=order.calls[team],sites=order.sites;
+  if(!team && c.doors && seesCase) observeCase(c,objective,allies,now,seesCase);
   if(!c.leader?.hp) c.leader=c.bots.find(p=>p.hp);
   if(!c.leader || now<(c.next??0)) return;
   c.skill=c.leader.mastery;
@@ -191,7 +202,12 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
   }
   if(objective.site && !team && !c.planted) {
     // Keep one teammate covering the defuser instead of everyone chasing a noise.
-    for(const p of bots) task(p).watch=objective.position;
+    for(const p of bots) {
+      const t=task(p);
+      t.watch=objective.position;
+      t.guardDrop=t.reinforce=t.helping=t.sentAt=null;
+      p.plan=0;
+    }
   }
   if(objective.site && !c.planted) {
     c.planted=now;
@@ -253,7 +269,10 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
         t.lead=point(front);
       if(t.check && distance(p,t.check)<14) t.look=t.check;
     }
-    if(!team && !objective.site && t.reinforce && distance(p,t.reinforce)<6) t.look=t.cover;
+    if(!team && !objective.site && t.reinforce) {
+      if(distance(p,t.reinforce)<6) t.look=t.cover;
+      if(t.guardDrop) t.trade=null;
+    }
     if(t.trade && !t.saving) t.look=mark||t.trade;
     if(b.alone && live.length>1) t.look=mark;
   }

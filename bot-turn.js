@@ -7,7 +7,7 @@ import {bestClue,findTarget} from './bot-ai.js?v=plant1';
 import {botCast} from './casting.js?v=balance7';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {botMission,coverWithSmoke} from './tactics.js?v=plant1';
-import {tacticalGoal,workDecision} from './playbook.js?v=plant1';
+import {tacticalGoal,workDecision} from './playbook.js?v=support1';
 import {disengage} from './bot-movement.js?v=plant1';
 import {teamCast,keepWeapon} from './bot-utility.js?v=balance7';
 
@@ -20,6 +20,8 @@ export function missionFor(p,order,objective,player,roster,map,now,left) {
     }
   }
   const task=order.assignments.get(p);
+  if(!p.team && !objective.site && task.reinforce && !(p.brain.disengageUntil>now))
+    return task.reinforce;
   if(!objective.site && objective.carrier && task.bypassUntil>now && left>18) {
     while(task.index<task.route.length && distance(p,task.route[task.index])<.85) task.index++;
     if(task.index<task.route.length) return task.route[task.index];

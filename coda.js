@@ -158,7 +158,8 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       if(t>=aftershock.delay/2 && !o.beat) {o.beat=true;sound('beep',o);}
       if(t<aftershock.delay) return;
       for(const q of targets()) {
-        if(!q.hp||q.team===o.owner.team) continue;
+        // Only enemies emit marks, but anyone still on a mark takes the shock.
+        if(!q.hp) continue;
         if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=aftershock.height) && q.kit.stun<2.25 && !reflected(q,'stun'))
           q.kit.stun=q.kit.stunDuration=2.25;
       }

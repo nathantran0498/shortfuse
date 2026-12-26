@@ -12,7 +12,7 @@ export class Objective {
   }
   reset() {
     const [x,z]=this.layout.bomb;
-    Object.assign(this,{position:{x,z},carrier:null,site:null,worker:null,progress:0,
+    Object.assign(this,{position:{x,z},carrier:null,dropped:false,site:null,worker:null,progress:0,
       half:false,fuse:fuseTime,winner:null,bombResult:null,reason:'',excluded:null});
   }
   siteAt(p) {
@@ -33,6 +33,7 @@ export class Objective {
       const entry=c<=0?0:(-b-Math.sqrt(b*b-a*c))/a;
       if(entry<=1 && entry<first) {first=entry;this.carrier=p;}
     }
+    if(this.carrier) this.dropped=false;
     return this.carrier;
   }
   drop(p,yaw) {
@@ -49,6 +50,7 @@ export class Objective {
     }
     this.carrier=null;
     this.excluded=p;
+    this.dropped=true;
   }
   action(p) {
     if(!p.hp || this.winner!==null || this.arena.perchAt?.(p.x,p.z)) return;

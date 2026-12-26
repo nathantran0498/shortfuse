@@ -92,7 +92,7 @@ test('The bounce bubble changes both ways and the anchor prompt survives an empt
 test('An anchor is personal and indestructible, and recall keeps a newly earned charge',()=>{
   const {a,d,k,s,cast,tick}=game();
   assert(cast('E'));const mark=s.owned(a,'anchor');
-  s.hitObject(mark,999);assert(s.objects.has(mark));
+  s.hitObject(mark,999,1-mark.owner.team);assert(s.objects.has(mark));
   a.x=8;assert(s.cast(d,'E',0,0));assert.equal(d.x,3);
   pointFor(a,'kill');assert.equal(k.E,0);pointFor(a,'kill');assert.equal(k.E,1);
   assert(cast('E'));assert.equal(a.x,0);assert.equal(k.E,1);assert(!s.objects.has(mark));

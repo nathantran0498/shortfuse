@@ -12,6 +12,7 @@ export function viewKit(p) {
   for(const key of shared) if(remote[key]>(k[key]||0)) {
     k[key]=remote[key];
     k[key+'Duration']=remote[key+'Duration'];
+    if(key==='flash') k.flashSource=remote.flashSource;
   }
   return k;
 }

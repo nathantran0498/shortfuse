@@ -104,7 +104,7 @@ test('Ground drone drives, can be shot, and expires exactly eight seconds later'
   const drone=cast('C');s.drive(drone,.2,0,-1);
   assert(drone.z<-2);
   const hit=s.intersect(new Ray(new Vector3(0,.1,0),new Vector3(0,0,-1)),10);
-  assert.equal(hit.o,drone);s.hitObject(drone,40);assert(!a.remote);
+  assert.equal(hit.o,drone);s.hitObject(drone,40,1-drone.owner.team);assert(!a.remote);
   purchaseSkill(a,'C');cast('C');step(7.98);assert(a.remote);step(.02);assert(!a.remote);
 });
 test('Trap arms, triggers after half a second, reveals moving enemies, recharges',()=>{
@@ -128,7 +128,7 @@ test('Alloy armor duration and 600 HP wall collision, removal and expiry',()=>{
   purchaseSkill(a,'Q');purchaseSkill(a,'C');cast('Q');const wall=cast('C');
   assert.equal(k.armor,6);assert.equal(wall.h,2*metre);assert.equal(wall.w,7*metre);
   Object.assign(b,{x:0,z:-10});assert(!arena.open(a,b));assert(arena.next(a,b));
-  s.hitObject(wall,599);assert(!arena.open(a,b));s.hitObject(wall,1);assert(arena.open(a,b));
+  s.hitObject(wall,599,1-wall.owner.team);assert(!arena.open(a,b));s.hitObject(wall,1,1-wall.owner.team);assert(arena.open(a,b));
   step(6.02);assert(!k.armor);
   a.cash+=300;purchaseSkill(a,'C');cast('C');step(45);assert(arena.open(a,b));
 });
@@ -230,7 +230,7 @@ test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
   step(1.26);assert.deepEqual(alerts,[1]);step(2.5);assert.equal(events.at(-1)[1],75);
   const grenade=cast('C',-.55);while(grenade.flying) step(.02);b.z=grenade.z;step(5);
   assert.equal(events.filter(([p,n])=>p===b && n===2).length,50);
-  assert(!s.cast(a,'E',0,.24));const cam=cast('E');s.hitObject(cam,50);assert.equal(k.cooldown,45);
+  assert(!s.cast(a,'E',0,.24));const cam=cast('E');s.hitObject(cam,50,1-cam.owner.team);assert.equal(k.cooldown,45);
   k.X=8;const lock=cast('X');assert.equal(lock.hp,250);step(10);
   assert.equal(pace(b),.2);assert.equal(rate(b),.2);assert(!k.slow);step(4.02);assert.equal(rate(b),1);
 });
@@ -245,8 +245,8 @@ test('No extra purchases while a refundable charge is on the ground',()=>{
 
 test('Lockdown can be destroyed before activation. Stealth detection differs by device.',()=>{
   const {a,b,k,cast,s,step}=match('Miro');
-  k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,249);step(9.99);
-  assert(!b.kit.slow);s.hitObject(lock,1);step(.1);assert(!b.kit.slow);
+  k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,249,1-lock.owner.team);step(9.99);
+  assert(!b.kit.slow);s.hitObject(lock,1,1-lock.owner.team);step(.1);assert(!b.kit.slow);
   purchaseSkill(a,'Q');const robot=cast('Q',-.6);step(1.26);
   assert(s.detectable(robot,0,{x:3.5*metre,z:robot.z}));
   assert(!s.detectable(robot,0,{x:3.51*metre,z:robot.z}));
@@ -462,7 +462,7 @@ test('Rift waits for an opponent, is indestructible and releases the route after
   Object.assign(b,{x:o.x,z:o.z});step(.02);
   assert.deepEqual(alerts,[a.team]);assert(o.barrier.transparent);
   assert(arena.clear(b.x,b.z));assert(!arena.open({x:-2,z:o.z},{x:2,z:o.z}));
-  s.hitObject(o,5000);step(5.99);assert(s.objects.has(o));
+  s.hitObject(o,5000,1-o.owner.team);step(5.99);assert(s.objects.has(o));
   step(.01);assert(!s.objects.has(o));assert(arena.clear(o.x,o.z));
   assert.deepEqual(calls,[[a,'c-detect']]);
 });
@@ -745,17 +745,18 @@ test('Warp sweeps the distance between frames once and cannot hit behind its wav
 });
 
 test('Laser damages destructible cover across its width but not beyond the end',()=>{
-  const {c,s,k,cast,step}=match();
-  const wall=(x,z)=>{
+  const {b,c,s,k,cast,step}=match();
+  const wall=(x,z,owner=b)=>{
     const box=new Box3(new Vector3(x-.1,0,z-.1),new Vector3(x+.1,2,z+.1));
-    const obj={kind:'wall',owner:c,x,z,box,hp:600,age:0};
+    const obj={kind:'wall',owner,x,z,box,hp:600,age:0};
     s.objects.add(obj);return obj;
   };
+  const allied=wall(0,-8*metre,c);
   const inside=wall(1.25*metre+.05,-12*metre);
   const distant=wall(0,-18*metre-.11);
   const outside=wall(1.25*metre+.11,-10*metre);
   k.X=8;cast('X');step(1.5);
-  assert.deepEqual([inside.hp,distant.hp,outside.hp],[500,600,600]);
+  assert.deepEqual([inside.hp,distant.hp,outside.hp,allied.hp],[500,600,600,600]);
 });
 
 test('Bots respect the new beam ranges before spending a charge',()=>{
@@ -956,7 +957,7 @@ test('Scout calls out one successful trap pulse, never the trigger, a miss or a 
     assert.deepEqual(detected,[]);
     if(outcome==='multiple') Object.assign(c,{team:b.team,x:trap.x+1,z:trap.z});
     if(outcome==='escaped') b.x+=12;
-    if(outcome==='destroyed') s.hitObject(trap,50);
+    if(outcome==='destroyed') s.hitObject(trap,50,1-trap.owner.team);
     step(1);
     assert.deepEqual(detected,outcome==='multiple'?[a]:[]);
     if(outcome==='multiple') assert(b.kit.reveal && c.kit.reveal);
@@ -1094,7 +1095,7 @@ test('Suture conceals the crack immediately by distance from the seam, until the
   const {a,b,s,cast,step}=match('Suture',[[0,-5,8,.5,5]]);
   purchaseSkill(a,'C');
   const o=cast('C'),eye=o.seam.clone();
-  s.hitObject(o,10000);assert(s.objects.has(o));
+  s.hitObject(o,10000,1-o.owner.team);assert(s.objects.has(o));
   eye.y=1.63;
   const edge=1.75*metre;
   eye.x+=edge;
@@ -1169,7 +1170,7 @@ test('Airborne traps and sensors land disabled if their owner dies during flight
     assert(!o.disabled && !o.box);
     step(2);
     assert(o.box && !o.flying && o.disabled && !o.active);
-    s.hitObject(o,100);
+    s.hitObject(o,100,1-o.owner.team);
     assert(!s.objects.has(o));
   }
 });
@@ -1352,7 +1353,7 @@ test('Armed setup devices hide just beyond their detection limits, without hidin
   }
   const {cast,s,b}=match('Amore',[[0,-9,9,.6,5]]);
   const perfume=cast('E');
-  s.hitObject(perfume,10000);
+  s.hitObject(perfume,10000,1-perfume.owner.team);
   assert(s.objects.has(perfume) && s.detectable(perfume,b.team,b));
   assert.equal(perfume.radius,2.75*metre);
 });
@@ -1411,9 +1412,9 @@ test('Standard destructible setups survive 39 damage and break at 40',()=>{
     const o=cast(key,hero==='Scout'||key==='Q'?-.6:0);
     step(2);
     assert(o.box,o.kind);
-    s.hitObject(o,39);
+    s.hitObject(o,39,1-o.owner.team);
     assert.equal(o.hp,1,o.kind);
-    s.hitObject(o,1);
+    s.hitObject(o,1,1-o.owner.team);
     assert(!s.objects.has(o),o.kind);
   }
 });
@@ -1426,13 +1427,13 @@ test('Suture X shares 100 HP between the projector and the standing echo',()=>{
   const shoot=y=>s.intersect(new Ray(new Vector3(0,y,4),new Vector3(0,0,-1)),5);
   assert.equal(shoot(1.6),undefined);
   assert.equal(shoot(.1).o,o);
-  s.hitObject(o,45);
+  s.hitObject(o,45,1-o.owner.team);
   step(1.5);
   assert.equal(shoot(1.6).o,o);
   assert.equal(s.intersect(new Ray(new Vector3(0,1.63,0),new Vector3(0,0,-1)),5),undefined);
-  s.hitObject(o,54);
+  s.hitObject(o,54,1-o.owner.team);
   assert.equal(o.hp,1);
-  s.hitObject(o,1);
+  s.hitObject(o,1,1-o.owner.team);
   Object.assign(b,{x:0,z:-4});
   step(.2);
   assert(!s.objects.has(o) && !b.kit.reveal);
@@ -1455,4 +1456,30 @@ test('Bots use the landing point for Miro X and place a nearby sensor for a dist
   const mount=game.s.owned(game.a,'sensor').path.mount;
   assert(mount.distanceTo(new Vector3(0,1.63,0))<=7*metre);
   assert(Math.abs(mount.z+15*metre)<=12*metre);
+});
+
+test('Only hostile shots and damaging utility can break deployed equipment',()=>{
+  const {a,b,c,s,k,cast,step}=match('Bastion');
+  const walls=[a,c,b].map((owner,i)=>{
+    const x=i-1,z=-6;
+    const box=new Box3(new Vector3(x-.1,0,z-.1),new Vector3(x+.1,2,z+.1));
+    const o={kind:'wall',owner,x,z,box,hp:40,age:0};
+    s.objects.add(o);
+    return o;
+  });
+  for(const o of walls) {
+    s.hitObject(o,40,o.owner.team);
+    s.hitObject(o,40);
+    assert.equal(o.hp,40);
+  }
+  const ray=new Ray(new Vector3(0,1,0),new Vector3(0,0,-1));
+  const hit=s.intersect(ray,12);
+  assert.equal(hit.o,walls[1]);
+  s.hitObject(hit.o,40,a.team);
+  k.X=8;cast('X',0,false,{x:0,z:-6});step(2.1);
+  assert.deepEqual(walls.map(o=>o.hp),[40,40,10]);
+  step(.4);
+  assert.deepEqual(walls.map(o=>s.objects.has(o)),[true,true,false]);
+  s.hitObject(hit.o,40,b.team);
+  assert(!s.objects.has(hit.o));
 });

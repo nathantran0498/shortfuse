@@ -101,6 +101,6 @@ test('warning follows entry, exit, re-entry and device destruction without marki
   assert.equal(lockWarning(s.objects,observer),0);
   observer.x-=2;
   assert.equal(lockWarning(s.objects,observer),.7);
-  s.hitObject(zone,250);
+  s.hitObject(zone,250,1-zone.owner.team);
   assert.equal(lockWarning(s.objects,observer),0);
 });

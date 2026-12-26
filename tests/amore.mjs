@@ -70,8 +70,8 @@ test('Atomizer arms during setup, locks in its cone and fires separate jets ever
   Object.assign(ally,{x:0,z:17,lookYaw:Math.PI});
   step(.5);assert(ally.kit.flash && !ally.kit.reveal);
   assert(!b.kit.flash && c.kit.flash);
-  s.hitObject(o,39);assert.equal(o.hp,1);
-  s.hitObject(o,1);assert(!s.owned(a,'atomizer'));
+  s.hitObject(o,39,1-o.owner.team);assert.equal(o.hp,1);
+  s.hitObject(o,1,1-o.owner.team);assert(!s.owned(a,'atomizer'));
 });
 
 test('Atomizer rejects out-of-cone and out-of-range targets, and cover stops an airborne shot',()=>{
@@ -286,4 +286,19 @@ test('Wild Mist expires at 20 s including growth, even if death starts a late fa
     step(.01);
     assert(!s.owned(a,'wild'));
   }
+});
+
+test('Oil fully blinds on contact from behind and refreshes the entire duration on a second hit',()=>{
+  const {s,step,a,b}=demo();
+  Object.assign(b,{x:0,z:18,lookYaw:0});
+  const spray=()=>{
+    s.objects.add({kind:'oilJet',owner:a,key:'C',x:0,y:1.2,z:18.32,dir:new Vector3(0,0,-1),left:8,age:0});
+    step(.01);
+    assert.equal(b.kit.flashSource,'atomizer');
+    assert.equal(b.kit.flash,2.25);
+    assert.equal(b.kit.flashDuration,2.25);
+  };
+  spray();step(1.4);spray();
+  step(2.01);assert(!b.kit.reveal && b.kit.flash>0);
+  step(.24);assert.equal(b.kit.flash,0);
 });

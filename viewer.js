@@ -1,7 +1,7 @@
 import {makeDefuser} from './defuser.js?v=plant1';
 import {defuseTime} from './objective.js';
 import {goldsmithLibrary} from './goldsmith.js';
-import {weatherMap} from './bruma-preview.js?v=mist5';
+import {weatherMap} from './bruma-preview.js?v=prism1';
 import {weatherPlayer} from './bruma-audio.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {mythTimes} from './hand-actions.js?v=optics1';
@@ -11,7 +11,7 @@ import {alloyTime} from './bastion-motion.js';
 import {bindCase,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
 import {voicePlayer} from './viewer-voices.js?v=radio1';
 import {createCasings} from './casings.js';
-import {weaponAnimation,actionRate} from './hand-motion.js?v=grip2';
+import {weaponAnimation,actionRate} from './hand-motion.js?v=prism1';
 import {boltEjection} from './inventory.js?v=grip2';
 import {createLocomotion} from './locomotion.js?v=bruma1';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=glyph1';
@@ -125,22 +125,6 @@ try {
   rim.rotation.x=-Math.PI/2;
   rim.position.y=-.015;
   scene.add(base,rim);
-  // Project a soft contact shadow under each boot, fading it on lift-off.
-  const shadowMap=document.createElement('canvas');
-  shadowMap.width=shadowMap.height=96;
-  const ctx=shadowMap.getContext('2d');
-  const gradient=ctx.createRadialGradient(48,48,0,48,48,48);
-  gradient.addColorStop(0,'#020812e0');gradient.addColorStop(1,'#02081200');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
-  const shade=new T.CanvasTexture(shadowMap);
-  const shadows=['L_Foot','R_Foot'].map(name=>{
-    const plane=new T.Mesh(new T.PlaneGeometry(.47,.7),
-      new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
-    plane.rotation.x=-Math.PI/2;
-    scene.add(plane);
-    return {name,plane};
-  });
-
   const focus=new T.Vector3(0,.92,-.1);
   const orbit=new T.Spherical();
   let team=0,close=false;
@@ -165,7 +149,6 @@ try {
     reaction.reset();
     dress(model,asset,hero);
     showSkeleton();
-    for(const shadow of shadows) shadow.foot=model.userData.deform.root.getObjectByName(shadow.name);
     sleeves(hands.scene,hero,arms);
     if(hero==='Speare') stage.setDashArms(arms);
     rim.material.color.set(agents[hero].color);
@@ -491,14 +474,6 @@ try {
     camera.position.add(focus);
     camera.position.y+=lift.position.y*.82;
     camera.lookAt(focus.x,focus.y+lift.position.y*.82,focus.z);
-    for(const {plane,foot} of shadows) {
-      plane.visible=!first && !!foot;
-      if(!plane.visible) continue;
-      foot.getWorldPosition(plane.position);
-      plane.material.opacity=1-T.MathUtils.smoothstep(plane.position.y,.08,.58);
-      plane.position.y=-.014;
-      plane.position.z-=.05;
-    }
     reaction.apply();
     if(team && !first && !falling) outline.add(model);
     alloyCoat(hands.scene,first && action?.kind==='armor'?Math.max(0,duration.armor-action.age):0,true);

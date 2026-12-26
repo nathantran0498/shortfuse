@@ -5,9 +5,14 @@ import {akReload} from './ak-reload.js';
 import { AnimationMixer, LoopOnce, LoopRepeat, Vector3, Quaternion, Euler, Matrix4, MathUtils } from './vendor/three.module.min.js';
 
 export const strikes = {
-  Slash: { kind:'Slash', impact: .14, damage: 35, range: 1.78, arc: .72 },
-  Stab:  { kind:'Stab', impact: .30, damage: 80, range: 2.03, arc: .92 },
+  Slash: { kind:'Slash', impact: .14, damage: 50, backDamage: 75, range: 1.78, arc: .72 },
+  Stab:  { kind:'Stab', impact: .30, damage: 75, backDamage: 150, range: 2.03, arc: .92 },
 };
+// World forward is (-sin(yaw), -cos(yaw)). Exact flank hits use front damage.
+export function knifeDamage(strike,attacker,victim,yaw=victim.lookYaw??victim.group.rotation.y) {
+  const behind=(attacker.x-victim.x)*Math.sin(yaw)+(attacker.z-victim.z)*Math.cos(yaw);
+  return behind>1e-8?strike.backDamage:strike.damage;
+}
 const draw = {1:'AKDraw', 2:'Draw', 3:'KnifeDraw', 4:'Draw'};
 const hold = {1:'AKHold', 3:'KnifeHold'};
 

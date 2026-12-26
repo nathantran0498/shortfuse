@@ -4,7 +4,7 @@ import {clearMatchAI,adjustConfidence} from '../../bot-profile.js';
 // afterwards. Share the floor plan and visibility graph, never player state.
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy} from '../../buy-phase.js';
 import {readFileSync} from 'node:fs';
-import {Box3,Vector3,Quaternion,Euler,PerspectiveCamera} from '../../vendor/three.module.min.js';
+import {Ray,Box3,Vector3,Quaternion,Euler,PerspectiveCamera} from '../../vendor/three.module.min.js';
 import {labLayout} from '../../lab-layout.js';
 import {bankLayout} from '../../bank-layout.js';
 import {templeLayout} from '../../temple-layout.js';
@@ -13,7 +13,7 @@ import {DefuseMatch,roundSeconds,buySeconds,gates} from '../../rounds.js';
 import {Objective} from '../../objective.js';
 import {createSkills,kindOf} from '../../skills.js';
 import {prepareDefense} from '../../tactics.js?v=squad2';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from '../../playbook.js?v=squad2';
+import {createStaff,callRound,directTeam,finishCalls,reportCast,reportAttack} from '../../playbook.js?v=squad2';
 import {restockBot} from '../../bot-utility.js?v=squad2';
 import {suppress} from '../../bot-concealment.js';
 import {missionFor,chooseAction,shouldWork} from '../../bot-turn.js?v=squad2';
@@ -129,12 +129,13 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       p.action={gesture,angle,pitch,release:()=>skills.cast(p,key,angle,pitch,false,target)};
       return true;
     }};
-    function visible(p,q) {
+    function visible(p,q,point=false) {
       const eye=p.remote||p,k=viewKit(p);
       if(k.flash||k.stun||p.remote && k.suppressed) return false;
       if(Math.abs(turnError(angleTo(eye,q),p.remote?.yaw??yaw(p)))>(p.scoped?.29:.87)) return false;
-      return arena.open(eye,q,0,p.remote?.y??feet(p)+1.63,feet(q)+1.35) && !skills.blocked(eye,q,p);
+      return arena.open(eye,q,0,p.remote?.y??feet(p)+1.63,point?q.y:feet(q)+1.35) && !skills.blocked(eye,q,p);
     }
+    const seesCase=(p,point)=>visible(p,point,true);
     const picks=lineup();
     for(let slot=0;slot<5;slot++) for(const team of [0,1]) {
       const rating=ratings[team];
@@ -148,6 +149,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       if(!q.hp || q.shield || match.buying) return;
       const before=q.hp+q.armor;
       applyDamage(q,value*(q.kit.armor?.5:1));
+      if(!q.team && p.team && before>q.hp+q.armor) reportAttack(order,q,now);
       q.kit.regen=2;
       if(p.team!==q.team) {
         if(zone) {p.stats.hits++;if(zone==='head') p.stats.headHits++;}
@@ -172,6 +174,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
       for(const bot of roster) bot.brain.tracks.delete(trackKey(bot,q));
       clearArmor(q);q.guns={};q.action=null;q.remote=null;
     }
+    const shotRay=new Ray(),impact=new Vector3();
     const direction=new Vector3(),rotation=new Quaternion(),angles=new Euler();
     function shoot(p,q,shot) {
       const {gun,speed,range}=shot;
@@ -204,6 +207,15 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         const w=Math.abs(dx*direction.z-dz*direction.x)*t/Math.sqrt(d2);
         if(w>({head:.158,body:.29,legs:.21})[part] || !arena.open(p,actor,0,eye,feet(actor)+h)) continue;
         closest=t;victim=actor;zone=part;
+      }
+      shotRay.origin.set(p.x,eye,p.z);shotRay.direction.copy(direction);
+      const device=skills.intersect(shotRay,closest);
+      if(device) {
+        // Check up to the surface, so a destructible wall cannot occlude itself.
+        shotRay.at(Math.max(0,device.d-.001),impact);
+        if(arena.open(p,impact,0,eye,impact.y))
+          skills.hitObject(device.o,damageAt(gun,device.d).body,p.team);
+        return;
       }
       if(victim) damage(victim,p,damageAt(gun,closest)[zone]*(p.team===victim.team?.3:1),zone);
     }
@@ -321,7 +333,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
         }
         start=(start+1)%10;
         spotting.update(roster,(p,q)=>!skills.separated(p,q) && (q.kit.reveal || visible(p,q)),dt);
-        for(const side of [0,1]) directTeam(order,side,alive(side),spotting.reports(side),objective,now,left());
+        for(const side of [0,1]) directTeam(order,side,alive(side),spotting.reports(side),objective,now,left(),seesCase);
         objective.pickup(roster);
         objective.advance(planted?dt:0,roster,left());
         if(now>132) throw Error('Round stalled, seed '+seed);

@@ -640,7 +640,7 @@ for(const hero of ['Scout','Miro']) {
     assert(!viewKit(a).flash);near(d.kit.flash,1.75);
     k.flash=.25;a.remote=d;near(viewKit(a).flash,1.75);near(k.flash,.25);
     step(210);assert(!viewKit(a).flash);
-    s.hitObject(d,100);assert(!a.remote);
+    s.hitObject(d,100,1-d.owner.team);assert(!a.remote);
   });
   test(hero+' feed takes mist independently of the pilot, then restores sight and hearing',()=>{
     const {a,b,d,s,step}=remoteCase(hero);
@@ -679,4 +679,12 @@ test('Pressure pulls and slows the drone, updates its hitbox and leaves the wall
     const z=d.z;s.drive(d,.2,0,-1);near(z-d.z,.8);
     step(240);assert(!d.kit.chill);
   }
+});
+
+test('Speare Q stuns a teammate inside the blast with no knockback',()=>{
+  const {s,a,c}=setup('Speare');
+  c.x=0;c.z=-6;
+  s.burst({kind:'shockorb',x:0,y:.1,z:-6,radius:4.25*metre,owner:a});
+  assert.equal(c.kit.stun,2.25);
+  assert(!a.kit.stun && !c.kit.push);
 });

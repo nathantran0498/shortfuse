@@ -1,4 +1,5 @@
-import {viewKit} from './remote-effects.js';
+import {glare,flashColors} from './flash.js';
+import {viewKit} from './remote-effects.js?v=prism1';
 import {anchorView,refraction,opticalBurst} from './vitra-optics.js';
 import {roseDevice} from './amore-gear.js';
 import {warpFlight} from './suture-flight.js';
@@ -9,7 +10,8 @@ import {laserHands,laserGun} from './scout-gear.js';
 import {sphericalBlast,circuitIndicator} from './blast-view.js?v=options1';
 import {gripFor,heldCoda,codaView} from './coda-devices.js?v=sonic2';
 import {wildMist} from './amore-view.js?v=setup4';
-import {faceEffects} from './face-effects.js?v=spectate1';
+import {bodyEffects} from './status-vfx.js';
+import {faceEffects} from './face-effects.js?v=prism1';
 import {crossesStatic} from './speare.js';
 import {staticField,surgeView,surgeImpact,energyTool,energyModel} from './speare-view.js?v=speareActions1';
 import {tumble} from './throw-motion.js?v=throwNow1';
@@ -28,9 +30,9 @@ import {attachZone,warningIcon} from './zone-view.js?v=balance7';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=throwNow1';
 import {abilityBar} from './skill-icons.js?v=balance7';
-import {droneTime} from './skills.js?v=balance7';
+import {droneTime} from './skills.js?v=prism1';
 import {finish} from './finishes.js';
-import {tacticalMap} from './tactical-map.js?v=options1';
+import {tacticalMap} from './tactical-map.js?v=prism1';
 
 
 const palette=[0x50dfff,0xff6461],gold=0xffbc45,steel=0x597183,dark=0x152738;
@@ -414,10 +416,10 @@ export function createDevice(o,createEcho,ground) {
       break;
     }
     case 'oilJet': {
-      const jet=mesh(g,ball,0xff82a4,0,0,0,.03,.24,.03,true);
+      const jet=mesh(g,ball,0xffbed7,0,0,0,.03,.24,.03,true);
       jet.quaternion.setFromUnitVectors(up,o.dir);
       jet.position.copy(o.dir).multiplyScalar(-.24);
-      glow(g,0xff2b60,0,0,0,.31);
+      glow(g,0xff94bd,0,0,0,.22);
       g.userData.animate=()=>g.position.copy(o);
       break;
     }
@@ -531,12 +533,12 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     <div id="abilityStack">
       <div id="status"></div><div id="zones"></div><div id="kit" hidden></div>
     </div>
-    <div id="glare"></div>
+    <div id="debuffEdges"></div><div id="glare"></div>
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
   el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
   const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
-  const faces=faceEffects(world);
+  const faces=faceEffects(world),bodies=bodyEffects(world);
   const updateBar=abilityBar(el('kit'));
   const warning=warningIcon();
   const updateEffects=effectBar(el('effects'));
@@ -572,13 +574,25 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       return;
     }
     const g=new T.Group(),sparks=[];
+    if(kind==='splash') {
+      g.position.copy(pos(o));
+      for(let i=0;i<18;i++) {
+        const a=i*2.4,size=.008+i%5*.004;
+        const m=mesh(g,ball,i%3?0xffb3d3:0xffdfec,0,0,0,size,size*2,size,true);
+        const v=new T.Vector3(Math.sin(a)*1.45,1+i%7*.56,Math.cos(a)*1.45);
+        m.quaternion.setFromUnitVectors(up,v.clone().normalize());
+        sparks.push({m,v});
+      }
+      world.add(g);effects.push({g,age:0,sparks});
+      return;
+    }
     let shock,flare,beam;
     {
       g.position.copy(pos(o));
       const sonic=kind==='pulse' && o.kind==='aftershock';
       const air=sonic||kind==='burst'||kind==='break'||kind==='flash';
       g.position.y=air?(o.y??0):arena.ground(o.x,o.z)+.075;
-      const color=kind==='shatter'||kind==='reflect'||kind==='anchor'?0x61ffbd:kind==='calm'?0xff719c:kind==='pulse'?(sonic?0x56ffde:o.kind==='trap'?0x69ffea:violet):kind==='flash'?0xffffef:kind==='boost'?gold:0xff9436;
+      const color=kind==='shatter'||kind==='reflect'||kind==='anchor'?0x61ffbd:kind==='calm'?0xff719c:kind==='pulse'?(sonic?0x56ffde:o.kind==='trap'?0x69ffea:violet):kind==='flash'?(flashColors[o.kind]||flashColors.atomizer).light:kind==='boost'?gold:0xff9436;
       shock=circle(g,r,color);
       const impact=kind==='strike';
       const theta=(o.ticks||0)*2.4;
@@ -721,6 +735,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       p.aura.rotation.y+=dt*2;
       p.aura.children[1].position.y=.09+.16*(1+Math.sin(p.aura.rotation.y*3));
     }
+    bodies(roster,pov,camera,dt,skills,buying);
     faces(roster,pov,camera,dt,skills,buying);
     showFeed(remote);
     const k=pov.kit;
@@ -742,7 +757,11 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const feedKit=viewKit(pov);
     updateEffects(remote?{hp:pov.hp,shield:pov.shield,kit:feedKit}:pov);
     el('status').textContent=pov.hp?labels.join('　'):'';
-    el('glare').style.opacity=pov.hp?Math.min(1,feedKit.flash*3):0;
+    const edge=el('debuffEdges');
+    edge.classList.toggle('fractured',!!(pov.hp && !buying && feedKit.weak));
+    edge.classList.toggle('silenced',!!(pov.hp && !buying && feedKit.suppressed));
+    edge.classList.toggle('locked',!!(pov.hp && !buying && feedKit.slow));
+    glare(el('glare'),feedKit,pov.hp);
     tab.hidden=!active?.map;
     if(!tab.hidden) map.draw(active);
     // Share this frame's aim with the radar, including the wall-clipped mist.

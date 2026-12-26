@@ -1,3 +1,5 @@
+import {duration} from './status-effects.js?v=sonic2';
+import {applyFlash} from './flash.js';
 import {reflected,fieldContact} from './vitra.js?v=vitra78';
 import {Box3,Ray,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
@@ -57,7 +59,7 @@ export function perfumeDevices({separated,roster,targets=()=>roster,objects,bloc
        end.y>arena.ceiling(end.x,end.z)) {remove(o);return;}
     o.x=end.x;o.y=end.y;o.z=end.z;o.left-=step;
     if(victim) {
-      if(!(victim.kit.flash>2) && !reflected(victim,'flash')) victim.kit.flash=victim.kit.flashDuration=2;
+      if(!reflected(victim,'flash')) applyFlash(victim.kit,'atomizer',duration.flash);
       if(!victim.controlled && victim.team!==o.owner.team) {
         reveal(victim,2);
         // Staggered hits from a single volley share one detection call.
@@ -67,7 +69,7 @@ export function perfumeDevices({separated,roster,targets=()=>roster,objects,bloc
           onDetect?.(o.owner,'c-detect');
         }
       }
-      fx('flash',o,.34);
+      fx('splash',o,.34);
     }
     if(victim || wall || o.left<=1e-8) remove(o);
   }
