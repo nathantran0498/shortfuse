@@ -127,7 +127,7 @@ test('team economy saves for the next round, spends before switch and match poin
 
 test('one speed table drives player and bot running, silent walking and crouching',()=>{
   const p={...actor(),...newAccount(),motion:{slot:3}};
-  for(const [id,expected] of Object.entries({knife:6.6,usp:6.45,p228:6.45,deagle:6.45,
+  for(const [id,expected] of Object.entries({knife:6.6,usp:6.45,p228:6.45,bm93r:6.45,deagle:6.45,
       mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4,bomb:6.6})) {
     const slot=guns[id]?.slot??(id==='knife'?3:4);
     if(guns[id]) p.guns[slot]=freshGun(id);

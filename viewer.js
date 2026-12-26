@@ -300,7 +300,7 @@ try {
       variant.value=equipped[slot];
     }
     $('#ak').textContent='1 '+(equipped[1]==='acr'?'ACR':guns[equipped[1]].name);
-    $('#usp').textContent='2 '+({usp:'USP',p228:'P228',deagle:'D. Eagle'})[equipped[2]];
+    $('#usp').textContent='2 '+({usp:'USP',p228:'P228',bm93r:'B.M93R',deagle:'D. Eagle'})[equipped[2]];
     $('#zoom').hidden=impact||first;
     $('#resetView').hidden=first;
     $('#hint').hidden=first;

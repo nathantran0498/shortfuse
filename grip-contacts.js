@@ -1,3 +1,5 @@
+import {supportPoses} from './support-poses.js';
+import {pistolPoses} from './pistol-poses.js?v=palm3';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
 
@@ -92,8 +94,38 @@ function finger(chain,isThumb) {
   };
 }
 
-export function gripContacts(side,palm,pistol,long,knife) {
+// Fit knuckle and pad surfaces to the frame, including the trigger guard.
+// Decode once per glove. Only the wrist moves, finger lengths stay fixed.
+function fittedGrip(poses,side,palm,pistol) {
+  if(!poses) return;
+  const joints=digits.flatMap(name=>[1,2,3].map(i=>palm.getObjectByName('Glove_'+name+'0'+i+side)));
+  const axis=v(),result={},curl=q();
+  const trigger=side==='R' && pistol?.getObjectByName('Trigger');
+  function rotation(values,i) {
+    axis.fromArray(values,3+i*3);
+    const angle=axis.length()*.001;
+    return q().setFromAxisAngle(axis.normalize(),angle);
+  }
+  for(const [id,values] of Object.entries(poses)) {
+    const shift=v().fromArray(values).multiplyScalar(.001),pose=rotation(values,0);
+    const angles=joints.map((_,i)=>rotation(values,i+1));
+    const pulled=trigger && [16,17,18].map(i=>rotation(values,i));
+    result[id]={shift,pose,apply(weight){
+      // The Fire clip rotates the trigger about X by 0.33 radians.
+      const t=trigger?MathUtils.clamp(-trigger.rotation.x/.33,0,1):0;
+      for(let i=0;i<joints.length;i++) {
+        const angle=t && i<3?curl.slerpQuaternions(angles[i],pulled[i],t):angles[i];
+        joints[i].quaternion.slerp(angle,weight);
+      }
+    }};
+  }
+  return result;
+}
+
+export function gripContacts(side,palm,pistol,long,knife,hero) {
   const left=side==='L';
+  const hand=fittedGrip(pistolPoses[hero+side],side,palm,pistol);
+  const support=left && fittedGrip(supportPoses[hero],side,palm);
   // The viewer owns its own mixer, separate from the gameplay controller.
   for(const gun of [long,pistol]) if(gun) gun.userData.magTime??=0;
   const fingers=digits.map(name=>{
@@ -153,6 +185,13 @@ export function gripContacts(side,palm,pistol,long,knife) {
     const distance=rest.distanceTo(target.fromArray(neutral[mode][side]).multiplyScalar(.001));
     const weight=1-MathUtils.smoothstep(distance,.002,rifle?(left?.19:.12):.066);
     if(!weight) return;
+    const contact=rifle && support?support[id||'ak']:mode==='gun' && hand?.[id==='bm93r'?'p228':id||'usp'];
+    if(contact) {
+      center.lerp(target.copy(contact.shift).applyQuaternion(gun.quaternion).add(gun.position),weight);
+      aim.slerp(turn.multiplyQuaternions(gun.quaternion,contact.pose),weight);
+      contact.apply(weight);
+      return rifle?weight:0;
+    }
     pose.copy(left?(rifle?cradle:brace):trigger);
     const rail=rails[id]||rails.ak;
     const stock=rifle && (id==='m1a'||id==='m700');
@@ -218,11 +257,15 @@ export function gripContacts(side,palm,pistol,long,knife) {
     }
   }
   return (mode,center,aim)=>{
-    fitWeapon(mode,center,aim);
+    const braced=fitWeapon(mode,center,aim)||0;
     if(!left || (mode!=='rifle' && mode!=='gun')) return;
     const gun=mode==='rifle'?long:pistol;
     if(!gun?.visible) return;
     const {weaponId=mode==='rifle'?'ak':'usp',magTime}=gun.userData;
-    if(magTime>0 && magazines[weaponId]) holdMagazine(gun,weaponId,magTime,center,aim);
+    if(magTime>0 && magazines[weaponId]) {
+      holdMagazine(gun,weaponId,magTime,center,aim);
+      return braced*(1-grasp(weaponId,magTime));
+    }
+    return braced;
   };
 }

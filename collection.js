@@ -98,11 +98,10 @@ function showSkins(root,id) {
   const {name,zone}=weapons[id];
   const ids=Object.keys(weapons).filter(key=>!category || weapons[key].zone===category);
   const next=delta=>ids[(ids.indexOf(id)+delta+ids.length)%ids.length];
-  document.title='Shortfuse · '+name;
   root.innerHTML=`<div class="skins">
       <a href="#inventory" class="toGrid">${arrow}Kho đồ</a>
       <div class="eyebrow">${categories[zone]}</div>
-      <h1>${name}</h1>
+      <h1></h1>
       <div class="displayCase">
         ${ids.length>1?`<a class="previous" aria-label="Vũ khí trước" href="#inventory/${next(-1)}">${arrow}</a>
           <a class="next" aria-label="Vũ khí tiếp theo" href="#inventory/${next(1)}">${arrow}</a>`:''}
@@ -110,6 +109,7 @@ function showSkins(root,id) {
       </div>
       <div class="rotationTip" hidden>Kéo để xoay · Nhấp đúp để đặt lại</div>
       <div class="finishes" role="group" aria-label="Skin"></div>
+      <div class="skinError" role="status"></div>
     </div>`;
   const choices=root.querySelector('.finishes'),container=root.querySelector('.weaponView');
   const gold=id==='deagle';
@@ -121,17 +121,20 @@ function showSkins(root,id) {
     const locked=active && !unlocked;
     const button=document.createElement(locked?'a':gold?'button':'div');
     button.className='skinChoice';
-    button.innerHTML=`<img src="${active?goldImage:image(id)}" alt="">
-      <div><small>Skin</small><b>${active?goldsmith.name:'Mặc định'}</b></div><span></span>`;
+    const label=active?goldsmith.name:name+' mặc định';
+    const img=new Image();
+    img.src=active?goldImage:image(id);
+    img.alt=label;
+    button.append(img);
     if(locked) {
       button.href='#store';
       button.classList.add('locked');
-      button.setAttribute('aria-label',goldsmith.name+' bị khóa · Xem trong cửa hàng');
-      button.querySelector('span').innerHTML=lockIcon+'Cửa hàng';
+      button.setAttribute('aria-label',label+' bị khóa · Xem trong cửa hàng');
+      button.insertAdjacentHTML('beforeend',lockIcon);
     } else if(gold) button.onclick=()=>{
       if(button.getAttribute('aria-pressed')==='true') return;
       if(selectGoldsmith(active)) display(active);
-      else button.querySelector('span').textContent='Không lưu được';
+      else root.querySelector('.skinError').textContent='Không lưu được lựa chọn skin.';
     };
     choices.append(button);
   }
@@ -140,11 +143,14 @@ function showSkins(root,id) {
       if(choice.classList.contains('locked')) continue;
       const selected=active===(i===1);
       if(gold) choice.setAttribute('aria-pressed',String(selected));
-      choice.querySelector('span').innerHTML=selected?
-        '<svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>Đang dùng':'Trang bị';
     }
+    root.querySelector('.skinError').textContent='';
+    const title=active?goldsmith.name:name;
+    root.querySelector('h1').textContent=title;
+    document.title='Shortfuse · '+title;
     const img=container.querySelector('img');
     img.src=active?goldImage:image(id);
+    img.alt=title;
     img.hidden=false;
     container.querySelector('canvas')?.remove();
     root.querySelector('.rotationTip').hidden=true;

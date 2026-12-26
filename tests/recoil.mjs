@@ -46,6 +46,9 @@ const burst=id=>{
   return [r.pitch*180/Math.PI,r.spread(id,false)];
 };
 const [ak,mp5,acr,m1a]=['ak','mp5','acr','m1a'].map(burst);
+assert.deepEqual(burst('bm93r'),mp5);
+assert.equal(handling.bm93r.run,handling.mp5.run);
+assert.equal(handling.bm93r.sway,handling.mp5.sway);
 console.log('After nine shots, lift / spread in degrees',{ak,mp5,acr,m1a});
 for(const axis of [0,1]) assert(ak[axis]>mp5[axis] && mp5[axis]>acr[axis] && acr[axis]>m1a[axis]);
 const power=name=>synthesize(name).reduce((sum,s)=>sum+s*s,0);

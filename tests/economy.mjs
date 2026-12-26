@@ -60,12 +60,13 @@ assert.equal(account.guns[2].id,'usp');
 
 const expected={
   usp:[0,65,26,20,12,36,6.75,'semi'],p228:[400,105,35,26,8,24,5.25,'semi'],
+  bm93r:[450,62,24,19,15,30,11.75,'auto'],
   deagle:[600,150,55,41,7,21,4,'semi'],mp5:[1600,65,26,20,30,60,13,'auto'],
   m1a:[2200,195,65,49,12,24,6.5,'semi'],acr:[2900,159,39,32,30,60,11,'auto'],
   ak:[2900,160,40,32,25,50,9.25,'auto'],m700:[900,210,101,56,5,10,1.5,'bolt']
 };
 const distant={
-  usp:[15,56,22,17],p228:[15,87,29,22],deagle:[20,126,43,32],
+  usp:[15,56,22,17],p228:[15,87,29,22],bm93r:[15,52,18,15],deagle:[20,126,43,32],
   mp5:[20,56,22,17],acr:[25,140,35,29]
 };
 for(const [id,spec] of Object.entries(expected)) {
@@ -81,7 +82,7 @@ for(const [id,spec] of Object.entries(expected)) {
     assert.equal(guns[id].falloff,null);
     assert.deepEqual(damageAt(guns[id],100),damage,id);
   }
-  assert.equal(slot,['usp','p228','deagle'].includes(id)?2:1);
+  assert.equal(slot,['usp','p228','deagle','bm93r'].includes(id)?2:1);
   const motion={slot,play(name){this.active=name;},get reloading(){return this.active?.endsWith('Reload');},
     get busy(){return this.reloading;},advance(){this.active='Hold';}};
   const item=freshGun(id),p={motion,cooldown:0,guns:{[slot]:item}};
@@ -116,4 +117,4 @@ for(const [id,spec] of Object.entries(expected)) {
   assert(pickup(p,dropped).taken);
   assert.deepEqual(p.guns[slot],{id,slot,ammo:2,reserve:0});
 }
-console.log('Economy, all eight weapon profiles, tap/hold, partial reloads and swaps passed');
+console.log('Economy, all weapon profiles, tap/hold, partial reloads and swaps passed');

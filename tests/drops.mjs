@@ -136,8 +136,12 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         const names=['Magazine_body','Magazine_plate','Fresh_Magazine_body','Fresh_Magazine_plate','Trigger','Hammer_1'];
         const parts=names.map(name=>pistol.getObjectByName(name));
         const stock=parts.map(mesh=>mesh.material);
-        for(const id of ['deagle','usp','deagle','p228']) {
+        for(const id of ['deagle','bm93r','deagle','usp','bm93r','p228']) {
           fitWeapon(rig,id,local);
+          for(const name of ['Magazine','FreshMagazine']) {
+            const socket=pistol.getObjectByName(name);
+            assert.equal(socket.children.filter(c=>c.name==='bm93rExtension').length,id==='bm93r'?1:0);
+          }
           for(const [i,mesh] of parts.entries()) {
             assert.equal(pistol.getObjectByName(names[i]),mesh);
             if(id==='deagle') assert(mesh.material.metalness===1 && mesh.material.envMap);

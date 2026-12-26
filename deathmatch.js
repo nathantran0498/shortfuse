@@ -797,7 +797,7 @@ function control(dt) {
   player.model.update(dt,player.height?0:travel/dt,player.duck,!!caster.active || handsBusy(player),localTravel(player.x-x,player.z-z,yaw));
   const strike=caster.active?null:advanceWeapon(player,dt);
   caster.update(dt,yaw,pitch);
-  if(!working && player.motion.slot===1 && held) shoot(false,true);
+  if(!working && held && currentGun(player)?.mode==='auto') shoot(false,true);
   if(strike && !disabled && !working) melee(player,strike);
   const impulse=Math.max(0,(hurt-.38)/.62);
   const lower=working && !player.team?player.duck:0;
@@ -1441,7 +1441,7 @@ window.onkeydown=e=>{
     if(e.repeat) return;
     if(code==='Escape') {pause();return;}
     if(tdm.seconds) return;
-    if(/^(Digit|Numpad)[123]$/.test(code)) choosePortGun(tdm.stage.weapons[Number(code.at(-1))-1]);
+    if(/^(Digit|Numpad)[1234]$/.test(code)) choosePortGun(tdm.stage.weapons[Number(code.at(-1))-1]);
     if(code==='KeyB' || code==='Enter') choosePortGun(player.guns[1]?.id??player.guns[2]?.id);
     return;
   }

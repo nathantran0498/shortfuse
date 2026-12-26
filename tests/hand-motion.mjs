@@ -163,8 +163,33 @@ test('Draw and reload move the correct handle in both rigs without spending a ro
   }
 });
 
+test('B.M93R cycles in both views and empties a magazine at 11.75 Hz on a held trigger',()=>{
+  for(const fps of [60,144]) {
+    const {p,item,cases,rigs,third,step}=pairedWeapon('bm93r');
+    step(1);
+    assert(fireGun(p));
+    const dt=1/fps;
+    for(let frame=1;frame<=Math.ceil(14*fps/11.75);frame++) {
+      third.advance(dt);
+      advanceWeapon(p,dt);
+      p.cooldown=Math.max(0,p.cooldown)-dt;
+      if(frame===Math.floor(fps/11.75)) {
+        for(const {scene} of rigs) assert(scene.getObjectByName('SlideAssembly').position.length()<.0001);
+      }
+      fireGun(p,true);
+      assert.equal(cases.length,1+Math.floor(frame*11.75/fps));
+    }
+    assert.equal(item.ammo,0);
+    assert.equal(item.reserve,30);
+    step(.3);
+    assert(p.motion.reloading);
+    step(1.77);
+    assert.deepEqual([item.ammo,item.reserve],[15,15]);
+  }
+});
+
 test('Automatic fire and taps only eject brass for accepted shots',()=>{
-  for(const id of ['ak','mp5','acr','m1a','usp','p228','deagle']) {
+  for(const id of ['ak','mp5','acr','m1a','usp','p228','deagle','bm93r']) {
     const {p,item,step,cases}=pairedWeapon(id);
     assert(!fireGun(p));
     step(1);
@@ -344,7 +369,7 @@ test('Last rifle shot leads to a real pistol draw and a single magazine transfer
 });
 
 test('The chamber lock permits firing immediately on draw and reload for every gun',()=>{
-  const times={ak:2.5,acr:2.5,m1a:2.5,mp5:2.4,m700:2.312,usp:1.77,p228:1.77,deagle:1.77};
+  const times={ak:2.5,acr:2.5,m1a:2.5,mp5:2.4,m700:2.312,usp:1.77,p228:1.77,bm93r:1.77,deagle:1.77};
   for(const [id,time] of Object.entries(times)) {
     const {p,step,item,third}=pairedWeapon(id);
     const draw=id==='m700'?.721:.633;
@@ -411,7 +436,7 @@ test('AK spare sweeps the old magazine free in both views, while M1A keeps its m
 
 test('Spectator seeks pick the equipped magazine and clear its grip on interruption',()=>{
   const asset=rig('Hands'),observer=createHandMotion(asset);
-  for(const id of ['m700','m1a','mp5','acr','ak','usp','deagle','p228']) {
+  for(const id of ['m700','m1a','mp5','acr','ak','usp','deagle','p228','bm93r']) {
     const {p,step,item,rigs}=pairedWeapon(id);
     step(1);
     item.ammo--;

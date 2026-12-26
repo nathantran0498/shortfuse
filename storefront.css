@@ -35,8 +35,7 @@
 }
 .skinChoice.locked{border-color:#899ba869;background:#122433}
 .skinChoice.locked img{opacity:.72}
-.skinChoice.locked span{color:#ffd184}
-.skinChoice.locked svg{width:1.4em;flex:none}
+.skinChoice.locked svg{position:absolute;top:7%;right:4%;width:13%;color:#ffd184}
 .skinChoice.locked:hover{border-color:#ffc772;background:#213848}
 
 /* Store */

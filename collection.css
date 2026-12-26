@@ -43,7 +43,7 @@ body[data-page] {
   --line:1px solid #ddefff38;
 }
 #collection h1{font-size:clamp(38px,min(4.7vw,7.2vh),88px);margin:0 0 .22em}
-#collection h3,.identity,.weaponGrid small,.skinChoice small{
+#collection h3,.identity,.weaponGrid small{
   font-size:clamp(12px,.9vw,17px);text-transform:uppercase;letter-spacing:.12em;font-weight:800
 }
 #collection p{font-size:var(--copy);margin:0;line-height:1.55;max-width:60ch;min-height:0}
@@ -82,7 +82,7 @@ body[data-page] {
 }
 .artwork img,.artwork:after{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:50% 30%;z-index:-2}
 .artwork:after{content:"";background:linear-gradient(transparent 60%,#07111dca);z-index:-1}
-.artwork a,.toGrid,.skinChoice span{display:inline-flex;gap:.6em;align-items:center;font-size:var(--copy);font-weight:700}
+.artwork a,.toGrid{display:inline-flex;gap:.6em;align-items:center;font-size:var(--copy);font-weight:700}
 .artwork a{border:var(--line);border-radius:6px;padding:.68em 1.1em;margin-bottom:8%;background:#061724c9}
 .artwork a:hover,.toGrid:hover{color:var(--orange)}
 .identity{display:flex;align-items:center;gap:.55em;color:var(--tint)}
@@ -101,7 +101,7 @@ body[data-page] {
 .skillInfo strong{display:block;margin-bottom:.28em;font-size:1.12em}
 
 /* Weapon collection and skin inspection */
-.armoryTop,.filters,.skinChoice{display:flex;align-items:center}
+.armoryTop,.filters{display:flex;align-items:center}
 #collection .armoryTop h1{margin:0}
 .armoryTop{justify-content:space-between;gap:14px;margin-bottom:clamp(12px,2vh,32px)}
 .filters{gap:clamp(4px,.5vw,12px)}
@@ -143,11 +143,6 @@ body[data-page] {
 .displayCase a:hover{color:var(--orange);border-color:currentColor}
 .next{right:0}
 .rotationTip{font-size:var(--copy);color:#b1c5ce}
-.skinChoice{width:fit-content;text-align:left;gap:1.4em;margin:clamp(22px,4.5vh,68px) auto 0;padding:1em 1.5em;border:1px solid var(--orange);border-radius:8px;background:linear-gradient(105deg,#526b77,#1e3444 40%,#142837);font-size:var(--copy)}
-.skinChoice small{color:var(--orange)}
-.skinChoice b{font-size:1.24em;display:block}
-.skinChoice img{width:8em}
-.skinChoice span{font-size:.92em;color:#81eccd;gap:.45em;border-left:var(--line);padding-left:1.5em}
 @media(max-width:1180px){
   .rangeLink span{display:none}
   .rangeLink{padding:9px}
@@ -179,19 +174,13 @@ body[data-page] {
   .artwork a{margin-bottom:4%}
   .weaponGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .weaponGrid svg{display:none}
-  .skinChoice{padding:.6em;gap:.7em}
-  .skinChoice img{width:5em}
-  .skinChoice span{padding-left:.7em}
   .toGrid{position:static;margin-bottom:20px}
 }
-.finishes{display:flex;justify-content:center;gap:1em;flex-wrap:wrap;margin-top:clamp(22px,4.5vh,68px)}
-.finishes .skinChoice{margin:0}
-button.skinChoice{font-family:inherit;color:inherit;cursor:pointer}
+.finishes{display:flex;justify-content:center;gap:clamp(8px,1vw,16px);flex-wrap:wrap;margin-top:clamp(14px,3vh,42px)}
+.skinChoice{position:relative;display:grid;place-items:center;width:clamp(110px,14vw,200px);aspect-ratio:2.15;
+  border:1px solid var(--orange);border-radius:7px;padding:0;background:linear-gradient(155deg,#455f70,#152c3d)}
+.skinChoice img{position:absolute;width:90%;height:82%;object-fit:contain;filter:drop-shadow(0 4px 3px #03111a80)}
+button.skinChoice{cursor:pointer}
 button.skinChoice[aria-pressed=false]{border-color:#7999ab88;background:#142b3a}
-button.skinChoice[aria-pressed=false] span{color:#c6d6e0}
 button.skinChoice:hover,button.skinChoice:focus-visible{border-color:#ffdb8d}
-@media(max-width:720px){
-  .finishes{gap:8px;margin-top:12px}
-  .finishes button{width:min(100%,340px)}
-  .finishes button span{margin-left:auto}
-}
+.skinError:not(:empty){margin-top:.8em;color:#ffd184}

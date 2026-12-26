@@ -1,6 +1,6 @@
 import {metre,sand} from './sand.js';
 export const walkSpeed=2.5,crouchSpeed=1.95;
-const running={usp:6.45,p228:6.45,deagle:6.45,mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4};
+const running={usp:6.45,p228:6.45,bm93r:6.45,deagle:6.45,mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4};
 export function runSpeed(p) {
   return running[p.guns?.[p.motion?.slot]?.id]??6.6;
 }

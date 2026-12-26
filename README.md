@@ -199,7 +199,7 @@ Trong Đặt Bom 5v5, tên thành tích và giọng đọc chỉ xuất hiện k
 
 ## Độ giật và tản đạn
 
-Trên mọi bản đồ, mỗi viên đạn đi theo một tia từ camera. Khi đứng yên và tâm đã hồi, viên đầu đi đúng tâm, trừ M700 không bật ống ngắm. Bắn liên tiếp làm camera ngẩng lên, lệch ngang và tăng độ tản. AK-47 giật mạnh nhất, tiếp đến MP5 rồi ACR. ACR có giảm thanh và tiếng bắn riêng. M1A ổn định khi nhấn từng phát. Desert Eagle cần 0,54 giây để hồi hẳn. M700 bắn không ngắm có góc tản tối đa 4,5° ngay cả khi đứng yên.
+Trên mọi bản đồ, mỗi viên đạn đi theo một tia từ camera. Khi đứng yên và tâm đã hồi, viên đầu đi đúng tâm, trừ M700 không bật ống ngắm. Bắn liên tiếp làm camera ngẩng lên, lệch ngang và tăng độ tản. AK-47 giật mạnh nhất, tiếp đến MP5 và B.M93R rồi ACR. B.M93R có độ tỏa đạn ngang MP5. ACR có giảm thanh và tiếng bắn riêng. M1A ổn định khi nhấn từng phát. Desert Eagle cần 0,54 giây để hồi hẳn. M700 bắn không ngắm có góc tản tối đa 4,5° ngay cả khi đứng yên.
 
 Trong TDM và Đặt Bom, đạn chạm trực tiếp vào hình thể của từng đặc vụ theo tư thế hiện tại. Đầu, thân và chân nhận sát thương riêng. Vai, tay và bàn tay tính vào thân. Đạn có thể đi qua khe giữa hai chân hoặc sát mép vai mà không gây sát thương. Súng đang cầm không thuộc vùng trúng đạn.
 
@@ -226,7 +226,7 @@ Vào [Cảng Đôi](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi ph
 
 | Phase | Chọn một súng | Giáp miễn phí |
 | --- | --- | --- |
-| 1 | USP-Silencer, P228, Desert Eagle | Không giáp |
+| 1 | USP-Silencer, P228, Desert Eagle, B.M93R | Không giáp |
 | 2 | MP5, M1A, M700 | Nhẹ, 25 điểm |
 | 3 | AK-47, Remington ACR | Nặng, 50 điểm |
 
@@ -235,7 +235,7 @@ Hai nhà kho ở hai đầu cảng đều có ba cửa. Rào chắn đạn cả 
 Cảng Đôi không dùng tiền. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
 
 - **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng ở cả ba sân. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
-- Nhấn chuột trái từng phát với Pistol, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
+- Nhấn chuột trái từng phát với USP-Silencer, P228, Desert Eagle, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. B.M93R, MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.
 - Trong **Trường Tập Bắn**, nhấn **B** để dùng thử miễn phí cả tám khẩu. Chọn lại súng đang dùng để nạp đầy.
 - Trong **Đặt Bom**, nhấn **B** ở giai đoạn mua đồ để mở cửa hàng. Nhấp một lần vào thẻ để xem chỉ số rồi nhấn Mua, hoặc nhấp đúp để mua nhanh.
 - Trong **Đặt Bom**, **G** vứt súng đang cầm. Ngắm vào súng dưới đất trong phạm vi 3,25 m rồi nhấn **F** để nhặt và đổi khẩu cùng ô. Chạy qua súng tự nhặt khi ô đó trống. Súng rơi giữ số viên trong băng và đạn dự trữ, kể cả khi băng rỗng.
@@ -260,6 +260,7 @@ Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Pistol | USP-Silencer | 0$ | 12 / 36 | 67 | 26 | 22 | 6,75 |
 | Pistol | P228 | 400$ | 8 / 24 | 87 | 32 | 25 | 5,25 |
+| Pistol | B.M93R (dưới 15 m / từ 15 m) | 450$ | 15 / 30 | 62 / 52 | 24 / 18 | 19 / 15 | 11,75 |
 | Pistol | Desert Eagle | 600$ | 7 / 21 | 126 | 45 | 34 | 4 |
 | SMG | MP5 | 1.600$ | 30 / 60 | 67 | 22 | 18 | 13 |
 | Rifle | M1A | 2.200$ | 12 / 24 | 195 | 55 | 37 | 6,5 |
@@ -285,7 +286,7 @@ Trong [Thoại](./scout.html?hero=Suture#voices), chọn số cạnh mỗi tình
 - `models/Amore.glb` giữ 79 xương gốc, thêm 6 xương điều khiển hai tà áo và 46 hoạt ảnh. Q kích hoạt tức thì. Động tác xịt nước hoa nhường ưu tiên cho súng và bom.
 - `models/Coda.glb` có 78 xương và 46 hoạt ảnh, gồm 39 chuyển động chính và 7 chuyển động bổ sung cho MP5, ACR, M700 và bom. `native-rig.js` đồng bộ rig này với vũ khí và thiết bị của trận đấu. Góc nhìn thứ nhất dùng tay chuyên dụng với chuyển động theo bước chân Coda.
 - Mỗi đặc vụ dùng model riêng với trang phục và khung xương tích hợp. Khi vào trận, game chỉ tải model của những đặc vụ đã chọn. `uniforms.js` gắn găng và phụ kiện vào tay.
-- `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
+- `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `bm93r.js` dựng B.M93R trên khung tay cầm P228. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
 - `models/Scout.glb` là model Scout trong trận và phòng xem nhân vật. 78 xương điều khiển 46 hoạt ảnh, gồm Túi Mù, Drone Do Thám, Bẫy Ảnh và súng Laser Bộc Phá.
 - `models/WeaponDriver.glb` là bộ điều khiển vũ khí dùng chung (`WeaponDriver`), có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
 - Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.

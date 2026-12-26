@@ -1,3 +1,4 @@
+import {machinePistol} from './bm93r.js';
 import {guns,gunSkin} from './loadout.js?v=options1';
 
 // Each weapon attaches to the animated parts on the common rig.
@@ -15,7 +16,7 @@ function replace(parent,part,library) {
   return mount(parent,part,library);
 }
 
-// The three pistols share these animated nodes. Swap only their materials
+// The pistols share these animated nodes. Swap only their materials
 // so both magazines follow the original clips, including the hidden spare.
 const stockMaterials=new WeakMap();
 function pistolFinish(pistol,skin) {
@@ -47,9 +48,12 @@ export function fitWeapon(root,id,library) {
         child.visible=!variant;
     }
     const skin=id===library.weapon && library.skinRoot;
+    const parts=id==='bm93r'?machinePistol(library):skin||library;
+    for(const name of ['Magazine','FreshMagazine'])
+      mount(find(name),id==='bm93r'?'bm93rExtension':null,parts);
     pistolFinish(pistol,skin);
-    mount(pistol,variant?id+'Body':null,skin||library);
-    replace(find('SlideAssembly'),variant?id+'Slide':null,skin||library);
+    mount(pistol,variant?id+'Body':null,parts);
+    replace(find('SlideAssembly'),variant?id+'Slide':null,parts);
     return;
   }
   const variant=id!=='ak';

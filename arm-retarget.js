@@ -1,5 +1,5 @@
-import {gripContacts,thumbMotion} from './grip-contacts.js';
-import {Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
+import {gripContacts,thumbMotion} from './grip-contacts.js?v=palm3';
+import {MathUtils,Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
 
 // The weapon mixer and the procedural casts supply wrist targets and joint
 // angles. A replacement glove owns its bind, joint lengths and skin weights.
@@ -7,6 +7,15 @@ import {Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor
 function rotation([x=0,y=0,z=0]=[]) {
   const rad=Math.PI/180;
   return new Quaternion().setFromEuler(new Euler(x*rad,y*rad,z*rad,'YXZ'));
+}
+
+// Fitted holds stay below this angle. Guard the animated transitions into
+// and out of a pistol grip, including the support hand carrying a magazine.
+const fingerLimit=MathUtils.degToRad(80);
+const minFingerW=Math.cos(fingerLimit/2);
+function limitFingerRotation(joint) {
+  const q=joint.quaternion;
+  if(Math.abs(q.w)<minFingerW) q.rotateTowards(identity,q.angleTo(identity)-fingerLimit);
 }
 
 const forearmProfiles=new WeakMap();
@@ -28,7 +37,7 @@ function bladePivot(knife) {
 }
 
 class ArmPose extends Group {
-  constructor(rig,source,side,fit) {
+  constructor(rig,source,side,fit,hero) {
     super();
     const bones=source.skeleton.bones;
     // A full sleeve has two additional skin joints driven by the elbow solve.
@@ -92,7 +101,8 @@ class ArmPose extends Group {
       }
       return {joint,driver:live[i],poses};
     });
-    const fitGrip=gripContacts(side,palm,pistol,long,knife);
+    const digits=joints.filter(j=>/^Glove_(thumb|index|middle|ring|little)0[123]/.test(j.name));
+    const fitGrip=gripContacts(side,palm,pistol,long,knife,hero);
     this.sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
@@ -105,7 +115,8 @@ class ArmPose extends Group {
       // forearm before limiting wrist bend. Never scale or move a finger joint.
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
-      fitGrip(mode,center,aim);
+      const braced=fitGrip(mode,center,aim);
+      if(mode==='gun') for(const joint of digits) limitFingerRotation(joint);
       palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
       palm.quaternion.premultiply(roll.invert());
@@ -123,35 +134,37 @@ class ArmPose extends Group {
       }
       root.position.copy(center).add(point.copy(shift).applyQuaternion(aim))
         .sub(point.copy(palm.position).applyQuaternion(root.quaternion));
-      if(upper) {
-        // Rotate the jacket from the elbow towards the shoulder. Share the
-        // bend with the fold to preserve volume without twisting the piping.
-        // The reload tilts Presentation. Keep the upper arm aimed back
-        // into the player's shoulder even when the pistol rolls sideways.
-        const frame=presentation.matrix;
+      if(upper || braced) {
+        // Keep the forearm on the shoulder-to-grip line while supporting
+        // a primary. Blend back to the authored elbow on release. The
+        // counter-rotation preserves every contact in weapon space.
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
-        elbow.copy(root.position).applyMatrix4(frame);
-        const lift=Math.max(0,Math.min(1,(elbow.y-.58*elbow.z+.045)/.17));
-        if(lift>0) {
-          // Swing around the wrist, counter-rotating the glove to keep
-          // fingertip contacts fixed. No scaling or finger translations.
+        elbow.copy(root.position).applyMatrix4(presentation.matrix);
+        const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);
+        const swing=Math.max(braced||0,upper ? .64*lift*lift*(3-2*lift) : 0);
+        if(swing>0) {
           point.copy(palm.position).applyQuaternion(root.quaternion).normalize();
           direction.copy(center).sub(target).normalize();
-          turn.setFromUnitVectors(point,direction).slerp(identity,1-.64*lift*lift*(3-2*lift));
+          turn.setFromUnitVectors(point,direction).slerp(identity,1-swing);
           aim.multiplyQuaternions(root.quaternion,palm.quaternion);
           root.quaternion.premultiply(turn);
           palm.quaternion.copy(root.quaternion).invert().multiply(aim);
           root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
         }
+      }
+      if(upper) {
         point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());
         sleeve.quaternion.setFromUnitVectors(axis,point);
         fold.quaternion.identity().slerp(sleeve.quaternion,.5);
         return;
       }
       sleeve.position.copy(seam).applyQuaternion(root.quaternion).add(root.position);
+      target.x=anchor.x;
       target.y=Math.min(-.425,sleeve.position.y-.19);
       target.z=Math.max(-.025,sleeve.position.z+.12);
-      sleeve.quaternion.setFromUnitVectors(axis,point.copy(target).sub(sleeve.position).normalize());
+      direction.copy(target).sub(sleeve.position).normalize();
+      if(braced) direction.lerp(point.copy(axis).applyQuaternion(root.quaternion).negate(),braced).normalize();
+      sleeve.quaternion.setFromUnitVectors(axis,direction);
     };
   }
   updateMatrix() {
@@ -172,7 +185,7 @@ export function showArmRig(rig,hero,asset,profile) {
   if(profile && !view.arms.has(hero) && asset?.scene) {
     const pair=['R','L'].map(side=>{
       const skin=asset.scene.getObjectByName(profile.name+side);
-      const pose=new ArmPose(rig,skin,side,profile[side]);
+      const pose=new ArmPose(rig,skin,side,profile[side],hero);
       rig.getObjectByName('forearm'+side).parent.add(pose);
       return pose;
     });

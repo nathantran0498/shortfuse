@@ -33,9 +33,10 @@ export function buyForBot(p,team,match) {
     if(id) buy(id);
   }
   const basic=!p.guns[2] || p.guns[2].id==='usp';
-  if(!p.guns[1] && basic && p.slot===2) buy('deagle') || buy('p228');
+  const pistolFirst=p.slot===2 || (pistolRound && p.slot===3);
+  if(!p.guns[1] && basic && pistolFirst) buy(p.slot===3?'bm93r':'deagle') || buy('p228');
   if(!buy('heavy') && p.armor<store.light.armor) buy('light');
-  if(!p.guns[1] && basic && p.slot!==2) buy('deagle') || buy('p228');
+  if(!p.guns[1] && basic && !pistolFirst) buy('deagle') || buy('p228');
   return reserve;
 }
 
@@ -177,7 +178,7 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
   const movement=Math.min(1,Math.hypot(track.vx,track.vz)/6.6);
   const prepared=p.brain.prepared && speed<.5 && now-p.brain.noticedAt<.8;
   const settled=prepared?1:clamp((now-p.brain.noticedAt)/.82,0,1);
-  const accuracy=({mp5:1.17,m1a:.83,m700:.71,acr:.94,usp:1.08})[gun.id]||1;
+  const accuracy=({mp5:1.17,bm93r:1.17,m1a:.83,m700:.71,acr:.94,usp:1.08})[gun.id]||1;
   const skill=composure(p);
   // Pre-aim reduces the bot's correction error for a short opening burst.
   // Movement or leaving the prepared angle restores ordinary tracking.

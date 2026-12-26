@@ -9,6 +9,7 @@ const ports={
   acr: [.038,.116,-.104,.88,1.01],
   m700:[.033,.122,-.048,1.1,1.25],
   usp: [.146,-.072,-.542,.95,.54],
+  bm93r:[.146,-.073,-.542,.86,.51],
   p228:[.146,-.073,-.542,.86,.51],
   deagle:[.148,-.071,-.54,1.15,.74]
 };
@@ -55,7 +56,7 @@ export function createCasings(scene,capacity=96) {
     mesh.setMatrixAt(index,temp.matrix);
   }
   function emit(rig,id) {
-    const pistol=id==='usp'||id==='p228'||id==='deagle';
+    const pistol=id==='usp'||id==='p228'||id==='bm93r'||id==='deagle';
     const gun=rig.getObjectByName(pistol?'USP':'AK47');
     if(!gun || !ports[id]) return;
     const [x,y,z,width,length]=ports[id];

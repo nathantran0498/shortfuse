@@ -53,7 +53,7 @@ test('Tied aggregate stays tied after phase three',()=>{
 test('Free phase weapons, ammunition and armor apply on every life. The ultimate survives until spent',()=>{
   const game=new TeamDeathmatch();
   const p={...newAccount(),slot:0,hero:'Dune',hp:100};
-  for(const [allowed,armor] of [[['usp','p228','deagle'],0],[['mp5','m1a','m700'],25],[['ak','acr'],50]]) {
+  for(const [allowed,armor] of [[['usp','p228','deagle','bm93r'],0],[['mp5','m1a','m700'],25],[['ak','acr'],50]]) {
     game.spawn(p);
     assert.equal(p.kit.X,game.phase-1);
     pointFor(p,'death');

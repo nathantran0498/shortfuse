@@ -2,7 +2,7 @@ import {guns,store,freshGun,clearArmor} from './loadout.js?v=vitra78';
 import {startKit,agents} from './agents.js?v=port3';
 
 export const stages=[
-  {weapons:['usp','p228','deagle'],armor:null},
+  {weapons:['usp','p228','deagle','bm93r'],armor:null},
   {weapons:['mp5','m1a','m700'],armor:'light'},
   {weapons:['ak','acr'],armor:'heavy'}
 ];

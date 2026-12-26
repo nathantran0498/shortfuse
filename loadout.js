@@ -15,6 +15,7 @@ export function damageAt(gun,meters) {
 export const guns={
   usp:weapon('usp','USP-Silencer','Pistol',0,65,26,20,12,36,6.75,'semi',fromRange(15,56,22,17)),
   p228:weapon('p228','P228','Pistol',400,105,35,26,8,24,5.25,'semi',fromRange(15,87,29,22)),
+  bm93r:weapon('bm93r','B.M93R','Pistol',450,62,24,19,15,30,11.75,'auto',fromRange(15,52,18,15)),
   deagle:weapon('deagle','Desert Eagle','Pistol',600,150,55,41,7,21,4,'semi',fromRange(20,126,43,32)),
   mp5:weapon('mp5','MP5','SMG',1600,65,26,20,30,60,13,'auto',fromRange(20,56,22,17)),
   m1a:weapon('m1a','M1A','Rifle',2200,195,65,49,12,24,6.5,'semi'),

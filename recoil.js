@@ -1,10 +1,12 @@
 // Angles in degrees, timing in seconds. Spread is the half-angle of the shot cone.
 // Lift changes where the camera aims. Scatter only affects the actual bullet.
 const rad=Math.PI/180;
+const mp5={lift:.46,cap:4.2,sway:.91,bloom:1.05,run:1.85,settle:.39};
 export const handling={
   //       lift/shot  max lift   side sway  full burst   running   settle time
   ak:     {lift:.78,  cap:6.6,   sway:1.15,  bloom:1.28, run:2.9,  settle:.50},
-  mp5:    {lift:.46,  cap:4.2,   sway:.91,   bloom:1.05, run:1.85, settle:.39},
+  mp5,
+  bm93r:mp5,
   acr:    {lift:.31,  cap:3.15,  sway:.48,   bloom:.66,  run:2.1,  settle:.36},
   m1a:    {lift:.38,  cap:1.25,  sway:.14,   bloom:.28,  run:2.35, settle:.24},
   m700:   {lift:1.55, cap:1.55,  sway:.08,   bloom:0,    run:3.3,  settle:.52},

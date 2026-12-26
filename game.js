@@ -143,7 +143,7 @@ function frame(now){
       brass.update(step);
       const strike=advanceWeapon(practice,step);
       if(strike && state==='play') checkHit(strike.range,strike.kind);
-      if(motion.slot===1 && held) shoot(false,true);
+      if(held && currentGun(practice)?.mode==='auto') shoot(false,true);
       left-=step;
     }
     updateHUD();

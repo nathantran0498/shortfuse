@@ -1,3 +1,4 @@
+import {guns} from './loadout.js?v=options1';
 import {magazines,magazineClip} from './magazine-motion.js';
 import {refineReload} from './reload-motion.js';
 import {akReload} from './ak-reload.js';
@@ -74,6 +75,9 @@ export const chamberTime={
 // intervals stay in GLB time so spectator seeks sample the same pose.
 const reloadSeconds={ak:2.5,m1a:2.5,acr:2.5,mp5:2.4};
 export function actionRate(name,id) {
+  // The shared pistol clip returns the slide and trigger by 0.18 s.
+  // Fit the recoil recovery into one automatic cycle before the next shot.
+  if(name==='Fire' && guns[id]?.mode==='auto') return .24*guns[id].rate;
   return name==='AKReload' && reloadSeconds[id]
     ? chamberTime[weaponClip(name,id)]/reloadSeconds[id] : 1;
 }
@@ -179,7 +183,7 @@ export function createHandMotion({scene, animations}, companion) {
     }
     if (!current) return;
     if(action==='AKFire' && weaponId==='m700') seconds*=motion.boltRate;
-    if(action==='AKReload') seconds*=actionRate(action,weaponId);
+    if(action==='AKReload'||action==='Fire') seconds*=actionRate(action,weaponId);
     // Snap sub-frame rounding at the lock so the final cue and the
     // inventory transfer are delivered together, even on an immediate shot.
     const lock=chamberTime[weaponClip(action,weaponId)];

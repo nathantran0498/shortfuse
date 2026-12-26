@@ -40,11 +40,12 @@ export function bindWeaponCues(motion,play,source=null) {
 // One event per shot, with a continuous tail instead of delayed copies.
 const shots={
   usp:   [.52,340,.125,3000], p228:[1.03,372,.185,8600],
+  bm93r:[.82,410,.112,8000],
   deagle:[1.45,261,.325,11100],mp5:[.97,390,.156,9600],
   m1a:   [1.42,202,.385,13500],acr:[.72,273,.165,4100],
   ak:    [1.35,240,.304,12300],m700:[1.58,175,.46,14500]
 };
-const pitchByGun={usp:1.14,p228:1.22,deagle:.93,mp5:1.18,m1a:.88,acr:1.04,ak:.96,m700:.82};
+const pitchByGun={usp:1.14,p228:1.22,bm93r:1.24,deagle:.93,mp5:1.18,m1a:.88,acr:1.04,ak:.96,m700:.82};
 const isShot=name=>name==='pistol'||name==='rifle'||name==='suppressed';
 
 // Short mono samples built locally. Layer the transient, filtered air,
