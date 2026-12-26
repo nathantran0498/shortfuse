@@ -96,13 +96,15 @@
 #cross,#dot{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1px #102233;background:white}
 #cross.hit{outline:2px solid white;outline-offset:6px}
 
-/* The overview rotates with the team's starting side, never with the camera. */
-.map{--team:var(--blue);position:absolute;left:var(--edge);top:var(--top);background:var(--ink);border:1px solid #d7eff054;
-  width:clamp(138px,min(15vw,26vh),245px);border-radius:5px;overflow:hidden;box-shadow:0 4px 14px #08151c44}
+/* Keep side and sound information upright below the circular map. */
+.map{--team:var(--blue);position:absolute;left:var(--edge);top:var(--top);
+  width:clamp(148px,min(16vw,27vh),255px)}
 .map.attack{--team:var(--rival)}
-#radar{width:100%;height:auto;display:block}
-.mapInfo{display:flex;align-items:center;justify-content:space-between;color:var(--team);background:#07121bba;
-  padding:7px 6%;font-size:clamp(10px,.86vw,13px);font-weight:800;border-bottom:2px solid currentColor}
+#radar{width:100%;aspect-ratio:1;height:auto;display:block;border-radius:50%;
+  background:radial-gradient(#0c1e2ae8,#081622c9);border:2px solid #b5dceaab;
+  box-shadow:0 0 0 2px #06152491,0 4px 14px #08151c55,inset 0 0 12px #8cd7ff22}
+.mapInfo{display:flex;align-items:center;justify-content:space-between;color:var(--team);background:#07121be8;
+  margin-top:6px;padding:6px 7%;border-radius:16px;font-size:clamp(10px,.86vw,13px);font-weight:800}
 #side{text-transform:uppercase;letter-spacing:.055em}
 #noise{display:flex;align-items:center;gap:6px;color:#9cb3be}
 #noise.audible{color:#76ffda}

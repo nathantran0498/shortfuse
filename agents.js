@@ -91,13 +91,16 @@ export function refundSkill(p,key) {
 }
 export function useSkill(p,key) {
   const k=p.kit;
-  if(key==='X') k.X=0;
+  if(key==='X') {
+    k.X=0;
+    k.refills?.X?.push(k.refillSeconds);
+  }
   else {
     // A recall restores the charge, never the right to sell it.
     if(k.refundable[key]) k.refundable[key]--;
     k[key]--;
     if(k.refills) {
-      k.refills[key].push(20);
+      k.refills[key].push(k.refillSeconds??20);
       return;
     }
     if(key==='E' && p.hero==='Suture') k.cooldown=45;
@@ -109,12 +112,14 @@ export function useSkill(p,key) {
 }
 export function tickKit(p,dt) {
   const k=p.kit;
-  if(k.refills && p.hp) for(const key of ['Q','C','E']) {
+  if(k.refills && p.hp) for(const key of keys) {
     const queue=k.refills[key];
+    if(!queue) continue;
     for(let i=0;i<queue.length;i++) queue[i]-=dt;
     while(queue.length && queue[0]<=1e-8) {
       queue.shift();
-      k[key]=Math.min(k[key]+1,agents[p.hero][key].max);
+      const max=agents[p.hero][key].max;
+      k[key]=key==='X'?max:Math.min(k[key]+1,max);
     }
   }
   for(const key of ['weak','reflect','calm','intoxicated','paranoia','chill','mistSight','deaf','nearsight','suppressed','tether','wait','slow','armor','haste','stun','flash','regen','reveal','cooldown','flight']) {

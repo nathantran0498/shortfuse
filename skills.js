@@ -411,7 +411,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   function castOne(p,key,yaw,pitch,buying,target,shortThrow) {
     const k=p.kit,kind=kindOf(p,key);
     if(p.hero==='Amore' && handsBusy(p)) return false;
-    if(!type[p.hero][key] || (key==='X' && k.boost)) return false;
+    if(!type[p.hero][key] || (key==='X' && k.boost && !k.refills?.X)) return false;
     if(!p.hp || k.suppressed || k.dash || k.stun || k.channel) return false;
     if(k.pulling && (kind==='aftershock'||kind==='anchor'||kind==='optic'||kind==='laser'||kind==='surge')) return false;
     if(kind==='anchor' && !buying) {

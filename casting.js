@@ -6,7 +6,7 @@ import {handsBusy} from './hand-actions.js?v=optics1';
 import {beams} from './beams.js?v=scoutLaser1';
 import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
-import {agents,full} from './agents.js?v=options1';
+import {agents,full,useSkill} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
 import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=setup6';
 import {holdDevice} from './skill-view.js?v=rank1';
@@ -23,14 +23,15 @@ export function remoteView(o,camera) {
   camera.updateMatrixWorld();
 }
 
-export function casting(player,skills,visual,arena,hands,notify,match,animations) {
-  const rigs=[holdDevice(hands,animations),holdDevice(player.model.scene)];
+export function casting(player,skills,visual,arena,hands,notify,match,animations,body=player.model.scene) {
+  const rigs=[holdDevice(hands,animations)];
+  if(body) rigs.push(holdDevice(body));
   let active;
   function cancel() {
     if(!active) return;
     const {slot}=active;
     active.gesture.restore();
-    if(active.kind==='laser') player.kit.X=0;
+    if(active.kind==='laser' && !active.triggered) useSkill(player,'X');
     active=null;
     for(const rig of rigs) rig(null);
     player.motion.equip(slot,true);
@@ -52,7 +53,6 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(!player.kit.channel && (player.kit.suppressed || player.kit.stun)) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && !gesture.spent && (active.time-=dt)<=0) {
-      player.kit.X=0;
       cancel();notify('Đã hết thời gian bắn laser');return;
     }
     const lowering=gesture.lowering;
@@ -106,7 +106,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       return;
     }
     if(!k[key] || (key==='X' && k.X<full(player))) {
-      notify(key==='X'?'Cần '+full(player)+' điểm chiêu cuối':k.refills?'Hồi sau '+Math.ceil(k.refills[key][0])+' giây':key==='E'?'Kỹ năng chưa hồi':keyLabel('KeyB')+' · Mua '+agents[player.hero][key].name);
+      notify(k.refills?.[key]?.length?'Hồi sau '+Math.ceil(k.refills[key][0])+' giây':key==='X'?'Cần '+full(player)+' điểm chiêu cuối':key==='E'?'Kỹ năng chưa hồi':keyLabel('KeyB')+' · Mua '+agents[player.hero][key].name);
       return;
     }
     if(match?.buying && !canUseDuringBuy(kind)) {

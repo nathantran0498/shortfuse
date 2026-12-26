@@ -3,7 +3,7 @@ import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {createWeaponPanel,showClock} from './hud.js?v=glyph1';
-import {createRadar} from './radar.js?v=options1';
+import {createRadar} from './radar.js?v=radar2';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=options1';
@@ -14,219 +14,414 @@ import {createWeaponAudio} from './weapon-audio.js?v=options1';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload} from './inventory.js?v=grip2';
-import {freshGun,currentGun,guns} from './loadout.js?v=options1';
-import {loadModel} from './game-assets.js?v=finish4';
+import {freshGun,currentGun,guns,damageAt} from './loadout.js?v=economy2';
+import {loadModel,armModel} from './game-assets.js?v=finish4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {createHandMotion} from './hand-motion.js?v=grip2';
+import {createArena,distance,feet} from './arena.js?v=squad2';
+import {agents,heroes,keys as skillKeys,startKit,pace,rate} from './agents.js?v=options1';
+import {agentIcon} from './avatars.js';
+import {dress,sleeves} from './uniforms.js?v=throwNow1';
+import {createScout} from './scout.js?v=grip2';
+import {createSkills} from './skills.js?v=setup6';
+import {casting,remoteView} from './casting.js?v=practice1';
+import {skillView} from './skill-view.js?v=mist5';
+import {createSmokePass} from './smoke.js?v=mist5';
+import {thermalPass,concussionPass} from './vision.js?v=spectate1';
+import {limitedSight,viewKit} from './remote-effects.js';
+import {sand} from './sand.js';
+import {handsBusy} from './hand-actions.js?v=optics1';
+import {showCalm} from './amore-motion.js?v=rose2';
+import {alloyCoat} from './alloy-view.js?v=vitraArms1';
+import {alloyAge} from './bastion-motion.js';
+import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
+import {updateGloves} from './myth-motion.js';
+import {duration} from './status-effects.js?v=rose2';
+import {createRange} from './range-map.js';
+import {equipPractice,measureHit,targetDrill} from './range-rules.js';
 
-const canvas = document.querySelector('canvas'), dialog = document.querySelector('dialog');
-const button = dialog.querySelector('button'), message = document.querySelector('#message');
-const practice={};
-let held=false;
-const showWeapon=createWeaponPanel(document.querySelector('#score'));
-const hud = document.querySelector('#hud'), dot = document.querySelector('#dot');
-const world = new T.Scene(), camera = new T.PerspectiveCamera(68,1,.025,80);
-const view = new T.Scene(), viewCamera = new T.PerspectiveCamera(60,1,.02,3);
-const loader = new GLTFLoader(), keys = new Set(), ray = new T.Raycaster();
-const stations = [[-5,-7],[-2,-4],[0,-9],[3,-6],[6,-3]];
-const targets = [], cases = [[-4,2],[4,-1],[-2,-6]];
-const scope=createScope(camera,canvas);
-const recoil=new Recoil();
-const bounds=[8.1,11.25],caseSize=[2.82,1.88];
-const radar=createRadar({bounds,walls:cases.map(([x,z])=>[x,z,...caseSize]),targets});
-const audio=createWeaponAudio(dialog,camera,kind=>{radar.emit(kind);});
+const $=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'),dialog=$('menu'),button=dialog.querySelector('button');
+const hud=$('hud'),dot=$('dot'),picker=$('agents');
+const world=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.025,125);
+const view=new T.Scene(),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
+const loader=new GLTFLoader(),keys=new Set(),ray=new T.Raycaster();
+const scope=createScope(camera,canvas),recoil=new Recoil(),brass=createCasings(view,16);
+const showWeapon=createWeaponPanel($('score'));
+const player={team:0,slot:0,model:{scene:new T.Group()},guns:{1:freshGun('ak'),2:freshGun('usp')}};
+player.model.scene.visible=false;
+const roster=[player];
+let renderer,hands,motion,marks,architecture,arena,targets,dummies,enemies,drill,radar;
+let skills,visual,caster,smoke,thermal,concussion,library;
+const audio=createWeaponAudio(dialog,camera,kind=>radar?.emit(kind),player,
+  source=>skills?.separated(camera.position,source));
 const settings=createSettings({audio,menu:dialog,reticle:dot});
-const {mouseScale}=settings;
 const confirmProfile=matchProfile(button);
-message.textContent=message.textContent.replace('Nhấn B','Nhấn '+keyLabel('KeyB'));
-let renderer, hands, motion, architecture, marks;
-let state='ready', time=60, score=0, step=0, bob=0, dragged=false;
-let yaw=0,pitch=0, previous=performance.now();
-function light(scene) {
-  scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,2.1));
-  const sun = new T.DirectionalLight(0xfff1d4,2); sun.position.set(-6,12,7); scene.add(sun);
+let state='ready',held=false,dragged=false,previous=0,clickToAim=false;
+let yaw=0,pitch=0,step=0,bob=0,toastTime=0,reportTime=0;
+const models=new Map();
+function asset(name) {
+  if(!models.has(name)) models.set(name,loadModel(loader,renderer,name).catch(err=>{
+    models.delete(name);throw err;
+  }));
+  return models.get(name);
 }
-const brass=createCasings(view,16);
-practice.onEject=id=>brass.emit(hands,id);
-
-function reset(){
-  brass.clear();
-  radar.clear();
-  marks.clear();
-  recoil.reset();
-  camera.position.set(0,1.63,9); yaw=pitch=score=bob=step=0; time=60;
-  Object.assign(practice,{motion,duck:0,duckTime:0,height:0,rise:0,stride:0,cooldown:0,guns:{1:freshGun('ak'),2:freshGun('usp')}});
-  motion.reset();motion.equip(1);
-  targets.forEach(t=>t.visible=true); syncCamera();updateHUD();
+function notify(text) {
+  $('toast').textContent=text;toastTime=2.4;
 }
-function syncCamera(){
-  scope.update(state==='play' && currentGun(practice)?.id==='m700' && !motion.busy,practice.bolt && motion.time>0);
-  camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();}
-function updateHUD(){
-  radar.draw(camera.position,[],yaw);
-  showWeapon(practice);
-  showClock(Math.ceil(time),false);
-  document.querySelector('#targets').textContent=score+' / '+targets.length+' bia';
-  document.querySelector('#hits').textContent='●'.repeat(score)+'○'.repeat(targets.length-score);
+function hints() {
+  $('hints').innerHTML=[['KeyV','Đổi đặc vụ'],['KeyB','Đổi súng'],['Digit4',drill.remaining?'Dừng thử thách':'Thử thách 5 bia'],['KeyG','Đặt lại sân']]
+    .map(([code,label])=>'<span><kbd>'+keyLabel(code)+'</kbd> '+label+'</span>').join('');
 }
-function pause(end=false){
-  if(state!=='play')return;
-  scope.update(false);
-  hud.hidden=true;state=end?'end':'paused';keys.clear();dragged=held=false;
-  if(document.pointerLockElement===canvas) document.exitPointerLock();
-  message.textContent=end?(score===5?'Trúng cả 5 bia!':'Hết giờ · '+score+'/5 bia'):'Đã tạm dừng';
-  if(!end) {
-    audio.pause();
-    settings.open(()=>button.onclick(),'Trường tập bắn · '+score+' / '+targets.length+' bia');
+function reset(hero,arms) {
+  caster.cancel();skills.clear();visual.clear();drill.reset();
+  brass.clear();radar.clear();marks.clear();recoil.reset();
+  yaw=step=bob=toastTime=reportTime=0;pitch=-.065;
+  $('toast').textContent='';$('report').hidden=true;
+  Object.assign(player,{x:0,z:10,lookYaw:0,lookPitch:0,hp:100,armor:0,shield:0,ground:0,duck:0,duckTime:0,
+    height:0,rise:0,stride:0,cooldown:0,bolt:0,remote:null});
+  equipPractice(player,hero);
+  for(const p of dummies) {
+    startKit(p,true,false);
+    [p.x,p.z]=p.home;
+    p.flash=p.recent=p.total=p.height=p.rise=0;
+    p.group.position.set(p.x,0,p.z);
+  }
+  for(const slot of [1,2]) player.guns[slot]=freshGun(player.guns[slot].id);
+  motion.reset();
+  if(arms) sleeves(hands,hero,arms);
+  motion.equip(1,true);
+  $('avatar').src=agentIcon(hero);
+  $('agentName').textContent=agents[hero].label||hero;
+  syncCamera();hints();
+}
+function syncCamera() {
+  scope.update(state==='play' && !caster.active && !player.remote && !handsBusy(player) &&
+    currentGun(player)?.id==='m700' && !motion.busy,player.bolt && motion.time>0);
+  player.lookYaw=yaw;player.lookPitch=pitch;
+  if(player.remote) {remoteView(player.remote,camera);return;}
+  camera.position.set(player.x,feet(player)+1.63-.44*player.duck,player.z);
+  camera.rotation.set(pitch+recoil.pitch,yaw+recoil.yaw,0,'YXZ');camera.updateMatrixWorld();
+}
+function updateHUD(dt) {
+  const preview=visual.update(skills,player,camera,dt,caster.active,player.remote,false);
+  radar.draw(player,roster,yaw,null,false,[],skills.objects,skills.pings,skills.blasts,undefined,preview);
+  showWeapon(player);
+  $('score').hidden=!!(caster.active||player.remote);
+  dot.style.opacity=state==='play'&&!scope.active&&!caster.active?.map?'1':'0';
+  $('challenge').hidden=!drill.remaining;
+  if(drill.remaining) {
+    showClock(Math.ceil(drill.remaining),false);
+    $('targets').textContent=drill.hits+' / '+targets.length+' bia';
+    $('hits').textContent='●'.repeat(drill.hits)+'○'.repeat(targets.length-drill.hits);
+  }
+}
+function report(dummy,value,zone,meters) {
+  const dealt=measureHit(dummy,value);
+  $('damageNumber').textContent=dealt;
+  $('impact').textContent=zone+' · '+meters.toFixed(1)+' m';
+  $('combo').textContent='Tổng  '+Math.round(dummy.total*100)/100;
+  $('report').hidden=false;reportTime=3;
+}
+function skillDamage(target,source,value,key) {
+  if(target===player) return;
+  if(enemies.includes(target)) report(target,value,agents[source.hero]?.[key]?.name||'Kỹ năng',distance(source,target));
+}
+const zones={head:'Đầu',body:'Thân',legs:'Chân'};
+function checkHit(range,kind,gun,strike) {
+  syncCamera();ray.setFromCamera(new T.Vector2(),camera);
+  if(gun) recoil.fire(gun.id,scope.active,ray.ray.direction,camera.quaternion,Math.random,player.kit);
+  const limit=Math.min(range,skills.barrierDistance(ray.ray.origin,ray.ray.direction));
+  const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible),...enemies.map(p=>p.group)],true)[0];
+  const device=skills.intersect(ray.ray,Math.min(limit,hit?.distance??Infinity));
+  if(device) {
+    skills.hitObject(device.o,gun?damageAt(gun,device.d).body:strike.damage);
     return;
   }
-  button.textContent='Chơi lại';dialog.open=true;
+  if(!hit || hit.distance>limit) return;
+  const {target,dummy,zone}=hit.object.userData;
+  if(target) {
+    const result=drill.hit(target);
+    if(result) {notify(result);hints();}
+  } else if(dummy) {
+    report(dummy,gun?damageAt(gun,hit.distance)[zone]:strike.damage,zones[zone],hit.distance);
+  } else {
+    marks.place(hit,kind,camera);
+    if(strike) audio.play('cut',3);
+  }
 }
-function shoot(heavy=false,repeat=false){
-  if(state!=='play') return;
+function shoot(heavy=false,repeat=false) {
+  if(state!=='play'||player.remote||caster.active||handsBusy(player)||player.kit.channel||player.kit.dash) return;
   if(motion.slot===3){motion.attack(heavy);return;}
-  if(heavy||!fireGun(practice,repeat))return;
-  checkHit(Infinity,motion.slot,currentGun(practice).id);
+  if(heavy||!fireGun(player,repeat))return;
+  checkHit(Infinity,motion.slot,currentGun(player));
 }
-function checkHit(range,kind,id){
-  syncCamera();ray.setFromCamera(new T.Vector2(),camera);
-  if(id) recoil.fire(id,scope.active,ray.ray.direction,camera.quaternion);
-  const hit=ray.intersectObjects([architecture,...targets.filter(t=>t.visible)],true)[0];
-  if(hit && hit.distance<=range){
-    let node=hit.object;
-    while(node&&!targets.includes(node))node=node.parent;
-    if(node){node.visible=false;score++;}
-    else {
-      marks.place(hit,kind,camera);
-      if(kind==='Slash'||kind==='Stab') audio.play('cut',3);
-    }
+function aim(x,y) {
+  if(player.kit.channel) return;
+  if(scope.active){x*=.25;y*=.25;}
+  yaw-=x*.0022;pitch=T.MathUtils.clamp(pitch-y*.0022,-1.35,1.35);
+}
+const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+function tick(dt) {
+  if(toastTime>0 && (toastTime-=dt)<=0) $('toast').textContent='';
+  if(reportTime>0 && (reportTime-=dt)<=0) $('report').hidden=true;
+  const result=drill.tick(dt);
+  if(result) {notify(result);hints();}
+  skills.tick(dt,false);
+  const k=player.kit,x=player.x,z=player.z;
+  const dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
+  advanceJump(player,dt,audio);arena.separate(player);
+  const speed=gait(player,keys,dt)*pace(player);
+  if(player.remote?.kind==='drone') skills.drive(player.remote,dt,dx,dz);
+  const length=k.channel||k.dash||k.pulling||player.remote?0:Math.hypot(dx,dz);
+  if(length) {
+    const d=dt*speed/length;
+    arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
   }
-  updateHUD();if(score===5)pause(true);
+  const ax=axis('ArrowRight','ArrowLeft')*dt*700,ay=axis('ArrowDown','ArrowUp')*dt*700;
+  if((ax||ay) && !caster.active?.map && !caster.turn(ax,ay)) aim(ax,ay);
+  const travel=Math.hypot(player.x-x,player.z-z);
+  bob=swayStrength(bob,player.height?0:travel/dt,player.duck,dt);
+  if(!player.height) step+=2*Math.PI*travel/strideCycle(travel/dt,player.duck);
+  footsteps(player,travel,!player.height && speed>3,audio);
+  player.cooldown=Math.max(0,player.cooldown)-dt*rate(player);
+  motion.boltRate=rate(player);
+  recoil.advance(dt,player.height?6.6:travel/dt);
+  brass.update(dt);
+  const strike=caster.active?null:advanceWeapon(player,dt);
+  caster.update(dt,yaw,pitch);
+  if(strike) checkHit(strike.range,strike.kind,null,strike);
+  if(held && currentGun(player)?.mode==='auto') shoot(false,true);
+  for(const item of Object.values(player.guns)) item.reserve=guns[item.id].reserve;
+  for(const p of dummies) {
+    p.recent-=dt;p.flash-=dt;
+    p.group.position.set(p.x,feet(p),p.z);
+    if(p.label) p.label.position.set(p.x,feet(p)+2.13,p.z);
+    p.group.updateMatrixWorld();
+  }
 }
-function move(dx,dz){
-  const p=camera.position;
-  const clear=(x,z)=> Math.abs(x)<bounds[0]&&Math.abs(z)<bounds[1]&&cases.every(([cx,cz])=>Math.abs(cx-x)>caseSize[0]/2||Math.abs(cz-z)>caseSize[1]/2);
-  if(clear(p.x+dx,p.z))p.x+=dx;
-  if(clear(p.x,p.z+dz))p.z+=dz;
+function render() {
+  const k=player.kit,effects=viewKit(player),limit=limitedSight(player)?sand.sight:0;
+  renderer.clear();
+  let depth;
+  if(smoke) depth=smoke(world,camera,skills.objects,limit,false,player.team,!!(effects.cyclone||effects.mistSight));
+  else renderer.render(world,camera);
+  thermal(player,false,limit,depth,skills.separated);
+  audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);
+  if(!scope.active && !player.remote && state!=='ready') {
+    renderer.clearDepth();
+    updateGloves(hands,k);alloyCoat(hands,player.hero==='Bastion'?k.armor:0,true);
+    const restore=k.mythGesture?showMythHands(hands,k.mythGesture):
+      player.hero==='Amore'?showCalm(hands,duration.calm-k.calm):
+      player.hero==='Vitra' && k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
+      handsBusy(player)?showAlloyHands(hands,alloyAge(k)):null;
+    try {renderer.render(view,viewCamera);} finally {restore?.();}
+  }
+  if(effects.stun) concussion(effects.stun);
 }
-function aim(x,y){if(scope.active){x*=.25;y*=.25;}yaw-=x*.0022;pitch=T.MathUtils.clamp(pitch-y*.0022,-1.35,1.35);syncCamera();}
-function frame(now){
+function frame(now) {
   requestAnimationFrame(frame);
-  const elapsed = Math.max(0, (now - previous) / 1000);
-  const dt = Math.min(.05, elapsed);
-  let movementSpeed=0;
-  previous = now;
-  if(state==='play'){
-    time=Math.max(0,time-elapsed); if(!time)pause(true);
-    let x=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
-    const moving=Math.hypot(x,z),speed=gait(practice,keys,dt);
-    const pos=camera.position,ox=pos.x,oz=pos.z;
-    advanceJump(practice,Math.min(elapsed,.5),audio);
-    pos.y=1.63-.44*practice.duck+practice.height;
-    if(moving){const d=dt*speed/moving;move((x*Math.cos(yaw)+z*Math.sin(yaw))*d,(z*Math.cos(yaw)-x*Math.sin(yaw))*d);}
-    aim((Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*700,(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*700);
-    const travel=Math.hypot(pos.x-ox,pos.z-oz);
-    movementSpeed=dt?travel/dt:0;
-    bob=swayStrength(bob,practice.height?0:movementSpeed,practice.duck,dt);
-    if(!practice.height) step+=2*Math.PI*travel/strideCycle(movementSpeed,practice.duck);
-    footsteps(practice,travel,!practice.height && speed>3,audio);
-  }
-  if (state === 'play' || state === 'end') {
-    marks.update(elapsed);
-
-    let left=Math.min(.5,elapsed);
-    while(left>1e-8) {
-      const step=Math.min(.033,left);
-      practice.cooldown=Math.max(0,practice.cooldown)-step;
-      recoil.advance(step,practice.height?6.6:movementSpeed);
-      brass.update(step);
-      const strike=advanceWeapon(practice,step);
-      if(strike && state==='play') checkHit(strike.range,strike.kind);
-      if(held && currentGun(practice)?.mode==='auto') shoot(false,true);
-      left-=step;
-    }
-    updateHUD();
-  }
+  if(state!=='play' && (state!=='ready' || previous)) return;
+  const dt=state==='play'?Math.min(.5,Math.max(0,(now-previous)/1000)):0;
+  previous=now;
+  if(!dt && state!=='ready') return;
+  for(let left=dt;left>1e-8;left-=1/60) tick(Math.min(left,1/60));
+  marks.update(dt);
+  for(const p of dummies) for(const mesh of p.group.children)
+    mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
-  syncCamera();dot.style.opacity=state==='play'&&!scope.active?'1':'0';
-  renderer.clear();renderer.render(world,camera);
-  if(!scope.active){renderer.clearDepth();renderer.render(view,viewCamera);}
+  if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
+  syncCamera();updateHUD(dt);render();
 }
-const shop=createShop(practice,{
+function leave(next) {
+  scope.update(false);hud.hidden=true;dot.style.opacity='0';
+  state=next;keys.clear();dragged=held=false;
+  if(document.pointerLockElement===canvas) document.exitPointerLock();
+}
+function pause() {
+  if(state!=='play') return;
+  leave('paused');audio.pause();
+  settings.open(resume,'Trường tập bắn · '+player.hero);
+}
+function requestAim() {
+  if(!canvas.requestPointerLock) return;
+  const retry=()=>{
+    if(state!=='play') return;
+    clickToAim=true;
+    notify('Nhấp vào sân để ngắm bằng chuột');
+  };
+  clickToAim=false;
+  try {canvas.requestPointerLock()?.catch(retry);} catch {retry();}
+}
+function resume() {
+  if(state==='ready' && !confirmProfile()) return;
+  audio.start();hints();
+  state='play';hud.hidden=false;dialog.open=false;picker.hidden=true;previous=performance.now();
+  requestAim();
+}
+const shop=createShop(player,{
   practice:true,close:closeShop,
   buy(id) {
-    const slot=guns[id].slot;
-    practice.guns[slot]=freshGun(id);
-    motion.equip(slot,true);
+    player.guns[guns[id].slot]=freshGun(id);
+    motion.equip(guns[id].slot,true);
     return true;
   }
 });
-function closeShop() {
-  shop.close();
-  button.onclick();
-}
-button.onclick=()=>{
-  if(state==='ready' && !confirmProfile()) return;
-  audio.start();
-  if(state==='end'||state==='ready')reset();
-  state='play';hud.hidden=false;dialog.open=false;previous=performance.now();
-  try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
-};
-document.addEventListener('pointerlockchange',()=>{
-  // A lock requested on entry can arrive after B has already opened the shop.
-  if((state==='shop'||state==='paused') && document.pointerLockElement===canvas) {
-    document.exitPointerLock();
-    return;
+function closeShop() {shop.close();resume();}
+button.onclick=resume;
+let echoAssets;
+async function choose(hero) {
+  state='loading';
+  $('pickStatus').textContent='Đang tải '+hero+'…';
+  try {
+    const [arms,...echo]=await Promise.all([asset(armModel(hero)),...(hero==='Suture'?[asset('WeaponDriver'),asset('Suture')]:[])]);
+    if(hero==='Suture') echoAssets=echo;
+    reset(hero,arms);
+    resume();
+  } catch(err) {
+    console.error(err);state='picker';
+    $('pickStatus').textContent='Chưa tải được '+hero+'. Chọn lại để thử lần nữa.';
   }
-  if(!document.pointerLockElement) pause();
+}
+for(const hero of heroes) {
+  const item=document.createElement('button'),a=agents[hero];
+  item.style.setProperty('--accent',a.color);
+  item.dataset.hero=hero;
+  item.innerHTML='<img alt="" src="'+agentIcon(hero)+'"><b>'+(a.label||hero)+'</b><small>'+a.role+'</small>';
+  item.onclick=()=>{if(state==='picker') choose(hero);};
+  $('roster').append(item);
+}
+$('back').onclick=()=>{if(state==='picker') resume();};
+document.addEventListener('pointerlockchange',()=>{
+  if(state!=='play' && document.pointerLockElement===canvas) document.exitPointerLock();
+  else if(!document.pointerLockElement) pause();
 });
-document.addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||dragged))aim(e.movementX*mouseScale(),e.movementY*mouseScale());});
+document.addEventListener('mousemove',e=>{
+  if(state!=='play') return;
+  const dx=e.movementX*settings.mouseScale(),dy=e.movementY*settings.mouseScale();
+  if(!caster.turn(dx,dy,e) && (document.pointerLockElement||dragged)) aim(dx,dy);
+});
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onmousedown=e=>{if(e.button===0||e.button===2){dragged=true;held=e.button===0;shoot(e.button===2);}};
+canvas.onmousedown=e=>{
+  if(state!=='play'||![0,2].includes(e.button))return;
+  if(clickToAim) {requestAim();return;}
+  if(player.remote) return;
+  if(caster.active) {caster.click(e,yaw,pitch);return;}
+  dragged=true;held=e.button===0;shoot(e.button===2);
+};
 window.onmouseup=()=>dragged=held=false;
 window.onkeydown=e=>{
   const code=actionCode(e.code);
-  if(!code) return;
-  if((state==='play'||state==='shop') && (code==='Escape'||code==='Tab'||e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))) e.preventDefault();
-  if(state==='shop' && ['KeyB','Escape'].includes(code) && !e.repeat) {
-    if(code==='Escape') {shop.close();state='play';pause();}
-    else closeShop();
-    return;
+  if(!code || !['play','shop','picker'].includes(state))return;
+  if(['Escape','Tab','Space'].includes(e.code)||code.startsWith('Arrow')) e.preventDefault();
+  if(e.repeat) return;
+  if(state==='shop') {if(['KeyB','Escape'].includes(code)) closeShop();return;}
+  if(state==='picker') {if(['KeyV','Escape'].includes(code)) resume();return;}
+  if(code==='Escape') {pause();return;}
+  if(code==='KeyV') {
+    leave('picker');
+    for(const b of $('roster').children) b.setAttribute('aria-pressed',String(b.dataset.hero===player.hero));
+    $('pickStatus').textContent='Đổi đặc vụ sẽ dọn sân và đưa bạn về vạch bắn. Vũ khí đã chọn được giữ lại.';
+    picker.hidden=false;return;
   }
-  if(state!=='play')return;
-  if(code==='KeyB'&&!e.repeat) {
-    scope.update(false);
-    hud.hidden=true;state='shop';
-    keys.clear();
-    dragged=held=false;
-    if(document.pointerLockElement===canvas) document.exitPointerLock();
-    shop.open();
-    return;
+  if(code==='KeyG') {held=false;reset(player.hero);notify('Đã đặt lại sân');return;}
+  if(code==='Digit4') {
+    drill.reset(!drill.remaining);hints();
+    notify(drill.remaining?'Bắn trúng cả 5 bia trong 60 giây':'Tập tự do');return;
   }
   keys.add(code);
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
-  if(code==='Escape')pause();
-  if(code==='Space'&&!e.repeat)jump(practice,audio);
-  if (['Digit1','Digit2','Digit3'].includes(code)) motion.equip(Number(code.at(-1)));
-  if(code==='KeyR') reload(practice);
+  const k=player.kit,key=code.startsWith('Key')?code.slice(3):null;
+  if(k.channel||k.dash||handsBusy(player)||k.stun && !player.remote) return;
+  if(skillKeys.includes(key)) {
+    held=false;scope.update(false);
+    const before=caster.active;
+    caster.press(key,yaw,pitch,keys);
+    if(caster.active!==before && caster.active?.kind==='cyclone') audio.play('brDial');
+    return;
+  }
+  if(player.remote) return;
+  if(code==='KeyF' && skills.tetherFor(player)) {skills.pull(player);return;}
+  if(caster.active && ['KeyB','Digit1','Digit2','Digit3','KeyR'].includes(code)) {
+    if(caster.active.time) return;
+    caster.cancel();
+  }
+  if(code==='KeyB') {leave('shop');shop.open();return;}
+  if(code==='Space' && !caster.active?.map) jump(player,audio);
+  if(['Digit1','Digit2','Digit3'].includes(code)) motion.equip(Number(code.at(-1)));
+  if(code==='KeyR') reload(player);
 };
-window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=()=>pause();
+window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=pause;
 document.onvisibilitychange=()=>{if(document.hidden)pause();};
-try{
-  renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.autoClear=false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-  const resize=()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=viewCamera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();};
+
+function createEcho(o) {
+  const model=createScout(echoAssets[0]);
+  dress(model.scene,echoAssets[1],'Suture');
+  o.echoScene=model.scene;
+  const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
+  bindArsenal(copy,library,model.scene);
+  model.motion.equip(o.slot,true);model.update(1,0);
+  const chest=model.scene.getObjectByName('Chest');
+  let fired=false;
+  return {scene:model.scene,update(dt) {
+    if(o.fired && !fired) {fired=true;model.motion.play(o.slot===1?'AKFire':'Fire');}
+    model.update(dt,0);model.scene.rotation.y=o.yaw;chest.rotation.x=o.pitch*.7;
+    model.scene.userData.deform.pose(dt,model.motion);
+  }};
+}
+function light(scene,shadow=false) {
+  scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,1.87));
+  const sun=new T.DirectionalLight(0xfff1d4,2);
+  sun.position.set(-18,31,12);scene.add(sun);
+  if(shadow) {
+    sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+    Object.assign(sun.shadow.camera,{left:-36,right:36,bottom:-36,top:36,far:90});
+    sun.shadow.normalBias=.023;sun.shadow.bias=-.00015;
+  }
+}
+try {
+  renderer=new T.WebGLRenderer({canvas,antialias:true,stencil:true});renderer.autoClear=false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  const resize=()=>{
+    renderer.setSize(innerWidth,innerHeight,false);
+    if(state==='ready') previous=0;
+    player.aspect=camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();
+  };
   resize();window.addEventListener('resize',resize);
-  world.background=new T.Color(0xb5d5d1);light(world);light(view);
-  const assets=await Promise.all(['Arena','Beacon','Hands','Arsenal'].map(n=>loadModel(loader,renderer,n)));
-  architecture=assets[0].scene;world.add(architecture);
-  for(const [x,z] of stations){const t=assets[1].scene.clone();t.position.set(x,0,z);world.add(t);targets.push(t);}
-  hands=assets[2].scene;view.add(hands);
-  marks=createMarks(world,assets[2].animations,architecture);
-  motion = createHandMotion(assets[2]);
-  practice.motion=motion;
-  bindArsenal(practice,await goldsmithLibrary(loader,assets[3].scene),hands);
+  world.background=new T.Color(0x97cbe4);world.fog=new T.Fog(0xc0deea,27,78);
+  light(world,true);light(view);
+  const [grip,arsenal,arms]=await Promise.all(['Hands','Arsenal',armModel('Scout')].map(asset));
+  await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
+  const range=createRange(world);
+  ({architecture,targets,dummies}=range);
+  const {layout}=range;
+  roster.push(...dummies);
+  enemies=dummies.filter(p=>p.team!==player.team);
+  drill=targetDrill(targets);arena=createArena(layout,roster);radar=createRadar(layout);
+  const walls=arena.boxes.map(b=>new T.Box3(new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
+  hands=grip.scene;view.add(hands);
+  marks=createMarks(world,grip.animations,architecture);
+  player.motion=motion=createHandMotion(grip);
+  player.onEject=id=>brass.emit(hands,id);
+  library=await goldsmithLibrary(loader,arsenal.scene);
+  bindArsenal(player,library,hands);
   audio.bind(motion);
-  reset();world.updateMatrixWorld(true);button.disabled=false;button.textContent=savedName()?'Tiếp tục':'Bắt đầu tập';requestAnimationFrame(frame);
-}catch(err){console.error(err);message.textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';}
+  smoke=createSmokePass(renderer);
+  thermal=thermalPass(renderer,world,camera,enemies);concussion=concussionPass(renderer);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smoke,createEcho);
+  skills=createSkills({roster,arena,layout,architecture,walls,damage:skillDamage,
+    alert:(_,text)=>notify(text),fx:visual.effect,
+    onCast(p,key,voiceKey) {
+      if(p.hero==='Vitra' && key==='E') p.kit.lightRecall=voiceKey==='e-recast';
+    },
+    sound:(name,source,id)=>audio.play(name,0,source,id)});
+  caster=casting(player,skills,visual,arena,hands,notify,null,grip.animations,null);
+  reset('Scout',arms);world.updateMatrixWorld(true);
+  button.disabled=false;button.textContent=savedName()?'Tiếp tục':'Bắt đầu tập';
+  requestAnimationFrame(frame);
+} catch(err) {
+  console.error(err);$('message').textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';
+}

@@ -2,22 +2,43 @@
 <title>Shortfuse · Trường Tập Bắn</title>
 <link rel="stylesheet" href="settings.css"><style>
 *{box-sizing:border-box}body{margin:0;background:#163436;color:#fff;font:16px var(--ui)}canvas{display:block;width:100vw;height:100dvh}#dot{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 0 0 1px #223}dialog{position:fixed;inset:auto auto 6vh 5vw;margin:0;color:#f8f4e5;background:#102e30f5;border:1px solid #85b2aa;border-left:5px solid #ff9a49;padding:clamp(20px,3vw,38px);max-width:min(450px,90vw);border-radius:4px}h1{font-size:clamp(35px,6vw,74px);line-height:1;margin:0;letter-spacing:-.055em}p{line-height:1.5}small{color:#b6ceca;display:block}button{margin-top:18px;background:#ffad65;color:#132c2c;padding:12px 24px;border:0;border-radius:3px;font:700 16px var(--ui);cursor:pointer}
-dialog{border-left:0;border-top:3px solid #ff9a49;background:linear-gradient(135deg,#102f32fa,#081a20fa);box-shadow:0 16px 48px #00181955}.wordmark{width:min(310px,67vw);height:auto;display:block;margin-bottom:26px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em}button{width:100%;font-size:17px}nav{display:flex;gap:14px;justify-content:space-between;margin-top:16px}a{font-size:14px;font-weight:700;color:#87deed;text-decoration:none}a:hover{color:#ffad65}dialog{max-height:90dvh;overflow:auto}</style><link rel="stylesheet" href="shop.css?v=bm93r1"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+dialog{border-left:0;border-top:3px solid #ff9a49;background:linear-gradient(135deg,#102f32fa,#081a20fa);box-shadow:0 16px 48px #00181955}.wordmark{width:min(310px,67vw);height:auto;display:block;margin-bottom:26px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em}button{width:100%;font-size:17px}nav{display:flex;gap:14px;justify-content:space-between;margin-top:16px}a{font-size:14px;font-weight:700;color:#87deed;text-decoration:none}a:hover{color:#ffad65}dialog{max-height:90dvh;overflow:auto}</style><link rel="stylesheet" href="shop.css?v=bm93r1"><script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js",
+    "./arm-retarget.js?v=grip2": "./arm-retarget.js?v=palm3",
+    "./loadout.js?v=economy2": "./loadout.js?v=practice1",
+    "./agents.js?v=options1": "./agents.js?v=practice1",
+    "./skills.js?v=setup6": "./skills.js?v=practice1",
+    "./tactical-map.js?v=options1": "./tactical-map.js?v=practice1"
+  }
+}
+</script>
 <link rel="stylesheet" href="briefing.css?v=names1">
-<link rel="stylesheet" href="hud.css?v=parity1">
+<link rel="stylesheet" href="hud.css?v=radar2">
+<link rel="stylesheet" href="agents.css?v=recast1">
+<link rel="stylesheet" href="range.css">
 <canvas></canvas><div id="hud" hidden>
   <div class="map">
     <canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas>
     <div class="mapInfo"><span id="side"></span><span id="noise" aria-label="Bán kính âm thanh"></span></div>
   </div>
-  <header class="training"><span id="targets"></span><time></time><span id="hits"></span></header>
+  <div id="notice"></div><div id="toast"></div><div id="pickup"></div>
+  <aside id="guide"><div id="effects"></div><div id="identity"><img id="avatar" alt=""><div><b id="agentName"></b><small>Hồi chiêu 1 giây</small></div></div><div id="hints"></div></aside>
+  <aside id="report" hidden><strong id="damageNumber"></strong><div><b id="impact"></b><small id="combo"></small></div></aside>
+  <header id="challenge" class="training" hidden><span id="targets"></span><time></time><span id="hits"></span></header>
   <div id="score"></div>
-</div><div id="dot"></div><dialog id="menu" open><img class="wordmark" src="./shortfuse.png" alt="Shortfuse"><h1>Trường tập bắn</h1><p id="message">Bạn có 60 giây để bắn trúng cả 5 bia. Nhấn B để thử bất kỳ khẩu súng nào.</p>
+</div><div id="dot"></div><dialog id="menu" open><img class="wordmark" src="./shortfuse.png" alt="Shortfuse"><h1>Trường tập bắn</h1><p id="message">Bắn bia bên trái, đo sát thương trên hình nhân bên phải. Quay lại phía sau để thử kỹ năng. Tập tự do không giới hạn thời gian.</p>
   <details><summary>Phím điều khiển</summary>
     WASD chạy · Space nhảy · Giữ Shift để đi êm<br>
-    Giữ Ctrl hoặc C để ngồi<br>
+    Giữ Ctrl để ngồi · Q C E X dùng kỹ năng<br>
     1 súng chính · 2 súng lục · 3 dao găm<br>
     Chuột trái bắn hoặc chém · Chuột phải đâm<br>
-    R nạp đạn · B đổi súng<br>
+    R nạp đạn · B đổi súng · V đổi đặc vụ<br>
+    4 thử thách 5 bia · G đặt lại sân<br>
     Esc tạm dừng và chỉnh cài đặt
-  </details><button disabled>Đang tải sân…</button><nav><a href="./#modes">Chọn chế độ</a><a href="scout.html">Xem nhân vật</a></nav></dialog><script type="module" src="./game.js?v=bm93r1"></script></html>
+  </details><button disabled>Đang tải sân…</button><nav><a href="./#modes">Chọn chế độ</a><a href="scout.html">Xem nhân vật</a></nav></dialog>
+<section id="agents" hidden aria-label="Đổi đặc vụ">
+  <div><h2>Đổi đặc vụ</h2><p id="pickStatus"></p><div id="roster"></div><button id="back">Quay lại sân</button></div>
+</section>
+<script type="module" src="./game.js?v=radar2"></script></html>

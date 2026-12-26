@@ -15,7 +15,7 @@ export function projection(player) {
 const cyan='#79ffec',gold='#ffce76';
 export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,viewport=window) {
   const ctx=display.getContext('2d'),origin=new T.Vector3();
-  const wrist=hands.getObjectByName('WristProjector');
+  let wrist;
   const [w,h]=layout.bounds;
   const geometry=active=>{
     const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;
@@ -33,6 +33,8 @@ export function tacticalMap(display,layout,player,roster,hands,viewCamera,arena,
     return projection(player).world(a.x,a.y);
   }
   function begin(a) {
+    // Practice can swap the active sleeves without rebuilding the tactical map.
+    wrist=hands.getObjectByName('WristProjector');
     Object.assign(a,projection(player).screen(player));
     a.opened=performance.now();
   }

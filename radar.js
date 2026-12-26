@@ -73,12 +73,13 @@ export function createRadar(layout) {
   const side=document.getElementById('side'),noise=document.getElementById('noise');
   const trail=createNoiseTrail();
   const [w,h]=layout.bounds;
-  // Leave space outside small arenas so even a 23 m ring can be seen at centre.
-  const extent=Math.max(w,soundRadius('shot'))+2;
+  // Fit the full floor plan at every heading without changing the zoom on turns.
+  const radius=layout.outline?.length
+    ? Math.max(...layout.outline.map(([x,z])=>Math.hypot(x,z))) : Math.hypot(w,h);
+  const extent=Math.max(radius,soundRadius('shot'))*1.065;
   const scale=480/(2*extent);
   const base=document.createElement('canvas'),map=base.getContext('2d');
-  canvas.width=base.width=480;
-  canvas.height=base.height=Math.round(scale*2*Math.max(extent,h+2));
+  canvas.width=canvas.height=base.width=base.height=480;
   const cx=canvas.width/2,cy=canvas.height/2;
   // Cache the floor, grid and cover. A single uniform scale preserves distances.
   map.setTransform(scale,0,0,scale,cx,cy);
@@ -125,7 +126,12 @@ export function createRadar(layout) {
   }
   let interference;
   function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen,preview) {
-    const s=player.team?-1:1,unit=extent/33;
+    const eye=player.remote||player,heading=player.remote?.yaw??yaw,unit=extent/33;
+    // World forward is (-sin(yaw), -cos(yaw)). Turn the map by +yaw
+    // and undo it locally for text, elevation hints and non-directional icons.
+    function upright(x,z,size=unit) {
+      ctx.translate(x,z);ctx.rotate(-heading);ctx.scale(size,size);
+    }
     const title=layout.targets?'Tập bắn':!objective?(player.team?'Đội đỏ':'Đội xanh'):player.team?'Tấn công':'Phòng thủ';
     if(side.textContent!==title) side.textContent=title;
     canvas.parentElement.classList.toggle('attack',!!player.team);
@@ -137,13 +143,17 @@ export function createRadar(layout) {
       noise.textContent=label;
       noise.classList.toggle('audible',!!pulse);
     }
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    ctx.beginPath();ctx.arc(cx,cy,cx,0,circle);ctx.clip();
     if(jammed) {
       interference??=makeInterference(canvas.width,canvas.height);
       interference(ctx,performance.now());
+      ctx.restore();
       return;
     }
-    ctx.setTransform(s,0,0,s,cx,cy);
-    ctx.clearRect(-cx,-cy,2*cx,2*cy);
+    ctx.translate(cx,cy);ctx.rotate(heading);
     ctx.drawImage(base,-cx,-cy);
     ctx.scale(scale,scale);
     if(buying) {
@@ -161,7 +171,6 @@ export function createRadar(layout) {
     ctx.save();boundary(ctx);ctx.clip();
     drawCastRanges(ctx,player,objects,blasts,unit,buying,seen,preview);
     ctx.restore();
-    // Use the map's world transform, so switching sides also rotates the zones.
     if(!buying) for(const o of objects) {
       if(!isZone(o)) continue;
       const {artillery,color,fraction,slice}=zoneState(o,player);
@@ -183,10 +192,10 @@ export function createRadar(layout) {
       ctx.restore();
     }
     for(const t of layout.sites||[]) {
-      ctx.fillStyle=t.name==='A'?'#ffbf63':'#6cecf1';
-      ctx.fillRect(t.x-3,t.z-3,6,6);
       ctx.save();
-      ctx.translate(t.x,t.z);ctx.scale(s,s);
+      upright(t.x,t.z,Math.max(1,unit*.84));
+      ctx.fillStyle=t.name==='A'?'#ffbf63':'#6cecf1';
+      ctx.fillRect(-3,-3,6,6);
       ctx.fillStyle='#082530';ctx.font='800 5px "Be Vietnam", sans-serif';ctx.textAlign='center';
       ctx.fillText(t.name,0,1.8);
       ctx.restore();
@@ -195,7 +204,7 @@ export function createRadar(layout) {
       disk(t.position.x,t.position.z,.68,'#ffbc70','#241610',.22);
     for(const ping of pings) if(ping.team===player.team) {
       ctx.save();
-      ctx.translate(ping.x,ping.z);ctx.scale(unit*s,unit*s);
+      upright(ping.x,ping.z);
       ctx.globalAlpha=Math.min(1,ping.life*5);
       disk(0,0,1.1,'#56ffde','#071923',.5);
       disk(0,0,2+2*(1-ping.life),'transparent','#56ffde',.55);
@@ -210,17 +219,17 @@ export function createRadar(layout) {
     // A dead teammate stays at the point of death until spawn resets hp and position.
     for(const p of roster) if(p.team===player.team && !p.hp && p!==player) {
       ctx.save();
-      ctx.translate(p.x,p.z);ctx.scale(unit,unit);
+      upright(p.x,p.z);
       ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(-1.6,-1.6);ctx.lineTo(1.6,1.6);
       ctx.moveTo(-1.6,1.6);ctx.lineTo(1.6,-1.6);
       ctx.strokeStyle='#06131e';ctx.lineWidth=1.8;ctx.stroke();
-      ctx.strokeStyle='#e0edf3';ctx.lineWidth=.98;ctx.stroke();
+      ctx.strokeStyle='#9ccaff';ctx.lineWidth=.98;ctx.stroke();
       ctx.restore();
     }
     for(const mark of contacts) {
       ctx.save();
-      ctx.translate(mark.x,mark.z);ctx.scale(s*unit,s*unit);
+      upright(mark.x,mark.z);
       if(mark.lost) {
         disk(0,0,2.95,'#171e27','#ffcd72',.46);
         ctx.fillStyle='#ffda84';ctx.textAlign='center';
@@ -235,12 +244,12 @@ export function createRadar(layout) {
       ctx.restore();
     }
     for(const p of roster) if(p.team===player.team && p.hp && p!==player) {
-      const color=p.team?'#ff777d':'#55dcff';
+      const color='#3695ff';
       ctx.save();
       ctx.translate(p.x,p.z);ctx.rotate(-p.group.rotation.y);ctx.scale(unit,unit);
       ctx.fillStyle=color;
       ctx.beginPath();ctx.moveTo(0,-2.9);ctx.lineTo(-1.26,-1);ctx.lineTo(1.26,-1);ctx.fill();
-      disk(0,0,1.65,color,'#071927',.5);
+      disk(0,0,1.65,color,'#cce8ff',.35);
       ctx.restore();
     }
     if(objective && (objective.site || player.team===1)) {
@@ -248,14 +257,16 @@ export function createRadar(layout) {
       ctx.strokeStyle='#ffb532';ctx.lineWidth=.75;
       ctx.strokeRect(p.x-2,p.z-2,4,4);
     }
-    if(player.hp===0) return;
-    ctx.translate(player.x,player.z);ctx.rotate(-yaw);ctx.scale(unit,unit);
+    if(player.hp===0) {ctx.restore();return;}
+    if(player.remote) disk(player.x,player.z,1.6*unit,'#fff','#071927',.5*unit);
+    upright(eye.x,eye.z);
     const cone=ctx.createLinearGradient(0,0,0,-12);
     cone.addColorStop(0,'#ffffff70');cone.addColorStop(1,'#ffffff00');
     ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,14,-2.18,-.96);ctx.fill();
     ctx.fillStyle='#fff';ctx.strokeStyle='#071927';ctx.lineWidth=.55;ctx.lineJoin='round';
     ctx.beginPath();ctx.moveTo(0,-3.4);ctx.lineTo(2.4,2.4);ctx.lineTo(0,1.5);ctx.lineTo(-2.4,2.4);
     ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
   }
   return {draw,emit:trail.emit,clear:trail.clear};
 }

@@ -115,3 +115,45 @@ test('Vitra marks a diamond on radar without exposing a hidden enemy anchor',()=
   mark.owner.team=1;
   assert(!capture([mark]).some(c=>c[0]==='closePath'));
 });
+
+test('Round radar tracks the viewed heading, keeps text upright and uses blue allies on both sides',t=>{
+  const previous=globalThis.document;
+  t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
+  let angle=0,clipped=false;
+  const stack=[],labels=[],headings=[],fills=[];
+  const ctx=new Proxy({
+    setTransform(){angle=0;},
+    rotate(a){angle+=a;},
+    save(){stack.push(angle);},
+    restore(){angle=stack.pop();},
+    arc(x,y,r){if(x===240 && y===240 && r===240) this.circle=true;},
+    clip(){if(this.circle) clipped=true;},
+    drawImage(){assert(clipped);headings.push(angle);},
+    fillText(label){labels.push([label,angle]);},
+    fill(){fills.push([this.fillStyle,angle]);},
+    createLinearGradient:()=>({addColorStop(){}})
+  },{get:(o,k)=>o[k]??(()=>{})});
+  const canvas={getContext:()=>ctx,parentElement:{classList:{toggle(){}}}};
+  const nodes={radar:canvas,noise:{classList:{toggle(){}}},side:{}};
+  globalThis.document={getElementById:id=>nodes[id],createElement:()=>({getContext:()=>ctx})};
+  const radar=createRadar({bounds:[28,46],walls:[],sites:[{name:'A',x:10,z:-15}]});
+  assert.equal(canvas.height,canvas.width);
+  for(const team of [0,1]) {
+    const pov={x:0,z:0,hp:100,team,kit:{}};
+    const mate={x:5,z:-3,hp:100,team,group:{rotation:{y:Math.PI/4}}};
+    for(const yaw of [0,Math.PI/2,-Math.PI]) {
+      radar.draw(pov,[pov,mate],yaw,null,false,[{x:-9,z:1,lost:true}]);
+      assert.equal(headings.pop(),yaw);
+      assert.deepEqual(labels.splice(0),[['A',0],['?',0]]);
+      const allyFills=fills.filter(([color])=>color==='#3695ff');
+      assert(allyFills.length && allyFills.every(([,angle])=>angle===yaw-Math.PI/4));
+      assert.deepEqual(fills.at(-1),['#fff',0]);
+      fills.length=0;
+      assert.equal(stack.length,0);
+    }
+    pov.remote={x:8,z:5,yaw:1.1,kit:{}};
+    radar.draw(pov,[pov],.2);
+    assert.equal(headings.pop(),1.1);
+    labels.length=fills.length=0;
+  }
+});
