@@ -142,7 +142,7 @@ test('Quota errors during replacement restore all previously written keys',t=>{
 });
 
 
-test('Only personal ACS earns coins, with a minimum of one and nearest-integer rounding',t=>{
+test('TDM pays personal ACS only and regular defuse adds its result bonus after rounding',t=>{
   storage(t);
   const roster=squad(3),me=roster[5];
   roster[3].combat.damage=9012;
@@ -157,11 +157,11 @@ test('Only personal ACS earns coins, with a minimum of one and nearest-integer r
   const defuse=squad();
   defuse[0].combat.plants=1;
   defuse[0].combat.damage=964; // 964 + 20 + 6 + 10 bonus + 10 plant = 1010
-  assert.equal(recordMatch(defuse[0],defuse,[5,0],5,'quay'),10);
+  assert.equal(recordMatch(defuse[0],defuse,[5,0],5,'quay'),35);
   recentMatches().map(summarize);
-  assert.equal(readWallet().coins,39);
+  assert.equal(readWallet().coins,64);
   restoreSave(parseSave(exportSave()));
-  assert.equal(readWallet().coins,39);
+  assert.equal(readWallet().coins,64);
 });
 
 test('Goldsmith costs 4900 once, has an ownership gate, and survives save transfers',t=>{
@@ -230,7 +230,7 @@ test('Custom key bindings, crosshair and volume mix survive a save transfer',asy
   assert.deepEqual(JSON.parse(values.get(optionsKey)),prefs);
 });
 
-test('Ranked matches including placements pay 12.5% of personal ACS, rounded once',async t=>{
+test('Ranked matches including placements add 20 for a loss to rounded personal ACS',async t=>{
   storage(t);
   const {currentRank}=await import('../player-save.js');
   const {seedLobby,settleRank}=await import('../ranked.js');
@@ -240,9 +240,9 @@ test('Ranked matches including placements pay 12.5% of personal ACS, rounded onc
     const initial=seedLobby(currentRank(),roster,me,()=>.52);
     me.combat.damage=16*acs;
     const result=settleRank(initial,me,roster,[7,9],acs);
-    assert.equal(recordMatch(me,roster,[7,9],16,'quay',result),expected);
+    assert.equal(recordMatch(me,roster,[7,9],16,'quay',result),expected+20);
   }
-  assert.equal(readWallet().coins,77);
+  assert.equal(readWallet().coins,157);
 });
 
 test('Ranked placement, overtime and later RR persist independently of archived standings',async t=>{
@@ -281,4 +281,67 @@ test('Ranked placement, overtime and later RR persist independently of archived 
   restoreSave(parseSave(old));
   assert.equal(currentRank().points,null);
   assert.equal(currentRank().games,0);
+});
+
+test('Both Goldsmith weapons can be bought, transferred and equipped independently',async t=>{
+  const {goldsmithAK}=await import('../skin-choice.js');
+  const values=storage(t);
+  values.set(walletKey,JSON.stringify({...newWallet(),coins:9800}));
+  assert(!selectGoldsmith(true,goldsmithAK));
+  assert(buyGoldsmith());
+  assert(buyGoldsmith(goldsmithAK));
+  assert.equal(readWallet().coins,0);
+  assert(!buyGoldsmith(goldsmithAK));
+  const backup=exportSave();
+  values.delete(walletKey);
+  restoreSave(parseSave(backup));
+  assert(hasGoldsmith() && hasGoldsmith(goldsmithAK));
+  assert(selectGoldsmith(false));
+  assert(!hasGoldsmith() && hasGoldsmith(goldsmithAK));
+  assert(selectGoldsmith(true));
+  assert(selectGoldsmith(false,goldsmithAK));
+  assert(hasGoldsmith() && !hasGoldsmith(goldsmithAK));
+  for(const equipped of [['goldsmith','goldsmith'],['goldsmith','other']]) {
+    const data=JSON.parse(backup);
+    data.wallet.equipped=equipped;
+    assert.throws(()=>parseSave(JSON.stringify(data)));
+  }
+});
+
+test('Oriental Pottery costs 3500 and equips independently alongside both Goldsmith skins',async t=>{
+  const {orientalPottery,finishes}=await import('../skin-choice.js');
+  const values=storage(t);
+  const other=finishes.filter(item=>item!==orientalPottery).map(item=>item.id);
+  const balance=coins=>values.set(walletKey,JSON.stringify({coins,owned:other,equipped:other}));
+  balance(3499);
+  assert(!buyGoldsmith(orientalPottery));
+  assert(!selectGoldsmith(true,orientalPottery));
+  balance(3500);
+  assert(buyGoldsmith(orientalPottery));
+  assert.equal(readWallet().coins,0);
+  assert(!buyGoldsmith(orientalPottery));
+  const saved=exportSave();
+  values.clear();
+  restoreSave(parseSave(saved));
+  assert.deepEqual(readWallet().equipped,[...other,orientalPottery.id]);
+  assert(selectGoldsmith(false,orientalPottery));
+  assert.deepEqual(readWallet().equipped,other);
+});
+
+test('Oriental Pottery ACR keeps USP.S equipped across purchases and save transfer',async t=>{
+  const {orientalPottery,orientalPotteryACR:acr}=await import('../skin-choice.js');
+  const values=storage(t);
+  const progress=[{id:'bomb',progress:3},{id:'kills',progress:31},{id:'wins',progress:5}];
+  values.set(walletKey,JSON.stringify({...newWallet(),coins:7000,missions:progress}));
+  assert(buyGoldsmith(orientalPottery));
+  assert.equal(readWallet().coins,3500);
+  assert(buyGoldsmith(acr));
+  assert.equal(readWallet().coins,0);
+  const backup=exportSave();
+  values.clear();
+  restoreSave(parseSave(backup));
+  assert.deepEqual(readWallet().missions,progress);
+  assert(hasGoldsmith(orientalPottery) && hasGoldsmith(acr));
+  assert(selectGoldsmith(false,acr));
+  assert(hasGoldsmith(orientalPottery) && !hasGoldsmith(acr));
 });

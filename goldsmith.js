@@ -1,4 +1,4 @@
-import {hasGoldsmith} from './skin-choice.js';
+import {hasGoldsmith,finishes} from './skin-choice.js';
 import * as T from './vendor/three.module.min.js';
 
 // Softboxes in linear HDR. Three prefilters the map once for each renderer.
@@ -42,18 +42,20 @@ export function polishGoldsmith(root) {
   return root;
 }
 
-export async function loadGoldsmith(loader) {
-  const asset=await loader.loadAsync('./models/Goldsmith-Desert-Eagle.glb?v=1');
-  return polishGoldsmith(asset.scene.getObjectByName('USP'));
+export async function loadGoldsmith(loader,weapon='deagle') {
+  const file=finishes.find(item=>item.weapon===weapon).model;
+  const asset=await loader.loadAsync('./models/'+file+'.glb?v=1');
+  return polishGoldsmith(asset.scene.getObjectByName('AK47')??asset.scene.getObjectByName('USP'));
 }
 
-export async function goldsmithLibrary(loader,stock,active=hasGoldsmith()) {
-  if(!active) return stock;
-  try {
-    const goldsmith=await loadGoldsmith(loader);
-    return {weapon:'deagle',skinRoot:goldsmith,getObjectByName:name=>stock.getObjectByName(name)};
-  } catch {
-    // An optional finish should never block loading a match.
-    return stock;
-  }
+// The range and character viewer can equip both weapons at once.
+// Match libraries request a single variant for each rolled finish.
+export async function goldsmithLibrary(loader,stock,active,weapon='deagle') {
+  const selected=active===undefined?finishes.filter(item=>hasGoldsmith(item)).map(item=>item.weapon):active?[weapon]:[];
+  const skins={};
+  await Promise.all(selected.map(async id=>{
+    try {skins[id]=await loadGoldsmith(loader,id);}
+    catch {} // A missing finish should not disable the other weapon.
+  }));
+  return Object.keys(skins).length?{skins,getObjectByName:name=>stock.getObjectByName(name)}:stock;
 }

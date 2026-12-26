@@ -1,4 +1,4 @@
-import {readWallet,goldsmith,buyGoldsmith,selectGoldsmith,formatCoins} from './skin-choice.js';
+import {readWallet,goldsmith,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from './skin-choice.js';
 
 const coin='<img class="coin" src="coin.svg" alt="xu">';
 export const lockIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>';
@@ -17,28 +17,40 @@ export function updateWallet() {
   }
 }
 
-export function showStore(root,preview) {
-  const {name,image,price,id}=goldsmith;
+export function showStore(root,preview,item=goldsmith) {
+  const {name,image,price,id,weapon}=item;
+  const [series,model]=name.split(' - ');
+  const descriptions={
+    acr:'Đôi hạc dưới trăng, sóng nước trên ốp trước và cành hoa trên băng đạn. Nét lam trên nền sứ trắng điểm viền mạ vàng mảnh.',
+    ak:'Vàng 24K đánh bóng từ thân súng đến băng đạn. Báng, tay cầm và ốp trước bằng gỗ óc chó phủ sơn bóng, khảm sao vàng trên nền men đen.',
+    deagle:'Vàng 24K đánh bóng từ thân súng đến băng đạn. Tay cầm ốp gỗ óc chó, khảm huy hiệu vàng.',
+    usp:'Hạc dưới trăng, cành hoa và sóng nước vẽ màu lam trên nền sứ trắng. Viền mạ vàng mảnh ôm theo đường cong thân súng và ống giảm thanh.'
+  };
   document.title='Shortfuse · Cửa hàng';
   root.innerHTML=`
     <div class="showcase">
-      <div class="eyebrow">Cửa hàng</div>
-      <div class="showroom">
+      <div class="storeTop"><div class="eyebrow">Cửa hàng</div>
+        <div class="storeChoices" aria-label="Skin vũ khí">
+          ${finishes.map(option=>`<a href="#store/${option.weapon}"${option===item?' aria-current="page"':''}>
+            <img src="${option.image}" alt="">${option.name.split(' - ')[1]}</a>`).join('')}
+        </div>
+      </div>
+      <div class="showroom" data-finish="${id}">
         <div class="productVisual">
           <div class="dial" aria-hidden="true"></div>
           <div class="weaponView"><img src="${image}" alt="${name}"></div>
           <div class="rotationTip" hidden><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M10 16c8 1 16-2 16-6s-6-6-12-6S2 6 2 10q0 3 5 5m-1-5 2 5-6 1"/></svg>Kéo để xoay</div>
         </div>
         <div class="productInfo">
-          <div class="productType">Skin súng lục</div>
-          <h1>Goldsmith</h1>
-          <h2>Desert Eagle</h2>
-          <p>Vàng 24K đánh bóng từ thân súng đến băng đạn. Tay cầm ốp gỗ óc chó, khảm huy hiệu vàng.</p>
+          <div class="productType">${weapon==='ak'||weapon==='acr'?'Skin súng trường':'Skin súng lục'}</div>
+          <h1>${series}</h1>
+          <h2>${model}</h2>
+          <p>${descriptions[weapon]}</p>
           <div class="storeAction"></div>
           <div class="purchaseNote" role="status"></div>
         </div>
       </div>
-      <div class="earningNote">${coin}<span>Thưởng <b>12,5% ACS</b> khi đấu xếp hạng và <b>5% ACS</b> ở các chế độ khác. Làm tròn đến xu gần nhất, tối thiểu 1 xu.</span></div>
+      <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua.<br>TDM <b>5% ACS</b>. Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.</span></div>
       <dialog class="purchase" aria-labelledby="purchaseName">
         <div class="eyebrow">Xác nhận mua</div><h2 id="purchaseName">${name}</h2>
         <div class="bill">Giá bán <b>${coin}${formatCoins(price)}</b></div>
@@ -54,11 +66,11 @@ export function showStore(root,preview) {
     action.replaceChildren();
     note.textContent=message;
     if(!wallet) {note.textContent=error;return;}
-    const owned=wallet.owned.includes(id),equipped=wallet.equipped===id;
+    const owned=wallet.owned.includes(id),equipped=equippedIds(wallet).includes(id);
     if(owned) {
-      action.innerHTML=equipped?`<a class="inUse" href="#inventory/deagle">${check}Đang dùng · Xem trong kho →</a>`:
+      action.innerHTML=equipped?`<a class="inUse" href="#inventory/${weapon}">${check}Đang dùng · Xem trong kho →</a>`:
         '<button type="button" class="goldButton">Trang bị</button>';
-      if(!equipped) action.firstElementChild.onclick=()=>render(selectGoldsmith(true)?'Đã trang bị '+name+'.':error);
+      if(!equipped) action.firstElementChild.onclick=()=>render(selectGoldsmith(true,item)?'Đã trang bị '+name+'.':error);
       return;
     }
     const missing=price-wallet.coins;
@@ -77,9 +89,9 @@ export function showStore(root,preview) {
   find('.confirmActions button').onclick=()=>dialog.close();
   find('.confirmActions .goldButton').onclick=()=>{
     dialog.close();
-    try {render(buyGoldsmith()?'Đã mua và trang bị '+name+'.':'');}
+    try {render(buyGoldsmith(item)?'Đã mua và trang bị '+name+'.':'');}
     catch {note.textContent=error;}
   };
   render();
-  preview(find('.weaponView'),'deagle',true);
+  preview(find('.weaponView'),weapon,true);
 }

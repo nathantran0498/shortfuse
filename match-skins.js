@@ -1,11 +1,11 @@
-import {goldsmithLibrary} from './goldsmith.js';
-import {goldsmith,readWallet} from './skin-choice.js';
+import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
+import {finishes,equippedIds,readWallet} from './skin-choice.js';
 
 // Register one entry per skin. A loader returns an arsenal compatible with
 // fitWeapon for that weapon. Bot ownership is independent of the local save.
-export const matchSkins=[
-  {id:goldsmith.id,weapon:'deagle',load:(loader,stock)=>goldsmithLibrary(loader,stock,true)}
-];
+export const matchSkins=finishes.map(({id,weapon})=>({
+  id,weapon,load:(loader,stock)=>goldsmithLibrary(loader,stock,true,weapon)
+}));
 
 // Roll once for each weapon, not for each equip. If everyone rolled the
 // same finish, change one random bot so there is variety even in small teams.
@@ -31,9 +31,8 @@ export async function prepareMatchSkins(loader,stock,player,bots,random=Math.ran
   bots.forEach((bot,i)=>{bot.skinLoadout=sets[i];});
   player.skinLoadout={};
   try {
-    const {equipped}=readWallet();
-    const skin=matchSkins.find(item=>item.id===equipped);
-    if(skin) player.skinLoadout[skin.weapon]=skin.id;
+    const equipped=equippedIds(readWallet());
+    for(const skin of matchSkins) if(equipped.includes(skin.id)) player.skinLoadout[skin.weapon]=skin.id;
   } catch {} // Storage may be disabled. Bots still have their own loadouts.
   const used=new Set([...sets,player.skinLoadout].flatMap(set=>Object.values(set)));
   const variants=new Map();

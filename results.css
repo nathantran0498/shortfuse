@@ -111,3 +111,8 @@
 #results td svg.rankCrest{width:2.35em;height:94%;flex:none}
 #results .standings:has(.rankBadge) th:nth-child(2){width:32%}
 #results .standings:has(.rankBadge) td:nth-child(2){gap:.46em}
+#results .coinReward{position:relative;cursor:help}
+#results .coinDetail{position:absolute;display:none;top:100%;left:0;width:max-content;max-width:70vw;padding:.65em 1em;color:#eafafa;background:#0a1b29;border:1px solid #ffda8170;border-radius:6px;font-size:.87em;line-height:1.8}
+#results .coinReward:is(:hover,:focus) .coinDetail{display:block}
+#results .coinDetail span{display:flex;justify-content:space-between;gap:1.4em}
+#results .coinDetail b{color:#ffda81}

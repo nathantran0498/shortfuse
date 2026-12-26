@@ -1,6 +1,7 @@
 import {crest,rankBadge} from './crests.js';
 import {settleRank} from './ranked.js';
-import {recordMatch} from './player-save.js?v=mist5';
+import {recordMatch,baseCoins} from './player-save.js?v=missions1';
+import {missions,missionReward} from './missions.js';
 import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
 import {agents} from './agents.js?v=port3';
@@ -48,7 +49,7 @@ export function createStandings(viewer,ranked,bomb,standing) {
   return board;
 }
 
-export function showResults(viewer,roster,scores,rounds,play,audio,profile) {
+export function showResults(viewer,roster,scores,rounds,play,audio,profile,completed=[]) {
   const {mode,map,temple,bank}=document.body.dataset;
   const bomb=mode==='defuse';
   const mapId=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port';
@@ -110,8 +111,14 @@ export function showResults(viewer,roster,scores,rounds,play,audio,profile) {
     const earned=recordMatch(viewer,roster,scores,rounds,mapId,standing);
     const reward=document.createElement('span');
     reward.className='coinReward';
-    reward.title=(standing?'12,5':'5')+'% ACS cá nhân, tối thiểu 1 xu';
-    reward.innerHTML=`<img src="coin.svg" alt="">+${earned.toLocaleString('vi-VN')} xu`;
+    const base=baseCoins(mapId,standing,scores,viewer.team);
+    const total=earned+completed.length*missionReward;
+    const lines=[[(standing?'12,5':'5')+'% ACS',earned-base]];
+    if(base) lines.push([ours>theirs?'Thắng trận':'Thua trận',base]);
+    for(const id of completed) lines.push([missions[id].label,missionReward]);
+    reward.tabIndex=0;
+    reward.innerHTML=`<img src="coin.svg" alt="">+${total.toLocaleString('vi-VN')} xu
+      <span class="coinDetail">${lines.map(([label,n])=>`<span>${label}<b>+${n}</b></span>`).join('')}</span>`;
     el('.resultTop img').after(reward);
   } catch {
     const note=document.createElement('div');

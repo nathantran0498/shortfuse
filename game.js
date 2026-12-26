@@ -1,4 +1,4 @@
-import {goldsmithLibrary} from './goldsmith.js';
+import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
 import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
@@ -6,7 +6,7 @@ import {createWeaponPanel,showClock} from './hud.js?v=glyph1';
 import {createRadar} from './radar.js?v=balance7';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=options1';
+import {bindArsenal} from './armory-models.js?v=pottery2';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';

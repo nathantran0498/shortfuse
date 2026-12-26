@@ -90,6 +90,12 @@ export function recentMatches() {
   return validateHistory(JSON.parse(localStorage.getItem(historyKey)??'[]'));
 }
 
+export function baseCoins(map,ranked,scores,team) {
+  if(map==='port' || scores[0]===scores[1]) return 0;
+  const won=scores[team]>scores[1-team];
+  return ranked?(won?50:20):(won?25:10);
+}
+
 // Called once on entry to the final results, never while browsing archived boards.
 export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const history=recentMatches();
@@ -99,7 +105,8 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   history.unshift(match);
   const wallet=readWallet();
   const acs=averageCombatScore(match.roster[match.viewer],match.rounds);
-  const reward=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
+  const combatCoins=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
+  const reward=combatCoins+baseCoins(map,match.ranked,scores,viewer.team);
   wallet.coins+=reward;
   writeEntries([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],

@@ -1,7 +1,7 @@
-import {loadGoldsmith} from './goldsmith.js';
+import {loadGoldsmith} from './goldsmith.js?v=pottery2';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {restWeapon} from './armory-models.js?v=goldsmith1';
+import {restWeapon} from './armory-models.js?v=pottery2';
 import {loadModel} from './game-assets.js?v=scout78';
 import {guns} from './loadout.js?v=damage1';
 
@@ -80,16 +80,17 @@ export async function createStudio() {
     draw();
   };
   canvas.tabIndex=0;
-  let gold,request=0;
+  const gold={};
+  let request=0;
   return {async show(container,id,active=false) {
     const ticket=++request;
     let model;
     if(active) {
       // The skin GLB is self-contained. Its preview doesn't need the full rig.
-      const skin=await (gold??=loadGoldsmith(loader).catch(()=>null));
-      if(!skin) {gold=null;return;}
+      const skin=await (gold[id]??=loadGoldsmith(loader,id).catch(()=>null));
+      if(!skin) {delete gold[id];return;}
       model=skin.clone();
-      model.getObjectByName('FreshMagazine').removeFromParent();
+      model.getObjectByName(guns[id].slot===1?'AKFreshMagazine':'FreshMagazine').removeFromParent();
     } else {
       const [hands,library]=await (stock??=Promise.all(['Hands','Arsenal'].map(name=>loadModel(loader,renderer,name))));
       model=id==='dagger'?hands.scene.getObjectByName('Dagger').clone():restWeapon(hands.scene,id,library.scene);

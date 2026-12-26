@@ -46,6 +46,26 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     drops.clear();
     assert.equal(scene.children.length,0);
 
+    await t.test('Both Oriental Pottery finishes glaze the porcelain and artwork only',async()=>{
+      const {loadGoldsmith}=await import('../goldsmith.js');
+      const assets={loadAsync:async url=>({scene:await load(url.split('/').pop().split('.glb')[0])})};
+      for(const weapon of ['usp','acr']) {
+        const model=await loadGoldsmith(assets,weapon);
+        const coated=new Set();
+        model.traverse(({material})=>{
+          if(!material) return;
+          if(material.name==='White porcelain' || material.name.startsWith('Cobalt glaze')) {
+            assert(material.isMeshPhysicalMaterial && material.envMap);
+            assert.equal(material.metalness,0);
+            assert.equal(material.clearcoat,.88);
+            assert.equal(material.clearcoatRoughness,.13);
+            coated.add(material.name);
+          } else assert(!material.clearcoat);
+        });
+        assert.equal(coated.size,2);
+      }
+    });
+
     await t.test('Bot rolls survive swaps, drops and spectating independently of player ownership',async t=>{
       const {prepareMatchSkins}=await import('../match-skins.js');
       const {bindArsenal,followArsenal}=await import('../armory-models.js');
@@ -60,9 +80,9 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         else delete globalThis.localStorage;
       });
       let loads=0;
-      const loader={loadAsync:async()=>{loads++;return {scene:await load('Goldsmith-Desert-Eagle')};}};
+      const loader={loadAsync:async url=>{loads++;return {scene:await load(url.split('/').pop().split('.glb')[0])};}};
       const player={x:0,z:0},bot={x:0,z:0,team:0},opponent={x:0,z:0,team:1};
-      const rolls=[.95,.05];
+      const rolls=[.95,.05,.05,.95,.05,.95,.95,.05];
       const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
       assert.equal(hasGoldsmith(),false);
       const loose=createDrops(scene,hands,{open:()=>true,clear:()=>true,dropPoint:()=>null},()=>{},library);
@@ -77,6 +97,13 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
           actor.motion.onEquip(2);
           const plate=rig.getObjectByName('USP').getObjectByName('Magazine_plate');
           assert.equal(plate.material.name.startsWith('24K'),actor===bot && id==='deagle');
+          const pottery=actor===opponent && id==='usp';
+          assert.equal(plate.material.name==='White porcelain',pottery);
+          const pistol=rig.getObjectByName('USP');
+          assert.equal(!!pistol.getObjectByName('uspBody'),pottery);
+          assert.equal(!!pistol.getObjectByName('SlideAssembly').getObjectByName('uspSlide'),pottery);
+          for(const part of ['Magazine','FreshMagazine'])
+            assert.equal(!!pistol.getObjectByName(part).getObjectByName('uspRim'),pottery);
         }
         loose.toss(actor,actor.guns[2],0,1);
         const pieces=scene.children.at(-1).children[0].children;
@@ -114,14 +141,92 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       assert(loose.update(1,bot));
       assert.equal(bot.guns[2].skin,'goldsmith');
       assert.equal(scene.children.length,0);
-      assert.equal(loads,1);
+      assert.equal(loads,4);
+      assert.equal(opponent.skinLoadout.ak,'goldsmith-ak');
+      assert.equal(bot.skinLoadout.ak,null);
+      const rifle=library.variants.get('goldsmith-ak');
+      const {fitWeapon,restWeapon}=await import('../armory-models.js');
+      for(const rig of [hands.clone(),driver.clone()]) {
+        for(const [id,parts] of [['ak',rifle],['acr',arsenal],['ak',rifle],['m1a',arsenal],['ak',arsenal]]) {
+          fitWeapon(rig,id,parts);
+          for(const name of ['Rifle','AKCarrier','AKMagazine','AKFreshMagazine']) {
+            const pivot=rig.getObjectByName(name);
+            const finish=pivot.getObjectByName(name+'Finish');
+            assert.equal(!!finish,parts===rifle);
+            if(finish) {
+              assert.equal(finish.position.length(),0);
+              assert(pivot.children.every(c=>c.visible===(c===finish)));
+              assert(finish.children.some(c=>c.material?.name.startsWith('24K') && c.material.envMap));
+            }
+          }
+        }
+        const rest=restWeapon(rig,'ak',rifle);
+        assert(!rest.getObjectByName('AKFreshMagazine'));
+        assert(rest.getObjectByName('AKMagazineFinish'));
+      }
+      const acr=library.variants.get('oriental-pottery-acr');
+      for(const rig of [hands.clone(),driver.clone()]) {
+        const pivot=name=>rig.getObjectByName(name);
+        const mag=pivot('AKMagazine'),spare=pivot('AKFreshMagazine');
+        for(const [id,parts] of [['ak',rifle],['acr',acr],['acr',arsenal],['acr',acr],['mp5',arsenal],['ak',arsenal]]) {
+          fitWeapon(rig,id,parts);
+          const active=parts===acr;
+          assert.equal(pivot('AKMagazine'),mag);
+          assert.equal(pivot('AKFreshMagazine'),spare);
+          assert.equal(pivot('Rifle').visible,id==='ak');
+          if(id==='acr') {
+            assert.equal(pivot('acrBody').children.some(p=>p.material.map && p.material.envMap),active);
+            assert.equal(!!pivot('leftHandle').children[0].material.envMap,active);
+          }
+          for(const socket of [mag,spare]) {
+            const child=socket.children.find(c=>c.userData.variant);
+            if(active) {
+              assert.equal(child.position.length(),0);
+              assert(child.children.some(c=>c.material.map && c.material.envMap));
+            }
+            assert.equal(socket.children.filter(c=>c.userData.variant).length,parts===arsenal && id==='ak'?0:1);
+          }
+        }
+        const rest=restWeapon(rig,'acr',acr);
+        assert(rest.getObjectByName('acrBody'));
+        assert(!rest.getObjectByName('AKFreshMagazine'));
+        assert(!rest.getObjectByName('Rifle'));
+      }
+      loose.toss(bot,freshGun('acr'),0,.3);
+      assert(loose.update(1,player));
+      assert.equal(player.guns[1].skin,'oriental-pottery-acr');
+      assert.deepEqual(player.skinLoadout,{});
+      loose.onDeath(player);
+      loose.clear();
+      const porcelain=library.variants.get('oriental-pottery-usp');
+      for(const rig of [hands.clone(),driver.clone()]) {
+        const rest=restWeapon(rig,'usp',porcelain);
+        assert(!rest.getObjectByName('FreshMagazine'));
+        assert(!rest.getObjectByName('USP_frame'));
+        assert(rest.getObjectByName('uspRim'));
+        assert(rest.getObjectByName('uspBody').children.some(p=>p.material.map && p.material.envMap));
+        assert(rest.getObjectByName('uspSlide').children.some(p=>p.material.map && p.material.envMap));
+      }
+      loose.onDeath(player);
+      loose.clear();
+      loose.toss(opponent,freshGun('usp'),0,.3);
+      assert(loose.update(1,player));
+      assert.equal(player.guns[2].skin,'oriental-pottery-usp');
+      assert.deepEqual(player.skinLoadout,{});
+      loose.clear();
+      opponent.guns[1]=freshGun('ak');
+      loose.toss(opponent,opponent.guns[1],0,.3);
+      assert(loose.update(1,player));
+      assert.equal(player.guns[1].skin,'goldsmith-ak');
+      assert.deepEqual(player.skinLoadout,{});
+      loose.clear();
       wallet={coins:0,owned:['goldsmith'],equipped:null};
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>0);
       assert.deepEqual(player.skinLoadout,{});
       wallet.equipped='goldsmith';
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>.99);
       assert.equal(player.skinLoadout.deagle,'goldsmith');
-      assert.equal(loads,3);
+      assert.equal(loads,12);
       const fallback=await prepareMatchSkins({loadAsync:async()=>{throw Error('offline');}},arsenal,player,[bot]);
       assert.equal(fallback.variants.size,0);
     });

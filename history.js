@@ -1,11 +1,11 @@
 import {rankBadge} from './crests.js';
 import {formatCoins} from './skin-choice.js';
-import {exportSave,parseSave,restoreSave,recentMatches,currentRank,maps} from './player-save.js?v=mist5';
+import {exportSave,parseSave,restoreSave,recentMatches,currentRank,maps} from './player-save.js?v=missions1';
 import {savedName} from './profile.js?v=names1';
 import {agents} from './agents.js?v=options1';
 import {agentIcon} from './avatars.js';
 import {rankMatch} from './scoreboard.js?v=port3';
-import {createStandings,medal} from './results.js?v=mist5';
+import {createStandings,medal} from './results.js?v=missions1';
 
 const el=id=>document.getElementById(id);
 const date=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});

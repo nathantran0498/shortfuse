@@ -1,41 +1,62 @@
+import {validateMissions} from './missions.js';
+
 // Account cosmetics use a separate balance from the buy phase. Keep the
 // balance, ownership and selection together so a purchase needs one write.
 export const walletKey='shortfuse.wallet';
 export const goldsmith={
-  id:'goldsmith',name:'Goldsmith - Desert Eagle',price:4900,image:'models/Goldsmith-Desert-Eagle.webp'
+  id:'goldsmith',weapon:'deagle',name:'Goldsmith - Desert Eagle',price:4900,model:'Goldsmith-Desert-Eagle',image:'models/Goldsmith-Desert-Eagle.webp'
 };
+export const goldsmithAK={
+  id:'goldsmith-ak',weapon:'ak',name:'Goldsmith - AK-47',price:4900,model:'Goldsmith-AK-47',image:'models/Goldsmith-AK-47.webp'
+};
+export const orientalPottery={
+  id:'oriental-pottery-usp',weapon:'usp',name:'Oriental Pottery - USP.S',price:3500,model:'Oriental-Pottery-USP-S',image:'models/Oriental-Pottery-USP-S.webp'
+};
+export const orientalPotteryACR={
+  id:'oriental-pottery-acr',weapon:'acr',name:'Oriental Pottery - ACR',price:3500,model:'Oriental-Pottery-ACR',image:'models/Oriental-Pottery-ACR.webp'
+};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR];
 export const newWallet=()=>({coins:0,owned:[],equipped:null});
 export const formatCoins=n=>n.toLocaleString('vi-VN');
+// Original saves store a single skin ID or null. Keep that representation
+// for zero or one selection and support a separate finish on each weapon.
+export const equippedIds=({equipped})=>equipped===null?[]:Array.isArray(equipped)?equipped:[equipped];
+const itemFor=id=>finishes.find(item=>item.id===id);
 export function validateWallet(wallet) {
-  const {coins,owned,equipped}=wallet;
+  const {coins,owned}=wallet,ids=equippedIds(wallet);
   if(!Number.isSafeInteger(coins) || coins<0 || !Array.isArray(owned) ||
-     owned.length>1 || owned.some(id=>id!==goldsmith.id) ||
-     (equipped!==null && !owned.includes(equipped))) throw new Error('Ví xu không hợp lệ.');
-  return {coins,owned:[...owned],equipped};
+     owned.length>finishes.length || new Set(owned).size!==owned.length || owned.some(id=>!itemFor(id)) ||
+     ids.some(id=>!owned.includes(id)) || new Set(ids.map(id=>itemFor(id).weapon)).size!==ids.length)
+    throw new Error('Ví xu không hợp lệ.');
+  return {coins,owned:[...owned],equipped:ids.length>1?[...ids]:ids[0]??null,
+    ...(wallet.missions===undefined?{}:{missions:validateMissions(wallet.missions)})};
 }
 export function readWallet() {
   const data=localStorage.getItem(walletKey);
   return data===null?newWallet():validateWallet(JSON.parse(data));
 }
-export function hasGoldsmith() {
-  try {return readWallet().equipped===goldsmith.id;}
+export function hasGoldsmith(item=goldsmith) {
+  try {return equippedIds(readWallet()).includes(item.id);}
   catch {return false;}
 }
-export function selectGoldsmith(active) {
-  try {
-    const wallet=readWallet();
-    if(active && !wallet.owned.includes(goldsmith.id)) return false;
-    wallet.equipped=active?goldsmith.id:null;
-    localStorage.setItem(walletKey,JSON.stringify(wallet));
-    return true;
-  } catch {return false;}
-}
-export function buyGoldsmith() {
-  const wallet=readWallet();
-  if(wallet.owned.includes(goldsmith.id) || wallet.coins<goldsmith.price) return false;
-  wallet.coins-=goldsmith.price;
-  wallet.owned.push(goldsmith.id);
-  wallet.equipped=goldsmith.id;
+function equip(wallet,item,active) {
+  const ids=equippedIds(wallet).filter(id=>itemFor(id).weapon!==item.weapon);
+  if(active) ids.push(item.id);
+  wallet.equipped=ids.length>1?ids:ids[0]??null;
   localStorage.setItem(walletKey,JSON.stringify(wallet));
   return true;
+}
+export function selectGoldsmith(active,item=goldsmith) {
+  try {
+    const wallet=readWallet();
+    if(!finishes.includes(item) || (active && !wallet.owned.includes(item.id))) return false;
+    return equip(wallet,item,active);
+  } catch {return false;}
+}
+export function buyGoldsmith(item=goldsmith) {
+  const wallet=readWallet();
+  if(!finishes.includes(item) || wallet.owned.includes(item.id) || wallet.coins<item.price) return false;
+  wallet.coins-=item.price;
+  wallet.owned.push(item.id);
+  return equip(wallet,item,true);
 }

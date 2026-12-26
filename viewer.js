@@ -1,6 +1,6 @@
 import {makeDefuser} from './defuser.js?v=plant1';
 import {defuseTime} from './objective.js';
-import {goldsmithLibrary} from './goldsmith.js';
+import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
 import {weatherMap} from './bruma-preview.js?v=prism1';
 import {weatherPlayer} from './bruma-audio.js';
 import {showCalm} from './amore-motion.js?v=rose2';
@@ -20,7 +20,7 @@ import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
 import {agents,heroes,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
-import {fitWeapon} from './armory-models.js?v=options1';
+import {fitWeapon} from './armory-models.js?v=pottery2';
 import {guns} from './loadout.js?v=options1';
 import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
@@ -229,7 +229,7 @@ try {
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
   let active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
   let section=impact?'impact':previewDefuse?'weapons':'skills',key='Q',perform=false,action,paused=false,age=0;
-  const installed={1:'ak',2:'usp'};
+  const installed={};
   function play(run) {
     paused=!run;
     $('#pause').textContent=paused?'Tiếp tục':'Tạm dừng';

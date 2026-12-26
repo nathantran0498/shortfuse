@@ -25,7 +25,7 @@ function pistolFinish(pistol,skin) {
   if(skin) {
     for(const part of ['Trigger','Hammer','Magazine','FreshMagazine']) {
       pistol.getObjectByName(part).traverse(mesh=>{
-        if(!mesh.isMesh) return;
+        if(!mesh.isMesh || mesh.userData.variant) return;
         if(!restore.has(mesh)) restore.set(mesh,mesh.material);
         mesh.material=skin.getObjectByName(mesh.name).material;
       });
@@ -40,33 +40,51 @@ function pistolFinish(pistol,skin) {
 export function fitWeapon(root,id,library) {
   const find=name=>root.getObjectByName(name);
   if(guns[id].slot===2) {
-    const variant=id!=='usp';
+    // The stock USP is part of the rig. A finished USP supplies its own
+    // ceramic body and moving slide, just like the other pistol variants.
+    const skin=library.skins?.[id];
+    const variant=id!=='usp' || !!skin;
     const pistol=find('USP');
     pistol.userData.weaponId=id;
     for(const child of pistol.children) {
       if(/^(USP_frame|Dust_cover|Breech|Adapter|Suppressor|Sleeve_band|End_cap|Bore)/.test(child.name))
         child.visible=!variant;
     }
-    const skin=id===library.weapon && library.skinRoot;
     const parts=id==='bm93r'?machinePistol(library):skin||library;
-    for(const name of ['Magazine','FreshMagazine'])
-      mount(find(name),id==='bm93r'?'bm93rExtension':null,parts);
+    const extension=id==='bm93r'?'bm93rExtension':skin?.getObjectByName('uspRim')?.name;
+    for(const name of ['Magazine','FreshMagazine']) mount(find(name),extension,parts);
     pistolFinish(pistol,skin);
     mount(pistol,variant?id+'Body':null,parts);
     replace(find('SlideAssembly'),variant?id+'Slide':null,parts);
     return;
   }
   const variant=id!=='ak';
+  const finish=library.skins?.[id];
+  // Keep the animated rig nodes and the original magazine pivots. Only
+  // swap their visual children. M1A also uses the stock carrier.
+  for(const name of ['Rifle','AKCarrier','AKMagazine','AKFreshMagazine']) {
+    const pivot=find(name);
+    const magazine=name==='AKMagazine'||name==='AKFreshMagazine';
+    // AK skins replace the embedded receiver and carrier. ACR skins use
+    // the separate body and left charging handle below, with shared mag pivots.
+    if(finish && (magazine || !variant)) {
+      const model=replace(pivot,magazine?'AKMagazine':name,finish);
+      model.name=name+'Finish';
+      model.position.set(0,0,0);
+    } else if(magazine) {
+      replace(pivot,variant?id+'Mag':null,library);
+    } else if(pivot.children.some(child=>child.userData.variant)) {
+      replace(pivot,null,library);
+    }
+  }
   find('AK47').userData.weaponId=id;
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id==='ak'||id==='m1a';
-  mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,library);
+  mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,finish??library);
   mount(find('BoltTravel'),id==='m700'?'m700Bolt':null,library);
   find('AKFlash').visible=id!=='acr';
   find('AKFlash').position.z=({ak:-.643,acr:-.72,mp5:-.41,m1a:-.746,m700:-.77})[id];
-  for(const name of ['AKMagazine','AKFreshMagazine'])
-    replace(find(name),variant?id+'Mag':null,library);
-  mount(find('AK47'),variant?id+'Body':null,library);
+  mount(find('AK47'),variant?id+'Body':null,finish??library);
 }
 
 export function weaponParts(library,owner,gun) {

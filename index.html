@@ -10,12 +10,13 @@
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="collection.css?v=thumbs1">
-  <link rel="stylesheet" href="results.css?v=rank1">
+  <link rel="stylesheet" href="results.css?v=missions1">
   <link rel="stylesheet" href="history.css?v=rank1">
-  <link rel="stylesheet" href="storefront.css?v=thumbs1">
+  <link rel="stylesheet" href="storefront.css?v=pottery2">
   <link rel="stylesheet" href="play.css">
+  <link rel="stylesheet" href="missions.css">
   <link rel="preload" href="models/squad.webp" as="image">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./skin-choice.js":"./skin-choice.js?v=pottery2"}}</script>
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
@@ -29,6 +30,9 @@
         <a href="#store" data-page="store">Cửa hàng</a>
         <a href="#history" data-page="history">Lịch sử</a>
       </div>
+      <button id="missionButton" type="button" aria-label="Nhiệm vụ" aria-controls="missionPanel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5a1 1 0 0 0-1 1v15h16V6a1 1 0 0 0-1-1h-3M8 3h8v4H8zM8 14l3 3 5-6"/></svg>
+      </button>
       <a class="rangeLink" href="range.html" aria-label="Trường tập bắn" title="Trường tập bắn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg><span>Trường tập bắn</span></a>
       <a id="wallet" href="#store" title="Xu cửa hàng"><img src="coin.svg" alt="Xu"><span>0</span></a>
       <button id="profile" title="Đổi tên"></button>
@@ -144,21 +148,28 @@
     <div class="actions"><button id="useSave">Dùng save này</button><button id="cancelSave">Hủy</button></div>
     <p id="restoreError" role="alert" hidden></p>
   </dialog>
+  <aside id="missionPanel" hidden aria-label="Nhiệm vụ đang làm">
+    <div class="missionHeading">Nhiệm vụ <span>ĐANG THỰC HIỆN</span></div>
+    <div class="missionRows"></div>
+    <p>Hoàn thành một nhiệm vụ để nhận xu và mở nhiệm vụ ngẫu nhiên tiếp theo.</p>
+  </aside>
   <div id="saveMessage" role="status" hidden></div>
   <script type="module">
-    import {showCollection} from './collection.js?v=thumbs1';
-    import {updateWallet} from './storefront.js?v=mist5';
+    import {showCollection} from './collection.js?v=pottery2';
+    import {updateWallet} from './storefront.js?v=pottery2';
+    import {missionPanel} from './mission-panel.js';
     import {walletKey} from './skin-choice.js';
     import {createSettings} from './settings.js';
     import {menuMusic} from './music.js?v=options1';
-    import {currentRank} from './player-save.js?v=mist5';
+    import {currentRank} from './player-save.js?v=missions1';
     import {ranks} from './ranked.js';
     import {rankBadge,crest} from './crests.js';
-    import {setupSaves,showHistory} from './history.js?v=mist5';
+    import {setupSaves,showHistory} from './history.js?v=missions1';
     import {nameField,savedName} from './profile.js?v=names1';
     const el=id=>document.getElementById(id);
     const input=el('nickname'),confirm=nameField(input);
     const nav=document.querySelector('nav');
+    const refreshMissions=missionPanel(el('missionButton'),el('missionPanel'));
     let music;
     const settings=createSettings({onMusic:()=>music?.settings()});
     el('sfGear').onclick=()=>settings.open();
@@ -225,6 +236,7 @@
       }
       el('choices').hidden=page!=='play';
       el('collection').hidden=page==='play' || page==='history';
+      refreshMissions();
       updateWallet();
       el('matchHistory').hidden=page!=='history';
       if(page==='history') {
