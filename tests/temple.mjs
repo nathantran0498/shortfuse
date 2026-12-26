@@ -15,8 +15,12 @@ import {gates} from '../rounds.js';
 import {roundHonors} from '../announcer.js';
 import {metre} from '../skills.js';
 
-const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
-const quay=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
+function modelLayout(name) {
+  const data=readFileSync(new URL(`../models/${name}.glb`,import.meta.url));
+  const {nodes}=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+  return nodes.find(n=>n.name===name).extras;
+}
+const quay=modelLayout('Quay');
 function walk(arena,from,to) {
   const p={...from,height:0};
   let path=0;
@@ -458,6 +462,14 @@ test('Lab has a continuous Long and Short to each site plus a separate pair of M
     assert(main.every(([x,z])=>z<-27 || Math.abs(x)>18));
     assert(short.every(([x,z])=>z>10 || Math.abs(x)<18 && Math.abs(x)>9));
     assert(r.mid.every(([x])=>Math.abs(x)<7));
+    const crossover=r.crossovers[n];
+    const joins=(lane,[x,z])=>lane.some(([u,v])=>x===u && z===v);
+    assert(joins(main,crossover[0]) && joins(short,crossover.at(-1)));
+    verify(crossover.slice(1),crossover[0]);
+    const ends=[crossover[0],crossover.at(-1)].map(([x,z])=>({x,z}));
+    for(const [from,to] of [ends,[ends[1],ends[0]]]) {
+      assert(walk(arena,from,to)<7.5,'Bot took the long way around '+n);
+    }
     verify(link,r.mid.at(-1));
     verify(r.rear[n],r.mid.at(-1));
     for(const path of [main,short,link]){
@@ -470,6 +482,40 @@ test('Lab has a continuous Long and Short to each site plus a separate pair of M
     const lanes=roster.filter(p=>p.team).map(p=>order.assignments.get(p))
       .map(t=>t.lane==='mid'?'mid':t.lane+(t.short?' short':' long'));
     assert.deepEqual(lanes.sort(),['A long','A short','B long','B short','mid']);
+  }
+});
+
+test('Lab crossovers keep solid jambs and stop high jumps at the lintel',()=>{
+  const layout=labLayout(),arena=createArena(layout);
+  assert.equal(layout.canopies.length,2);
+  for(const [x,z,w,d,,bottom] of layout.canopies) {
+    const across=at=>arena.open({x:x-w/2-.5,z:at},{x:x+w/2+.5,z:at},0,1.63,1.63);
+    assert(across(z));
+    for(const side of [-1,1]) {
+      assert(!across(z+side*(d/2+.2)));
+      const start=x+side*(w/2+.1),p={x:start,z,height:bottom-1};
+      arena.move(p,-side*.2,0);
+      assert.equal(p.x,start);
+      p.height=0;
+      arena.move(p,-side*.2,0);
+      assert.notEqual(p.x,start);
+      assert.equal(arena.ceiling(p.x,p.z),bottom);
+    }
+  }
+});
+
+test('Shots cannot slip through narrow seams between walls and cover',()=>{
+  for(const [layout,rays] of [
+    [labLayout(),[[-25.98,-28,-25.98,-24,1.5],[10.02,-4,10.02,-1,1]]],
+    [templeLayout(),[[27,-27.83,31,-27.83,1.5],[-7.98,-14.5,-7.98,-11.5,1.6],[-14,15.9,-18,15.9,1.5]]],
+    [bankLayout(),[[34.13,32,34.13,39,6],[-34.13,32,-34.13,39,-3]]],
+    [quay,[[-7.995,-7,-7.995,-3,1.55],[-24,24.93,-16,24.93,1.6]]],
+    [modelLayout('Port'),[[8.4,11,8.4,16,1],[-8.4,-11,-8.4,-16,1]]]
+  ]) {
+    const arena=createArena(layout);
+    for(const [x,z,u,v,y] of rays) {
+      assert(!arena.open({x,z},{x:u,z:v},0,y,y),layout.name+' seam near '+[x,z]);
+    }
   }
 });
 

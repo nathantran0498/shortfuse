@@ -224,14 +224,14 @@ test('Flash affects both teams according to viewing direction',()=>{
   cast('Q');assert(k.haste>0); // The light does not lock actions.
 });
 test('Miro alarm, grenade, camera and lockdown work on separate timers',()=>{
-  const {a,b,k,cast,step,events,alerts,s}=match('Miro',[[0,-10,9,.6,5]]);
+  const {a,b,k,cast,step,events,alerts,s}=match('Miro',[[0,-7,9,.6,5]]);
   purchaseSkill(a,'Q');purchaseSkill(a,'C');purchaseSkill(a,'C');assert.equal(a.cash,150);
   const bot=cast('Q',-.5);Object.assign(b,{x:0,z:bot.z});
   step(1.26);assert.deepEqual(alerts,[1]);step(2.5);assert.equal(events.at(-1)[1],75);
   const grenade=cast('C',-.55);while(grenade.flying) step(.02);b.z=grenade.z;step(5);
   assert.equal(events.filter(([p,n])=>p===b && n===2).length,50);
   assert(!s.cast(a,'E',0,.24));const cam=cast('E');s.hitObject(cam,50);assert.equal(k.cooldown,45);
-  k.X=8;const lock=cast('X');assert.equal(lock.hp,400);step(10);
+  k.X=8;const lock=cast('X');assert.equal(lock.hp,250);step(10);
   assert.equal(pace(b),.2);assert.equal(rate(b),.2);assert(!k.slow);step(4.02);assert.equal(rate(b),1);
 });
 
@@ -245,7 +245,7 @@ test('No extra purchases while a refundable charge is on the ground',()=>{
 
 test('Lockdown can be destroyed before activation. Stealth detection differs by device.',()=>{
   const {a,b,k,cast,s,step}=match('Miro');
-  k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,399);step(9.99);
+  k.X=8;b.x=7;const lock=cast('X');s.hitObject(lock,249);step(9.99);
   assert(!b.kit.slow);s.hitObject(lock,1);step(.1);assert(!b.kit.slow);
   purchaseSkill(a,'Q');const robot=cast('Q',-.6);step(1.26);
   assert(s.detectable(robot,0,{x:3.5*metre,z:robot.z}));
@@ -471,9 +471,9 @@ test('Reality tether respects aim, cover, range, cooldown, expiry and either end
   for(const who of ['caster','ally','self']) {
     const calls=[];
     const {a,b,c,k,s,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
-    Object.assign(c,{x:0,z:-5.1*metre});
+    Object.assign(c,{x:0,z:-7.01*metre});
     assert(!s.cast(a,'E',0,0));
-    c.z=-5*metre;assert(!s.cast(a,'E',.5,0));assert.equal(k.E,1);
+    c.z=-7*metre;assert(!s.cast(a,'E',.5,0));assert.equal(k.E,1);
     const q=who==='self'?a:c;
     assert(s.cast(a,'E',0,0,false,q));
     assert.equal(k.cooldown,45);assert.equal(q.kit.tether,10);
@@ -687,7 +687,7 @@ test('Dune X is a fixed hollow curtain and each crossing limits sight to 7 m for
 });
 
 for(const [hero,key,range,halfWidth,delay] of [
-  ['Scout','X',18,.725,1.5],['Suture','Q',10,1.125,.28]
+  ['Scout','X',18,1.25,1.5],['Suture','Q',10,1.125,.28]
 ]) {
   test(hero+' beam has flat ends and exact full width on a diagonal',()=>{
     for(const sign of [-1,1]) {
@@ -751,9 +751,9 @@ test('Laser damages destructible cover across its width but not beyond the end',
     const obj={kind:'wall',owner:c,x,z,box,hp:600,age:0};
     s.objects.add(obj);return obj;
   };
-  const inside=wall(.725*metre+.05,-12*metre);
+  const inside=wall(1.25*metre+.05,-12*metre);
   const distant=wall(0,-18*metre-.11);
-  const outside=wall(.725*metre+.11,-10*metre);
+  const outside=wall(1.25*metre+.11,-10*metre);
   k.X=8;cast('X');step(1.5);
   assert.deepEqual([inside.hp,distant.hp,outside.hp],[500,600,600]);
 });
@@ -1114,10 +1114,10 @@ test('Every setup device waits beyond a full round without an expiry timer',()=>
   for(const hero of heroes) for(const key of keys) {
     const kind=kindOf({hero},key);
     if(!canUseDuringBuy(kind)) continue;
-    const {a,k,s,step,cast}=match(hero,[[0,-38,9,.6,5]]);
+    const {a,k,s,step,cast}=match(hero,[[0,-36.7,9,.6,5]]);
     a.z=-29;
     if(!k[key]) assert(purchaseSkill(a,key),kind);
-    const device=cast(key,kind==='trap'?-.7:0,true);
+    const device=cast(key,kind==='trap'||kind==='perfume'?-.7:0,true);
     step(3,true);
     s.tick(27,true);
     for(const dt of [.1,8,45,90]) {
@@ -1133,9 +1133,9 @@ test('Every setup device waits beyond a full round without an expiry timer',()=>
 test('Death exposes and disables all seven setup devices until round cleanup or a fresh TDM life',()=>{
   for(const [hero,key,kind] of [['Miro','Q','alarm'],['Miro','E','camera'],['Scout','E','trap'],
       ['Suture','C','rift'],['Amore','C','atomizer'],['Amore','E','perfume'],['Coda','E','sensor']]) {
-    const {a,b,s,step,cast,alerts,events}=match(hero,[[0,-10,9,.6,5]]);
+    const {a,b,s,step,cast,alerts,events}=match(hero,[[0,-7.7,9,.6,5]]);
     if(key!=='E') assert(purchaseSkill(a,key));
-    const device=cast(key,kind==='trap'?-.7:0);
+    const device=cast(key,kind==='trap'||kind==='perfume'?-.7:0);
     step(3);
     assert.equal(device.kind,kind);
     if(kind==='camera') a.remote=device;
@@ -1340,7 +1340,7 @@ test('Dune Q and the Scout drone can cross both cyclone rims. Only the drone in 
 
 test('Armed setup devices hide just beyond their detection limits, without hiding from allies',()=>{
   for(const [hero,key,limit] of [['Scout','E',1.75],['Miro','Q',3.5],['Miro','E',4],['Amore','C',3],['Coda','E',3.5]]) {
-    const {a,b,cast,step,s}=match(hero,[[0,-8,9,.6,5]]);
+    const {a,b,cast,step,s}=match(hero,[[0,-7.7,9,.6,5]]);
     if(key!=='E') assert(purchaseSkill(a,key));
     const o=cast(key,hero==='Scout'||key==='Q'?-.7:0);
     step(3);
@@ -1350,7 +1350,7 @@ test('Armed setup devices hide just beyond their detection limits, without hidin
     assert(!s.detectable(o,b.team,eye),o.kind);
     assert(s.detectable(o,a.team,eye),o.kind);
   }
-  const {cast,s,b}=match('Amore',[[0,-8,9,.6,5]]);
+  const {cast,s,b}=match('Amore',[[0,-9,9,.6,5]]);
   const perfume=cast('E');
   s.hitObject(perfume,10000);
   assert(s.objects.has(perfume) && s.detectable(perfume,b.team,b));
@@ -1358,7 +1358,7 @@ test('Armed setup devices hide just beyond their detection limits, without hidin
 });
 
 test('Miro camera stays exposed while watched and hides 0.5 s after the latest exit',()=>{
-  const {a,b,cast,step,s}=match('Miro',[[0,-8,9,.6,5]]);
+  const {a,b,cast,step,s}=match('Miro',[[0,-7,9,.6,5]]);
   const o=cast('E'),visible=()=>s.detectable(o,b.team,b);
   assert(!visible());
   a.remote=o;assert(visible());step(2);assert(visible());
@@ -1386,4 +1386,73 @@ test('Scout and Miro have separate trigger distances and a shared 3.25 m pulse b
     if(key==='E') assert(b.kit.reveal && !c.kit.reveal);
     else assert(events.some(([q])=>q===b) && !events.some(([q])=>q===c));
   }
+});
+
+test('Wall mounts and Coda sensor reject points beyond 7 m without spending a charge',()=>{
+  for(const [hero,key,kind] of [['Miro','E','camera'],['Suture','C','rift'],['Amore','C','atomizer'],['Coda','E','sensor']]) {
+    for(const extra of [0,.001]) {
+      const {a,k,s}=match(hero,[[0,-7*metre-extra-.25,8,.5,5]]);
+      k[key]=1;
+      assert.equal(s.preview(a,kind,0,0).valid,!extra,kind);
+      assert.equal(s.cast(a,key,0,0),!extra,kind);
+      assert.equal(k[key],extra?1:0,kind);
+    }
+  }
+  const {a,s,cast}=match('Amore');
+  const preview=s.preview(a,'perfume',0,0);
+  assert.equal(preview.at.z,-7*metre);
+  assert.equal(cast('E').z,preview.at.z);
+});
+
+test('Standard destructible setups survive 39 damage and break at 40',()=>{
+  for(const [hero,key] of [['Scout','E'],['Miro','Q'],['Miro','E'],['Amore','C'],['Coda','E']]) {
+    const {k,s,cast,step}=match(hero,[[0,-7,9,.6,5]]);
+    k[key]=1;
+    const o=cast(key,hero==='Scout'||key==='Q'?-.6:0);
+    step(2);
+    assert(o.box,o.kind);
+    s.hitObject(o,39);
+    assert.equal(o.hp,1,o.kind);
+    s.hitObject(o,1);
+    assert(!s.objects.has(o),o.kind);
+  }
+});
+
+test('Suture X shares 100 HP between the projector and the standing echo',()=>{
+  const calls=[];
+  const {a,b,k,s,cast,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
+  k.X=8;
+  const o=cast('X');
+  const shoot=y=>s.intersect(new Ray(new Vector3(0,y,4),new Vector3(0,0,-1)),5);
+  assert.equal(shoot(1.6),undefined);
+  assert.equal(shoot(.1).o,o);
+  s.hitObject(o,45);
+  step(1.5);
+  assert.equal(shoot(1.6).o,o);
+  assert.equal(s.intersect(new Ray(new Vector3(0,1.63,0),new Vector3(0,0,-1)),5),undefined);
+  s.hitObject(o,54);
+  assert.equal(o.hp,1);
+  s.hitObject(o,1);
+  Object.assign(b,{x:0,z:-4});
+  step(.2);
+  assert(!s.objects.has(o) && !b.kit.reveal);
+  assert.deepEqual(calls,[[a,'x-destroyed']]);
+});
+
+test('Bots use the landing point for Miro X and place a nearby sensor for a distant sound',()=>{
+  const {a,b,k,s}=match('Miro');
+  k.X=8;k.wait=k.E=0;
+  const {at,radius}=s.preview(a,'lock',0,-.4);
+  b.x=0;b.z=at.z-radius-.01;
+  botCast(a,s,b,null,.016);
+  assert.equal(k.X,8);
+  b.z+=.02;k.wait=0;
+  botCast(a,s,b,null,.016);
+  assert.equal(s.owned(a,'lock').radius,12.5*metre);
+  const game=match('Coda');
+  game.k.wait=0;
+  botCast(game.a,game.s,null,{x:0,z:-15*metre},.016);
+  const mount=game.s.owned(game.a,'sensor').path.mount;
+  assert(mount.distanceTo(new Vector3(0,1.63,0))<=7*metre);
+  assert(Math.abs(mount.z+15*metre)<=12*metre);
 });

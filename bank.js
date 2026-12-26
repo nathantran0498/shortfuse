@@ -1,6 +1,6 @@
 import {batch,texture} from './map-geometry.js';
 import * as T from './vendor/three.module.min.js';
-import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H,staffLintel} from './bank-layout.js?v=jump2';
+import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H,staffLintel} from './bank-layout.js?v=walls1';
 
 const pi=Math.PI,brass=0xe4af59,bronze=0x976032,ink=0x14242d,jade=0x145253,
   walnut=0x71382c,oak=0xa65f40,steel=0x537085,chrome=0xa8bdc6,leather=0x852f37,
@@ -72,6 +72,8 @@ export function createBank() {
   }
   floor(-W,W,-L,-25,0xe3ceb4,9);
   floor(-9,9,-25,L,0xafada5);
+  // Close the one-unit step between the high lobby ceiling and the three exits.
+  box(ink,0,8.5,-25,2*W,1,.12);
   function stairs(x1,x2,z1,z2,across) {
     const len=across?x2-x1:z2-z1;
     for(let i=0;i<24;i++) {
@@ -113,7 +115,7 @@ export function createBank() {
   }
   wall(0,-L-.35,2*W,.7);wall(0,L+.35,2*W,.7);
   for(const s of [-1,1]) {
-    wall(s*(W+.35),-20,.7,44);wall(s*(W+.35),18,.7,32);
+    wall(s*(W+.35),-20,.7,44);wall(s*(W+.35),(2+L)/2,.7,L-2);
     for(let z=-37;z<34;z+=7) {
       const y=ground(s*W,z);
       const x=s*(W-.08);
@@ -255,7 +257,7 @@ export function createBank() {
         for(let i=0;i<6;i++) trim(ink,x,y+h*.53,z-d/2+(i+.5)*d/6,w+.03,1.27,d/6-.06);
         break;
       case 'files':
-        for(const a of [-1,1]) file(x+a*w*.25,y,z,w/2-.03,h-.1,d,ink);
+        for(const a of [-1,1]) file(x+a*w*.25,y,z,w/2,h-.1,d,ink);
         box(steel,x,top-.05,z,w,.1,d);
         for(const s of [-1,1]) trim(brass,x+s*w*.38,y+h/2,z,.06,h+.01,d+.09);
         break;
@@ -311,7 +313,7 @@ export function createBank() {
         break;
       default: {
         const teller=prop==='teller',desk=prop==='executive',u=teller?1.2:.88;
-        box(desk?walnut:jade,x,y+u/2,z,w-.1,u,d-.1);
+        box(desk?walnut:jade,x,y+u/2,z,w,u,d);
         box(desk?oak:ivory,x,y+u,z,w,.105,d);
         for(const a of [.13,u-.13]) trim(brass,x,y+a,z,w,.065,d);
         if(teller) {

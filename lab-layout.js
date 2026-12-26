@@ -29,12 +29,20 @@ export function labLayout() {
   }
   for(const z of [-l-.25,l+.25]) box(0,z,2*w+1,.5,labHeight,'edge');
 
-  // Four independent airlocks and a central relay hall. Keep the lane
-  // dividers continuous from the cargo concourse to the site thresholds.
+  // Keep Mid isolated. Each pair of outer lanes shares one marked crossover.
   block(-9,-31,-7,10);
   block(8,-33,10,10);
-  block(18,-29,20,10);
-  block(-18.5,-28,-16.5,10);
+  const canopies=[];
+  for(const [x,from] of [[19,-29],[-17.5,-28]]) {
+    block(x-1,from,x+1,-16);
+    block(x-1,-12,x+1,10);
+    canopies.push([x,-14,2,4,labHeight,3.5]);
+  }
+  function overhead(x,z) {
+    for(const [cx,cz,width,depth,,bottom] of canopies)
+      if(Math.abs(x-cx)<=width/2 && Math.abs(z-cz)<=depth/2) return bottom;
+    return labHeight;
+  }
   rack(-6,-35,5,2.5);bench(10,-38.5,4,1.8);
   rack(1,-30,7,2);
   perch(5.8,-25.8,2.6,2.5,2.55);
@@ -46,21 +54,21 @@ export function labLayout() {
   bench(21.8,-6.1,3.6,1.9);
   block(23.9,3,29,5);
   block(20,8,24.7,10);
-  rack(28.85,-13.9,2.6,1.9);
+  rack(w-1.3,-13.9,2.6,1.9);
   // A Short: pass the sample counter and turn through a narrow clean room.
   block(10,-17,14.2,-14);
   block(13.6,-9,18,-6);
   block(10,0,14.5,2);
   block(14,7,18,10);
-  perch(11.5,-2.45,2.9,2.7,2.58);
+  perch(11.475,-2.45,2.95,2.7,2.58);
 
   // B Long: the outside loading dock widens into a staggered inspection loop.
   block(-28,-19,-22.5,-16);
   block(-25.8,-12,-18.5,-8);
   block(-27.5,-3,-22.3,.5);
   block(-24.3,5,-18.5,10);
-  perch(-20.3,-5.75,3,2.8,2.64);
-  rack(-24.6,-26,2.7,3.2);
+  perch(-20.15,-5.75,3.3,2.8,2.64);
+  rack(-24.65,-26,2.7,3.2);
   // B Short: decontamination booths, with the final door facing the labs.
   block(-13,-18,-9,-15);
   block(-16.5,-11,-12,-8);
@@ -71,7 +79,7 @@ export function labLayout() {
   // Mid: both turns are structural, including above the boost crates.
   block(-7,-20,1,-17);
   block(-1,-12,8,-9);
-  perch(-5.5,-6.8,2.8,3,2.55);
+  perch(-5.55,-6.8,2.9,3,2.55);
   block(-7,-3,1.5,0);
   bench(6,3.5,4,2);
   block(-1.5,7,1.5,31.5);
@@ -88,9 +96,9 @@ export function labLayout() {
     const dz=r*((i+.5)*2/slices-1);
     box(x,z+dz,2*Math.sqrt(r*r-dz*dz),2*r/slices,labHeight,'vessel');
   }
-  perch(16.2,12.1,3.1,3,2.65);
-  rack(28.8,14,2.8,4.5);
-  bench(12.6,20,5.2,2);
+  perch(16.325,11.8,3.35,3.6,2.65);
+  rack(w-1.4,14,2.8,4.5);
+  bench(13.45,20,6.9,2);
   perch(26,27.6,3.5,3,2.54);
   block(9,30,15,32);block(21,30,w,32);
   // B: research tables around the suspended fragment and specimen lockers.
@@ -98,9 +106,9 @@ export function labLayout() {
   bench(-26,17,2.5,5);
   box(-21.8,23,4.2,4.2,labHeight,'reactor');
   bench(-14,23,4.5,1.9);
-  rack(-11.8,16,3.4,2.6);
-  perch(-25.9,21.4,2.6,3.5,2.62);
-  perch(-12.4,27,3.2,3.4,2.57);
+  rack(-11.7,16,3.4,2.6);
+  perch(-25.9,21.25,2.6,3.5,2.62);
+  perch(-12.4,27.3,3.2,3.4,2.57);
   block(-26,28,-19,31);block(-14,29,-7,31);
   // Entrance hall, two security desks and an offset circulation spine.
   block(-6,35,3.5,37.4);
@@ -114,6 +122,10 @@ export function labLayout() {
       A:[[12,-35],[14,-32],[14,-24],[15.4,-19],[15.4,-13],[12.6,-10.4],[12.6,-5.4],[15.4,-3],[15.4,3],[13,5.8],[12,13],[13.3,15.5],[22.8,15.5],[24.5,17]],
       B:[[-10,-37],[-12,-33],[-12,-24],[-14.9,-20],[-14.9,-14.5],[-11,-12.5],[-11,-5.7],[-13.6,-3.2],[-14.8,-2.4],[-14.8,3.4],[-10.8,6],[-10.8,12.6],[-14.3,13.7],[-16,14]]
     },
+    crossovers:{
+      A:[[22,-13.5],[20.5,-14],[17.5,-14],[15.4,-13]],
+      B:[[-20.5,-15],[-19,-14],[-16,-14],[-14.9,-14.5]]
+    },
     mid:[[5.8,-32],[5.8,-29],[3.4,-28],[3.4,-16],[-2.7,-13.6],[-2.7,-8],[-1.4,-6.7],[3.3,-4.4],[3.3,1.5],[2.4,5]],
     links:{A:[[5.9,9],[5.9,15.1],[3.7,16.3],[3.7,23],[6.4,26.1],[14.3,26.1],[21.5,25],[24,23]],
       B:[[-5,5],[-5.7,12],[-5.7,21],[-16,21],[-17,20]]},
@@ -122,7 +134,7 @@ export function labLayout() {
     innerPosts:[[12,25.7,5,25.7],[-12,20.8,-6,20.8]]
   };
   return {name:'Lab',bounds:[w,l],outline:[...west,...east.reverse()],walls,routes,
-    ground:()=>0,overhead:()=>labHeight,
+    ground:()=>0,canopies,overhead,
     sites:[{name:'A',x:25.6,z:20},{name:'B',x:-18,z:17}],
     bomb:[0,-39.5],spawns:[0,3,-3,6,-6].map(x=>[x,43.5]),
     attackSpawns:[0,3,-3,6,-6].map(x=>[x,-44])};

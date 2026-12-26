@@ -148,7 +148,7 @@ test('Speare C occludes the finite cylinder from both sides, only opponents hear
   const o=s.owned(a,'scrambler');
   for(let i=0;i<180 && o.fuse===undefined;i++) step(1);
   near(o.fuse,.45);step(54);
-  assert.equal(o.kind,'staticField');near(o.radius,3.75*metre);
+  assert.equal(o.kind,'staticField');near(o.radius,3.25*metre);near(interference.height,2.75*metre);
   const mesh=createDevice(o);mesh.userData.animate();mesh.userData.dispose();
   for(const p of [a,b,c]) {p.x=o.x;p.z=o.z;}
   step(1);assert(b.kit.jammed && !k.jammed && !c.kit.jammed);
@@ -470,7 +470,7 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
   const world=new Group(),show=placementProjector(world,()=>0);
   for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CEX',Dune:'QX',Bastion:'C'})) {
     for(const key of keys) {
-      const {a,k,s,sounds}=setup(hero,[[0,-8,20,.2,4]]);
+      const {a,k,s,sounds}=setup(hero,[[0,hero==='Amore' && key==='E'?-9:-7.5,20,.2,4]]);
       const kind=kindOf(a,key);
       assert(hasPlacement(kind),kind);
       k[key]=key==='X'?(hero==='Amore'?9:8):1;

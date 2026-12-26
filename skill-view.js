@@ -24,11 +24,11 @@ import {centreHeight,smokeDuration,smokeOpacity,smokeShading,perfumeDelay,perfum
 import {duration,effectBar} from './status-effects.js?v=sonic2';
 import {placementView,hasPlacement} from './placement-view.js?v=options1';
 import {isZone,lockWarning} from './zones.js?v=sphere1';
-import {attachZone,warningIcon} from './zone-view.js?v=sphere1';
+import {attachZone,warningIcon} from './zone-view.js?v=balance7';
 import * as T from './vendor/three.module.min.js';
 import {bindCase} from './case-motion.js?v=throwNow1';
-import {abilityBar} from './skill-icons.js?v=glyph1';
-import {droneTime} from './skills.js?v=mist5';
+import {abilityBar} from './skill-icons.js?v=balance7';
+import {droneTime} from './skills.js?v=balance7';
 import {finish} from './finishes.js';
 import {tacticalMap} from './tactical-map.js?v=options1';
 

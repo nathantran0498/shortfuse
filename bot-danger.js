@@ -1,5 +1,5 @@
 import {distance,feet} from './arena.js';
-import {beams,hitsAgent} from './beams.js?v=scoutLaser1';
+import {beams,hitsAgent} from './beams.js?v=balance7';
 import {barrageDelay,barrageDuration} from './zones.js?v=sphere1';
 import {checkpoint,defuseTime,plantTime} from './objective.js?v=rank1';
 import {angleTo,turnError} from './bot-ai.js?v=guard1';

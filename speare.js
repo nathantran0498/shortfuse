@@ -1,7 +1,7 @@
 import {metre,sand} from './sand.js';
 
 export const surge={range:20*metre,width:9*metre,delay:2,duration:4.25};
-export const interference={radius:3.75*metre,height:2.75*metre,delay:.45,duration:4.5};
+export const interference={radius:3.25*metre,height:2.75*metre,delay:.45,duration:4.5};
 
 export function dashDirection(yaw,keys) {
   const down=k=>Number(!!keys?.has('Key'+k));

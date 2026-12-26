@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {templeLayout,bridge,peakDistance,galleryRoof} from './temple-layout.js?v=cloister1';
+import {templeLayout,bridge,peakDistance,galleryRoof} from './temple-layout.js?v=walls1';
 import {stoneTexture,sky,springWater} from './temple-materials.js?v=cloister1';
 
 // Static architecture is batched by material. No per-block draw calls.
@@ -110,6 +110,12 @@ export function createTemple(world) {
   }
   function pillar(x,z,w,h) {
     const y=layout.ground(x,z),size=h-y;
+    // A square stone key closes the taper against each gallery wall.
+    const canopy=layout.canopies.find(([cx,cz,width,depth])=>Math.abs(x-cx)<width/2 && Math.abs(z-cz)<depth/2);
+    if(canopy) {
+      const face=x+Math.sign(x-canopy[0])*w/2;
+      brick((x+face)/2,y,z,Math.abs(x-face)+.02,size,w*.58,0x817769);
+    }
     brick(x,y,z,w*.88,size,w*.88,0xe3dcd3,.93,8);
     for(const [a,d,t] of [[0,.34,1],[.42,.18,.96],[size-.67,.22,.96],[size-.34,.34,1]]) {
       band(x,y+a,z,w*t,d,w*t,d>.3?dark:bronze,1,8);
@@ -128,6 +134,9 @@ export function createTemple(world) {
     const enamel=perch?(x>0?0x923c28:0x216268):0x324d4c;
     const stoneColor=perch?0xddd3be:0x9cb1ae;
     brick(x,0,z,w,.24,d,0x727674,.97);
+    // Keep a solid core behind the recessed trim all the way to the wall.
+    brick(x,.01,z,w*.6,h-.02,d,stoneColor);
+    brick(x,.01,z,w,h-.02,d*.6,stoneColor);
     brick(x,.24,z,w-.08,h-.66,d-.08,stoneColor);
     band(x,.25,z,w-.04,.09,d-.04,dark);
     band(x,h-.47,z,w-.04,.16,d-.04,enamel);

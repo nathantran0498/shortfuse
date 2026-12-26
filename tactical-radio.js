@@ -1,4 +1,4 @@
-import {briefing,commitPlan,counterPlan,go,proficiency,signalFor} from './radio-strategy.js?v=team3';
+import {briefing,commitPlan,counterPlan,go,proficiency,signalFor} from './radio-strategy.js?v=plant1';
 import {radioLabels} from './radio-lines.js';
 
 export const radioOptions=[...Object.keys(radioLabels),'cancel'];
@@ -132,13 +132,19 @@ export function createRadio(player,roster,voices,render) {
         proposal.applied=true;
       }
     };
+    const suggestion=order?.calls?.[team].suggestion;
+    const revised=suggestion?.revised && suggestion.until>now && !buying && !objective?.site;
+    if(revised && call && call.actor!==player && call.key!==suggestion.key) {
+      // Do not acknowledge the previous bot call after its route has failed.
+      call=accepted=null;
+      draw();
+    }
     if(accepted) {
       if(accepted===call) apply(call,context());
       accepted=null;
     }
     if(open) return;
-    const suggestion=order?.calls?.[team].suggestion;
-    const fresh=!buying && !objective?.site && suggestion?.until>now &&
+    const fresh=revised || !buying && !objective?.site && suggestion?.until>now &&
       suggestion.key!==lastProposal && time>=nextCall-8;
     if(call ? !call.awaiting || time<call.replyAt : !fresh && time<nextCall) return;
     const bots=squad.filter(p=>p!==call?.actor &&
@@ -186,10 +192,14 @@ export function createRadio(player,roster,voices,render) {
       }
       return;
     }
-    if(fresh && !declined) {
+    if(fresh && (!declined || revised)) {
       const speaker=suggestion.key==='lurk'?bots.find(p=>order.assignments.get(p)?.flank):
         bots.includes(lead)?lead:bots[0];
       if(speaker && !counterPlan({actor:speaker,key:suggestion.key},ctx) && send(speaker,suggestion.key)) {
+        if(revised) {
+          call.applied=true;
+          suggestion.until=now;
+        }
         lastProposal=suggestion.key;
         announced.add(lastProposal);
         return;

@@ -1,15 +1,15 @@
-import {setupRanges} from './setup-ranges.js';
+import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {keyLabel} from './controls.js';
 import {lensY} from './remote-effects.js';
-import {aftershock} from './coda-motion.js?v=rank1';
+import {aftershock,sensor} from './coda-motion.js?v=balance7';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {beams} from './beams.js?v=scoutLaser1';
+import {beams} from './beams.js?v=balance7';
 import {castMotion,usesDevice} from './cast-motion.js?v=throwNow1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
-import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=setup6';
-import {holdDevice} from './skill-view.js?v=rank1';
+import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=balance7';
+import {holdDevice} from './skill-view.js?v=balance7';
 import {distance} from './arena.js?v=port3';
 
 function watchCamera(p,camera) {
@@ -60,8 +60,10 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       const target=active.map?active.targets:active.target;
       if(active.triggered || skills.cast(player,key,yaw,pitch,match?.buying,target)) return true;
       active.release=false;
-      notify(kind==='atomizer'?'Ngắm mặt tường cao tối đa 2,8 m':kind==='camera'?'Ngắm tường trong tầm, cao tối đa 2,75 m':
-        kind==='tether'?'Đứng trên mặt đất và ngắm đồng đội trong 5 m':'Không thể đặt ở đây');
+      const wallHint=`Ngắm tường trong ${placementRange} m`;
+      notify(kind==='atomizer'?wallHint+', cao tối đa 2,8 m':kind==='camera'?wallHint+', cao tối đa 2,75 m':
+        kind==='rift'?wallHint:kind==='sensor'?`Ngắm bề mặt trong ${placementRange} m`:
+        kind==='tether'?`Đứng trên mặt đất và ngắm đồng đội trong ${placementRange} m`:'Không thể đặt ở đây');
       return false;
     },true);
     if(!playing) {
@@ -240,8 +242,21 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     return skills.cast(p,key,angle,pitch,false,goal);
   };
   const throwAt=key=>use(key,floorPitch,true);
-  if(target && k.X===full(p) && (p.hero!=='Vitra'||range<=optics.range*metre) && (p.hero!=='Coda' || (d<=aftershock.range && Math.abs(dy)<=aftershock.height)) && (p.hero!=='Speare' || d<=20*metre) && (p.hero!=='Scout' || range<=beams.laser.range*metre) &&
-      use('X',p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4)) {k.wait=2;return;}
+  if(target && k.X===full(p)) {
+    const pitch=p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4;
+    const inReach=()=>{
+      if(p.hero==='Miro') {
+        const {valid,at,radius}=skills.preview(p,'lock',yaw,pitch);
+        return valid && Math.hypot(distance(at,target),at.y-(target.ground||0)-(target.height||0))<=radius;
+      }
+      if(p.hero==='Vitra') return range<=optics.range*metre;
+      if(p.hero==='Coda') return d<=aftershock.range && Math.abs(dy)<=aftershock.height;
+      if(p.hero==='Speare') return d<=20*metre;
+      if(p.hero==='Scout') return range<=beams.laser.range*metre;
+      return true;
+    };
+    if(inReach() && use('X',pitch)) {k.wait=2;return;}
+  }
   if(p.hero==='Vitra') {
     const back=skills.owned(p,'anchor');
     if(back && p.hp<48 && distance(p,back)>2*metre) use('E');
@@ -249,9 +264,12 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(!back && k.E && goal && !target) use('E');
     else if(k.C && d>5*metre && canThrow) throwAt('C');
   } else if(p.hero==='Coda') {
-    if(k.E && goal) use('E',floorPitch);
-    else if(k.C && goal && canThrow) throwAt('C');
-    else if(k.Q && !target && !skills.owned(p,'footdisc')) use('Q');
+    // A far contact can still be heard from a nearby floor mount.
+    const pitch=Math.min(floorPitch,-Math.asin(Math.min(1,(1.64+(p.height||0)-.44*(p.duck||0))/sensor.castRange)));
+    const mount=k.E && goal && d<=sensor.castRange+sensor.range && skills.preview(p,'sensor',yaw,pitch);
+    const placed=mount?.valid && distance(mount.at,goal)<=sensor.range && use('E',pitch);
+    if(!placed && k.C && goal && canThrow) throwAt('C');
+    else if(!placed && k.Q && !target && !skills.owned(p,'footdisc')) use('Q');
   } else if(p.hero==='Amore') {
     const device=skills.owned(p,'perfume');
     if(target && k.Q) use('Q');

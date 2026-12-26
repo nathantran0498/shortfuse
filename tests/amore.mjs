@@ -51,7 +51,7 @@ test('Atomizer arms during setup, locks in its cone and fires separate jets ever
   assert(cast('C',true));a.x=-8;
   Object.assign(b,{x:0,z:21});Object.assign(c,{x:3,z:20});
   const o=s.owned(a,'atomizer');
-  assert.equal(o.hp,80);
+  assert.equal(o.hp,40);
   const device=createDevice(o),led=device.getObjectByName('ArmLight');
   step(.99);assert(!o.locks);
   device.userData.animate();assert.equal(led.material.color.getHex(),0xff1936);
@@ -70,7 +70,7 @@ test('Atomizer arms during setup, locks in its cone and fires separate jets ever
   Object.assign(ally,{x:0,z:17,lookYaw:Math.PI});
   step(.5);assert(ally.kit.flash && !ally.kit.reveal);
   assert(!b.kit.flash && c.kit.flash);
-  s.hitObject(o,79);assert.equal(o.hp,1);
+  s.hitObject(o,39);assert.equal(o.hp,1);
   s.hitObject(o,1);assert(!s.owned(a,'atomizer'));
 });
 
@@ -272,4 +272,18 @@ test('Diffuser blooms from the nozzle during its fuse, with no early debuff, and
   assert(Math.abs(smokeOpacity(15.825,o.duration)-.5)<1e-6);
   assert.equal(smokeOpacity(16,o.duration),0);
   device.userData.dispose();
+});
+
+test('Wild Mist expires at 20 s including growth, even if death starts a late fade',()=>{
+  for(const alive of [true,false]) {
+    const {a,s,step,cast}=demo();
+    a.kit.X=9;
+    assert(cast('X'));
+    step(19);
+    if(!alive) a.hp=0;
+    step(.99);
+    assert(s.owned(a,'wild'));
+    step(.01);
+    assert(!s.owned(a,'wild'));
+  }
 });

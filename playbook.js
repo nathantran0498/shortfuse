@@ -4,8 +4,8 @@ import {stationDefense,deployDefense} from './defense.js?v=team3';
 import {agents} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {personality,adjustConfidence} from './bot-profile.js?v=mist5';
-import {attackStyle,planRound} from './tactics.js?v=team3';
-import {coordinate} from './squad.js?v=igl1';
+import {attackStyle,planRound} from './tactics.js?v=plant1';
+import {coordinate,updateApproach,rethinkEntry,reviseCall} from './squad.js?v=plant1';
 import {checkpoint,defuseTime} from './objective.js?v=rank1';
 
 const point=o=>({x:o.x,z:o.z});
@@ -163,6 +163,11 @@ export function directTeam(order,team,allies,marks,objective,now,left) {
   const bots=c.bots.filter(p=>p.hp);
   const carrier=team?objective.carrier:null;
   const task=p=>order.assignments.get(p);
+  if(team) {
+    updateApproach(order,allies,marks,objective,now);
+    const key=rethinkEntry(order,bots,marks,objective,now,left);
+    if(key) reviseCall(c,key,now);
+  }
   if(!objective.site) {
     if(team && order.style==='fake' && !c.switched && (now>14 || now>c.firstContact+2)) {
       c.switched=true;

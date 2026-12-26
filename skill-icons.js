@@ -1,6 +1,6 @@
 import {keyLabel,bindingRevision} from './controls.js';
 import {agents,keys} from './agents.js?v=options1';
-import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=rank1';
+import {satchelFuse,satchelReady,droneTime,laserTime,effectWindow} from './skills.js?v=balance7';
 import {optics} from './vitra.js?v=optics1';
 import {sand} from './sand.js';
 import {duration,effectFraction} from './status-effects.js?v=rose2';

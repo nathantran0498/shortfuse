@@ -1,9 +1,10 @@
 import {Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=throw21';
+import {placementRange} from './setup-ranges.js?v=balance7';
 import {metre} from './sand.js';
 
 export const aftershock={range:18*metre,halfAngle:35*Math.PI/180,radius:2.5*metre,height:2*metre,delay:1.5};
-export const sensor={range:12*metre,speed:26*metre,arm:1.25};
+export const sensor={castRange:placementRange*metre,range:12*metre,speed:26*metre,arm:1.25};
 export const interrupter={range:throwRange*metre,fuse:.5,radius:7.5*metre,sweep:.6,disable:4};
 const up=new Vector3(0,1,0);
 const skin=.0001;
@@ -64,14 +65,16 @@ function contact(from,delta,walls,radius,arena) {
 }
 
 export function fireSensor(origin,direction,walls,arena,surface) {
-  const velocity=direction.clone().normalize().multiplyScalar(sensor.speed);
-  // Trace the full shot once, then resolve the time of impact within a frame.
-  const delta=velocity.clone().multiplyScalar(5);
-  const face=surface?.hasGeometry && surface.trace(origin,direction,delta.length());
+  const dir=direction.clone().normalize();
+  // Allow roundoff at the endpoint of the sweep without extending the flight.
+  const delta=dir.clone().multiplyScalar(sensor.castRange+1e-8);
+  const face=surface?.hasGeometry && surface.trace(origin,dir,delta.length());
   const hit=face?{fraction:origin.distanceTo(face.pos)/delta.length(),normal:face.normal}:contact(origin,delta,walls,0,arena);
   if(face?.box?.gate) return null;
   if(!hit) return null;
-  const impact=5*hit.fraction, mount=origin.clone().addScaledVector(velocity,impact);
+  const velocity=dir.multiplyScalar(sensor.speed);
+  const impact=Math.min(sensor.castRange,delta.length()*hit.fraction)/sensor.speed;
+  const mount=origin.clone().addScaledVector(velocity,impact);
   if(surface && Math.abs(hit.normal.y)<.95 && !surface.supported({pos:mount,normal:hit.normal},.09)) return null;
   const ready=impact+sensor.arm;
   return {impact,ready,mount,normal:hit.normal,support:face?.box?.panel?face.box:undefined,

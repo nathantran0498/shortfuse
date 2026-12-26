@@ -1,19 +1,19 @@
-import {setupRanges} from './setup-ranges.js';
+import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {mountSurface,seamPoint} from './mount-surface.js';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
-import {aftershock} from './coda-motion.js?v=rank1';
-import {acousticKit,codaKinds} from './coda.js?v=rank1';
-import {perfumeDevices,shapeWild,crossesWild,updateWild,atomizerRange,atomizerHalfAngle} from './amore.js?v=setup4';
-import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js';
+import {aftershock} from './coda-motion.js?v=balance7';
+import {acousticKit,codaKinds} from './coda.js?v=balance7';
+import {perfumeDevices,shapeWild,crossesWild,updateWild,wildDuration,atomizerRange,atomizerHalfAngle} from './amore.js?v=balance7';
+import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js?v=balance7';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
-import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=scoutLaser1';
+import {beams,initBeam,hitsAgent,hitsDevice} from './beams.js?v=balance7';
 import {cameraSees} from './spotting.js?v=speare1';
 import {normalFov} from './scope.js';
 import {duration} from './status-effects.js?v=rose2';
 import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from './smoke.js?v=mist5';
-import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=sphere1';
+import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from './zones.js?v=balance7';
 import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from './vendor/three.module.min.js';
 import {lensY,limitedSight} from './remote-effects.js';
 import {agents,full,useSkill,tickKit,pace} from './agents.js?v=options1';
@@ -27,7 +27,7 @@ import {stormEnd,stormDistance,inCyclone,coldBoundary,pressureField} from './bru
 const setupSkills=new Set(['alarm','camera','trap','rift','atomizer','perfume','sensor']);
 export const satchelFuse=5,droneTime=8,laserTime=10;
 const lifetimes={
-  cyclone:stormEnd,pressure:.8,wall:45,rift:6,grenade:5,lock:lockDelay,barrage:barrageDelay+barrageDuration,
+  wild:wildDuration,cyclone:stormEnd,pressure:.8,wall:45,rift:6,grenade:5,lock:lockDelay,barrage:barrageDelay+barrageDuration,
   staticField:interference.duration,smoke:smokeDuration,
   sandwall:sand.wallTime,sandstorm:sand.stormTime,quicksand:sand.slowTime
 };
@@ -62,7 +62,7 @@ const type={
   Miro:{Q:'alarm',C:'grenade',E:'camera',X:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
-const strength={atomizer:80,wall:wallHealth,lock:lockHealth,drone:40,camera:30,trap:20,alarm:35};
+const strength={atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40,echo:100};
 export const bastionRange=21;
 const deviceRange=6.5;
 export const throwRanges={
@@ -71,7 +71,7 @@ export const throwRanges={
   grenade:throwRange,quicksand:throwRange,sandorb:throwRange,trap:deviceRange
 };
 export const throwable=kind=>Object.hasOwn(throwRanges,kind);
-export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:3.75,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:24,alarm:setupRanges.alarm.effect,trap:setupRanges.trap.effect,satchel:4.5,grenade:4.5};
+export const radii={cyclone:12,coldSmoke:smokeRadius,pressure:3.6,optic:optics.range,perfume:smokeRadius,wild:15,shockorb:4.25,scrambler:interference.radius/metre,quicksand:4.75,sandorb:smokeRadius,sandstorm:10.5,smoke:smokeRadius,barrage:5.25,lock:12.5,alarm:setupRanges.alarm.effect,trap:setupRanges.trap.effect,satchel:4.5,grenade:4.5};
 const vec=p=>v(p.x,p.y??0,p.z);
 const eyes=p=>v(p.x,p.controlled?lensY(p):1.63+feet(p)-.44*p.duck,p.z);
 const forward=(yaw,pitch=0)=>v(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -213,11 +213,16 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   function hitObject(o,value) {
     if(o.hp===undefined || !objects.has(o)) return;
     o.hp-=value;
-    if(o.hp<=0) remove(o);
+    if(o.hp<=0) {
+      remove(o);
+      if(o.kind==='echo') onFollowUp?.(o.owner,'x-destroyed');
+    }
   }
   function intersect(ray,max) {
     let found;
     for(const o of objects) {
+      // A caster may still be standing inside their own decoy.
+      if(o.kind==='echo' && o.box.containsPoint(ray.origin)) continue;
       if(o.box && intersectCover(ray,o.box,contact)) {
         const d=ray.origin.distanceTo(contact);
         if(d<=max+.0001) {max=d;found={o,d};}
@@ -261,8 +266,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   // Resolve both the hologram and the real click against current obstacles.
   function placement(p,kind,yaw,pitch,buying,wallYaw=yaw) {
     if(kind==='rift' || kind==='camera' || kind==='atomizer') {
-      const start=eyes(p),hit=surface.trace(start,forward(yaw,pitch),12*metre);
-      const reason='Chọn mặt tường đủ phẳng trong phạm vi 12 m';
+      const start=eyes(p),hit=surface.trace(start,forward(yaw,pitch),placementRange*metre);
+      const reason=`Chọn mặt tường đủ phẳng trong phạm vi ${placementRange} m`;
       if(!hit || hit.box?.gate || hit.box?.transparent || Math.abs(hit.normal.y)>.95 ||
          hit.pos.y>arena.ceiling(hit.pos.x,hit.pos.z)) return {valid:false,reason};
       const {pos,normal}=hit,base=Math.atan2(-normal.x,-normal.z),tilt=Math.asin(normal.y);
@@ -297,7 +302,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       return {valid:valid && allowed,reason:!flat?reason:!allowed?'Ngoài khu vực mua đồ':camera?'Chọn mặt tường cao tối đa 2,75 m':'Chọn mặt tường cao tối đa 2,8 m',
         at:{x:pivot.x,y:pivot.y,z:pivot.z,yaw:base,base,tilt,pitch:tilt,support,w:.29,h:.3,d:.29}};
     }
-    const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='drone'?1:kind==='wall'?5:6);
+    const pos=floor(p,yaw,pitch,kind==='alarm'?deviceRange*metre:kind==='perfume'?placementRange*metre:kind==='drone'?1:kind==='wall'?5:6);
     const at={x:pos.x,z:pos.z,y:pos.y};
     let valid=canPlace(pos,buying,p) && arena.open(p,pos,.14);
     if(kind==='wall') {
@@ -340,7 +345,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       return {valid:true,at,width:sand.wallWidth,travel:sand.wallTravel};
     }
     const valid=p.height<=.05 && arena.clear(p.x,p.z);
-    if(kind==='tether') return {valid:valid && !p.kit.tether,at};
+    if(kind==='tether') return {kind,valid:valid && !p.kit.tether,at,radius:placementRange*metre};
     return {valid,at,halfAngle:Math.atan(Math.tan(normalFov*Math.PI/360)*(p.eyes?.aspect||p.aspect||16/9)),range:24*metre};
   }
   // The hologram and live projectile share the same integration and collisions.
@@ -368,7 +373,7 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     if(kind!=='trap') {
       const result=placement(p,kind,yaw,pitch,buying,wallYaw);
       if(kind==='atomizer') Object.assign(result,{range:atomizerRange,halfAngle:atomizerHalfAngle});
-      if(kind==='perfume') result.radius=radii.perfume*metre;
+      if(kind==='perfume'||kind==='lock') return {...result,kind,radius:radii[kind]*metre};
       return result;
     }
     const probe={kind,owner:p,...launch(p,kind,yaw,pitch,shortThrow)};
@@ -486,6 +491,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
       ally.kit.tether=duration.tether;
     } else if(kind==='echo') {
       if(p.height>.05 || !arena.clear(p.x,p.z)) return rejectPlacement(p);
+      // The projector is vulnerable before the full-size decoy appears.
+      Object.assign(o,{w:.2,h:.18,d:.2});
       o.pitch=pitch;
       o.slot=p.guns?.[1]?1:2;
       o.weapon=p.guns?.[o.slot]?.id||'usp';
@@ -540,8 +547,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   }
   function aimedAlly(p,yaw,pitch) {
     const start=eyes(p),dir=forward(yaw,pitch);
-    return roster.filter(q=>q!==p && q.hp && q.team===p.team && within(p,q,5) &&
-      aimed(start,dir,q,5*metre) && arena.open(p,q) && !blocked(p,q))
+    return roster.filter(q=>q!==p && q.hp && q.team===p.team && within(p,q,placementRange) &&
+      aimed(start,dir,q,placementRange*metre) && arena.open(p,q) && !blocked(p,q))
       .sort((a,b)=>distance(p,a)-distance(p,b))[0];
   }
   function tetherFor(p) {
@@ -1063,7 +1070,13 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
               onFollowUp?.(p,'x-destroyed');
             }
           }
-          else if(t>=1.5) {o.active=true;scanEcho(o);}
+          else if(t>=1.5) {
+            if(!o.active) {
+              Object.assign(o,{active:true,w:.62,h:1.86,d:.62});
+              o.box=boxFor(o);
+            }
+            scanEcho(o);
+          }
           break;
         case 'drone': if(t>=droneTime || !p.hp) remove(o);break;
         case 'wall': if(t>=lifetimes.wall) remove(o);break;

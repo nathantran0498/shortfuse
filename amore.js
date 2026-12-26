@@ -4,6 +4,7 @@ import {metre} from './sand.js';
 import {feet} from './arena.js?v=fort1';
 import {intersectCover} from './wall-box.js?v=speare1';
 
+export const wildDuration=20;
 export const atomizerRange=12*metre,atomizerHalfAngle=50*Math.PI/180;
 const range=atomizerRange,halfCone=Math.cos(atomizerHalfAngle);
 const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
@@ -122,6 +123,7 @@ export function crossesWild(a,b,o) {
   return false;
 }
 export function updateWild(o,dt,roster,remove) {
+  if(o.age+1e-8>=wildDuration) return remove(o);
   if(!o.owner.hp || o.fading) {
     o.fading=true;
     o.opacity=Math.max(0,o.opacity-dt/2);

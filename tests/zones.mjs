@@ -40,6 +40,7 @@ test('Barrage warning changes phase on the first strike and ends after 12 impact
 
 test('Lock countdown follows the same time as its effect and ignores allies',()=>{
   const {owner,observer,s,zone}=demo('Miro');
+  assert.equal(zone.radius,12.5*metre);
   const friendly=zoneState(zone,owner);
   assert(!friendly.dangerous && friendly.inside);
   assert.equal(friendly.remaining,10);
@@ -77,7 +78,7 @@ test('Only Miro devices notify allies and opponents, regardless of distance',()=
   assert.equal(zoneLabel(demo('Bastion').zone,observer),null);
 });
 
-test('Miro measures the same 24 m sphere for a jumper, a bridge and a device above a target',()=>{
+test('Miro measures the same 12.5 m sphere for a jumper, a bridge and a device above a target',()=>{
   for(const [base,ground,jump,inside] of [[0,3.2,0,false],[3.2,0,0,false],[0,0,3,false],[3.2,3.2,0,true]]) {
     const {observer,s,zone}=demo('Miro');
     zone.y=base;
@@ -100,6 +101,6 @@ test('warning follows entry, exit, re-entry and device destruction without marki
   assert.equal(lockWarning(s.objects,observer),0);
   observer.x-=2;
   assert.equal(lockWarning(s.objects,observer),.7);
-  s.hitObject(zone,400);
+  s.hitObject(zone,250);
   assert.equal(lockWarning(s.objects,observer),0);
 });

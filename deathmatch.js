@@ -1,29 +1,29 @@
 import {noteRelease} from './teamplay.js?v=team3';
 import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=mist5';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
-import {signalFor} from './radio-strategy.js?v=team3';
-import {avoidDanger} from './bot-danger.js';
+import {signalFor} from './radio-strategy.js?v=plant1';
+import {avoidDanger} from './bot-danger.js?v=balance7';
 import {seamPoint} from './mount-surface.js';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js';
 import {viewKit,limitedSight} from './remote-effects.js';
 import {createHitZones} from './hit-zones.js?v=combat1';
 import {suppress} from './bot-concealment.js?v=mist5';
-import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=setup6';
-import {restockBot} from './bot-utility.js?v=setup6';
-import {engage,retreat,navigate,disengage} from './bot-movement.js?v=mist5';
-import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=mist5';
+import {missionFor,shouldWork,chooseAction} from './bot-turn.js?v=plant1';
+import {restockBot} from './bot-utility.js?v=balance7';
+import {engage,retreat,navigate,disengage} from './bot-movement.js?v=plant1';
+import {createStaff,callRound,directTeam,finishCalls,reportCast} from './playbook.js?v=plant1';
 import {TeamDeathmatch} from './tdm.js?v=port3';
 import {createPortHud} from './port-hud.js?v=glyph1';
 
-import {createRadio,radioMenu} from './tactical-radio.js?v=team3';
+import {createRadio,radioMenu} from './tactical-radio.js?v=plant1';
 import {createComms} from './comms.js';
 import {showCalm} from './amore-motion.js?v=rose2';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {alloyAge} from './bastion-motion.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
 import {updateGloves} from './myth-motion.js';
-import {reportLoss} from './squad.js?v=igl1';
+import {reportLoss} from './squad.js?v=plant1';
 import {inspectDevice,navigationMap} from './bot-perception.js?v=setup6';
 import {createCasings} from './casings.js';
 import {localTravel,swayStrength,swayWeapon} from './locomotion.js?v=vitra78';
@@ -36,19 +36,19 @@ import {thermalPass,concussionPass} from './vision.js?v=spectate1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=setup6';
-import {skillView,holdDevice} from './skill-view.js?v=mist5';
-import {casting,remoteView} from './casting.js?v=setup6';
+import {createSkills,metre,kindOf} from './skills.js?v=balance7';
+import {skillView,holdDevice} from './skill-view.js?v=balance7';
+import {casting,remoteView} from './casting.js?v=balance7';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
-import {prepareDefense} from './tactics.js?v=team3';
+import {prepareDefense} from './tactics.js?v=plant1';
 import {chooseRoster,teamSize} from './draft.js?v=glyph1';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {audibility} from './acoustics.js?v=duneSand2';
-import {createRadar} from './radar.js?v=radar3';
+import {createRadar} from './radar.js?v=balance7';
 import {cameraSees,createSpotting} from './spotting.js?v=igl1';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=mist5';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from './bot-ai.js?v=plant1';
 import {createAnnouncer} from './announcer.js?v=rank1';
-import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
+import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=glyph1';
@@ -60,7 +60,7 @@ import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=rank1';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=half4';
 import {createBarriers} from './barriers.js?v=port3';
-import {createCase,signs} from './quay.js?v=options1';
+import {createCase,signs} from './quay.js?v=plant1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
@@ -74,7 +74,7 @@ import {actionCode,keyLabel} from './controls.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
 import {freshGun,currentGun,damageAt,guns,store,money,pistolCash,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=economy2';
 import {createDrops} from './drops.js?v=options1';
-import {loadModel,armModel} from './game-assets.js?v=port3';
+import {loadModel,armModel} from './game-assets.js?v=walls1';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -255,6 +255,7 @@ function spawn(p,respawning=false) {
   if(respawning) arena.separate(p);
   p.chest.rotation.x=0;
   p.pulse=null;
+  p.disarming=null;
   p.lightGesture=null;
   p.model.reaction.reset();
   p.motion.reset();
@@ -419,6 +420,7 @@ function pause(end=false) {
   state=end?'end':'paused';
   keys.clear();
   objective?.interrupt(player);
+  stowTerminal(player);
   drag=held=false;
   if(document.pointerLockElement===canvas) document.exitPointerLock();
   if(end) audio.endMatch();
@@ -496,7 +498,7 @@ function deathCamera(dt=0,step=0) {
     }
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.z=0;
-    observer.hands.rotation.x=objective.worker===p && !p.team?-.44*p.duck:0;
+    observer.hands.rotation.x=0;
     swayGrip(p,observer.hands,p.bob);
     if(p.action?.gesture.lowering) observer.hands.position.y-=.37*p.action.gesture.dip;
     return;
@@ -732,6 +734,12 @@ const axis=(right,left)=>Number(keys.has(right))-Number(keys.has(left));
 function restoreWeapon(p) {
   p.motion.equip(p.guns[1]?1:p.guns[2]?2:3,true);
 }
+function stowTerminal(p) {
+  if(!p.disarming) return;
+  const {slot}=p.disarming;
+  p.disarming=null;
+  if(p.hp && p.motion.slot===4) p.motion.equip(slot,true);
+}
 function operate(p,dt) {
   if(handsBusy(p)) return false;
   const starting=objective.worker!==p;
@@ -739,6 +747,8 @@ function operate(p,dt) {
   const result=objective.hold(p,dt,p===player?yaw:p.group.rotation.y);
   if(!result) return false;
   if(starting && result==='defuse') {
+    p.disarming={slot:p.motion.slot,start:objective.progress-dt};
+    p.motion.equip(4,true);
     audio.play(objective.half?'defuseHalf':'defuseStart',0,p===player?null:p);
   }
   if(result==='plant') {
@@ -760,6 +770,7 @@ function operate(p,dt) {
     }
   }
   if(result==='defused') {
+    stowTerminal(p);
     p.combat.defuses++;
     pointFor(p,'defuse');
     if(p===player) radar.emit('bomb');
@@ -800,8 +811,7 @@ function control(dt) {
   if(!working && held && currentGun(player)?.mode==='auto') shoot(false,true);
   if(strike && !disabled && !working) melee(player,strike);
   const impulse=Math.max(0,(hurt-.38)/.62);
-  const lower=working && !player.team?player.duck:0;
-  hands.rotation.set(flinch*impulse-lower*.44,0,tilt*impulse);
+  hands.rotation.set(flinch*impulse,0,tilt*impulse);
   swayGrip(player,hands,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
   syncCamera();
@@ -1101,6 +1111,7 @@ function tick(dt) {
       advanceWeapon(p,dt);
     } else bot(p,dt);
 
+    if(p.disarming && objective.worker!==p) stowTerminal(p);
     if(p.motion.slot===4) p.animateCase?.(dt);
     if(tdm?.seconds || (state!=='play' && state!=='shop')) return;
     if(defuse && !intermission && objective.winner!==null) break;
@@ -1271,7 +1282,7 @@ function frame(now) {
   for(const p of roster) {
     const body=p.model.scene.userData.deform;
     body?.pose?.(animating()?frameTime:0,p.motion,p.duck,p.height,p===player?caster?.active:p.action,
-      objective?.worker===p?objective.progress:0,p.kit?.calm,p.kit?.dash,p.kit,p.remote);
+      objective?.worker===p && !objective.site?objective.progress:0,p.kit?.calm,p.kit?.dash,p.kit,p.remote);
   }
   renderer.clear();
   for(const p of roster) {accent(p,p.chest,1);p.model.reaction.apply();}
@@ -1280,6 +1291,7 @@ function frame(now) {
   const hidden=following && !following.remote && following.group.visible;
   if(hidden) following.group.visible=false;
   const eye=following||player;
+  caseView?.connect(view,camera,viewCamera,eye,observer);
   // Paranoia changes friend/foe recognition for the observer only.
   if(outlines && !match?.buying && !visual?.insideStatic) {
     for(const p of roster) if(enemyFor(eye,p) && p.group?.visible!==false) outlines.add(p.model.scene);
@@ -1486,7 +1498,10 @@ window.onkeydown=e=>{
   if(defuse && match?.phase!=='break' && (code==='Digit4'||code==='Numpad4')) {
     if(objective.carrier===player) player.motion.equip(4,true);
     if(!player.height && !player.rise && objective.action(player)) {
-      if(objective.worker && objective.worker!==player) objective.interrupt(objective.worker);
+      if(objective.worker && objective.worker!==player) {
+        const prior=objective.worker;
+        objective.interrupt(prior);stowTerminal(prior);
+      }
       operate(player,0);
     }
     held=false;
@@ -1525,7 +1540,7 @@ window.onkeyup=e=>{
   const code=actionCode(e.code);
   if(code==='Tab') {board.hide();return;}
   keys.delete(code);
-  if(!usingCase()) objective?.interrupt(player);
+  if(!usingCase()) {objective?.interrupt(player);stowTerminal(player);}
 };
 window.onblur=()=>{board.hide();pause();};
 document.onvisibilitychange=()=>{if(document.hidden) pause();};
@@ -1594,9 +1609,9 @@ try {
   const loader=new GLTFLoader();
   const map=lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
-    if(name==='Lab') return import('./lab.js?v=lanes2').then(m=>m.createLab());
-    if(name==='Bank') return import('./bank.js?v=jump2').then(m=>m.createBank());
-    if(name==='Temple') return import('./temple.js?v=cloister1').then(m=>m.createTemple(world));
+    if(name==='Lab') return import('./lab.js?v=walls1').then(m=>m.createLab());
+    if(name==='Bank') return import('./bank.js?v=walls1').then(m=>m.createBank());
+    if(name==='Temple') return import('./temple.js?v=walls1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
   }
   const selected=new Set(selection.picks.flat());

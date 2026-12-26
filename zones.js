@@ -1,5 +1,5 @@
 // Gameplay and all three indicators use the same phase boundaries.
-export const barrageDelay=2,barrageDuration=4,lockDelay=10,lockHealth=400;
+export const barrageDelay=2,barrageDuration=4,lockDelay=10,lockHealth=250;
 export const isZone=o=>o.kind==='barrage'||o.kind==='lock';
 
 export function zoneState(o,pov) {

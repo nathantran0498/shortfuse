@@ -1,3 +1,5 @@
+import {makeDefuser} from './defuser.js?v=plant1';
+import {defuseTime} from './objective.js';
 import {goldsmithLibrary} from './goldsmith.js';
 import {weatherMap} from './bruma-preview.js?v=mist5';
 import {weatherPlayer} from './bruma-audio.js';
@@ -6,7 +8,7 @@ import {mythTimes} from './hand-actions.js?v=optics1';
 import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
-import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
+import {bindCase,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
 import {voicePlayer} from './viewer-voices.js?v=radio1';
 import {createCasings} from './casings.js';
 import {weaponAnimation,actionRate} from './hand-motion.js?v=grip2';
@@ -29,6 +31,7 @@ import {enemyMask} from './enemy-outline.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('#stage');
+const previewDefuse=location.hash==='#defuse';
 const initial=new URLSearchParams(location.search).get('hero');
 let hero=heroes.includes(initial)?initial:heroes[0];
 const label=h=>agents[h].label||h;
@@ -86,7 +89,7 @@ try {
     const [body,arms]=await Promise.all([load(id),armModel(id)?load(armModel(id)):null]);
     return {body,arms};
   }
-  const [body,hands,arsenal,initialAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero)]);
+  const [body,hands,arsenal,initialAsset,bombAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero),load('Case')]);
   const localLibrary=await goldsmithLibrary(loader,arsenal.scene);
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
@@ -145,6 +148,9 @@ try {
   const backdrop=new T.Color(0x263c49);
   const sfx=weatherPlayer(),projectMap=weatherMap(canvas,hands.scene,fpCamera);
   const stage=skillStage(scene,model,hands.scene,hands.animations);
+  const service=[model,hands.scene].map(rig=>bindCase(rig,new T.Group()));
+  const terminal=makeDefuser(),bomb=bombAsset.scene,socket=new T.Vector3();
+  scene.add(bomb);bomb.visible=false;
   const variant=$('#variant'),equipped={1:'ak',2:'usp'};
   const assets=new Map([[hero,Promise.resolve(initialAsset)]]);
   let request=0;
@@ -191,7 +197,7 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
     fpCamera.setViewOffset(w,h,h*(centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
@@ -231,21 +237,24 @@ try {
   $('#bones').onchange=e=>bones.visible=e.target.checked;
   $('#team').onchange=e=>team=Number(e.target.checked);
   const clips={
-    HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
+    Defuse:'Gỡ bom',HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
     Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng',
     KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
-  let active,mixer,first=false,slot=1,current='AKHold',rest=0;
-  let section=impact?'impact':'skills',key='Q',perform=false,action,paused=false,age=0;
+  let active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
+  let section=impact?'impact':previewDefuse?'weapons':'skills',key='Q',perform=false,action,paused=false,age=0;
   const installed={1:'ak',2:'usp'};
   function play(run) {
     paused=!run;
     $('#pause').textContent=paused?'Tiếp tục':'Tạm dừng';
   }
   function select(name) {
+    for(const binding of service) binding.show(false);
+    terminal.hide();bomb.visible=false;
+    if(current==='Defuse' && name!=='Defuse') resetView();
     stage.clear();sfx.clear();
     brass.clear();sparks.clear();reaction.reset();
     mixers.forEach(m=>m.stopAllAction());
@@ -261,6 +270,16 @@ try {
       framedImpact=impact;falling=death;
       resetView();
       base.scale.x=base.scale.z=rim.scale.x=rim.scale.z=death?1.84:1;
+    }
+    if(name==='Defuse') {
+      active=null;
+      service[Number(first)].show(true);
+      if(!first) {
+        resetView();focus.set(0,.72,-.32);orbit.set(2.97,.54,1.91);
+      }
+      for(const b of document.querySelectorAll('[data-clip]')) pressed(b,b.dataset.clip===name);
+      play(true);
+      return;
     }
     const useSlot=action?2:impact?1:slot;
     const id=action?'usp':equipped[useSlot];
@@ -331,6 +350,7 @@ try {
     const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:
       section==='movement'?Object.keys(moves):slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
+    if(section==='weapons') names.push('Defuse');
     for(const name of names) {
       if(name==='DeathFront') {
         const label=document.createElement('small');label.textContent='Bị hạ · Hướng đạn đến';$('.clips').append(label);
@@ -414,6 +434,20 @@ try {
           if(active) {mixer.stopAllAction();active=null;}
         } else mixer.update(seconds);
         lift.position.y=.52*stage.show(action,hero,first,seconds);
+      } else if(current==='Defuse') {
+        const t=age%(defuseTime+.6);
+        duck=T.MathUtils.smoothstep(t,0,.32);
+        step(seconds,0,duck);
+        const native=model.userData.deform;
+        native.travel(seconds,0,duck);
+        model.getObjectByName('Chest').rotation.x=-.58*duck;
+        native.pose(seconds,{slot:4},duck,0,null,0);
+        service[Number(first)].defuse(terminal,t,Math.min(t,defuseTime));
+        bomb.visible=true;
+        bomb.position.set(first?.27:.17,first?-.035:.055,first?-1.32:-.81);
+        bomb.rotation.x=first?.87:0;
+        bomb.localToWorld(socket.set(.14,.135,.08));
+        terminal.connect(scene,socket);
       } else {
         const movement=moves[current],speed=movement?.[1]||0,dir=movement?.[2];
         if(impact) preview(seconds);

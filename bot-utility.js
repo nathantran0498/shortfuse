@@ -1,9 +1,9 @@
 import {agents,purchaseSkill} from './agents.js?v=options1';
 import {distance} from './arena.js';
 import {angleTo,buyForBot,turnError} from './bot-ai.js?v=team3';
-import {botCast} from './casting.js?v=setup6';
+import {botCast} from './casting.js?v=balance7';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {kindOf,throwRanges,metre} from './skills.js?v=setup6';
+import {kindOf,throwRanges,metre} from './skills.js?v=balance7';
 import {coverWithSmoke} from './tactics.js?v=team3';
 
 export function restockBot(p,team,match) {

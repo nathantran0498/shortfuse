@@ -260,18 +260,49 @@ export function bypass(p,hazard,arena,clearance) {
   if(arena.clear(retreat.x,retreat.z)&&arena.open(p,retreat,.34)) return [retreat];
 }
 
-// Yield some forward speed in single file, and share the lane when it widens.
-// Only nearby teammates contribute. Do not steer sideways into a blind corner.
-export function laneVelocity(p,allies,map,waypoint,speed) {
-  const d=distance(p,waypoint),dx=(waypoint.x-p.x)/d,dz=(waypoint.z-p.z)/d;
+// Reserve a small passing space for a teammate, or back out until the
+// corridor widens. A short reservation prevents alternating left and right.
+function giveWay(q,p,map,roster,now) {
+  if(q.brain.passing?.until>now) return;
+  const d=distance(p,q);
+  if(d<.01) return;
+  const x=(q.x-p.x)/d,z=(q.z-p.z)/d;
+  for(const side of [1,-1,0]) {
+    const step=side?.12:.92;
+    const goal={x:q.x+x*step-z*side*.9,z:q.z+z*step+x*side*.9};
+    if(!map.clear(goal.x,goal.z) || !map.open(q,goal,.34) ||
+        roster.some(r=>r!==q && r.hp && r.team===q.team && distance(r,goal)<.7)) continue;
+    q.brain.passing={goal,until:now+(side?.58:.34)};
+    return;
+  }
+}
+export function laneVelocity(p,allies,map,waypoint,speed,objective,now) {
+  const d=distance(p,waypoint)||1,dx=(waypoint.x-p.x)/d,dz=(waypoint.z-p.z)/d;
+  const priority=q=>!q.brain || q===objective?.worker?100:q===objective?.carrier?50:10-q.slot;
   let side=0,forward=1;
-  if(d>1) for(const q of allies) {
+  for(const q of allies) {
     if(q===p || !q.hp || q.team!==p.team || Math.abs((p.ground||0)-(q.ground||0))>1.25) continue;
     const x=q.x-p.x,z=q.z-p.z,along=dx*x+dz*z,gap=dx*z-dz*x;
     if(along<-.25 || along>1.65 || Math.abs(gap)>1.1 || !map.open(p,q)) continue;
+    if(now!=null && along>.05 && along<1.4 && Math.abs(gap)<.61) {
+      const heading=q.waypoint && distance(q,q.waypoint)>.1?
+        (dx*(q.waypoint.x-q.x)+dz*(q.waypoint.z-q.z))/distance(q,q.waypoint):0;
+      if(heading>.35 && Math.hypot(q.brain?.vx||0,q.brain?.vz||0)>.25) {
+        forward=Math.min(forward,Math.max(0,(along-.69)/.61));
+        continue;
+      }
+      if(priority(q)>priority(p) && heading<-.2) giveWay(p,q,map,allies,now);
+      else if(q.brain && q!==objective?.worker && (priority(p)>priority(q) ||
+          heading===0 && q!==objective?.carrier)) giveWay(q,p,map,allies,now);
+    }
     const crowd=(1-Math.abs(gap)/1.1)*(1-Math.abs(along)/1.65);
     side+=(Math.abs(gap)<.05?Math.sign(p.slot-q.slot):-Math.sign(gap))*crowd;
     if(along>.05) forward=Math.min(forward,1-.45*crowd);
+  }
+  const pass=p.brain.passing;
+  if(pass?.until>now && p!==objective?.worker && p!==objective?.carrier && map.open(p,pass.goal,.33)) {
+    const k=Math.min(speed/Math.max(.01,distance(p,pass.goal)),10);
+    return {vx:(pass.goal.x-p.x)*k,vz:(pass.goal.z-p.z)*k,yielding:true};
   }
   side=clamp(side,-.62,.62);
   if(side && !map.open(p,{x:p.x+dx*.7-dz*side,z:p.z+dz*.7+dx*side},.34)) side=0;

@@ -2,7 +2,7 @@ import {reflected} from './vitra.js?v=vitra78';
 import {Box3,Vector3} from './vendor/three.module.min.js';
 import {metre} from './sand.js';
 import {feet,distance} from './arena.js';
-import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=rank1';
+import {fireSensor,throwInterrupter,interrupter,sensor,aftershock} from './coda-motion.js?v=balance7';
 
 export const codaKinds=new Set(['footdisc','interrupter','sensor','aftershock']);
 const electronics=new Set(['alarm','trap','camera','atomizer','sensor']);
@@ -145,7 +145,7 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       if(!o.box && separated?.(o,state.position)) return remove(o);
       move(o,state.position);
       if(state.age>=0 && !o.box) {
-        o.hp=20;
+        o.hp=40;
         const center=pos(o).addScaledVector(o.path.normal,.09);
         o.box=new Box3().setFromCenterAndSize(center,new Vector3(.31,.31,.31));
         sound('tap',o);

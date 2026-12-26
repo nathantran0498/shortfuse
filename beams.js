@@ -5,7 +5,7 @@ import {feet} from './arena.js?v=temple1';
 // Full dimensions in metres. Both cross-sections are square with flat ends.
 export const beams={
   mistJet:{range:12,width:2.25,travel:.48},
-  laser:{range:18,width:1.45,delay:1.5},
+  laser:{range:18,width:2.5,delay:1.5},
   warp:{range:10,width:2.25,travel:.28}
 };
 

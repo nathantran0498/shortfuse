@@ -7,7 +7,7 @@ import {bindCase} from './case-motion.js?v=throwNow1';
 import {castMotion} from './cast-motion.js?v=throwNow1';
 import {synthesize} from './weapon-audio.js';
 import {metre} from './sand.js';
-import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=sonic2';
+import {fireSensor,throwInterrupter,sensor,interrupter} from './coda-motion.js?v=balance7';
 import {makeSensor,makeInterrupter} from './coda-devices.js?v=sonic2';
 
 const V=T.Vector3,up=new V(0,1,0),smooth=T.MathUtils.smoothstep;
@@ -16,6 +16,7 @@ const message=document.querySelector('#message');
 const mint='#63ffdb',orange='#ff964c',white='#f6fdff';
 const release=1.2;
 const start=new V(-9.5,1.63,-31.85);
+const sensorStart=new V(-7.5,1.45,-30.89);
 const shots=['Dò Âm','Ngắt Mạch · Ném xa','Ngắt Mạch · Ném gần','Ngắt Mạch · Bật tường'];
 const buttons=[...document.querySelectorAll('[data-case]')];
 let audio;
@@ -66,7 +67,7 @@ async function init() {
   for(const {root} of devices)world.add(root);
   const shade=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({color:0x102036,transparent:true,depthWrite:false}));
   shade.rotation.x=-Math.PI/2;world.add(shade);
-  const paths=[fireSensor(new V(start.x,1.45,start.z),new V(8,.08,3.85),walls),
+  const paths=[fireSensor(sensorStart,new V(8,.08,3.85),walls),
     ...[1,2,3].map(i=>throwInterrupter(start,-Math.PI/2-(i===3?.46:0),0,i===2,walls))];
   const events=paths.map((path,i)=>{
     const sound=[[.13,'lift',.32],[.39,'catch',.38],[release-.11,'swing',.38],[release,'deploy',.37]];
@@ -144,7 +145,8 @@ async function init() {
   }
   function view(i,t,info) {
     const path=paths[i],p=info.position;
-    const eye=new V(start.x-.42,1.64,start.z),aim=i?start.clone().addScaledVector(new V(Math.cos(i===3?.46:0),-.045,Math.sin(i===3?.46:0)),12):path.mount.clone();
+    const origin=i?start:sensorStart;
+    const eye=new V(origin.x-.42,1.64,origin.z),aim=i?start.clone().addScaledVector(new V(Math.cos(i===3?.46:0),-.045,Math.sin(i===3?.46:0)),12):path.mount.clone();
     camera.fov=60;
     if(!i && t>path.impact+.02) {
       const s=smooth(t,path.impact,path.ready+1);
@@ -193,7 +195,7 @@ async function init() {
       shade.material.opacity=.54/(1+2*s.position.y);
     }else{
       const face=path.normal.clone();
-      if(s.age<0)face.lerp(start.clone().sub(path.mount).normalize(),smooth(-s.age,0,.11)).normalize();
+      if(s.age<0)face.lerp(sensorStart.clone().sub(path.mount).normalize(),smooth(-s.age,0,.11)).normalize();
       root.quaternion.setFromUnitVectors(up,face);root.rotateY(13*Math.min(0,s.age));
       device.animate(s.age,s.arm,s.active);
     }

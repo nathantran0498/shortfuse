@@ -1,4 +1,4 @@
-import {signalFor} from './radio-strategy.js?v=team3';
+import {signalFor} from './radio-strategy.js?v=plant1';
 import {distance,feet} from './arena.js';
 import {pace} from './agents.js?v=options1';
 import {handling} from './recoil.js?v=amore1';
@@ -6,7 +6,7 @@ import {runSpeed,walkSpeed} from './movement.js?v=sonic2';
 import {currentGun} from './loadout.js?v=armory1';
 import {MathUtils} from './vendor/three.module.min.js';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=mist5';
+import {angleTo,turnToward,turnError,predict,trackKey,moveBot,laneVelocity,navigationPace} from './bot-ai.js?v=plant1';
 import {detourGoal} from './bot-perception.js?v=igl1';
 import {composure} from './bot-profile.js?v=mist5';
 import {findCover} from './bot-combat.js?v=combat1';
@@ -139,7 +139,7 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const signal=signalFor(p,objective,elapsed);
   const investigate=!b.protect && !signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
     distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
-  const detour=!urgent && detourGoal(p,elapsed);
+  const detour=!urgent && !(objective?.carrier===p && mode==='rush') && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
   const peek=!signal?.goal && (!task?.anchor || b.pair?.until>elapsed || b.boltWindow?.until>elapsed) && !urgent && !assigned && !detour && !task?.saving &&
     peekCorner(p,clue,map,elapsed);
@@ -161,12 +161,12 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
     p.plan=.36-.26*(p.mastery??.5);
   }
   const waypoint=p.waypoint||goal,d=distance(p,waypoint);
-  if(d>.04 && p.waypoint) {
-    const approach=Math.min(speed,Math.sqrt(60*d));
-    if(peek || detour) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
+  if(d>.04 && p.waypoint || b.passing?.until>elapsed) {
+    const approach=b.passing?.until>elapsed?runSpeed(p):Math.min(speed,Math.sqrt(60*d));
+    if((peek || detour) && d>.04) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
     else {
-      const {vx,vz}=laneVelocity(p,roster,map,waypoint,approach);
-      moveBot(p,arena,vx,vz,dt,d);
+      const {vx,vz,yielding}=laneVelocity(p,roster,map,waypoint,approach,objective,elapsed);
+      moveBot(p,arena,vx,vz,dt,yielding?Infinity:d);
     }
   } else {b.vx=b.vz=0;}
   const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;

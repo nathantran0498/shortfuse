@@ -3,7 +3,7 @@ import {finish} from './finishes.js';
 export const armModel=hero=>({Bruma:'BrumaArms',Scout:'ScoutArms',Bastion:'BastionArms',Myth:'MythArms',Miro:'MiroArms',Suture:'SutureArms',Speare:'SpeareArms',Dune:'DuneArms',Amore:'AmoreArms',Coda:'CodaArms',Vitra:'VitraArms'})[hero];
 export function modelURL(name) {
   if(name==='Bruma'||name==='BrumaArms') return './models/'+name+'.glb?v=bruma1';
-  if(name==='Port') return './models/Port.glb?v=port3';
+  if(name==='Port') return './models/Port.glb?v=walls1';
   if(name==='VitraArms') return './models/VitraArms.glb?v=prism1';
   if(name==='CodaArms') return './models/CodaArms.glb?v=sonar1';
   if(name==='AmoreArms') return './models/AmoreArms.glb?v=rose1';
@@ -16,7 +16,7 @@ export function modelURL(name) {
   if(name==='WeaponDriver') return './models/WeaponDriver.glb?v=finish3';
   if(name==='ScoutArms') return './models/ScoutArms.glb?v=glove2';
   if(name==='Scout') return './models/Scout.glb?v=scout78';
-  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'dock2':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'walls1':name==='Arsenal'?'black1':name==='Hands'?'finish3':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 

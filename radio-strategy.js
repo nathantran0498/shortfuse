@@ -1,3 +1,4 @@
+import {pushing} from './squad.js?v=plant1';
 import {distance} from './arena.js';
 import {doorways} from './defense.js?v=team3';
 import {roundSeconds} from './rounds.js?v=setup1';
@@ -26,7 +27,9 @@ export function briefing(team,bots,order,bomb,now,marks) {
   const hot=pressure.A>pressure.B?'A':'B';
   const cold=hot==='A'?'B':'A';
   const limit=skill<.4?3:2;
-  const pivot=pressure[hot]-pressure[cold]>=limit?go(team?cold:hot):null;
+  const squad=order?.squads?.[1];
+  const committed=team && squad && (pushing(squad,now) || squad.rotated || now<squad.commitUntil);
+  const pivot=!committed && pressure[hot]-pressure[cold]>=limit?go(team?cold:hot):null;
   return {team,bots,order,bomb,now,sites,skill,pressure,pivot,left:roundSeconds-now};
 }
 
@@ -44,6 +47,7 @@ export function counterPlan({key,actor},ctx) {
   const caseHolder=team && (bomb.carrier||bomb.position);
   const home=team && order.main;
   const nearest=caseHolder && sites.reduce((a,b)=>distance(a,caseHolder)<distance(b,caseHolder)?a:b);
+  if(team && order.squads[1].plantSite && site && site!==order.squads[1].plantSite) return go(order.squads[1].plantSite.name);
   if(team && (bomb.worker || distance(nearest,caseHolder)<5 || left<12)) {
     if(site===nearest || key==='rushing' || (key==='holding' && bomb.worker)) return null;
     return go(nearest.name);
@@ -70,6 +74,7 @@ function redirect(ctx,site,viaMid,lurker) {
   const squad=order.squads[1];
   squad.commitUntil=now+8+4*skill;
   squad.since=null;
+  if(site!==order.main && bomb.carrier) squad.rotated=true;
   order.main=site;
   order.stagingChanged=true;
   // Leave the bomb and an escort together. Experienced squads can enter
@@ -91,7 +96,7 @@ function redirect(ctx,site,viaMid,lurker) {
     const hold={x:site.x+[-2,2,0,3,-3][i],z:site.z+[3,-2,4,1,-2][i]};
     Object.assign(t,{site,route,index,flank,lane:mid?'mid':site.name,
       hold:bomb.arena.clear(hold.x,hold.z)?hold:site,watch:{x:site.x,z:23},
-      rear:false,rotate:false,decoy:false,waitFor:null,lead:null,syncUntil:null,guardUntil:null});
+      bypassUntil:0,rear:false,rotate:false,decoy:false,waitFor:null,lead:null,syncUntil:null,guardUntil:null});
     assign(p,{until:squad.commitUntil,mode:flank?'quiet':null});
   }
 }

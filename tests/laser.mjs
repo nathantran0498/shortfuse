@@ -15,7 +15,7 @@ const enemy={team:1,hp:100,duck:0,height:0,x:0,z:-10};
 test('Scout warning follows the flat ends, sides and elevation of the damage volume',()=>{
   const o=charge();
   for(const sign of [-1,1]) {
-    const edge=sign*.725*metre;
+    const edge=sign*1.25*metre;
     assert.equal(laserThreat([o],{...enemy,x:edge,z:-18*metre}),o);
     assert.equal(laserThreat([o],{...enemy,x:edge+sign*.001}),null);
   }
@@ -35,7 +35,7 @@ test('Only living enemies in an active charge see the most urgent warning',()=>{
 test('The charging and firing effects span exactly the laser hitbox',()=>{
   for(const discharge of [false,true]) {
     const o=charge(),fx=laserEffect(o,discharge);
-    assert.deepEqual(fx.children[0].scale.toArray(),[1.45*metre,1.45*metre,18*metre]);
+    assert.deepEqual(fx.children[0].scale.toArray(),[2.5*metre,2.5*metre,18*metre]);
     assert.equal(fx.children[0].position.z,-9*metre);
     const before=fx.children[1].children[0].scale.x;
     o.age=1.3;

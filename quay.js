@@ -1,5 +1,6 @@
 import {keyLabel} from './controls.js';
-import {bindCase,taps} from './case-motion.js?v=speare1';
+import {bindCase,taps} from './case-motion.js?v=plant1';
+import {makeDefuser} from './defuser.js?v=plant1';
 import * as T from 'three';
 import {distance} from './arena.js?v=quay1';
 import {plantTime,defuseTime} from './objective.js';
@@ -60,10 +61,28 @@ export function createCase(world,asset,o,player,arena) {
   const ring=new T.Mesh(new T.RingGeometry(.51,.56,48),new T.MeshBasicMaterial({color:0xffb42b}));
   ring.rotation.x=-Math.PI/2;
   world.add(device,ring);
+  // One worker per bomb, with separate world and first-person render passes.
+  const terminals=[makeDefuser(),makeDefuser()],links=new WeakMap(),socket=new T.Vector3();
+  function connect(view,camera,viewCamera,pov,observer) {
+    for(const tool of terminals) tool.hide();
+    const actor=o.worker;
+    if(!o.site || !actor?.hp || !actor.disarming) return;
+    socket.set(o.position.x+.14,arena.ground(o.position.x,o.position.z)+.19,o.position.z+.08);
+    const first=pov===actor;
+    const binding=links.get(first && actor!==player?observer:actor)?.[Number(first)];
+    if(!binding) return;
+    const tool=terminals[Number(first)];
+    binding.defuse(tool,o.progress-actor.disarming.start,o.progress);
+    tool.connect(first?view:world,socket,first?camera:null,viewCamera);
+  }
   function attach(p,...rigs) {
     const cases=rigs.map(rig=>bindCase(rig,device.clone()));
+    const bindings=[];
+    rigs.forEach((rig,i)=>bindings[Number(!rig.getObjectByName('WeaponMount'))]=cases[i]);
+    links.set(p,bindings);
     p.showCase=active=>cases.forEach(c=>c.show(active));
     p.animateCase=(dt,actor=p)=>{
+      if(actor.disarming) return;
       const t=o.worker===actor && !o.site?o.progress:0;
       for(const c of cases) c.update(dt,t);
     };
@@ -105,5 +124,5 @@ export function createCase(world,asset,o,player,arena) {
     el('work').value=o.progress/limit;
     el('work').classList.toggle('defusing',!!o.site);
   }
-  return {update,attach};
+  return {update,attach,connect};
 }

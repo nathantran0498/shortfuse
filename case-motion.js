@@ -194,10 +194,10 @@ export function bindCase(rig,model) {
   rig.getObjectByName('Presentation').add(model);
   model.scale.set(.62,.44,.59);
   model.visible=false;
-  let age=0,reach=0,hammer,speare;
+  let age=0,reach=0,hammer,speare,showing=false;
   function show(active) {
-    if(model.visible===active) return;
-    model.visible=active;
+    if(showing===active) return;
+    showing=model.visible=active;
     pistol.visible=!active;
     age=reach=0;
     if(!active) for(const arm of arms) arm.restore();
@@ -350,5 +350,10 @@ export function bindCase(rig,model) {
     projectLight(arms,model,kind,state);
     return true;
   }
-  return {show,update,device,optical};
+  function defuse(terminal,elapsed,progress) {
+    model.visible=false;
+    if(terminal.root.parent!==model.parent) model.parent.add(terminal.root);
+    terminal.pose(full,arms,elapsed,progress);
+  }
+  return {show,update,device,optical,defuse};
 }

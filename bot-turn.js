@@ -1,17 +1,30 @@
-import {entryUtility} from './bot-entry.js?v=mist5';
+import {entryUtility} from './bot-entry.js?v=balance7';
 import {smokeResponse} from './bot-concealment.js?v=mist5';
-import {signalFor} from './radio-strategy.js?v=team3';
+import {signalFor} from './radio-strategy.js?v=plant1';
 import {distance} from './arena.js';
 import {prepareWeapon} from './bot-combat.js?v=combat1';
-import {bestClue,findTarget} from './bot-ai.js?v=mist5';
-import {botCast} from './casting.js?v=setup6';
+import {bestClue,findTarget} from './bot-ai.js?v=plant1';
+import {botCast} from './casting.js?v=balance7';
 import {handsBusy} from './hand-actions.js?v=optics1';
-import {botMission,coverWithSmoke} from './tactics.js?v=team3';
-import {tacticalGoal,workDecision} from './playbook.js?v=mist5';
-import {disengage} from './bot-movement.js?v=mist5';
-import {teamCast,keepWeapon} from './bot-utility.js?v=setup6';
+import {botMission,coverWithSmoke} from './tactics.js?v=plant1';
+import {tacticalGoal,workDecision} from './playbook.js?v=plant1';
+import {disengage} from './bot-movement.js?v=plant1';
+import {teamCast,keepWeapon} from './bot-utility.js?v=balance7';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
+  if(objective.carrier===p) {
+    const site=objective.siteAt(p)||order.squads[1].plantSite;
+    if(site) {
+      if(p.brain.routeGoal && distance(p.brain.routeGoal,site)>.25) p.plan=0;
+      return site;
+    }
+  }
+  const task=order.assignments.get(p);
+  if(!objective.site && objective.carrier && task.bypassUntil>now && left>18) {
+    while(task.index<task.route.length && distance(p,task.route[task.index])<.85) task.index++;
+    if(task.index<task.route.length) return task.route[task.index];
+    task.bypassUntil=0;
+  }
   const normal=botMission(p,order,objective,player,roster,map,now,left);
   const signal=signalFor(p,objective,now);
   if(signal && normal!==objective.position && !(p.brain.disengageUntil>now)) {
@@ -22,8 +35,13 @@ export function missionFor(p,order,objective,player,roster,map,now,left) {
 }
 export function shouldWork(p,objective,mission,now,left) {
   if(p.brain.escape || p.kit.stun || p.remote || handsBusy(p)) return false;
-  const working=objective.worker===p;
-  if(!working && (!objective.action(p) || distance(p,mission)>=(p.team?1.5:1.2))) return false;
+  const action=objective.action(p);
+  if(!action) {
+    if(objective.worker===p) objective.interrupt(p);
+    return false;
+  }
+  // The entire painted zone is a legal plant, regardless of an earlier waypoint.
+  if(action==='defuse' && objective.worker!==p && distance(p,mission)>=1.2) return false;
   const threat=now-p.brain.callout?.time<1 && distance(p,p.brain.callout)<12;
   return workDecision(p,objective,left,now,threat);
 }
@@ -31,7 +49,8 @@ export function shouldWork(p,objective,mission,now,left) {
 export function chooseAction(p,order,objective,mission,map,roster,spotting,now,left,dt) {
   const b=p.brain,task=order?.assignments.get(p);
   const onTask=objective && (objective.carrier===p || mission===objective.position);
-  const urgent=onTask && left<(objective.site?14:18);
+  const planting=objective?.carrier===p && order.squads[1].plantSite===mission;
+  const urgent=onTask && (planting || left<(objective.site?14:18));
   const target=p.remote?null:findTarget(p,roster,map,now,urgent?8:35);
   const call=order?.calls?.[p.team];
   const response=!target && smokeResponse(p,call,objective,map,now);
@@ -42,8 +61,8 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
     b.lastSeen={x:target.x,z:target.z,ground:target.ground,height:target.height,slot:target.slot,time:now};
   }
   const changing=target && p.guns[1]?.ammo===0 && p.guns[2]?.ammo && (p.motion.slot!==2 || p.motion.busy);
-  const entering=!target && entryUtility(p,call,task,objective,mission,response,map,roster,now,left);
-  if(!entering && !response && !b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
+  const entering=!planting && !target && entryUtility(p,call,task,objective,mission,response,map,roster,now,left);
+  if((!planting || p.remote) && !entering && !response && !b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
       (p.remote || (!changing && !p.motion.reloading))) {
     // A near corner is unsafe for a wind-up even before the rival appears.
     const imminent=b.holding && clue && distance(p,clue)<9;

@@ -65,11 +65,11 @@ export function templeLayout() {
   // The covered gallery ascends beside the low aqueduct.
   wall(0,-7.5,2,25,7.45);
   wall(-9,-7,2,26,5.5);wall(9,-7.5,2,25,7.45);
-  pillar(-6.9,-13,1.5,3.14);pillar(-2.1,-5,1.5,3.14);
+  pillar(-7.25,-13,1.5,3.14);pillar(-1.75,-5,1.5,3.14);
   wall(-3,-16.9,4,1.45,2.18,'screen');
   wall(-6,-9.5,4,1.65,2.58,'screen');
   wall(-3,1.05,4,1.45,2.03,'screen');
-  pillar(2.15,-10,1.85,6.88);pillar(6.85,-4.6,1.8,6.88);
+  pillar(1.925,-10,1.85,6.88);pillar(7.1,-4.6,1.8,6.88);
   // The bell tower separates the planting courts along their entire depth.
   shrine(.3,10.35,5,4.2,6);
   wall(.3,16.3,3.4,14.1,10.6);
@@ -82,22 +82,23 @@ export function templeLayout() {
   shrine(0,-27.6,8,3.2,4.9);
   pillar(.3,-21.8,2,6);
   perch(-7,-25.4,2.2,2.6,2.53);
-  perch(-5.2,30,2.8,2.15,2.65);
+  perch(-5.2,30.3125,2.8,2.775,2.65);
 
   // Main A: a processional court with successive gates.
   shrine(13,-34,5,4);
   pillar(8,-31);pillar(19,-36);
-  wall(12.2,-18.5,4.4,18.6,5.2);
+  wall(12.2,-19.1,4.4,19.8,5.2);
   shrine(19.8,-23.7,5.2,3.2);
   wall(27.5,-26.4,7,2.5,5);
-  pillar(15,-29,1.12,4.5);pillar(26,-29,1.12,4.5);
+  wall(29.5,-27.825,3,.35,5);
+  pillar(14.6,-29,1.12,4.5);pillar(26,-29,1.12,4.5);
   pillar(16,-17.8);perch(24.6,-17.7,2.8,2.7,2.6);
   wall(23,-12,12,3.4,4.5);
   wall(13,-6.9,6,3.2,5);
   shrine(12.9,-1.6,5.8,5.1,4.8);
   pillar(22,-6.7);pillar(27,-3.5);
   wall(20,-.4,8.6,3.4,4.3);
-  wall(16.8,5.15,2.2,8.1,5.7);
+  wall(16.8,5.075,2.2,8.25,5.7);
   perch(26.6,3.4,2.55,2.5,2.52);
   wall(27.5,8,5,3.6,5.6);
   pillar(18.45,8,1.1,5.8);
@@ -111,8 +112,8 @@ export function templeLayout() {
   perch(18.15,18.55,2.35,2.3,2.65);
   wall(21,23.6,7,3.8,4.6,'bell');
   wall(13.3,24.6,2.8,8.6);
-  wall(24.9,31,8.2,3.8,5.8);
-  shrine(15,34,5,3.6,4.1);
+  wall(24.9,31,8.2,4,5.8);
+  shrine(15,34,6,4,4.1);
   pillar(19,29,1.8);pillar(10,37.6,1.7);
 
   // Main B: broken spillways send players first outwards, then through
@@ -123,11 +124,11 @@ export function templeLayout() {
   pillar(-24,-26.2,2.2);
   wall(-16,-17.6,12,3.3,5.8);
   perch(-25,-13.2,2.4,2.2,2.56);
-  wall(-24.6,-8.2,6.8,3.2,4.7);
+  wall(-24.6,-7.9,6.8,3.8,4.7);
   shrine(-14.4,-10,4.2,5.8,5);
   pillar(-17,-4.6,2.6,5.8);pillar(-23,-2.7,1.7,4.9);
   wall(-12.1,.1,4.2,7.4,5.8);
-  wall(-22.1,3.6,7.6,3.2,5,'spring');
+  wall(-22.15,3.6,7.7,3.2,5,'spring');
   perch(-13.2,6.5,2.3,2.3,2.7);
   wall(-22,9.6,6,2,4.1);
   pillar(-14.1,9.6,1.45,5.6);
@@ -135,8 +136,8 @@ export function templeLayout() {
   wall(-8.9,17.4,2.6,12.4,7.5);
   wall(-15.1,14.1,3.8,3,5.2);
   pillar(-22.8,13.6,2.2,6.2);
-  wall(-25.6,17.7,3.6,5.6,4.9,'spring');
-  perch(-16,17.35,2.3,2.25,2.62);
+  wall(-25.6,17.6,3.6,5.8,4.9,'spring');
+  perch(-16,17.0375,2.3,2.875,2.62);
   perch(-21.5,21.8,2.45,2.5,2.53);
   wall(-18.7,26,6.6,3.4,5.4,'spring');
   wall(-12.4,26.7,2.4,7.2,4.7);

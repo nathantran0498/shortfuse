@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {batch,texture} from './map-geometry.js';
-import {labLayout,labHeight as H,tank} from './lab-layout.js?v=lanes2';
+import {labLayout,labHeight as H,tank} from './lab-layout.js?v=walls1';
 
 const pi=Math.PI,turn=pi*2,ink=0x122333,deep=0x233747,steel=0x546d7c,alloy=0x93aab2,
   ivory=0xdce6df,cyan=0x66faff,lime=0xaaff5d,amber=0xffab37,pink=0xff8bc4;
@@ -45,6 +45,8 @@ function deck(layout) {
       trace(color,[[side,-44],[side,-39.5],...routes[site]]);
       c.setLineDash([.85,.42]);
       trace(color,routes.short[site]);
+      c.setLineDash([.28,.18]);
+      trace(color,routes.crossovers[site]);
       c.setLineDash([]);
     }
     trace('#6edbec',[[0,-38],...routes.mid]);
@@ -172,6 +174,22 @@ export async function createLab() {
     }
   }
 
+  // The same lintels cap movement, thrown gear and bullet rays.
+  for(const [x,z,w,d,top,bottom] of layout.canopies) {
+    const a=x>0,site=a?'A':'B',accent=a?green:violet,light=a?lime:pink;
+    solid.shape(crate,deep,x,(top+bottom)/2,z,w,top-bottom,d);
+    lit(light,x,bottom-.012,z,w-.35,.025,.18);
+    for(const side of [-1,1]) {
+      const face=x+side*w/2;
+      const lane=side===Math.sign(x)?'SHORT':'LONG';
+      sign(face+side*.04,bottom+.59,z,side*pi/2,d-.32,1,lane+'  '+site,accent,'CROSSOVER   /   07');
+      for(const end of [-1,1]) {
+        const edge=z+end*(d/2+.14);
+        box(ink,face+side*.045,bottom/2,edge,.10,bottom,.28);
+        lit(light,face+side*.105,bottom/2,edge,.025,bottom-.26,.09);
+      }
+    }
+  }
   for(const [x,z,w,d,h,kind] of layout.walls) {
     if(kind==='vessel'||kind==='reactor') continue;
     if(kind==='wall'||kind==='edge') {wall(x,z,w,d);continue;}

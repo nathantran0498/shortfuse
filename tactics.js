@@ -184,7 +184,7 @@ export function botMission(p,order,objective,player,roster,arena,elapsed,remaini
     return openPoint(arena,order.main.x+(p.slot-2)*1.25,order.main.z-2)||order.main;
   }
   // Hold the fast pair for a short trade window at the last approach.
-  if(order.style==='pincer' && task.index===task.route.length-1 && remaining>28 && carrier!==p) {
+  if(order.style==='pincer' && task.index>0 && task.index===task.route.length-1 && remaining>28 && carrier!==p) {
     const waiting=roster.some(q=>{
       if(!q.hp || !q.team || !q.brain) return false;
       const ally=order.assignments.get(q);
@@ -195,7 +195,7 @@ export function botMission(p,order,objective,player,roster,arena,elapsed,remaini
       if(elapsed<task.syncUntil) return task.route[task.index-1];
     }
   }
-  if(task.rear && carrier!==p && task.index>=Math.floor(task.route.length*.55)) {
+  if(task.rear && task.index>0 && carrier!==p && task.index>=Math.floor(task.route.length*.55)) {
     task.guardUntil??=elapsed+5.5;
     if(elapsed<task.guardUntil && remaining>25) return task.route[task.index-1];
     task.rear=false;

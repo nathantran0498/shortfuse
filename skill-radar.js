@@ -44,7 +44,7 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
     } else if(o.kind==='cyclone') {
       ctx.beginPath();ctx.arc(0,0,o.radius,0,tau);
       ctx.moveTo(7*metre,0);ctx.arc(0,0,7*metre,0,tau,true);paint();
-    } else if(radial.has(o.kind)) {
+    } else if(radial.has(o.kind) || (aiming && (o.kind==='lock'||o.kind==='tether'))) {
       const radius=o.kind==='sensor'?sensor.range:o.kind==='interrupter'?interrupter.radius:o.radius;
       if(radius) disk(radius);
       if(o.kind==='alarm' && !o.trigger) {ctx.setLineDash([unit,.6*unit]);disk(setupRanges.alarm.trigger*metre);}

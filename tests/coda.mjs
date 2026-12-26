@@ -56,14 +56,14 @@ test('Dò Âm arms after attachment, only hears live opponents, keeps listening 
   b.height=14;s.listen('step',b);assert(!s.pings.size);
   b.height=0;s.listen('step',b);assert.equal(s.pings.size,1);
   tick(7);assert(s.objects.has(o) && o.active);
-  s.hitObject(o,19);
+  s.hitObject(o,39);
   s.tick(120,false);
   assert.equal(o.hp,1);assert.equal(p.kit.cooldown,0);assert.equal(p.kit.E,0);
   s.listen('shot',b);assert.equal(s.pings.size,1);
   s.hitObject(o,1);assert(!s.objects.size);assert.equal(p.kit.cooldown,45);
   tick(1);s.listen('step',b);assert(!s.pings.size);
   tick(44);assert.equal(p.kit.E,1);
-  const next=cast('E',-.5);tick(.2);s.hitObject(next,20);assert.equal(p.kit.cooldown,45);
+  const next=cast('E',-.5);tick(.2);s.hitObject(next,40);assert.equal(p.kit.cooldown,45);
 });
 test('Decoy rolls 18 m on open ground, without extending hearing range',()=>{
   const {cast,tick,s,b}=match();
@@ -147,7 +147,7 @@ test('Coda reports only the first live enemy ping per sensor, across targets and
   s.listen('step',b);s.listen('shot',c);assert.deepEqual(calls,[[p,'e-first-detect']]);
   sensor.disabled=.4;tick(1.1);s.listen('shot',b);assert.equal(calls.length,1);
   tick(54);s.listen('land',b);assert.equal(calls.length,1);
-  s.hitObject(sensor,20);tick(45);cast('E',-.5);tick(1.6);s.listen('land',b);
+  s.hitObject(sensor,40);tick(45);cast('E',-.5);tick(1.6);s.listen('land',b);
   assert.deepEqual(calls,[[p,'e-first-detect'],[p,'e-first-detect']]);
 });
 
