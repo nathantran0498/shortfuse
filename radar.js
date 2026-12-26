@@ -1,3 +1,4 @@
+import {metre} from './sand.js';
 import {limitedSight} from './remote-effects.js';
 import {drawCastRanges} from './skill-radar.js?v=setup6';
 import {isZone,zoneState} from './zones.js?v=sphere1';
@@ -73,16 +74,15 @@ export function createRadar(layout) {
   const side=document.getElementById('side'),noise=document.getElementById('noise');
   const trail=createNoiseTrail();
   const [w,h]=layout.bounds;
-  // Fit the full floor plan at every heading without changing the zoom on turns.
-  const radius=layout.outline?.length
-    ? Math.max(...layout.outline.map(([x,z])=>Math.hypot(x,z))) : Math.hypot(w,h);
-  const extent=Math.max(radius,soundRadius('shot'))*1.065;
-  const scale=480/(2*extent);
+  const extent=35*metre;
+  canvas.width=canvas.height=480;
+  const cx=canvas.width/2,cy=canvas.height/2,scale=cx/extent;
+  // Cache the entire arena, including lanes farther than 35 m from its origin.
+  // Only the circular viewport pans and turns. The world scale stays constant.
   const base=document.createElement('canvas'),map=base.getContext('2d');
-  canvas.width=canvas.height=base.width=base.height=480;
-  const cx=canvas.width/2,cy=canvas.height/2;
-  // Cache the floor, grid and cover. A single uniform scale preserves distances.
-  map.setTransform(scale,0,0,scale,cx,cy);
+  const bx=Math.max(cx,Math.ceil((w+1)*scale)),by=Math.max(cy,Math.ceil((h+1)*scale));
+  base.width=bx*2;base.height=by*2;
+  map.setTransform(scale,0,0,scale,bx,by);
   function boundary(c) {
     c.beginPath();
     if(layout.outline) {
@@ -97,10 +97,9 @@ export function createRadar(layout) {
   map.fillRect(-w,-h,2*w,2*h);
 
   map.fillStyle='#cbeef321';
-  for(let i=-5;i<=5;i++) {
-    map.fillRect(i*extent/4,-cy/scale,.12,canvas.height/scale);
-    map.fillRect(-extent,i*extent/4,2*extent,.12);
-  }
+  const grid=10*metre;
+  for(let i=-Math.floor(w/grid);i<=Math.floor(w/grid);i++) map.fillRect(i*grid,-h,.12,2*h);
+  for(let i=-Math.floor(h/grid);i<=Math.floor(h/grid);i++) map.fillRect(-w,i*grid,2*w,.12);
   if(layout.baseLine) for(const side of [1,-1]) {
     map.fillStyle=side>0?'#35cef73b':'#ff88433b';
     map.fillRect(-w,side*layout.baseLine,2*w,side*(h-layout.baseLine));
@@ -127,6 +126,8 @@ export function createRadar(layout) {
   let interference;
   function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen,preview) {
     const eye=player.remote||player,heading=player.remote?.yaw??yaw,unit=extent/33;
+    // Do not leak a marker beyond the rim just because its icon has width.
+    const inRange=p=>(p.x-eye.x)**2+(p.z-eye.z)**2<=extent*extent;
     // World forward is (-sin(yaw), -cos(yaw)). Turn the map by +yaw
     // and undo it locally for text, elevation hints and non-directional icons.
     function upright(x,z,size=unit) {
@@ -154,8 +155,9 @@ export function createRadar(layout) {
       return;
     }
     ctx.translate(cx,cy);ctx.rotate(heading);
-    ctx.drawImage(base,-cx,-cy);
     ctx.scale(scale,scale);
+    ctx.translate(-eye.x,-eye.z);
+    ctx.drawImage(base,-bx/scale,-by/scale,2*bx/scale,2*by/scale);
     if(buying) {
       ctx.save();boundary(ctx);ctx.clip();
       ctx.fillStyle=player.team?'#ff9755':'#67f2ff';
@@ -191,7 +193,7 @@ export function createRadar(layout) {
       }
       ctx.restore();
     }
-    for(const t of layout.sites||[]) {
+    for(const t of layout.sites||[]) if(inRange(t)) {
       ctx.save();
       upright(t.x,t.z,Math.max(1,unit*.84));
       ctx.fillStyle=t.name==='A'?'#ffbf63':'#6cecf1';
@@ -200,9 +202,9 @@ export function createRadar(layout) {
       ctx.fillText(t.name,0,1.8);
       ctx.restore();
     }
-    for(const t of layout.targets||[]) if(t.visible)
+    for(const t of layout.targets||[]) if(t.visible && inRange(t.position))
       disk(t.position.x,t.position.z,.68,'#ffbc70','#241610',.22);
-    for(const ping of pings) if(ping.team===player.team) {
+    for(const ping of pings) if(ping.team===player.team && inRange(ping)) {
       ctx.save();
       upright(ping.x,ping.z);
       ctx.globalAlpha=Math.min(1,ping.life*5);
@@ -217,7 +219,7 @@ export function createRadar(layout) {
       ctx.restore();
     }
     // A dead teammate stays at the point of death until spawn resets hp and position.
-    for(const p of roster) if(p.team===player.team && !p.hp && p!==player) {
+    for(const p of roster) if(p.team===player.team && !p.hp && p!==player && inRange(p)) {
       ctx.save();
       upright(p.x,p.z);
       ctx.lineCap='round';
@@ -227,7 +229,7 @@ export function createRadar(layout) {
       ctx.strokeStyle='#9ccaff';ctx.lineWidth=.98;ctx.stroke();
       ctx.restore();
     }
-    for(const mark of contacts) {
+    for(const mark of contacts) if(inRange(mark)) {
       ctx.save();
       upright(mark.x,mark.z);
       if(mark.lost) {
@@ -243,7 +245,7 @@ export function createRadar(layout) {
       }
       ctx.restore();
     }
-    for(const p of roster) if(p.team===player.team && p.hp && p!==player) {
+    for(const p of roster) if(p.team===player.team && p.hp && p!==player && inRange(p)) {
       const color='#3695ff';
       ctx.save();
       ctx.translate(p.x,p.z);ctx.rotate(-p.group.rotation.y);ctx.scale(unit,unit);
@@ -255,10 +257,10 @@ export function createRadar(layout) {
     if(objective && (objective.site || player.team===1)) {
       const p=objective.carrier||objective.position;
       ctx.strokeStyle='#ffb532';ctx.lineWidth=.75;
-      ctx.strokeRect(p.x-2,p.z-2,4,4);
+      if(inRange(p)) ctx.strokeRect(p.x-2,p.z-2,4,4);
     }
     if(player.hp===0) {ctx.restore();return;}
-    if(player.remote) disk(player.x,player.z,1.6*unit,'#fff','#071927',.5*unit);
+    if(player.remote && inRange(player)) disk(player.x,player.z,1.6*unit,'#fff','#071927',.5*unit);
     upright(eye.x,eye.z);
     const cone=ctx.createLinearGradient(0,0,0,-12);
     cone.addColorStop(0,'#ffffff70');cone.addColorStop(1,'#ffffff00');

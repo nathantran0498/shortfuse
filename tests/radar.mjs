@@ -157,3 +157,39 @@ test('Round radar tracks the viewed heading, keeps text upright and uses blue al
     labels.length=fills.length=0;
   }
 });
+
+test('Radar follows the active viewpoint across the full arena with a fixed 35 m radius',t=>{
+  const previous=globalThis.document;
+  t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
+  const transforms=[],frames=[],labels=[],stack=[];
+  const ctx=new Proxy({
+    setTransform(){transforms.length=0;},
+    translate(x,y){transforms.push(['translate',x,y]);},
+    rotate(a){transforms.push(['rotate',a]);},
+    scale(x,y){transforms.push(['scale',x,y]);},
+    save(){stack.push(transforms.length);},
+    restore(){transforms.length=stack.pop();},
+    drawImage(base){frames.push({base,view:transforms.slice()});},
+    fillText(label){labels.push(label);},
+    createLinearGradient:()=>({addColorStop(){}})
+  },{get:(o,k)=>o[k]??(()=>{})});
+  const canvas={getContext:()=>ctx,parentElement:{classList:{toggle(){}}}};
+  const nodes={radar:canvas,noise:{classList:{toggle(){}}},side:{}};
+  globalThis.document={getElementById:id=>nodes[id],createElement:()=>({getContext:()=>ctx})};
+  const radar=createRadar({bounds:[54,72],walls:[]});
+  const p={x:-41,z:58,hp:100,team:1,kit:{}};
+  const scale=canvas.width/(2*35*metre);
+  function check(eye,yaw) {
+    const contacts=[34.99,35.01].map(m=>({lost:true,x:eye.x+.6*m*metre,z:eye.z-.8*m*metre}));
+    radar.draw(p,[p],yaw,null,false,contacts);
+    const {base,view}=frames.pop();
+    assert(base.width>=108*scale && base.height>=144*scale);
+    assert.deepEqual(view,[['translate',240,240],['rotate',eye.yaw??yaw],
+      ['scale',scale,scale],['translate',-eye.x,-eye.z]]);
+    assert.deepEqual(labels.splice(0),['?']);
+  }
+  check(p,0);
+  p.x=42;p.z=-60;check(p,Math.PI/2);
+  p.remote={x:-12,z:9,yaw:-.7,kit:{}};
+  check(p.remote,Math.PI);
+});

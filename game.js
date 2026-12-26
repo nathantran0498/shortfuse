@@ -3,7 +3,7 @@ import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {createWeaponPanel,showClock} from './hud.js?v=glyph1';
-import {createRadar} from './radar.js?v=radar2';
+import {createRadar} from './radar.js?v=radar3';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
 import {bindArsenal} from './armory-models.js?v=options1';
