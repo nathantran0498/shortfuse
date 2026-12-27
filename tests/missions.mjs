@@ -107,7 +107,7 @@ test('A failed wallet write cannot replace a mission without crediting it',t=>{
   assert.equal(tracker.completed.length,0);
 });
 
-test('Results use the final side for wins and losses and do not pay completed missions twice',t=>{
+test('MVP and base rewards follow the final side, without paying completed missions twice',t=>{
   storage(t,['kills','wins','bomb'].map(almost));
   const tracker=trackMissions(()=>{});
   tracker.add('wins');
@@ -116,7 +116,7 @@ test('Results use the final side for wins and losses and do not pay completed mi
     hero:'Scout',name:'Scout '+i,team:i%2,rating:600,stats:{kills:0,assists:0,deaths:0},
     combat:{damage:0,bonus:0,plants:0,defuses:0,hits:0,heads:0}
   }));
-  for(const [team,competitive,expected] of [[1,false,35],[0,false,20],[1,true,75],[0,true,45]]) {
+  for(const [team,competitive,expected] of [[1,false,60],[0,false,30],[1,true,100],[0,true,55]]) {
     const scores=competitive?[9,11]:[4,5],count=scores[0]+scores[1];
     const rank=competitive?{season:'2026-Q1',games:1,elo:500,points:null,delta:null}:undefined;
     const viewer=roster[team];

@@ -1,6 +1,6 @@
 import {crest,rankBadge} from './crests.js';
 import {settleRank} from './ranked.js';
-import {recordMatch,baseCoins} from './player-save.js?v=missions1';
+import {recordMatch,baseCoins,mvpCoins} from './player-save.js?v=missions1';
 import {missions,missionReward} from './missions.js';
 import {rankMatch,formatDamage} from './scoreboard.js?v=port3';
 import {agentCard,avatar} from './avatars.js';
@@ -112,9 +112,11 @@ export function showResults(viewer,roster,scores,rounds,play,audio,profile,compl
     const reward=document.createElement('span');
     reward.className='coinReward';
     const base=baseCoins(mapId,standing,scores,viewer.team);
+    const bonus=mvpCoins(viewer,ranked,scores);
     const total=earned+completed.length*missionReward;
-    const lines=[[(standing?'12,5':'5')+'% ACS',earned-base]];
+    const lines=[[(standing?'12,5':'5')+'% ACS',earned-base-bonus]];
     if(base) lines.push([ours>theirs?'Thắng trận':'Thua trận',base]);
+    if(bonus) lines.push([ours>theirs?'MVP đội thắng':'MVP đội thua',bonus]);
     for(const id of completed) lines.push([missions[id].label,missionReward]);
     reward.tabIndex=0;
     reward.innerHTML=`<img src="coin.svg" alt="">+${total.toLocaleString('vi-VN')} xu

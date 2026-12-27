@@ -1,6 +1,6 @@
 import {optionsKey,cleanOptions,readOptions} from './controls.js';
 import {walletKey,readWallet,newWallet,validateWallet} from './skin-choice.js';
-import {averageCombatScore} from './scoreboard.js?v=coins1';
+import {rankMatch} from './scoreboard.js?v=port3';
 import {cleanName,savedName} from './profile.js?v=names1';
 import {heroes} from './agents.js?v=port3';
 
@@ -96,6 +96,12 @@ export function baseCoins(map,ranked,scores,team) {
   return ranked?(won?50:20):(won?25:10);
 }
 
+export function mvpCoins(viewer,standings,scores) {
+  const {team}=viewer;
+  if(scores[0]===scores[1] || standings.find(row=>row.p.team===team)?.p!==viewer) return 0;
+  return scores[team]>scores[1-team]?25:10;
+}
+
 // Called once on entry to the final results, never while browsing archived boards.
 export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const history=recentMatches();
@@ -104,9 +110,10 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const match=matchRecord({time,map,rounds,scores,viewer:roster.indexOf(viewer),roster,ranked});
   history.unshift(match);
   const wallet=readWallet();
-  const acs=averageCombatScore(match.roster[match.viewer],match.rounds);
+  const me=match.roster[match.viewer],standings=rankMatch(match.roster,match.rounds);
+  const {acs}=standings.find(row=>row.p===me);
   const combatCoins=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
-  const reward=combatCoins+baseCoins(map,match.ranked,scores,viewer.team);
+  const reward=combatCoins+baseCoins(map,match.ranked,scores,me.team)+mvpCoins(me,standings,scores);
   wallet.coins+=reward;
   writeEntries([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],

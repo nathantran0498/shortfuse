@@ -120,7 +120,7 @@ function showProduct(root,preview,item,path,backLabel) {
           <p>${descriptions[weapon]}</p>
         </div>
       </div>
-      <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua.<br>TDM <b>5% ACS</b>. Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.</span></div>
+      <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua. TDM <b>5% ACS</b>.<br>Mọi chế độ đều thưởng thêm <b>25 xu</b> cho MVP đội thắng và <b>10 xu</b> cho MVP đội thua.<br>Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.</span></div>
       <dialog class="purchase" aria-labelledby="purchaseName">
         <div class="eyebrow">Xác nhận mua</div><h2 id="purchaseName">${name}</h2>
         <div class="bill">Giá bán <b>${coin}${formatCoins(price)}</b></div>

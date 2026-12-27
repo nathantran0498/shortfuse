@@ -53,7 +53,7 @@ test('Team MVP follows the final scoreboard even if opponents rank higher and na
   roster[0].combat.damage=2000;
   viewer.combat.plants=1;
   viewer.combat.defuses=1;
-  recordMatch(viewer,roster,[5,3],8,'lab');
+  assert.equal(recordMatch(viewer,roster,[5,3],8,'lab'),21);
   const match=recentMatches()[0];
   const loss=summarize(match);
   assert.equal(loss.outcome,'loss');
@@ -142,7 +142,7 @@ test('Quota errors during replacement restore all previously written keys',t=>{
 });
 
 
-test('TDM pays personal ACS only and regular defuse adds its result bonus after rounding',t=>{
+test('Non-MVP TDM pays only personal ACS and defuse adds the result and MVP bonuses after rounding',t=>{
   storage(t);
   const roster=squad(3),me=roster[5];
   roster[3].combat.damage=9012;
@@ -157,11 +157,27 @@ test('TDM pays personal ACS only and regular defuse adds its result bonus after 
   const defuse=squad();
   defuse[0].combat.plants=1;
   defuse[0].combat.damage=964; // 964 + 20 + 6 + 10 bonus + 10 plant = 1010
-  assert.equal(recordMatch(defuse[0],defuse,[5,0],5,'quay'),35);
+  assert.equal(recordMatch(defuse[0],defuse,[5,0],5,'quay'),60);
   recentMatches().map(summarize);
-  assert.equal(readWallet().coins,64);
+  assert.equal(readWallet().coins,89);
   restoreSave(parseSave(exportSave()));
-  assert.equal(readWallet().coins,64);
+  assert.equal(readWallet().coins,89);
+});
+
+test('TDM pays one team MVP using scoreboard tiebreakers and gives no MVP bonus on a draw',t=>{
+  storage(t);
+  const roster=squad(3);
+  const [runnerUp,mvp]=roster;
+  for(const p of [runnerUp,mvp]) p.combat.damage=564; // 200 ACS, 10 coins
+  runnerUp.stats.deaths++;
+  for(const [me,scores,earned,badge] of [
+    [mvp,[60,40],35,true],[mvp,[40,60],20,true],[mvp,[56,56],10,true],
+    [runnerUp,[60,40],10,false],[runnerUp,[40,60],10,false]
+  ]) {
+    assert.equal(recordMatch(me,roster,scores,3,'port'),earned);
+    assert.equal(summarize(recentMatches()[0]).mvp,badge);
+  }
+  assert.equal(readWallet().coins,85);
 });
 
 test('Goldsmith costs 4900 once, has an ownership gate, and survives save transfers',t=>{
@@ -236,6 +252,7 @@ test('Ranked matches including placements add 20 for a loss to rounded personal 
   const {seedLobby,settleRank}=await import('../ranked.js');
   const roster=squad(),me=roster[0];
   me.stats.kills=me.stats.assists=me.combat.bonus=0;
+  roster[1].combat.damage=4000; // Keep the viewer below team MVP for these rounding cases.
   for(const [acs,expected] of [[0,1],[200,25],[203.99,25],[204,26]]) {
     const initial=seedLobby(currentRank(),roster,me,()=>.52);
     me.combat.damage=16*acs;
