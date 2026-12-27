@@ -136,7 +136,7 @@
 .productType:after{content:"";height:1px;width:54px;background:#ffd48988}
 #collection .productInfo h1{font-size:clamp(40px,5.5vw,108px);margin:.08em 0 0;color:#ffe2a1;background:linear-gradient(#fffcdf 18%,#ffd083 75%,#c18b42);background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
 .productInfo h2{font-size:clamp(24px,2.35vw,44px);color:#fff6e4}
-#collection .productInfo p{color:var(--muted);margin:1.3em 0 2em;max-width:32ch;line-height:1.65}
+#collection .productInfo p{color:var(--muted);margin:1.3em 0 0;max-width:32ch;line-height:1.65}
 .productVisual{position:relative;grid-area:1/2;height:100%;min-height:clamp(420px,63vh,790px);isolation:isolate}
 .dial,.dial:before,.dial:after{position:absolute;border-radius:50%;pointer-events:none}
 .dial{top:50%;left:50%;width:77%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #ffdf9036;box-shadow:0 0 0 2vw #e7bb5d06,0 0 0 calc(2vw + 1px) #ffdf9014;background:radial-gradient(#ffe3a418,transparent 65%);z-index:-1}
@@ -147,7 +147,7 @@
 .productVisual .weaponView canvas,.productVisual .weaponView img{filter:drop-shadow(0 25px 14px #03071191)}
 .productVisual .rotationTip{position:absolute;bottom:4%;width:100%;font-size:13px;color:#efe3ca;display:flex;align-items:center;gap:9px;justify-content:center;pointer-events:none}
 .productVisual .rotationTip svg{width:23px}
-.storeAction{display:flex}
+.storeAction{display:flex;margin-top:1.35em}
 .goldButton,.inUse{display:inline-flex;align-items:center;gap:14px;justify-content:center;border-radius:6px;padding:.88em 1.4em;font-size:clamp(15px,1.25vw,24px);font-weight:800}
 .goldButton{background:linear-gradient(110deg,#ffdc92,#ffad50);color:#15212b}
 .goldButton span{display:inline-flex;align-items:center;gap:.44em;border-left:1px solid #2618065c;padding-left:1.2em;margin-left:.75em}
@@ -156,6 +156,7 @@
 .goldButton:enabled:hover{filter:brightness(1.12)}
 .inUse{color:#8bf4ca;border:1px solid #8bf4ca77;background:#8bf4ca0c;gap:8px;padding-inline:1em}
 .inUse:hover{background:#8bf4ca24}
+.purchaseNote:empty{display:none}
 .purchaseNote{margin-top:12px;font-size:var(--copy);color:var(--muted);min-height:1.5em}
 .earningNote{display:flex;align-items:center;gap:10px;margin-top:2.6vh;color:#b8cbd4;font-size:var(--copy);line-height:1.5}
 .earningNote b{color:var(--gold)}
@@ -169,12 +170,15 @@
 .confirmActions .goldButton{font-size:15px}
 @media(max-width:740px){
   .showroom{display:flex;flex-direction:column}
-  .productVisual{width:100%;height:clamp(230px,69vw,385px);min-height:0}
+  .productVisual{width:100%;height:clamp(175px,min(69vw,34vh),385px);min-height:0}
   .productVisual .rotationTip{bottom:1%;font-size:12px}
   .productInfo{width:100%;text-align:center;padding:18px 18px 14px}
   .productType,.storeAction{justify-content:center}
+  .storeAction{margin-top:12px}
+  .storeAction .goldButton{width:100%;max-width:310px;justify-content:space-between;padding-inline:1em}
+  .storeAction .goldButton span{margin-left:0;padding-left:1em}
   .productType:after{display:none}
-  #collection .productInfo p{margin:10px auto 14px;max-width:42ch}
+  #collection .productInfo p{margin:14px auto 0;max-width:42ch}
   #collection .productInfo h1{margin:2px 0}
   .productInfo h2{font-size:20px}
   .earningNote{margin-top:14px}

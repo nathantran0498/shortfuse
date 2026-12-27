@@ -111,9 +111,9 @@ function showProduct(root,preview,item,path,backLabel) {
           <div class="productType">${weapon==='dagger'?'Skin dao':weapon==='ak'||weapon==='acr'?'Skin súng trường':'Skin súng lục'}</div>
           <h1>${series}</h1>
           <h2>${model}</h2>
-          <p>${descriptions[weapon]}</p>
           <div class="storeAction"></div>
           <div class="purchaseNote" role="status"></div>
+          <p>${descriptions[weapon]}</p>
         </div>
       </div>
       <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua.<br>TDM <b>5% ACS</b>. Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.</span></div>
@@ -140,8 +140,8 @@ function showProduct(root,preview,item,path,backLabel) {
       return;
     }
     const missing=price-wallet.coins;
-    action.innerHTML=`<button type="button" class="goldButton" aria-label="Mua ${name} với ${formatCoins(price)} xu">
-      Mua <span>${coin}${formatCoins(price)}</span></button>`;
+    action.innerHTML=`<button type="button" class="goldButton" aria-haspopup="dialog" aria-label="Mua skin ${name} với ${formatCoins(price)} xu">
+      Mua skin <span>${coin}${formatCoins(price)}</span></button>`;
     const buy=action.firstElementChild;
     if(missing>0) {
       buy.disabled=true;
