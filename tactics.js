@@ -88,7 +88,7 @@ export function planRound(layout,roster,arena,style,siteIndex=Math.floor(Math.ra
     return route;
   }
   // Keep the controller with the main group. A fast agent takes the long flank.
-  const order=['Bastion','Dune','Bruma','Warden','Miro','Suture','Scout','Myth','Speare','Vitra','Amore','Coda'];
+  const order=['Bastion','Dune','Bruma','Warden','Miro','Suture','Amore','Scout','Myth','Speare','Vitra','Coda'];
   // Reserve one of the two main slots for the human. The bots can then
   // execute a flank or cover all three lanes even if the human stays back.
   const priority=p=>p.brain?order.indexOf(p.hero)+(p.style==='lurker'?12:p.style==='unpredictable'?5:p.style==='support'?-2:0):-5;

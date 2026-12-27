@@ -43,13 +43,78 @@
 [data-page=store] .art:after{background:linear-gradient(120deg,#081825f7,#102738e6 52%,#081723fa)}
 [data-page=store] main{width:min(100%,1900px);margin:auto;padding:clamp(22px,4vh,64px) var(--gutter)}
 .showcase{--gold:#ffd489;--muted:#bdced5}
-.storeTop>.eyebrow{font-size:clamp(20px,2vw,32px);font-style:italic;font-weight:800;text-transform:uppercase;color:var(--cream)}
-.storeTop,.storeChoices,.storeChoices a{display:flex;align-items:center;gap:10px}
-.storeTop{justify-content:space-between;flex-wrap:wrap;margin-bottom:2vh}
-.storeChoices a{padding:6px 14px;border:1px solid #cfe4f433;border-radius:6px;font-weight:600;color:#bdced5;font-size:14px;background:#0c1b25}
-.storeChoices img{width:70px;height:36px;object-fit:contain}
-.storeChoices a:hover,.storeChoices a[aria-current]{color:var(--gold);border-color:#edbb68;background:#30291e}
-@media(max-width:600px){.storeChoices{gap:6px}.storeChoices a{padding:6px 9px;gap:6px;font-size:12px}.storeChoices img{width:48px;height:26px}}
+.skinChoice.locked[aria-pressed=true]{border-color:var(--orange);background:linear-gradient(155deg,#455f70,#152c3d)}
+.skinChoice.locked[aria-pressed=true] img{opacity:1}
+.storeTop,.storeTabs,.storeTabs a,.shopBack,.tileInfo,.tileInfo span,.setCount{display:flex;align-items:center}
+.storeTop{gap:18px;flex-wrap:wrap;margin-bottom:clamp(16px,2.5vh,32px)}
+#collection .storeTop h1{margin:0;color:var(--cream);font-size:clamp(26px,2.6vw,46px);text-transform:uppercase}
+.storeTabs{margin-left:auto;gap:4px;padding:4px;background:#06131ebf;border:1px solid #afc7d633;border-radius:9px}
+.storeTabs a,.shopBack{gap:9px;border-radius:6px;font-size:clamp(14px,1.12vw,18px);font-weight:700;color:var(--muted);justify-content:center}
+.storeTabs a{padding:.68em 1.28em}
+.storeTabs svg,.shopBack svg{width:1.2em}
+.storeTabs a:hover{color:white;background:#ffffff0d}
+.storeTabs a[aria-current]{color:#131e28;background:linear-gradient(115deg,#ffb86e,#ff8b49)}
+.shopBack{border:var(--line);padding:.68em 1em;background:#0a1b29}
+.shopBack svg{transform:rotate(180deg)}
+.shopBack:hover{color:var(--orange);border-color:currentColor}
+.storeGrid{display:grid;gap:clamp(12px,1.25vw,24px);grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.storeGrid.sets{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+[data-page=store] main:has(.catalog){margin-block:clamp(0px,10vh - 52px,70px) auto}
+.shopTile{
+  --tint:157 202 234;--glow:54 114 162;
+  border:1px solid rgb(var(--tint)/.36);border-radius:10px;overflow:hidden;
+  background:linear-gradient(120deg,#152636,#091621);box-shadow:0 12px 26px #030c164d;
+}
+.shopTile[data-finish^=goldsmith]{--tint:255 218 146;--glow:181 115 41}
+.shopTile[data-finish^=oriental-pottery]{--tint:158 211 255;--glow:49 124 223}
+.shopTile:hover,.shopTile:focus-visible{border-color:rgb(var(--tint))}
+.tileArt{
+  position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1.7;overflow:hidden;
+  background:radial-gradient(ellipse at 56% 62%,rgb(var(--glow)/.55),transparent 74%),
+    linear-gradient(120deg,#091724,rgb(var(--glow)/.25));
+}
+.tileArt:before,.tileArt:after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.tileArt:before{
+  width:58%;aspect-ratio:1;border-radius:50%;border:1px solid rgb(var(--tint)/.22);
+  box-shadow:0 0 0 9px rgb(var(--tint)/.04),0 0 0 10px rgb(var(--tint)/.08),0 0 0 35px rgb(var(--tint)/.03);
+  background:repeating-conic-gradient(rgb(var(--tint)/.45) 0 .4deg,transparent .45deg 5deg);
+  mask:radial-gradient(closest-side,transparent 94%,black 95%);
+}
+.tileArt:after{inset:0;background:repeating-linear-gradient(120deg,transparent 0 26px,rgb(var(--tint)/.08) 27px,transparent 28px 52px)}
+.tileArt>img{position:absolute;width:87%;height:78%;object-fit:contain;transform:rotate(-7deg);filter:drop-shadow(0 12px 6px #03071185)}
+@media(prefers-reduced-motion:no-preference){
+  .tileArt>img{transition:transform .22s ease-out}
+  .shopTile:is(:hover,:focus-visible) .tileArt>img{transform:rotate(-4deg) scale(1.06)}
+}
+.tileInfo{gap:5px 10px;flex-wrap:wrap;justify-content:space-between;padding:clamp(12px,1.2vw,20px);border-top:1px solid rgb(var(--tint)/.22)}
+.tileInfo h2{font-size:clamp(19px,1.6vw,30px);line-height:1.15}
+.tileInfo small{width:100%;font-size:clamp(10px,.85vw,14px);text-transform:uppercase;letter-spacing:.105em;color:rgb(var(--tint));font-weight:700}
+.tileInfo span,.setCount{font-size:clamp(13px,1vw,17px);gap:5px;font-weight:700}
+.tilePrice{color:var(--gold)}
+.ownedSkin{color:#89efc4}
+.ownedSkin svg{width:1.15em}
+.setTile .tileArt{aspect-ratio:2.32;max-height:290px}
+.setTile .tileArt>img{width:84%;height:72%;top:19%}
+.setCount{position:absolute;left:4%;top:8%;color:rgb(var(--tint));gap:8px}
+.setCount svg{width:1.25em}
+.setTile .tileInfo{padding:4%}
+.setTile h2{font-size:clamp(24px,2.1vw,38px);color:rgb(var(--tint))}
+.setTile .tileInfo span{color:var(--muted);font-weight:500;margin-top:4px}
+.setTile .tileInfo>svg{width:28px;color:rgb(var(--tint))}
+@media(max-width:740px){
+  [data-page=store] main:has(.catalog){margin-top:0}
+  .storeTop{gap:12px}
+  .storeTabs{width:100%}
+  .storeTabs a{flex:1;padding-inline:4px}
+  .storeGrid:not(.sets){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .skinTile .tileArt{aspect-ratio:1.4}
+  .skinTile .tileInfo{padding:10px}
+  .skinTile h2{width:100%;font-size:clamp(16px,4.8vw,22px)}
+  .skinTile small{letter-spacing:.04em}
+  .storeTop .shopBack{font-size:13px}
+  #collection .shopBack+h1{font-size:20px}
+  .shopBack+h1:before{display:none}
+}
 .showroom{
   position:relative;isolation:isolate;overflow:hidden;border-radius:12px;
   display:grid;grid-template-columns:40% 60%;align-items:center;
@@ -113,12 +178,7 @@
   .productInfo h2{font-size:20px}
   .earningNote{margin-top:14px}
   .purchaseNote{margin-top:8px;font-size:13px}
-  .storeTop>.eyebrow{margin:0}
 }
 .showroom[data-finish^="oriental-pottery-"]{
   background:radial-gradient(ellipse at 72% 45%,#4486c5a8,transparent 44%),linear-gradient(120deg,#071626,#16385b 68%,#0c1f3b)
-}
-@media(max-width:960px){
-  .storeChoices{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-  .storeChoices a{flex-direction:column;gap:2px;padding:5px 2px;white-space:nowrap;font-size:clamp(10px,2.25vw,14px)}
 }

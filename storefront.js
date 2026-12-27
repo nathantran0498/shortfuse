@@ -1,4 +1,4 @@
-import {readWallet,goldsmith,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from './skin-choice.js';
+import {readWallet,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from './skin-choice.js';
 
 const coin='<img class="coin" src="coin.svg" alt="xu">';
 export const lockIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>';
@@ -17,7 +17,75 @@ export function updateWallet() {
   }
 }
 
-export function showStore(root,preview,item=goldsmith) {
+const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+const stacks='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>';
+const tiles='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>';
+
+// Derive the catalog from the same “Collection - Weapon” names as the product view.
+const collections=new Map();
+for(const item of finishes) {
+  const [name]=item.name.split(' - ');
+  const key=encodeURIComponent(name.toLowerCase().replaceAll(' ','-'));
+  if(!collections.has(key)) collections.set(key,{name,key,items:[]});
+  collections.get(key).items.push(item);
+}
+
+function collectionCard({name,key,items},owned) {
+  const count=items.filter(item=>owned.has(item.id)).length;
+  const cover=items.find(item=>item.weapon==='ak'||item.weapon==='acr')??items[0];
+  return `<a class="shopTile setTile" data-finish="${cover.id}" href="#store/collection/${key}">
+    <div class="tileArt">
+      <span class="setCount">${stacks}${items.length} skin</span>
+      <img loading="lazy" src="${cover.image}" alt="">
+    </div>
+    <div class="tileInfo">
+      <div><h2>${name}</h2><span>Đã sở hữu ${count}/${items.length}</span></div>
+      ${arrow}
+    </div>
+  </a>`;
+}
+
+function skinCard(item,path,owned,equipped) {
+  const [series,model]=item.name.split(' - ');
+  const status=owned.has(item.id)?
+    `<span class="ownedSkin">${check}${equipped.has(item.id)?'Đang dùng':'Đã sở hữu'}</span>`:
+    `<span class="tilePrice">${coin}${formatCoins(item.price)}</span>`;
+  return `<a class="shopTile skinTile" data-finish="${item.id}" href="${path}/${item.id}">
+    <div class="tileArt"><img loading="lazy" src="${item.image}" alt=""></div>
+    <div class="tileInfo"><small>${series}</small><h2>${model}</h2>${status}</div>
+  </a>`;
+}
+
+export function showStore(root,preview,route='') {
+  document.title='Shortfuse · Cửa hàng';
+  const [tab,key,product]=route.split('/');
+  const group=tab==='collection'?collections.get(key):null;
+  const all=tab==='skins';
+  const path=group?'#store/collection/'+group.key:'#store/skins';
+  const items=group?.items??finishes;
+  // Also accept existing #store/<weapon> links.
+  const item=group || all?items.find(s=>s.id===(group?product:key)):items.find(s=>s.weapon===tab);
+  if(item) return showProduct(root,preview,item,path,group?.name??'Từng skin');
+
+  const wallet=updateWallet();
+  const owned=new Set(wallet?.owned),equipped=new Set(wallet?equippedIds(wallet):[]);
+  const bySet=!all && !group;
+  const cards=bySet?Array.from(collections.values(),set=>collectionCard(set,owned)):
+    items.map(skin=>skinCard(skin,path,owned,equipped));
+  root.innerHTML=`<div class="showcase catalog">
+    <div class="storeTop">
+      ${group?`<a class="shopBack" href="#store">${arrow}Collection</a>`:''}
+      <h1 class="eyebrow">${group?.name??'Cửa hàng'}</h1>
+      <div class="storeTabs" role="navigation" aria-label="Hiển thị cửa hàng">
+        <a href="#store"${all?'':' aria-current="page"'}>${stacks}Collection</a>
+        <a href="#store/skins"${all?' aria-current="page"':''}>${tiles}Từng skin</a>
+      </div>
+    </div>
+    <div class="storeGrid${bySet?' sets':''}">${cards.join('')}</div>
+  </div>`;
+}
+
+function showProduct(root,preview,item,path,backLabel) {
   const {name,image,price,id,weapon}=item;
   const [series,model]=name.split(' - ');
   const descriptions={
@@ -27,14 +95,11 @@ export function showStore(root,preview,item=goldsmith) {
     deagle:'Vàng 24K đánh bóng từ thân súng đến băng đạn. Tay cầm ốp gỗ óc chó, khảm huy hiệu vàng.',
     usp:'Hạc dưới trăng, cành hoa và sóng nước vẽ màu lam trên nền sứ trắng. Viền mạ vàng mảnh ôm theo đường cong thân súng và ống giảm thanh.'
   };
-  document.title='Shortfuse · Cửa hàng';
+  document.title='Shortfuse · '+name;
   root.innerHTML=`
     <div class="showcase">
-      <div class="storeTop"><div class="eyebrow">Cửa hàng</div>
-        <div class="storeChoices" aria-label="Skin vũ khí">
-          ${finishes.map(option=>`<a href="#store/${option.weapon}"${option===item?' aria-current="page"':''}>
-            <img src="${option.image}" alt="">${option.name.split(' - ')[1]}</a>`).join('')}
-        </div>
+      <div class="storeTop">
+        <a class="shopBack" href="${path}">${arrow}${backLabel}</a>
       </div>
       <div class="showroom" data-finish="${id}">
         <div class="productVisual">

@@ -1,4 +1,4 @@
-import {showStore,lockIcon} from './storefront.js?v=pottery2';
+import {showStore,lockIcon} from './storefront.js?v=tiles1';
 import {finishes,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js';
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';
@@ -123,7 +123,7 @@ function showSkins(root,id) {
   }
   for(const active of gold?[false,true]:[false]) {
     const locked=active && !unlocked;
-    const button=document.createElement(locked?'a':gold?'button':'div');
+    const button=document.createElement(gold?'button':'div');
     button.className='skinChoice';
     const label=active?gold.name:name+' mặc định';
     const img=new Image();
@@ -131,24 +131,24 @@ function showSkins(root,id) {
     img.alt=label;
     button.append(img);
     if(locked) {
-      button.href=id==='deagle'?'#store':'#store/'+id;
       button.classList.add('locked');
-      button.setAttribute('aria-label',label+' bị khóa · Xem trong cửa hàng');
+      button.setAttribute('aria-label',label+' bị khóa · Xem trước');
       button.insertAdjacentHTML('beforeend',lockIcon);
-    } else if(gold) button.onclick=()=>{
+    }
+    if(gold) button.onclick=()=>{
       if(button.getAttribute('aria-pressed')==='true') return;
-      if(selectGoldsmith(active,gold)) display(active);
+      // A locked preview and its return to the default never write to the wallet.
+      if(!unlocked || selectGoldsmith(active,gold)) display(active);
       else root.querySelector('.skinError').textContent='Không lưu được lựa chọn skin.';
     };
     choices.append(button);
   }
   function display(active) {
     for(const [i,choice] of [...choices.children].entries()) {
-      if(choice.classList.contains('locked')) continue;
       const selected=active===(i===1);
       if(gold) choice.setAttribute('aria-pressed',String(selected));
     }
-    root.querySelector('.skinError').textContent='';
+    root.querySelector('.skinError').textContent=active && !unlocked?'Xem trước · Chưa sở hữu':'';
     const title=active?gold.name:name;
     root.querySelector('h1').textContent=title;
     document.title='Shortfuse · '+title;
@@ -164,7 +164,7 @@ function showSkins(root,id) {
 }
 
 export function showCollection(root,page,id) {
-  if(page==='store') showStore(root,preview,finishFor(id));
+  if(page==='store') showStore(root,preview,id);
   else if(page==='agents') showAgent(root,heroes.includes(id)?id:selectedHero);
   else if(Object.hasOwn(weapons,id)) {
     if(category && weapons[id].zone!==category) category='';

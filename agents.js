@@ -42,7 +42,7 @@ export const agents={
     C:ability('Cát Lún',200,'Ném cầu cát tạo vùng cát lún làm chậm và hạn chế lướt, bật nhảy.',2),
     E:ability('Bão Cát',250,'Ném cầu cát bám vào bề mặt rồi bung khói che tầm nhìn.',2),
     X:ability('Cát Càn Quét',0,'Dựng bão cát quanh Dune. Ai băng qua màn cát đều bị Cận Thị.',8)},
-  Amore:{role:'Initiator',label:'Amoré',color:'#ff799f',
+  Amore:{role:'Defender',label:'Amoré',color:'#ff799f',
     Q:ability('Nước Hoa An Thần',250,'Xịt nước hoa lên bản thân để giảm độ tản đạn.'),
     C:ability('Máy Xịt Tinh Dầu',300,'Máy gắn tường tự nhắm bắn địch. Tinh dầu làm mù người trúng tia và làm lộ kẻ địch.'),
     E:ability('Khói Hương Quyến Rũ',0,'Đặt máy, sau khi rào mở có thể kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),

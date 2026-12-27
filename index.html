@@ -12,11 +12,11 @@
   <link rel="stylesheet" href="collection.css?v=thumbs1">
   <link rel="stylesheet" href="results.css?v=missions1">
   <link rel="stylesheet" href="history.css?v=rank1">
-  <link rel="stylesheet" href="storefront.css?v=pottery2">
+  <link rel="stylesheet" href="storefront.css?v=tiles1">
   <link rel="stylesheet" href="play.css">
   <link rel="stylesheet" href="missions.css">
   <link rel="preload" href="models/squad.webp" as="image">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./skin-choice.js":"./skin-choice.js?v=pottery2"}}</script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./agents.js?v=rose3":"./agents.js?v=amoreDef1","./skin-choice.js":"./skin-choice.js?v=pottery2"}}</script>
 </head>
 <body>
   <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
@@ -155,8 +155,8 @@
   </aside>
   <div id="saveMessage" role="status" hidden></div>
   <script type="module">
-    import {showCollection} from './collection.js?v=pottery2';
-    import {updateWallet} from './storefront.js?v=pottery2';
+    import {showCollection} from './collection.js?v=tiles1';
+    import {updateWallet} from './storefront.js?v=tiles1';
     import {missionPanel} from './mission-panel.js';
     import {walletKey} from './skin-choice.js';
     import {createSettings} from './settings.js';
@@ -244,7 +244,7 @@
         return;
       }
       if(page!=='play') {
-        showCollection(el('collection'),page,id);
+        showCollection(el('collection'),page,page==='store'?key.slice('store/'.length):id);
         return;
       }
       const profile=currentRank();
