@@ -65,17 +65,19 @@ export function createWeaponPanel(panel) {
     if(panel.hidden!==(p.hp===0)) panel.hidden=p.hp===0;
     if(panel.hidden) return;
     const slot=p.motion.slot, gun=currentGun(p), item=p.guns[slot];
-    const id=gun?.id || (slot===4?'bomb':'knife');
+    const axe=slot===3 && p.motion.hatchet;
+    const id=gun?.id || (slot===4?'bomb':axe?'hatchet':'knife');
     write(el('slot'),keyLabel('Digit'+slot));
     if(panel.dataset.id!==id) {
       panel.dataset.id=id;
-      write(el('weapon'),gun?.name || (slot===4?'BOM':'Dao găm'));
-      image.hidden=!gun;
-      if(gun) image.src='models/'+id+'.webp?v=black1';
+      write(el('weapon'),gun?.name || (slot===4?'BOM':axe?'Goldsmith - Hatchet':'Dao găm'));
+      image.hidden=!gun && !axe;
+      if(axe) image.src='models/Goldsmith-Hatchet.webp';
+      else if(gun) image.src='models/'+id+'.webp?v=black1';
       panel.style.setProperty('--cell',100/(gun?.capacity || 1)+'%');
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
-    const action=slot===4?'Giữ '+keyLabel('Digit4')+' đặt · '+keyLabel('KeyG')+' thả':({Stab:'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:'Rút dao'}[p.motion.active]||'Sẵn sàng');
+    const action=slot===4?'Giữ '+keyLabel('Digit4')+' đặt · '+keyLabel('KeyG')+' thả':({Stab:axe?'Bổ mạnh':'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:axe?'Rút rìu':'Rút dao'}[p.motion.active]||'Sẵn sàng');
     write(el('mag'),gun?item.ammo:'');
     write(el('reserve'),gun?(status||' / '+item.reserve):action);
     panel.classList.toggle('loading',!!status);

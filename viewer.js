@@ -3,6 +3,7 @@ import {wardenTake,wardenSkills} from './warden-motion.js';
 import {wardenStage} from './warden-stage.js';
 import {makeDefuser} from './defuser.js?v=plant1';
 import {defuseTime} from './objective.js';
+import {viewHatchet} from './hatchet-motion.js';
 import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
 import {weatherMap} from './bruma-preview.js?v=prism1';
 import {weatherPlayer} from './bruma-audio.js';
@@ -96,6 +97,12 @@ try {
   }
   const [body,hands,arsenal,initialAsset,bombAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero),load('Case')]);
   const localLibrary=await goldsmithLibrary(loader,arsenal.scene);
+  const axe=!!localLibrary.skins?.dagger;
+  const blade=hands.scene.getObjectByName('Dagger');
+  if(axe) {
+    for(const rig of [body.scene,hands.scene]) fitWeapon(rig,'dagger',localLibrary);
+    $('#knife').textContent='3 Rìu';
+  }
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
@@ -200,7 +207,7 @@ try {
     // The side-mounted canister and gate extend further than the discs.
     const knife=!action && slot===3 && current!=='Defuse';
     const single=action?.kind==='warden' && (action.key==='C'||action.key==='E');
-    const span=knife?1.22:single?1.32:0;
+    const span=knife?(axe?1.45:1.22):single?1.32:0;
     fpCamera.zoom=span && h && w?Math.min(1,w/(span*h)):1;
     fpCamera.setViewOffset(w,h,h*(knife||centered?0:.19),0,w,h);
   }
@@ -245,7 +252,7 @@ try {
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
     Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng',
-    KnifeHold:'Cầm dao', KnifeDraw:'Rút dao', Slash:'Chém nhẹ', Stab:'Đâm mạnh'
+    KnifeHold:axe?'Cầm rìu':'Cầm dao', KnifeDraw:axe?'Rút rìu':'Rút dao', Slash:'Chém nhẹ', Stab:axe?'Bổ mạnh':'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
   let demonstration,active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
@@ -255,7 +262,9 @@ try {
     paused=!run;
     $('#pause').textContent=paused?'Tiếp tục':'Tạm dừng';
   }
-  function select(name) {
+  let slashSide=-1;
+  function select(name,replay=false) {
+    if(axe && name==='Slash' && replay) slashSide*=-1;
     for(const binding of service) binding.show(false);
     terminal.hide();bomb.visible=false;
     if(current==='Defuse' && name!=='Defuse') resetView();
@@ -308,6 +317,10 @@ try {
       }
       active.timeScale=actionRate(pose,id);
       active.reset().play();
+      if(first && axe && useSlot===3) {
+        mixer.update(0);
+        viewHatchet(blade,pose,0,slashSide);
+      }
     }
     for(const b of document.querySelectorAll('[data-clip]')) pressed(b,b.dataset.clip===name);
     play(true);
@@ -366,7 +379,7 @@ try {
       }
       const b=document.createElement('button');
       b.dataset.clip=name;b.textContent=moves[name]?.[0]||(name==='AKHold'?'Cầm súng':clips[name]);
-      b.onclick=()=>select(name);
+      b.onclick=()=>select(name,true);
       $('.clips').append(b);
     }
     select(names.includes(current)?current:names[0]);
@@ -381,7 +394,7 @@ try {
   $('#equip').onclick=()=>{perform=false;updatePanel();};
   $('#cast').onclick=()=>{perform=true;updatePanel();};
   $('#pause').onclick=()=>play(paused);
-  $('#again').onclick=()=>select(current);
+  $('#again').onclick=()=>select(current,true);
   function changeSlot(n){
     if(section!=='movement') section='weapons';
     slot=n;updatePanel();
@@ -397,7 +410,7 @@ try {
     if(voices||!first) return;
     if(section==='skills') {perform=e.button!==2;updatePanel();return;}
     if(section!=='weapons') return;
-    if(slot===3) select(e.button===2?'Stab':'Slash');
+    if(slot===3) select(e.button===2?'Stab':'Slash',true);
     else if(e.button===0) select(slot===1?'AKFire':'Fire');
   };
   const contact=new T.Vector3();
@@ -470,7 +483,10 @@ try {
             const id=equipped[slot],at=id==='m700'?boltEjection:.01;
             if(before<at && active.time>=at) brass.emit(first?hands.scene:model,id);
           }
-          if(active&&!active.isRunning() && (rest+=seconds)>.6) {active.reset().play();rest=0;}
+          if(active&&!active.isRunning() && (rest+=seconds)>.6) {
+            if(axe && current==='Slash') slashSide*=-1;
+            active.reset().play();rest=0;
+          }
         }
         const low=current==='Crouch'||current==='CrouchWalk';
         duck=T.MathUtils.damp(duck,Number(low),12,seconds);
@@ -481,7 +497,8 @@ try {
         const native=model.userData.deform;
         native.travel(seconds,speed,duck,dir);
         const held=impact?1:slot;
-        native.pose(seconds,{slot:held,active:impact||movement?null:current,
+        if(first && axe && held===3) viewHatchet(blade,movement?'KnifeHold':current,active?.time??0,slashSide);
+        native.pose(seconds,{slot:held,slashSide,active:impact||movement?null:current,
           weaponId:equipped[held],time:active?.time??0},duck,height);
         if(first && movement) {
           native.viewSway(hands.scene,speed/6.35);

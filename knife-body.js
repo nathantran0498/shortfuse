@@ -1,5 +1,6 @@
 import {Vector3,Quaternion,Matrix4,MathUtils} from './vendor/three.module.min.js';
 import {reachArm,palm} from './hand-poses.js';
+import {hatchetGrip,hatchetPose,supportingHand,withdrawHand} from './hatchet-motion.js';
 import {knifeGrips} from './knife-grips.js';
 
 const v=(...p)=>new Vector3(...p),q=()=>new Quaternion();
@@ -25,12 +26,69 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     const axis=bone('Mid1').position.clone();
     const up=bone('Index1').position.clone().sub(bone('Pinky1').position);
     const frame=s>0?palm(axis.applyQuaternion(grip),v(0,1,0)):palm(axis,up);
-    return {s,upper,fore,hand,inverse:frame.invert()};
+    const fingers=['Index','Mid','Ring','Pinky','Thumb'].flatMap(f=>[1,2,3].map(i=>bone(f+i)));
+    const axe=hatchetGrip(hero,s>0?'R':'L',fingers,false);
+    return {s,upper,fore,hand,inverse:frame.invert(),axe,shoulder:v(),reach:0,goal:v(),pose:q()};
   });
   const actor=q(),aim=q(),world=q(),local=q(),pitchAxis=v(1,0,0);
   const out=v(),target=v(),elbow=v(),origin=v(),along=v(),tip=v(),scale=v();
   const relative=new Matrix4(),desired=new Matrix4(),inv=new Matrix4();
-  return function pose(action,t,pitch,swing,low) {
+  function placeBlade() {
+    blade.updateWorldMatrix(true,false);
+    relative.copy(blade.matrixWorld).invert().multiply(mount.matrixWorld);
+    mount.matrix.copy(inv.copy(mount.parent.matrixWorld).invert()).multiply(desired).multiply(relative);
+    mount.matrixWorldNeedsUpdate=true;
+  }
+  const center=v(),haft=v(),delta=v(),face=q();
+  function swingAxe(action,t,side,factor,pump) {
+    const grasp=supportingHand(action,t),weight=arms[0].axe.reach(grasp);
+    for(const a of arms) {
+      a.upper.getWorldPosition(a.shoulder);
+      a.fore.getWorldPosition(elbow);
+      a.reach=a.shoulder.distanceTo(elbow)+elbow.distanceTo(a.hand.getWorldPosition(target));
+    }
+    center.lerpVectors(arms[0].shoulder,arms[1].shoulder,.5);
+    hatchetPose(action,t,side,false,haft,face);
+    haft.y+=pump*.085;haft.z-=pump*.095;
+    haft.multiplyScalar(arms[1].reach).applyQuaternion(aim).add(center);
+    face.premultiply(aim);
+    scale.setScalar(factor*data[0]);
+    for(const a of arms) {
+      a.axe.target(a.goal,a.s>0?1:grasp).multiplyScalar(scale.x).applyQuaternion(face);
+      a.pose.multiplyQuaternions(face,a.axe.wrist);
+    }
+    // Project the shared handle into both arms' reach before solving the
+    // elbows. Clamping the wrists separately would detach one of the hands.
+    for(let i=0;i<3;i++) for(const a of arms) {
+      if(a.s<0 && !weight) continue;
+      delta.copy(haft).add(a.goal).sub(a.shoulder);
+      const excess=delta.length()-a.reach*.978;
+      if(excess>0) haft.addScaledVector(delta.normalize(),-excess*(a.s<0?weight:1));
+    }
+    for(const a of arms) {
+      const {s,upper,fore,hand,shoulder,reach}=a;
+      target.copy(a.goal).add(haft);
+      if(s<0 && weight<1) {
+        const guard=action==='Slash'?pulse(t,0,.139,.417):0;
+        out.set(-.075-.15*guard,-.22-.33*guard-.105*pump,-.74+.36*guard+.11*pump);
+        if(action==='Slash' && side>0) out.lerp(delta.set(-.45,-.67,-.23),withdrawHand(t));
+        out.multiplyScalar(reach).applyQuaternion(aim).add(shoulder);
+        target.lerp(out,1-weight);
+      }
+      elbow.set(s*(.77+.36*weight),-1,.31).applyQuaternion(aim);
+      reachArm(upper,fore,hand,target,elbow,null,1);
+      if(s<0 && weight<1) {
+        along.subVectors(hand.getWorldPosition(target),fore.getWorldPosition(elbow));
+        tip.set(.31,.89,-.29).applyQuaternion(aim);
+        world.copy(palm(along,tip)).multiply(a.inverse).slerp(a.pose,weight);
+      } else world.copy(a.pose);
+      hand.quaternion.copy(fore.getWorldQuaternion(local).invert()).multiply(world);
+      a.axe.close(s>0?1:grasp);
+    }
+    desired.compose(haft,face,scale);
+    placeBlade();
+  }
+  return function pose(action,t,pitch,swing,low,side=1) {
     if(!blade || blade.scale.x<.001) return;
     const slash=action==='Slash',heavy=action==='Stab';
     const draw=action==='KnifeDraw'?1-ease(t,0,.42):0;
@@ -39,12 +97,15 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     const follow=slash?pulse(t,.11,.213,.45):heavy?pulse(t,.30,.473,.875):0;
     const cut=slash?follow:0,drive=heavy?strike:0;
     const brace=slash?pulse(t,0,.158,.43):heavy?pulse(t,0,.29,.78):0;
-    const twist=.114*swing*(1-brace)-.23*wind+.285*strike+.234*cut;
-    rotate(waist,-.088*strike,twist,-.047*cut);
+    const axe=blade.userData.hatchet;
+    const twist=axe && heavy?.035*wind:.114*swing*(1-brace)+(axe?side:1)*(-.23*wind+.285*strike+.234*cut);
+    const bend=axe && heavy?.145*wind-.235*strike-.18*follow:-.088*strike;
+    rotate(waist,bend,twist,-.047*cut*(axe?side:1));
     rotate(neck,.069*strike,-twist,0);
     rig.getWorldQuaternion(actor);
     aim.setFromAxisAngle(pitchAxis,pitch).premultiply(actor);
     const factor=rig.getWorldScale(scale).x;
+    if(axe) return swingAxe(action,t,side,factor,swing*(1-brace)*(1-.47*low));
     for(const {s,upper,fore,hand,inverse} of arms) {
       const right=s>0;
       upper.getWorldPosition(origin);fore.getWorldPosition(elbow);
@@ -78,10 +139,7 @@ export function knifeBody(rig,root,mount,hero,rotate) {
       target.sub(out.copy(wrist).multiplyScalar(scale.x).applyQuaternion(world));
       desired.compose(target,world,scale);
       // Keep the driver and its animation tracks intact for weapon swaps.
-      blade.updateWorldMatrix(true,false);
-      relative.copy(blade.matrixWorld).invert().multiply(mount.matrixWorld);
-      mount.matrix.copy(inv.copy(mount.parent.matrixWorld).invert()).multiply(desired).multiply(relative);
-      mount.matrixWorldNeedsUpdate=true;
+      placeBlade();
     }
   };
 }

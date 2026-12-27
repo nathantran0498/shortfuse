@@ -43,6 +43,9 @@ export function snapPads(rig,time,hero='Myth',side='R') {
     const first=pole.multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(ray,along);
     const second=ray.multiplyScalar(d).sub(first);
     const parent=new Quaternion().setFromRotationMatrix(local.clone().multiply(joints[0].parent.matrixWorld));
+    // The left thumb attaches directly to the palm. Account for the
+    // metacarpal correction when converting the pinch to driver space.
+    if(thumb && hero==='Vitra' && side==='L') parent.multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),Math.PI/5));
     for(const [i,dir] of [first,second,end].entries()) {
       dir.normalize().applyQuaternion(parent.clone().invert());
       const bone=rig.getObjectByName(digit+'0'+(i+1)+side);

@@ -1,4 +1,5 @@
-import {gripContacts,thumbMotion} from './grip-contacts.js?v=palm3';
+import {hatchetGrip} from './hatchet-motion.js';
+import {gripContacts,thumbMotion} from './grip-contacts.js?v=palms4';
 import {MathUtils,Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
 
 // The weapon mixer and the procedural casts supply wrist targets and joint
@@ -102,11 +103,13 @@ class ArmPose extends Group {
       return {joint,driver:live[i],poses};
     });
     const digits=joints.filter(j=>/^Glove_(thumb|index|middle|ring|little)0[123]/.test(j.name));
+    const axeGrip=hatchetGrip(hero,side,[...digits,...joints.filter(b=>b.name.endsWith('meta'+side))],true);
     const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig);
     // These left gloves have a different palm plane from the animation rig.
     // Distribute its rotation at the wrist instead of folding the back of
     // the hand in half at the base of the metacarpals.
-    const alignPalm=side==='L' && ['Vitra','Bruma','Miro','Warden'].includes(hero);
+    const originalGrip=hero==='Myth'||hero==='Bastion';
+    const alignPalm=side==='L' && !originalGrip;
     const palmTurn=alignPalm && rotation([0,0,-36]);
     const counter=alignPalm && palmTurn.clone().invert();
     const bridge=alignPalm && joints.filter(j=>j.parent===palm);
@@ -124,15 +127,25 @@ class ArmPose extends Group {
       // forearm before limiting wrist bend. Never scale or move a finger joint.
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
-      const braced=fitGrip(mode,center,aim);
-      if(alignPalm && (mode==='knife'||hero==='Warden')) {
+      const axe=mode==='knife' && knife.userData.hatchet;
+      const grasp=axe?(side==='R'?1:knife.userData.support||0):0;
+      const braced=axe?0:fitGrip(mode,center,aim);
+      if(alignPalm && (mode!=='utility'||hero==='Warden'||hero==='Bruma'||hero==='Vitra')) {
         center.add(point.copy(palmOffset).applyQuaternion(aim));
         aim.multiply(palmTurn);
         for(const joint of bridge) joint.quaternion.premultiply(counter);
       }
+      if(axe && side==='L' && knife.userData.withdraw)
+        center.lerp(point.set(-.43,-.43,-.235),knife.userData.withdraw);
+      if(grasp) {
+        const reach=axeGrip.reach(grasp);
+        center.lerp(axeGrip.target(point,grasp).applyQuaternion(knife.quaternion).add(knife.position),reach);
+        aim.slerp(turn.multiplyQuaternions(knife.quaternion,axeGrip.wrist),reach);
+        axeGrip.close(grasp);
+      }
       // The magazine solve can fold the support hand well past the
       // imported glove's range, even when both end poses are valid.
-      if(hero==='Warden' || mode==='gun' || side==='R' && (mode==='knife' || mode==='rifle'))
+      if(!originalGrip || mode==='gun' || side==='R' && (mode==='knife'||mode==='rifle'))
         for(const joint of digits) limitFingerRotation(joint);
       palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
@@ -140,7 +153,7 @@ class ArmPose extends Group {
       const bend=palm.quaternion.angleTo(identity);
       const limit=pivot && mode==='knife'?.56:fit.flexion;
       if(bend>limit) palm.quaternion.slerp(identity,1-limit/bend);
-      if(pivot && mode==='knife') {
+      if(pivot && mode==='knife' && !axe) {
         // Rotate blade and hand around the same pivot through the slash.
         root.quaternion.copy(driver.quaternion).multiply(roll.invert());
         pivot.quaternion.multiplyQuaternions(root.quaternion,palm.quaternion).multiply(inverse.copy(aim).invert());
@@ -158,7 +171,9 @@ class ArmPose extends Group {
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
         // At full knife extension the elbow should drop toward the ribs.
         // Keep the end of a long sleeve below the near edge of the view.
-        if(upper && mode==='knife' && side==='R')
+        if(upper && side==='L' && mode==='gun' && hero==='Miro')
+          target.y-=.09*MathUtils.smoothstep(-center.z,.29,.46);
+        if(upper && mode==='knife' && (side==='R'||grasp))
           target.y-=.46*MathUtils.smoothstep(-center.z,.44,.63);
         elbow.copy(root.position).applyMatrix4(presentation.matrix);
         const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);

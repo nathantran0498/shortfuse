@@ -25,6 +25,20 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
   const scene=new T.Scene(),body=driver.scene,hands=gloves.scene;
   scene.add(body,hands);
   dress(body,model,'Warden');sleeves(hands,'Warden',arms);
+  function checkFreeHand(key,first) {
+    if(key!=='C' && key!=='E') return;
+    if(first) {
+      const glove=hands.getObjectByName('WardenGloveL');
+      const p=new T.Vector3();
+      for(let i=0;i<glove.geometry.attributes.position.count;i++) {
+        glove.getVertexPosition(i,p).applyMatrix4(glove.matrixWorld);
+        assert(p.z>=0 || p.y<p.z*Math.tan(Math.PI/6),key+' free glove above lower screen edge');
+      }
+    } else {
+      const at=bone=>body.getObjectByName('L_'+bone).getWorldPosition(new T.Vector3());
+      assert(at('Upperarm').y-at('Hand').y>.36,key+' free hand at hip level');
+    }
+  }
   // Exercise the live cast clock separately from the scripted studio take.
   const {castMotion}=await import('../cast-motion.js');
   const {holdDevice}=await import('../skill-view.js');
@@ -38,6 +52,7 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
     body.userData.deform.pose(.016,motion,0,0,action);
     scene.updateMatrixWorld(true);
     for(const rig of [hands,body]) {
+      checkFreeHand(key,rig===hands);
       const prop=rig.getObjectByName('Warden_'+key);
       assert(prop?.visible);
       assert(prop.matrixWorld.elements.every(Number.isFinite));
@@ -87,6 +102,7 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
         scene.updateMatrixWorld(true);
         assert.ok(cam.position.toArray().every(Number.isFinite));
         assert.equal(weapon.visible,false);
+        checkFreeHand(key,first);
         assert.ok(device.matrixWorld.elements.every(Number.isFinite));
         if(first) for(const side of 'LR') {
           const {bones}=hands.getObjectByName('WardenGlove'+side).skeleton;

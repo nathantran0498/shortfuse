@@ -39,6 +39,12 @@ function pistolFinish(pistol,skin) {
 
 export function fitWeapon(root,id,library) {
   const find=name=>root.getObjectByName(name);
+  if(id==='dagger') {
+    const blade=find('Dagger'),skin=library.skins?.dagger;
+    replace(blade,skin?'Hatchet':null,skin);
+    blade.userData.hatchet=!!skin;
+    return;
+  }
   if(guns[id].slot===2) {
     // The stock USP is part of the rig. A finished USP supplies its own
     // ceramic body and moving slide, just like the other pistol variants.
@@ -93,16 +99,22 @@ export function weaponParts(library,owner,gun) {
 
 export function bindArsenal(actor,library,...rigs) {
   const installed={};
-  actor.motion.onEquip=slot=>{
-    actor.showCase?.(slot===4);
-    actor.bolt=0;
-    const id=actor.guns[slot]?.id;
-    actor.motion.weaponId=id;
-    if(!id) return;
-    const parts=weaponParts(library,actor,actor.guns[slot]);
+  const melee={id:'dagger'};
+  function install(slot,gun) {
+    const id=gun.id;
+    const parts=weaponParts(library,actor,gun);
     if(installed[slot]?.id===id && installed[slot].parts===parts) return;
     for(const rig of rigs) fitWeapon(rig,id,parts);
     installed[slot]={id,parts};
+  }
+  // The buy panel can open before the first draw of the melee weapon.
+  if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
+  actor.motion.onEquip=slot=>{
+    actor.showCase?.(slot===4);
+    actor.bolt=0;
+    const gun=slot===3?melee:actor.guns[slot];
+    actor.motion.weaponId=actor.guns[slot]?.id;
+    if(gun?.id) install(slot,gun);
   };
 }
 
@@ -113,7 +125,7 @@ export function followArsenal(observer,subject) {
   if(observer.skinLoadout===subject.skinLoadout && observer.followedGun===gun) return;
   observer.skinLoadout=subject.skinLoadout;
   observer.followedGun=gun;
-  if(subject.guns[slot]?.id && observer.motion.weaponId===subject.guns[slot].id)
+  if(slot===3 || subject.guns[slot]?.id && observer.motion.weaponId===subject.guns[slot].id)
     observer.motion.onEquip(slot);
 }
 

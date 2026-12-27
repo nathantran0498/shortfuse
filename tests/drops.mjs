@@ -82,7 +82,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       let loads=0;
       const loader={loadAsync:async url=>{loads++;return {scene:await load(url.split('/').pop().split('.glb')[0])};}};
       const player={x:0,z:0},bot={x:0,z:0,team:0},opponent={x:0,z:0,team:1};
-      const rolls=[.95,.05,.05,.95,.05,.95,.95,.05];
+      const rolls=[.95,.05,.05,.95,.05,.95,.95,.05,.95,.05];
       const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
       assert.equal(hasGoldsmith(),false);
       const loose=createDrops(scene,hands,{open:()=>true,clear:()=>true,dropPoint:()=>null},()=>{},library);
@@ -117,6 +117,18 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         if(!observer.motion.weaponId) observer.motion.onEquip(2);
         assert.equal(view.getObjectByName('Fresh_Magazine_plate').material.name.startsWith('24K'),actor===bot);
       }
+      // Both teammates have an empty gun slot for melee, but different skins.
+      for(const actor of [bot,opponent,bot]) {
+        actor.motion.slot=3;
+        followArsenal(observer,actor);
+        const blade=view.getObjectByName('Dagger');
+        assert.equal(blade.userData.hatchet,actor===bot);
+        assert.equal(blade.children.filter(c=>c.name==='Hatchet').length,Number(actor===bot));
+        assert.equal(blade.children[0].visible,actor!==bot);
+        actor.motion.slot=2;
+      }
+      followArsenal(observer,bot);
+      observer.motion.onEquip(2);
       // Trade two Deagles twice without changing the observer or either wallet.
       for(const actor of [bot,player]) {
         actor.hp=100;
@@ -141,7 +153,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       assert(loose.update(1,bot));
       assert.equal(bot.guns[2].skin,'goldsmith');
       assert.equal(scene.children.length,0);
-      assert.equal(loads,4);
+      assert.equal(loads,5);
       assert.equal(opponent.skinLoadout.ak,'goldsmith-ak');
       assert.equal(bot.skinLoadout.ak,null);
       const rifle=library.variants.get('goldsmith-ak');
@@ -226,7 +238,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       wallet.equipped='goldsmith';
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>.99);
       assert.equal(player.skinLoadout.deagle,'goldsmith');
-      assert.equal(loads,12);
+      assert.equal(loads,15);
       const fallback=await prepareMatchSkins({loadAsync:async()=>{throw Error('offline');}},arsenal,player,[bot]);
       assert.equal(fallback.variants.size,0);
     });

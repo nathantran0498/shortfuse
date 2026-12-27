@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
-import {bladePath,indexSurfaces,projectMark} from '../surface-marks.js';
+import {bladePath,indexSurfaces,projectMark,meleeCuts,cutDirection} from '../surface-marks.js';
 import {cues,synthesize} from '../weapon-audio.js';
 import {audibility,noiseKind} from '../acoustics.js';
 import test from 'node:test';
@@ -50,17 +50,41 @@ function floats(index) {
   return new Float32Array(bytes.buffer,bytes.byteOffset+end+8+(view.byteOffset||0)+(accessor.byteOffset||0),
     accessor.count*({SCALAR:1,VEC3:3,VEC4:4}[accessor.type]));
 }
-const slash=clip('Slash');
-const tracks=slash.channels.filter(c=>model.nodes[c.target.node].name==='Dagger')
-  .filter(c=>c.target.path!=='scale').map(({target,sampler})=>{
-    const {input,output}=slash.samplers[sampler];
-    return target.path==='translation'
-      ?new T.VectorKeyframeTrack('Dagger.position',floats(input),floats(output))
-      :new T.QuaternionKeyframeTrack('Dagger.quaternion',floats(input),floats(output));
-  });
-const path=bladePath([{name:'Slash',tracks}]);
+const swings=['Slash','Stab'].map(name=>{
+  const anim=clip(name);
+  const tracks=anim.channels.filter(c=>model.nodes[c.target.node].name==='Dagger')
+    .filter(c=>c.target.path!=='scale').map(({target,sampler})=>{
+      const {input,output}=anim.samplers[sampler];
+      return target.path==='translation'
+        ?new T.VectorKeyframeTrack('Dagger.position',floats(input),floats(output))
+        :new T.QuaternionKeyframeTrack('Dagger.quaternion',floats(input),floats(output));
+    });
+  return {name,tracks};
+});
+const path=bladePath(swings);
 assert(path[0].x>path.at(-1).x && path[0].y>path.at(-1).y);
 assert(path[0].distanceTo(path.at(-1))>.65);
+
+test('Melee marks cross the hit point and follow the strike on walls, ramps and floors',()=>{
+  const cuts=meleeCuts(swings);
+  const {Slash,Stab,Left,Right,Chop}=cuts;
+  assert(Left.axis.x<0 && Right.axis.x>0 && Left.axis.y<0 && Right.axis.y<0);
+  assert(Chop.axis.y<-.99 && Math.abs(Chop.axis.x)<.02);
+  assert(Left.width>Slash.width && Right.width===Left.width && Chop.width>Right.width);
+  assert(Stab.size<.12 && Stab.seconds===0);
+  for(const {axis,path,size} of Object.values(cuts)) {
+    assert(path[(path.length-1)/2].length()<1e-8);
+    assert(path.every((p,i)=>Math.abs(p.x)<size/2 && Math.abs(p.y)<size/2 && (!i || p.x>path[i-1].x)));
+    for(const [pitch,yaw,n] of [[-.28,.8,[0,0,1]],[-1.32,1.25,[0,1,0]],[-.9,-.44,[0,1,.32]]]) {
+      const normal=new T.Vector3(...n).normalize();
+      const rotation=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'));
+      const direction=cutDirection(axis,rotation,normal);
+      assert(Math.abs(direction.dot(normal))<1e-6);
+      const v=direction.applyQuaternion(rotation.invert());
+      assert(new T.Vector2(v.x,v.y).normalize().dot(axis)>.99999);
+    }
+  }
+});
 
 // Two raised panels separated by a gap and an unrelated wall behind them.
 const panels=new T.Group();
@@ -81,6 +105,25 @@ for(let i=0;i<position.count;i++) {
   sides.add(Math.sign(position.getX(i)));
 }
 assert.equal(sides.size,2);
+test('A cut stops at a corner and does not bleed onto hidden faces or the next wall',()=>{
+  const root=new T.Group();
+  const wall=new T.Mesh(new T.PlaneGeometry(1,1));
+  const floor=wall.clone(),back=wall.clone(),far=wall.clone();
+  wall.position.y=.5;
+  floor.rotation.x=-Math.PI/2;
+  back.rotation.y=Math.PI;back.position.set(0,.5,-.01);
+  far.position.set(0,.5,-.055);
+  root.add(wall,floor,back,far);
+  const geometry=projectMark({...hit,object:wall,point:new T.Vector3(0,.025,0)},
+    new T.Vector3(1,0,0),.5,0,indexSurfaces(root),true);
+  const pos=geometry.attributes.position;
+  assert(pos.count>0);
+  for(let i=0;i<pos.count;i++) {
+    assert(Math.abs(pos.getZ(i))<1e-6);
+    assert(pos.getY(i)>=-1e-6);
+  }
+});
+
 console.log('Weapon audio cues, blade direction and clipping across panels passed');
 
 test('Spatial reveal pulse, echo and warp are distinct generated sounds',()=>{

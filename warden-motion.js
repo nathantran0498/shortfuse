@@ -77,8 +77,9 @@ function bodyCast(arms,action,tool,basis,origin){
     wrist.applyQuaternion(tilt).add(seat);
     frame.premultiply(tilt);
     if(free){
-      wrist.set(-.228-.033*wind,-.178-.191*low+.031*wind,-.274+.095*low-.073*wind+.047*push);
-      frame.copy(palm(v(.37,.1,-1),v(-.51,1,.13)));bend=.23;
+      // C and E leave the other hand relaxed beside the hip.
+      wrist.set(-.27-.024*wind,-.465+.017*wind,-.125-.04*wind+.032*push);
+      frame.copy(palm(v(.08,-.93,-.38),v(-.16,.34,-.85)));bend=.30;
     }else{
       wrist.x+=s*(single?.018:.053)*open;
       wrist.y-=.033*open;
@@ -149,14 +150,13 @@ export function wardenRig(rig,first) {
       if(!wall||!i){wrist.applyQuaternion(tilt);frame.premultiply(tilt);}
       wrist.add(center);
       let bend=one?.55:disc?.22:.25;
-      if(idle){
-        wrist.set(-.21,y-.081+.026*lock,-.385-.063*wind);
-        frame.copy(palm(v(.52,.31,-1),v(-.4,1,.12)));bend=.21;
-      }
+      // Keep the unused arm below the lens, including the wind-up. The
+      // normal restore path still owns both arms on cancel or weapon swap.
+      const lower=idle?1:fall;
       const rest=v(s*.277,-.55,-.173);
       const down=palm(v(-s*.17,-.85,-.5),v(s*.12,.53,-.86));
-      wrist.lerp(rest,fall);frame.slerp(down,fall);
-      bend=lerp(bend*(1-.79*open),.36,fall);
+      wrist.lerp(rest,lower);frame.slerp(down,lower);
+      bend=lerp(bend*(1-.79*open),.36,lower);
       if(tap){
         wrist.lerp(i?v(.084,y+.044-.038*press,-.368):v(-.071,y-.039,-.398),tap);
         frame.slerp(i?palm(v(-1,-.43,-.33),v(0,.26,1)):palm(v(.84,.25,-1),v(-1,.28,-.49)),tap);

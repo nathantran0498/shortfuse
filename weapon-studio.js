@@ -90,7 +90,7 @@ export async function createStudio() {
       const skin=await (gold[id]??=loadGoldsmith(loader,id).catch(()=>null));
       if(!skin) {delete gold[id];return;}
       model=skin.clone();
-      model.getObjectByName(guns[id].slot===1?'AKFreshMagazine':'FreshMagazine').removeFromParent();
+      if(id!=='dagger') model.getObjectByName(guns[id].slot===1?'AKFreshMagazine':'FreshMagazine').removeFromParent();
     } else {
       const [hands,library]=await (stock??=Promise.all(['Hands','Arsenal'].map(name=>loadModel(loader,renderer,name))));
       model=id==='dagger'?hands.scene.getObjectByName('Dagger').clone():restWeapon(hands.scene,id,library.scene);
@@ -100,15 +100,18 @@ export async function createStudio() {
     renderer.toneMapping=active?T.ACESFilmicToneMapping:T.NoToneMapping;
     renderer.toneMappingExposure=active ? .85 : 1;
     model.scale.setScalar(1);
-    if(id==='dagger') model.rotation.x=-Math.PI/2;
+    if(id==='dagger' && !active) model.rotation.x=-Math.PI/2;
     if(guns[id]?.slot===2) model.rotation.y=-Math.PI/30;
     model.rotateOnWorldAxis(new T.Vector3(0,1,0),Math.PI/2);
-    if(id==='dagger') model.rotateOnWorldAxis(new T.Vector3(1,0,0),Math.PI*.42);
+    if(id==='dagger') {
+      if(active) model.rotateOnWorldAxis(new T.Vector3(0,0,1),1.1);
+      else model.rotateOnWorldAxis(new T.Vector3(1,0,0),Math.PI*.42);
+    }
     const bounds=new T.Box3().setFromObject(model,true);
     bounds.getSize(size);
     model.position.sub(bounds.getCenter(new T.Vector3()));
     pivot.clear().add(model);
-    canvas.setAttribute('aria-label',(guns[id]?.name||'Dao găm')+' · Dùng phím mũi tên để xoay, Enter để đặt lại');
+    canvas.setAttribute('aria-label',(guns[id]?.name||(active?'Goldsmith - Hatchet':'Dao găm'))+' · Dùng phím mũi tên để xoay, Enter để đặt lại');
     reset();
     container.append(canvas);
     display3D(!context.isContextLost());

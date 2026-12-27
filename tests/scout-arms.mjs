@@ -35,6 +35,7 @@ for(const [hero,offset,skills,kinds] of [
       const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
     }
+    const calibrated=!['Myth','Bastion'].includes(hero);
     const [hands,arms]=await Promise.all(['Hands',hero+'Arms'].map(load));
     assert.deepEqual(arms.animations.map(c=>c.name),[
       ...hands.animations.map(c=>c.name),...skills
@@ -42,17 +43,17 @@ for(const [hero,offset,skills,kinds] of [
     for(const clip of arms.animations) for(const track of clip.tracks) {
       assert(track.name.endsWith('.quaternion') || /^forearm[LR]\.position$/.test(track.name),track.name);
       assert(track.values.every(Number.isFinite));
-      if(hero==='Warden' && /0[123][LR]\.quaternion$/.test(track.name)) {
+      if(calibrated && /0[123][LR]\.quaternion$/.test(track.name)) {
         for(let i=3;i<track.values.length;i+=4)
           assert(Math.abs(track.values[i])>=Math.cos(40*Math.PI/180)-1e-6,clip.name+' '+track.name);
       }
     }
-    if(hero==='Warden') {
+    if(calibrated) {
       // The downloadable GLB opens in the scan's rest pose. Verify that
       // neither palm is already deformed by its bind matrices.
       arms.scene.updateMatrixWorld(true);
       for(const side of 'LR') {
-        const glove=arms.scene.getObjectByName('WardenGlove'+side);
+        const glove=arms.scene.getObjectByName(hero+'Glove'+side);
         const p=new Vector3(),rest=new Vector3(),attr=glove.geometry.attributes.position;
         for(let i=0;i<attr.count;i++) {
           rest.fromBufferAttribute(attr,i);
@@ -250,7 +251,7 @@ for(const [hero,offset,skills,kinds] of [
       mixer.clipAction(clip).play();
       for(let i=0;i<clip.duration*60;i++) {
         mixer.update(1/60);verify(clip.name);
-        if(hero==='Warden') checkFingerLimits(clip.name);
+        if(calibrated) checkFingerLimits(clip.name);
       }
       mixer.stopAllAction();
     }
@@ -288,7 +289,7 @@ for(const [hero,offset,skills,kinds] of [
       // Measure against the imported glove's bind, independent of the
       // camera and arm direction. A folded palm can still pass tip checks.
       const checkPalm=clip=>{
-        if(hero!=='Warden' && !(knife && ['Miro','Vitra','Bruma'].includes(hero))) return;
+        if(!calibrated) return;
         const skin=gloves[1].glove.skeleton;
         const wrist=skin.getBoneByName('Glove_wristL');
         const inverse=bone=>skin.boneInverses[skin.bones.indexOf(bone)];
@@ -393,13 +394,13 @@ for(const [hero,offset,skills,kinds] of [
       let previous;
       for(let frame=0;frame<370 && motion.active?.endsWith('Reload');frame++) {
         verify(id+' reload');
-        if(pistol || hero==='Warden') checkFingerLimits(id+' reload');
+        if(pistol || calibrated) checkFingerLimits(id+' reload');
         if(motion.time>=contacts[0]) {
           contacts.shift();
           const fresh=pistol || id==='ak' || motion.time>.975;
           const mag=gun.getObjectByName((pistol?'':'AK')+(fresh?'Fresh':'')+'Magazine');
           assert.equal(mag.scale.x,1);
-          if(hero==='Warden') {
+          if(calibrated) {
             const {collisions}=gripSurface(mag,'device')(gloves[1].glove);
             assert.deepEqual(collisions,{},id+' magazine at '+motion.time);
           }
@@ -425,6 +426,7 @@ for(const [hero,offset,skills,kinds] of [
         if(!gesture.advance(1/60,()=>true)) break;
         if(!gesture.lowering) hold(kind,0,1/60,gesture.sample());
         verify(kind);
+        if(calibrated) checkFingerLimits(kind);
         if(i===41 && ['satchel','drone','trap','laser','footdisc','interrupter','sensor','aftershock',
           'atomizer','perfume','wild','alarm','grenade','camera','lock','flash','wall','cyclone','pressure','mistJet','scrambler','echo'].includes(kind)) {
           const mount=hero==='Bruma'?rig.getObjectByName('Bruma_'+{cyclone:'X',pressure:'C',mistJet:'Q'}[kind]):

@@ -1,6 +1,6 @@
 import {attachMythAura} from './myth-aura.js';
 import {mythLining} from './myth-glove.js';
-import {showArmRig} from './arm-retarget.js?v=grip2';
+import {showArmRig} from './arm-retarget.js?v=palms4';
 import {bastionGrip} from './bastion-grip.js';
 import {miroGrip} from './miro-grip.js';
 import {sutureGrip} from './suture-grip.js';
@@ -9,7 +9,7 @@ import {vitraGrip} from './vitra-grip.js?v=throwNow1';
 import {codaGrip} from './coda-grip.js?v=throwNow1';
 import {amoreGrip} from './amore-grip.js';
 import {duneGrip} from './dune-grip.js';
-import {mythGrip} from './myth-grip.js?v=grip2';
+import {mythGrip} from './myth-grip.js?v=palms4';
 import {scoutGrip} from './scout-grip.js';
 import {assembleGlove} from './myth-motion.js';
 import {bindNative} from './native-rig.js?v=bruma1';

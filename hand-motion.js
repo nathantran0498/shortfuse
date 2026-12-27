@@ -1,3 +1,4 @@
+import {meleeImpact,viewHatchet} from './hatchet-motion.js';
 import {guns} from './loadout.js?v=options1';
 import {magazines,magazineClip} from './magazine-motion.js';
 import {refineReload} from './reload-motion.js';
@@ -5,8 +6,8 @@ import {akReload} from './ak-reload.js';
 import { AnimationMixer, LoopOnce, LoopRepeat, Vector3, Quaternion, Euler, Matrix4, MathUtils } from './vendor/three.module.min.js';
 
 export const strikes = {
-  Slash: { kind:'Slash', impact: .14, damage: 50, backDamage: 75, range: 1.78, arc: .72 },
-  Stab:  { kind:'Stab', impact: .30, damage: 75, backDamage: 150, range: 2.03, arc: .92 },
+  Slash: { kind:'Slash', impact: meleeImpact.Slash, damage: 50, backDamage: 75, range: 1.78, arc: .72 },
+  Stab:  { kind:'Stab', impact: meleeImpact.Stab, damage: 75, backDamage: 150, range: 2.03, arc: .92 },
 };
 // World forward is (-sin(yaw), -cos(yaw)). Exact flank hits use front damage.
 export function knifeDamage(strike,attacker,victim,yaw=victim.lookYaw??victim.group.rotation.y) {
@@ -101,6 +102,9 @@ export function createHandMotion({scene, animations}, companion) {
   // during combat must cost no more than a repeat of the same action.
   const primary=scene.getObjectByName('AK47'),secondary=scene.getObjectByName('USP');
   for(const gun of [primary,secondary]) if(gun) gun.userData.magTime=0;
+  const blade=scene.getObjectByName('Dagger');
+  const viewBlade=scene.getObjectByName('WeaponMount')?null:blade;
+  let slashSide=-1;
   const actions=new Map();
   for(const clip of animations) {
     const pose=clip.name.endsWith('Reload')?refineReload(clip,chamberTime[clip.name]):clip;
@@ -129,11 +133,13 @@ export function createHandMotion({scene, animations}, companion) {
     companion?.reset();
     current = queued = action = undefined;
     slot = 2;
+    slashSide=-1;
   }
-  function play(clip,offset=0) {
+  function play(clip,offset=0,direction) {
     stopLowering();
     mixer.stopAllAction();
-    if(!offset || companion?.active!==clip || companion?.lowering) companion?.play(clip,offset);
+    if(clip==='Slash') slashSide=direction??-slashSide;
+    if(!offset || companion?.active!==clip || companion?.lowering) companion?.play(clip,offset,slashSide);
     slot=clip.startsWith('AK')?1:clip.startsWith('Knife')||strikes[clip]?3:2;
     action=clip;
     const reload=clip==='Reload' || clip==='AKReload';
@@ -143,6 +149,7 @@ export function createHandMotion({scene, animations}, companion) {
     current.play();
     current.time=offset;
     mixer.update(0);
+    if(slot===3) viewHatchet(viewBlade,clip,offset,slashSide);
     motion.onInterval?.(clip,-1,offset);
   }
   function equip(number,force=false) {
@@ -202,6 +209,7 @@ export function createHandMotion({scene, animations}, companion) {
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
     motion.onInterval?.(name(),current.time,current.time+seconds);
     mixer.update(seconds);
+    if(slot===3) viewHatchet(viewBlade,action,current.time,slashSide);
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
       else if (hold[slot]) play(hold[slot]);
@@ -227,9 +235,11 @@ export function createHandMotion({scene, animations}, companion) {
       if(current) reset();
       return;
     }
-    if(name()!==source.active) play(source.active);
+    slashSide=source.slashSide??1;
+    if(name()!==source.active) play(source.active,0,slashSide);
     current.time=source.time;
     mixer.update(0);
+    if(slot===3) viewHatchet(viewBlade,source.active,source.time,slashSide);
   }
   const motion={
     play, reset, advance, equip, attack, mirror, holster, boltRate:1,
@@ -243,6 +253,8 @@ export function createHandMotion({scene, animations}, companion) {
     get time() { return lowering?.time??current?.time??0; },
     get lowering() { return !!lowering; },
     get slot() { return slot; },
+    get slashSide() {return slashSide;},
+    get hatchet() {return !!blade?.userData.hatchet;},
     get active() { return name(); },
     get reloading() { return reloading(); },
     get busy() { return busy(); },

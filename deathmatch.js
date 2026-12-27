@@ -671,7 +671,7 @@ function melee(p,strike) {
     ray.direction.set(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'));
     const hit=surfaceRay.intersectObject(architecture,true)[0];
     if(hit && hit.distance<=strike.range) {
-      marks.place(hit,strike.kind,camera);
+      marks.place(hit,strike.kind,camera,p.motion);
       audio.play('cut',3);
     }
   }

@@ -1,8 +1,8 @@
-import {weaponGrips} from './weapon-grips.js';
-import {deviceGrips} from './device-grips.js';
+import {weaponGrips} from './weapon-grips.js?v=palms4';
+import {deviceGrips} from './device-grips.js?v=palms4';
 import {deviceContact} from './device-contact.js';
-import {supportPoses,magazinePoses} from './support-poses.js';
-import {pistolPoses} from './pistol-poses.js?v=palm3';
+import {supportPoses,magazinePoses} from './support-poses.js?v=palms4';
+import {pistolPoses} from './pistol-poses.js?v=palms4';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
 
@@ -162,8 +162,10 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
       // The whole hand follows the socket. This avoids forcing longer
       // fingers to reach the same narrow line on every magazine.
       shift.copy(grip.shift);
-      // Fingers already sit 5 mm lower on the short base plate.
-      shift.y-=slide*.001*(grip===carried.pistol?17/22:1);
+      // Seat the index on the shorter magazine from pickup to insertion.
+      // The end of the travel remains on the same floor plate.
+      const start=hero==='Warden'||hero==='Bruma'?0:10;
+      shift.y-=.001*(grip===carried.pistol?start+(17-start)*slide/22:slide);
       center.lerp(shift.applyQuaternion(magFrame).add(magPoint),weight);
       aim.slerp(turn.multiplyQuaternions(magFrame,grip.pose),weight);
       grip.apply(weight);

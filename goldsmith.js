@@ -45,10 +45,10 @@ export function polishGoldsmith(root) {
 export async function loadGoldsmith(loader,weapon='deagle') {
   const file=finishes.find(item=>item.weapon===weapon).model;
   const asset=await loader.loadAsync('./models/'+file+'.glb?v=1');
-  return polishGoldsmith(asset.scene.getObjectByName('AK47')??asset.scene.getObjectByName('USP'));
+  return polishGoldsmith(asset.scene.getObjectByName('Hatchet')??asset.scene.getObjectByName('AK47')??asset.scene.getObjectByName('USP'));
 }
 
-// The range and character viewer can equip both weapons at once.
+// The range and character viewer can equip several skins at once.
 // Match libraries request a single variant for each rolled finish.
 export async function goldsmithLibrary(loader,stock,active,weapon='deagle') {
   const selected=active===undefined?finishes.filter(item=>hasGoldsmith(item)).map(item=>item.weapon):active?[weapon]:[];

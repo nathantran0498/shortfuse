@@ -48,12 +48,12 @@ export function gripSurface(gun,region='default') {
     }
   }
   gun.traverseVisible(mesh=>register(mesh));
-  return glove=>{
+  return (glove,side='R')=>{
     const {geometry:g,skeleton}=glove,mat=inv.clone().multiply(glove.matrixWorld);
     const {skinIndex,skinWeight,position}=g.attributes;
     const native=skeleton.bones.some(b=>b.name==='R_Hand');
     const names=skeleton.bones.map(b=>native
-      ? /^R_(Hand|Thumb|Index|Mid|Ring|Pinky)/.exec(b.name)?.[1]
+      ? b.name[0]===side && /^[RL]_(Hand|Thumb|Index|Mid|Ring|Pinky)/.exec(b.name)?.[1]
       : b.name.slice(6,-1).replace(/(meta|0[123])$/,''));
     const points=[],digits=[],gap={},collisions={};
     for(let i=0;i<position.count;i++) {

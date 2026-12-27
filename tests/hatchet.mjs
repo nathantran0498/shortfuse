@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gripSurface} from './grip-surface.js';
+import {readFileSync} from 'node:fs';
+import * as module from 'node:module';
+import {buyGoldsmith,goldsmithHatchet,selectGoldsmith,readWallet} from '../skin-choice.js';
+import {hatchetPose} from '../hatchet-motion.js';
+import {createHandMotion,strikes} from '../hand-motion.js';
+import {bodyGrips,viewGrips} from '../hatchet-grips.js';
+import {Vector3,Quaternion} from '../vendor/three.module.min.js';
+
+test('Hatchet is a 4900 coin knife finish independent of the rifle',t=>{
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  let wallet={coins:4899,owned:['goldsmith-ak'],equipped:'goldsmith-ak'};
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>JSON.stringify(wallet),setItem:(_,value)=>{wallet=JSON.parse(value);}
+  }});
+  t.after(()=>{
+    if(previous) Object.defineProperty(globalThis,'localStorage',previous);
+    else delete globalThis.localStorage;
+  });
+  assert.equal(goldsmithHatchet.weapon,'dagger');
+  assert(!selectGoldsmith(true,goldsmithHatchet));
+  assert(!buyGoldsmith(goldsmithHatchet));
+  wallet.coins++;
+  assert(buyGoldsmith(goldsmithHatchet));
+  assert.equal(readWallet().coins,0);
+  assert.deepEqual(readWallet().equipped,['goldsmith-ak','goldsmith-hatchet']);
+  assert(selectGoldsmith(false,goldsmithHatchet));
+  assert.equal(readWallet().equipped,'goldsmith-ak');
+});
+
+test('The middle of the trapezoid edge crosses the reticle on contact',()=>{
+  for(const [kind,side] of [['Slash',1],['Slash',-1],['Stab',1]]) {
+    function tip(dt) {
+      const p=new Vector3(),r=new Quaternion();
+      hatchetPose(kind,strikes[kind].impact+dt,side,true,p,r);
+      return new Vector3(0,.198,-.155).applyQuaternion(r).add(p);
+    }
+    const impact=tip(0),travel=tip(.025).sub(tip(-.025));
+    assert(Math.hypot(impact.x,impact.y)<.002);
+    assert(travel.y<-.05);
+    if(kind==='Slash') assert(travel.x*side<-.1);
+    else assert(Math.abs(travel.x)<.01);
+  }
+});
+
+test('Both rigs keep the grip through each swing and share the stock hit clock',
+  {skip:!module.registerHooks}, async t=>{
+    const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
+    const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
+    globalThis.self=globalThis;
+    globalThis.createImageBitmap=async()=>({width:1,height:1});
+    t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
+    const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
+    const {sleeves,dress}=await import('../uniforms.js');
+    const {fitWeapon}=await import('../armory-models.js');
+    const {createScout}=await import('../scout.js');
+    const {heroes}=await import('../agents.js');
+    const loader=new GLTFLoader();
+    async function load(name) {
+      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+    }
+    const hands=await load('Hands'),driver=await load('WeaponDriver');
+    const {scene:body,motion}=createScout(driver);
+    const arms=hands.scene,first=createHandMotion(hands,motion);
+    const skin=(await load(goldsmithHatchet.model)).scene.getObjectByName('Hatchet');
+    for(const mounted of [false,true]) {
+      for(const rig of [arms,body]) fitWeapon(rig,'dagger',mounted?{skins:{dagger:skin}}:{});
+      first.reset();
+      first.play('KnifeHold');
+      for(const [heavy,side] of [[false,1],[false,-1],[true,-1],[false,1]]) {
+        assert(first.attack(heavy));
+        assert(!first.attack(false));
+        assert.equal(first.slashSide,side);
+        assert.equal(motion.slashSide,side);
+        const strike=heavy?strikes.Stab:strikes.Slash;
+        for(const m of [first,motion]) {
+          assert.equal(m.hatchet,mounted);
+          assert.equal(m.advance(heavy?.299:.139),undefined);
+          assert.deepEqual(m.advance(.002),strike);
+          assert.equal(m.advance(.07),undefined);
+        }
+        motion.advance(1);
+        first.advance(1);
+      }
+    }
+    first.reset();
+    const observer=createHandMotion(hands);
+    for(const hero of heroes) {
+      dress(body,await load(hero),hero);
+      sleeves(arms,hero,await load(hero+'Arms'));
+      const native=body.userData.deform;
+      for(const [name,time,dir] of [['KnifeHold',0],['Slash',.14,1],['Slash',.14,-1],['Slash',.29,1],
+        ['Stab',.11],['Stab',.21],['Stab',.30],['Stab',.39],['Stab',.56],['Stab',.62]]) {
+        motion.play(name,time,dir);
+        observer.mirror(motion);
+        assert.equal(observer.slashSide,motion.slashSide);
+        native.pose(.25,motion);
+        for(const root of [arms,body]) {
+          root.updateMatrixWorld(true);
+          const fp=root===arms;
+          const inverse=root.getObjectByName('Dagger').matrixWorld.clone().invert();
+          // Check the skinned surfaces at impact and while the free hand
+          // clears the blade on the cross-body cut and two-handed release.
+          if(time===.30 || time===.29 || time===.62) {
+            const surface=gripSurface(root.getObjectByName('Dagger'),'rear');
+            for(const side of time===.30?'RL':'L') {
+              const mesh=fp?root.getObjectByName(hero+'Glove'+side):
+                body.userData.outfit.getObjectByName(hero==='Amore'?'AmorePart'+(side==='R'?10:9):hero);
+              const {collisions,gap}=surface(mesh,side);
+              assert.deepEqual(collisions,{},[hero,fp,name,time,side]);
+              if(time===.30) {
+                assert.equal(Object.keys(gap).length,6);
+                assert(Math.max(...Object.values(gap))<.004);
+              }
+            }
+          }
+          for(const side of name==='Stab' && time<=.56?'RL':'R') {
+            const hand=fp?root.getObjectByName(hero+'Glove'+side).skeleton.bones[1]:
+              native.root.getObjectByName(side+'_Hand');
+            const actual=hand.getWorldPosition(new Vector3()).applyMatrix4(inverse);
+            const expected=new Vector3().fromArray((fp?viewGrips:bodyGrips)[hero][side]).multiplyScalar(.001);
+            assert(actual.distanceTo(expected)<.0001,[hero,fp,name,time,side]);
+          }
+        }
+      }
+    }
+  });

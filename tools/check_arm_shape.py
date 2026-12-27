@@ -29,13 +29,18 @@ def meshes(path):
         stride = v.get('byteStride', columns * 4)
         return np.ndarray((a['count'], columns), '<f4', data, offset, (stride, 4))
 
-    for mesh in doc['meshes']:
-        xyz, uv = [], []
+    # A separate rigid cuff or sleeve on the control rig isn't part of the scan.
+    skinned = {n['mesh'] for n in doc['nodes'] if 'skin' in n and 'mesh' in n}
+    for index, mesh in enumerate(doc['meshes']):
+        if skinned and index not in skinned:
+            continue
+        xyz, uv, corners = [], [], 0
         for part in mesh['primitives']:
             attr = part['attributes']
+            corners += doc['accessors'][part.get('indices', attr['POSITION'])]['count']
             xyz.append(read(attr['POSITION'], 3))
             uv.extend(row.tobytes() for row in read(attr['TEXCOORD_0'], 2))
-        yield mesh.get('name', 'arm'), np.vstack(xyz).astype(float), uv
+        yield mesh.get('name', 'arm'), np.vstack(xyz).astype(float), uv, corners
 
 
 def align(source, target):
@@ -52,12 +57,17 @@ def align(source, target):
 
 def compare(scan, rig, tolerance):
     lookup = defaultdict(list)
-    for _, points, keys in meshes(scan):
+    corners = 0
+    for _, points, keys, size in meshes(scan):
+        corners += size
         for p, key in zip(points, keys):
             lookup[key].append(p)
-    count = sum(map(len, lookup.values()))
+    # Different exporters can split a vertex at a normal seam. Require full
+    # coverage of every distinct position/UV pair and the same triangle count.
+    missing = {(key, p.tobytes()) for key, positions in lookup.items() for p in positions}
     scales, worst = [], 0
-    for name, points, keys in meshes(rig):
+    for name, points, keys, size in meshes(rig):
+        corners -= size
         unique = [i for i, key in enumerate(keys) if len(lookup[key]) == 1]
         if len(unique) < 4 or any(not lookup[k] for k in keys):
             raise ValueError(f'Cannot match {name} to the source UV layout')
@@ -69,10 +79,12 @@ def compare(scan, rig, tolerance):
         error = np.linalg.norm(source @ matrix + shift - points, axis=1) * 1000
         scales.append(scale)
         worst = max(worst, error.max())
-        count -= len(points)
+        missing.difference_update((k, p.tobytes()) for k, p in zip(keys, source))
         print(f'{name}  {len(points)} vertices  scale {scale:.6f}  '
               f'max error {error.max():.5f} mm at vertex {error.argmax()}')
-    if count or not np.allclose(scales, scales[0], rtol=1e-4) or worst > tolerance:
+    if missing or corners:
+        raise SystemExit(f'Unmatched source vertices {len(missing)}, triangle corner difference {corners}')
+    if not scales or not np.allclose(scales, scales[0], rtol=1e-4) or worst > tolerance:
         raise SystemExit('Arm geometry differs from the source. Inspect the affected vertices.')
 
 

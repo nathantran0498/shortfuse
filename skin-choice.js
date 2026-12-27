@@ -15,7 +15,10 @@ export const orientalPottery={
 export const orientalPotteryACR={
   id:'oriental-pottery-acr',weapon:'acr',name:'Oriental Pottery - ACR',price:3500,model:'Oriental-Pottery-ACR',image:'models/Oriental-Pottery-ACR.webp'
 };
-export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR];
+export const goldsmithHatchet={
+  id:'goldsmith-hatchet',weapon:'dagger',name:'Goldsmith - Hatchet',price:4900,model:'Goldsmith-Hatchet',image:'models/Goldsmith-Hatchet.webp'
+};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet];
 export const newWallet=()=>({coins:0,owned:[],equipped:null});
 export const formatCoins=n=>n.toLocaleString('vi-VN');
 // Original saves store a single skin ID or null. Keep that representation

@@ -148,7 +148,7 @@ function checkHit(range,kind,gun,strike) {
   } else if(dummy) {
     report(dummy,gun?damageAt(gun,hit.distance)[zone]:knifeDamage(strike,player,dummy,dummy.group.rotation.y),zones[zone],hit.distance);
   } else {
-    marks.place(hit,kind,camera);
+    marks.place(hit,kind,camera,motion);
     if(strike) audio.play('cut',3);
   }
 }
@@ -165,6 +165,7 @@ function aim(x,y) {
 }
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
 function tick(dt) {
+  marks.update(dt);
   if(toastTime>0 && (toastTime-=dt)<=0) $('toast').textContent='';
   if(reportTime>0 && (reportTime-=dt)<=0) $('report').hidden=true;
   const result=drill.tick(dt);
@@ -228,7 +229,6 @@ function frame(now) {
   previous=now;
   if(!dt && state!=='ready') return;
   for(let left=dt;left>1e-8;left-=1/60) tick(Math.min(left,1/60));
-  marks.update(dt);
   for(const p of dummies) for(const mesh of p.group.children)
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);

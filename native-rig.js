@@ -423,7 +423,7 @@ export function bindNative(rig,asset,hero) {
     mount.matrix.multiplyMatrices(parentInv.copy(mount.parent.matrixWorld).invert(),world);
     mount.matrixWorldNeedsUpdate=true;
     if(name==='KnifeHold' && !dead && !cast && !sliding && mount.visible) {
-      bladePose(active,motion.time||0,chest.rotation.x,onGround?floor.swing:0,duck);
+      bladePose(active,motion.time||0,chest.rotation.x,onGround?floor.swing:0,duck,motion.slashSide);
     }
     if(name===swap.name) ak.place(at);
     const profile=magazines[weaponId];
