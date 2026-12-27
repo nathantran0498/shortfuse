@@ -3,7 +3,7 @@ import {finishes,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';
 import {rolePaths,skillIcon} from './agent-symbols.js?v=glyph1';
-import {origins} from './origins.js?v=vitra78';
+import {origins} from './origins.js?v=profile2';
 import {guns} from './loadout.js?v=vitra78';
 
 const label=id=>agents[id].label||id;
@@ -45,6 +45,7 @@ function showAgent(root,hero) {
     <div class="fileCopy">
       <div class="identity"><svg viewBox="0 0 24 24"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="${rolePaths[agent.role]}"/></svg>${agent.role}<span>${bio.country}</span></div>
       <h1>${label(hero)}</h1>
+      ${bio.realName?`<small class="realName">Tên thật · ${bio.realName}</small>`:''}
       <p class="intro">${bio.description}</p>
       <h3>Xuất thân</h3><p>${bio.story}</p>
       <h3>Kỹ năng</h3>

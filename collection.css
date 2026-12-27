@@ -88,6 +88,7 @@ body[data-page] {
 .identity{display:flex;align-items:center;gap:.55em;color:var(--tint)}
 .identity svg{width:1.55em}
 .identity span{color:#d6e2e5;border-left:1px solid #abc9d766;margin-left:.5em;padding-left:1.1em}
+.fileCopy .realName{display:block;margin:-.25em 0 .9em;color:#b8cbd6;font-size:clamp(12px,.86vw,15px);letter-spacing:.035em}
 #collection .intro{font-weight:600;color:var(--cream);font-size:calc(var(--copy) * 1.09)}
 #collection h3{display:flex;align-items:center;gap:1.2em;color:var(--tint);margin:clamp(16px,2.6vh,34px) 0 .7em}
 .abilities{display:flex;gap:clamp(8px,.8vw,16px)}

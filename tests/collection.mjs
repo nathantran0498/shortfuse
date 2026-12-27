@@ -10,8 +10,10 @@ import {guns} from '../loadout.js';
 test('Every playable agent has a biography, both portraits and all skill symbols',()=>{
   assert.deepEqual(Object.keys(origins).sort(),[...heroes].sort());
   for(const id of heroes) {
-    const {country,description,story}=origins[id];
+    const {country,realName,description,story}=origins[id];
     assert.ok(country && description && story,id);
+    assert.ok(realName?.trim(),id);
+    assert.ok(!description.includes(realName) && !story.includes(realName),id);
     assert.ok(rolePaths[agents[id].role],id);
     for(const path of [agentCard(id),agentIcon(id)]) assert.ok(existsSync(new URL('../'+path,import.meta.url)),path);
     for(const key of keys) assert.match(skillIcon(id,key),/<path/,id+' '+key);
