@@ -56,6 +56,12 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
     o.activateAt=o.age;o.hits=[];sound('wd-switch',o);
     return true;
   }
+  // The bot tests hypothetical flight paths with the same emitter, 3D
+  // reach and obstruction rules as the live device.
+  function canIntercept(o,hit,start=point(o).addScaledVector(o.normal,.14)) {
+    return Math.hypot(hit.x-o.x,hit.y-o.y,hit.z-o.z)<=Q.radius*metre+eps &&
+      !covered(start,hit) && !separated(start,hit) && !layout.occludes?.(start,hit);
+  }
   function intercept(dt) {
     // Run before any of the flight solvers can apply a payload.
     for(const o of objects) {
@@ -68,9 +74,9 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
       for(const item of objects) {
         if(item.owner.team===o.owner.team) continue;
         const hit=interceptPoint(item);
-        if(!hit || hit.distanceTo(center)>Q.radius*metre+eps) continue;
+        if(!hit) continue;
         const cost=hit.distanceTo(start)+(item.controlled?Q.radius*metre:0);
-        if(cost>=best || covered(start,hit) || separated(start,hit) || layout.occludes?.(start,hit)) continue;
+        if(cost>=best || !canIntercept(o,hit,start)) continue;
         chosen=item;spot=hit;best=cost;
       }
       if(!chosen) continue;
@@ -206,5 +212,5 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
         p.kit.disarmWarning=Math.max(p.kit.disarmWarning,X.fuse-o.age);
     }
   }
-  return {activate,intercept,mount,land,detach,tick,sync};
+  return {activate,canIntercept,intercept,mount,land,detach,tick,sync};
 }

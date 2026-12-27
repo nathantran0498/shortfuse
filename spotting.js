@@ -42,7 +42,17 @@ export function createSpotting() {
       const team=teams[1-target.team];
       if(!target.hp) {forget(target);continue;}
       const mark=team.get(target.slot);
-      const seen=roster.some(p=>p.hp && p.team!==target.team && canSee(p,target));
+      let seen=false;
+      for(const p of roster) {
+        if(!p.hp || p.team===target.team) continue;
+        const drone=p.remote?.kind==='drone' && p.remote.patrol;
+        if((seen && !drone) || !canSee(p,target)) continue;
+        seen=true;
+        // Even if a teammate spotted the same enemy first, the pilot may
+        // act on their own feed. A reveal alone is not a camera sighting.
+        if(drone && !target.kit?.reveal)
+          drone.seen={x:target.x,z:target.z,at:p.remote.age};
+      }
       if(seen) {
         const contact=mark || {};
         contact.x=target.x;

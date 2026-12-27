@@ -367,3 +367,35 @@ test('X warning follows the ground at the 12.5 m scan boundary even on a wall',(
   assert(!ring.visible);
   g.userData.dispose();
 });
+
+test('Ranked sentries use an overhead choke when it covers the lane, and intercept real incoming grenades',()=>{
+  let previous=Infinity;
+  for(const [i,rank] of ranks.entries()) {
+    const {w,b,s,site,act,step,order}=match(lane,i/9,{canopies:[[0,16,4,6,4.15,4]]});
+    const task=order.assignments.get(w);
+    task.door={edge:site,smoke:{x:0,z:11}};
+    prepareDefense(w,task,s,.01);
+    const q=s.owned(w,'interceptor');
+    assert(q && s.canIntercept(q,new Vector3(0,1.35,14)),rank);
+    if(i>=6) assert(q.normal.y<-.8,rank);
+    if(!i) assert(q.normal.y>=0,rank);
+    step(.9,true);
+    let ticks=0;
+    while(q.activateAt==null && ticks<60) act(w,++ticks*.01,b,null,keepWeapon(s));
+    assert(ticks<previous,rank);
+    previous=ticks;
+    assert(s.cast(b,'C',Math.PI,0));
+    step(.02);
+    assert.equal(q.hits.length,1,rank);
+    assert(!s.owned(b,'grenade'));
+  }
+});
+
+test('Warden passes over unreachable or occluded ceilings and keeps a useful alternate mount',()=>{
+  for(const roof of [[],[[0,16,4,6,12.3,12]],[[0,16,4,6,4.15,4]]]) {
+    const {s,w,site}=match(lane,1,{canopies:roof,occludes:start=>start.y>3.5});
+    assert(wardenSetup(w,s,site,'Q',true));
+    const q=s.owned(w,'interceptor');
+    assert(q.normal.y>=0 && s.canIntercept(q,new Vector3(0,1.6,14)));
+  }
+});

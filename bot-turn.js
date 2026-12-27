@@ -9,7 +9,7 @@ import {handsBusy} from './hand-actions.js?v=optics1';
 import {botMission,coverWithSmoke} from './tactics.js?v=plant1';
 import {tacticalGoal,workDecision} from './playbook.js?v=support1';
 import {disengage} from './bot-movement.js?v=plant1';
-import {teamCast,keepWeapon} from './bot-utility.js?v=balance7';
+import {teamCast,keepWeapon,checkedCasts} from './bot-utility.js?v=balance7';
 
 export function missionFor(p,order,objective,player,roster,map,now,left) {
   if(objective.carrier===p) {
@@ -76,7 +76,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
     const indirect=!p.remote && !p.kit.flash && !keep && known && !map.open(p,known)?known:null;
     if(order?.calls) teamCast(p,order,objective,casts,map,target,clue,now,dt,roster,indirect);
     else if(!order || !coverWithSmoke(p,order,objective,casts,map,target||clue,now))
-      botCast(p,casts,target||indirect,clue,dt,!!order);
+      botCast(p,checkedCasts(casts,map,roster,now,target||indirect||clue),target||indirect,clue,dt,!!order,{map,now,roster});
   }
   if(p.action || p.kit.dash || p.kit.pulling || p.remote) return {};
   const contact=order?.style==='contact' && call?.firstContact===Infinity;

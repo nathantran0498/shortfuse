@@ -21,7 +21,8 @@ import {avoidDanger} from '../../bot-danger.js';
 import {engage,retreat,navigate,disengage} from '../../bot-movement.js?v=squad2';
 import {angleTo,turnError,trackKey,createBrain,botShot,hear,turnToward} from '../../bot-ai.js?v=guard1';
 import {reportLoss} from '../../squad.js';
-import {createSpotting} from '../../spotting.js';
+import {remoteView} from '../../casting.js';
+import {createSpotting,cameraSees} from '../../spotting.js';
 import {castMotion,usesDevice} from '../../cast-motion.js';
 import {beginRound} from '../../scoreboard.js';
 import {advanceJump,footsteps,posture} from '../../movement.js';
@@ -31,7 +32,7 @@ import {actionRate,chamberTime,weaponClip} from '../../hand-motion.js';
 import {advanceWeapon,fireGun,refillInventory} from '../../inventory.js';
 import {Recoil} from '../../recoil.js';
 import {noiseKind} from '../../acoustics.js';
-import {viewKit} from '../../remote-effects.js';
+import {lensY,viewKit} from '../../remote-effects.js';
 
 function quayLayout() {
   const file=readFileSync(new URL('../../models/Quay.glb',import.meta.url));
@@ -132,8 +133,12 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
     function visible(p,q,point=false) {
       const eye=p.remote||p,k=viewKit(p);
       if(k.flash||k.stun||p.remote && k.suppressed) return false;
+      if(p.remote && !point) {
+        remoteView(eye,p.eyes);
+        return cameraSees(p.eyes,false,walls,q,(a,b)=>skills.blocked(a,b,p));
+      }
       if(Math.abs(turnError(angleTo(eye,q),p.remote?.yaw??yaw(p)))>(p.scoped?.29:.87)) return false;
-      return arena.open(eye,q,0,p.remote?.y??feet(p)+1.63,point?q.y:feet(q)+1.35) && !skills.blocked(eye,q,p);
+      return arena.open(eye,q,0,p.remote?lensY(p.remote):feet(p)+1.63,point?q.y:feet(q)+1.35) && !skills.blocked(eye,q,p);
     }
     const seesCase=(p,point)=>visible(p,point,true);
     const picks=lineup();
@@ -332,7 +337,7 @@ export function simulate({map='quay',seed=1,ratings=[1350,1350],dt=.1,trace=fals
           if(objective.winner!==null) break;
         }
         start=(start+1)%10;
-        spotting.update(roster,(p,q)=>!skills.separated(p,q) && (q.kit.reveal || visible(p,q)),dt);
+        spotting.update(roster,(p,q)=>!skills.separated(p.remote||p,q) && (q.kit.reveal || visible(p,q)),dt);
         for(const side of [0,1]) directTeam(order,side,alive(side),spotting.reports(side),objective,now,left(),seesCase);
         objective.pickup(roster);
         objective.advance(planted?dt:0,roster,left());

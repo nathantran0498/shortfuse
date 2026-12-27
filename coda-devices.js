@@ -163,7 +163,7 @@ function releasePose(g,o) {
   const delta=o.path.sample(Math.min(impact??Infinity,.01)).position.clone().sub(o.path.sample(0).position);
   const reach=Math.min(.52,delta.length()/.01*end*.7);
   const side=cylinder?.164:0;
-  const offset=new T.Vector3(side,cylinder?-.087:-.148,0).applyAxisAngle(up,o.yaw);
+  const offset=new T.Vector3(side,cylinder?-.025:-.148,0).applyAxisAngle(up,o.yaw);
   out.addScaledVector(delta.normalize().multiplyScalar(reach).add(offset),fade);
 }
 export function codaView(o) {

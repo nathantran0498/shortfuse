@@ -35,7 +35,7 @@ function throwPlan(p,kind,goal,yaw,map,allies,budget) {
   const flash=kind==='flash'||kind==='prism';
   // Compensate for the forward bounce, then verify the actual detonation.
   const first=kind==='shockorb'||kind==='flash'?Math.max(2,d-3.9):d;
-  const pitch=Math.atan2(map.ground(goal.x,goal.z)+.18-eye(p),first);
+  const pitch=Math.atan2(map.ground(goal.x,goal.z)+.1-eye(p),first);
   const at=skills.predictThrow(p,kind,yaw,pitch);
   if(!at || distance(at,goal)>2.6 || Math.abs(at.y-map.ground(goal.x,goal.z))>1.9) return;
   const delay=.55+at.time+(kind==='satchel'?.5:kind==='pressure'?.8:0);

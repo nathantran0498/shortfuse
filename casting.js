@@ -1,3 +1,5 @@
+import {throwHeight} from './throw-motion.js';
+import {launchDrone,pilotDrone} from './bot-drone.js';
 import {wardenDecision} from './warden-bot.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
 import {keyLabel} from './controls.js';
@@ -205,24 +207,22 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
 }
 
 // Bots spend the same charges and use only their own sight or squad contacts.
-export function botCast(p,skills,target,clue,dt,tactical=false) {
+export function botCast(p,skills,target,clue,dt,tactical=false,context) {
   const k=p.kit;
   if(handsBusy(p) || k.channel || k.suppressed || k.pulling) return;
   if(k.tether && p.hp<44 && skills.pull(p)) return;
   if(p.remote) {
     const o=p.remote;
-    if(o.kit?.suppressed) return;
     const speed=o.kit?.stun ? .5 : 1;
     if(o.kind==='camera') {
+      if(o.kit?.suppressed) return;
       o.pan=(o.pan??o.age*2)+dt*2*speed;
       o.yaw=o.base+Math.sin(o.pan)*Math.PI/4;
       if(target || (o.scan-=dt)<=0) p.remote=null;
       return;
     }
-    o.yaw+=Math.sin(o.age*2)*dt*speed;
-    skills.drive(o,dt,0,-1);
-    if(target || o.age>3) skills.remove(o);
-    return;
+    if(target) {skills.remove(o);return;}
+    return pilotDrone(p,skills,dt,context);
   }
   if(p.hero==='Warden') return wardenDecision(p,skills,{target,clue,dt});
   if(k.wait>0) return;
@@ -237,7 +237,7 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
   const dy=(goal?.ground||0)+(goal?.height||0)-(p.ground||0)-(p.height||0)
     +.44*((p.duck||0)-(goal?.duck||0));
   const range=Math.hypot(d,dy);
-  const floorPitch=Math.atan2(dy-1.45+.44*(goal?.duck||0),d);
+  const floorPitch=Math.atan2(dy-throwHeight+.44*(goal?.duck||0),d);
   const use=(key,pitch=-.25,lead=false)=>{
     if(skill>.62 && target && d<5 && key!=='X' && usesDevice(kindOf(p,key))) return false;
     // Lead moving targets with thrown utility using the bot's own sight track.
@@ -312,9 +312,13 @@ export function botCast(p,skills,target,clue,dt,tactical=false) {
     else if(k.E && target && d<11) use('E');
   } else if(p.hero==='Scout') {
     const satchel=skills.owned(p,'satchel');
-    if(satchel && target && satchelReady(satchel) && distance(target,satchel)<4.5*metre) skills.burst(satchel);
+    if(!tactical && satchel && target && satchelReady(satchel) && distance(target,satchel)<satchel.radius &&
+        !context?.roster?.some(q=>q.hp && q.team===p.team && distance(q,satchel)<satchel.radius)) skills.burst(satchel);
     else if(target && d>6 && canThrow && k.Q) throwAt('Q');
-    else if(!target && clue && k.C) use('C');
+    else if(!tactical && !target && clue && k.C && d>5) {
+      if(context?.map && context.roster) launchDrone(p,skills,context.map,clue,null,context.roster);
+      else use('C',0);
+    }
     else if(!target && k.E) use('E',-.65);
   } else if(p.hero==='Bastion') {
     if(target && k.Q) use('Q');

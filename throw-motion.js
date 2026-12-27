@@ -12,7 +12,7 @@ const profile={
 // Metres of horizontal flight to first contact on a level floor.
 export const throwRange=21;
 const gravity=9.81*metre;
-const height=1.45; // standing release to contact with a level floor
+export const throwHeight=1.63-.1; // eye to first ground contact
 export const flightStep=1/120;
 
 export function launchThrow(kind,start,yaw,pitch,range,short) {
@@ -20,23 +20,30 @@ export function launchThrow(kind,start,yaw,pitch,range,short) {
   // With quadratic air drag, horizontal distance = log(1 + k*v*t)/k.
   // Solve for k and v so half the release velocity still lands at half
   // range, with the same gravity for both throws.
-  const time=vy=>(vy+Math.sqrt(vy*vy+2*gravity*height))/gravity;
+  const time=vy=>(vy+Math.sqrt(vy*vy+2*gravity*throwHeight))/gravity;
   const full=time(lift),near=time(lift/2);
   const drag=2*Math.log(2*full/near-1)/range;
   const speed=Math.expm1(drag*range)/(drag*full);
   let horizontal=speed*Math.cos(pitch);
-  let vertical=lift+Math.sin(pitch)*12;
-  if(pitch<0) {
+  let vertical;
+  if(pitch>=0) {
+    // Aim both components along the sight line. Ease in the flat-throw
+    // lift, then cap both together to keep high arcs below the old apex.
+    vertical=Math.hypot(lift,speed*Math.sin(pitch));
+    const scale=Math.min(1,(lift+12)/vertical);
+    horizontal*=scale;
+    vertical*=scale;
+  } else {
     // Keep a downward crosshair useful for aiming at the floor.
-    const distance=Math.min(range,height/-Math.tan(pitch));
+    const distance=Math.min(range,throwHeight/-Math.tan(pitch));
     // Ease off for nearby floor targets instead of converting the longer
     // flat throw into a hard spike and an oversized rebound off the floor.
     if(kind!=='trap') horizontal*=.6+.4*MathUtils.smoothstep(distance,0,range);
     const t=Math.expm1(drag*distance)/(drag*horizontal);
-    vertical=.5*gravity*t-height/t;
+    vertical=.5*gravity*t-throwHeight/t;
   }
   const velocity=new Vector3(-Math.sin(yaw)*horizontal,vertical,-Math.cos(yaw)*horizontal).multiplyScalar(power);
-  return {x:start.x,y:start.y-.08,z:start.z,flying:true,velocity,drag,spin:spin*Math.sqrt(power),
+  return {x:start.x,y:start.y,z:start.z,flying:true,velocity,drag,spin:spin*Math.sqrt(power),
     angle:0,remaining:range*power,pending:0,short,flightTime:0};
 }
 
@@ -77,6 +84,6 @@ export function tumble(model,o) {
   const reach=.095*blend;
   model.position.x+=Math.cos(o.yaw)*reach;
   model.position.z-=Math.sin(o.yaw)*reach;
-  model.position.y-=.09*blend;
+  model.position.y-=.025*blend;
   model.rotation.set(slope-angle,o.yaw+.14*Math.sin(angle),.24+.4*angle,'YXZ');
 }

@@ -189,7 +189,7 @@ test('The entry player clears a smoked tap with utility while the other keeps sh
 test('A predicted bouncing stun matches the actual detonation without emitting preview sounds',()=>{
   const s=scenario();
   const p=armed(s,'Speare','Q');
-  const pitch=Math.atan2(-1.45,6.1);
+  const pitch=Math.atan2(.1-1.63,6.1);
   const at=s.skills.predictThrow(p,'shockorb',0,pitch);
   assert.ok(Math.abs(at.z)<1);
   assert.deepEqual(s.sounds,[]);

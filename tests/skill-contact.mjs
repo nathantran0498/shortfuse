@@ -779,3 +779,19 @@ test('Speare Q stuns a teammate inside the blast with no knockback',()=>{
   assert.equal(c.kit.stun,2.25);
   assert(!a.kit.stun && !c.kit.push);
 });
+
+test('Every thrown skill leaves at eye height and follows the raised crosshair, including short throws',()=>{
+  for(const [hero,key] of [...throws,['Coda','C']]) for(const pitch of [.45,.9,1.25]) for(const short of [false,true]) {
+    const {a,k,s,step}=setup(hero);
+    k[key]=key==='X'?8:1;
+    a.duck=short?1:0;
+    const eye=1.63-.44*a.duck,yaw=.78;
+    assert(s.cast(a,key,yaw,pitch,false,null,short),hero+key);
+    const [o]=s.objects;
+    near(o.y,eye);
+    step(1);
+    near(Math.atan2(-o.x,-o.z),yaw,.001);
+    const angle=Math.atan2(o.y-eye,Math.hypot(o.x,o.z));
+    assert(angle>=pitch-.012 && angle<=pitch+.065,hero+key+' '+angle+' vs '+pitch);
+  }
+});

@@ -148,6 +148,12 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   const surface=mountSurface(architecture,walls,base,ceilingField);
   const terrainSurface=mountSurface(null,walls,base,terrain);
   const dockSurface=architecture?surface:terrainSurface;
+  // Look up from the lane, including thin beams that a fixed pitch misses.
+  // A second trace from the bot's eyes still has to reach the mounting point.
+  function ceilingAt(x,z) {
+    const hit=terrainSurface.trace(v(x,ground(x,z)+.45,z),v(0,1,0),12*metre);
+    if(hit && hit.normal.y<-.8 && !hit.box?.gate && !hit.box?.transparent) return hit.pos.y;
+  }
   const dockProbe=architecture && ((p,yaw,pitch,buying)=>interceptorPlacement(terrainSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
   const simpleSurface=architecture && mountSurface(null,walls,base);
@@ -570,7 +576,12 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       remotes.add(o);
       for(const field of objects) if(field.kind==='sandstorm' && distance(o,field)<=field.radius) field.inside.add(o);
       o.kit.cyclone=inCyclone(objects,o);
-      if(kind==='drone') p.remote=o;
+      if(kind==='drone') {
+        p.remote=o;
+        o.pilotHP=p.hp;
+        if(Number.isFinite(target?.x) && Number.isFinite(target?.z))
+          o.patrol={goal:{x:target.x,z:target.z}};
+      }
     }
     if(p.hero==='Warden') sound(o.flying?'wd-throw':'wd-impact',o);
     else if(p.hero==='Bruma') {
@@ -655,6 +666,12 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   // Probe the same flight, bounces and fuse as a real throw, without
   // spawning an object, spending a charge or emitting sounds.
   function predictThrow(p,kind,yaw,pitch) {
+    if(kind==='interrupter') {
+      const disc={kind,owner:p,yaw};
+      if(!coda.init(disc,eyes(p),forward(yaw,pitch),pitch,false)) return;
+      const time=disc.path.fuseAt;
+      return {...disc.path.sample(time).position,time};
+    }
     const probe={kind,owner:p,...launch(p,kind,yaw,pitch,false)};
     for(let i=1;i<=480;i++) {
       if(probe.fuse!==undefined) probe.fuse-=flightStep;
@@ -1218,5 +1235,5 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     sound('catch',wall);
     return true;
   }
-  return {gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {ground,ceilingAt,canIntercept:warden.canIntercept,gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

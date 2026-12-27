@@ -1,3 +1,4 @@
+import {throwHeight} from './throw-motion.js';
 import {wardenSetup} from './warden-bot.js';
 import {placeAtDoor} from './defense.js?v=team3';
 import {gates} from './rounds.js?v=setup1';
@@ -273,10 +274,10 @@ export function coverWithSmoke(p,order,objective,skills,arena,clue,elapsed) {
       [...skills.objects].some(o=>o.kind==='smoke' && o.owner?.team===p.team && distance(o,target)<o.radius)) return false;
   if(p.hero==='Dune') {
     const d=distance(p,target);
-    const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-(p.height||0)-1.45+.44*(p.duck||0);
+    const drop=(arena.ground?.(target.x,target.z)||0)-(p.ground||0)-(p.height||0)-throwHeight+.44*(p.duck||0);
     if(d<5 || d>throwRanges.sandorb*metre || !arena.open(p,target,.15)) return false;
     const pitch=Math.atan2(drop,d);
-    if(!skills.cast(p,'E',angleTo(p,target),pitch)) return false;
+    if(!skills.cast(p,'E',angleTo(p,target),pitch,false,target)) return false;
   } else if(!skills.cast(p,'E',0,0,false,target)) return false;
   task.nextSmoke=elapsed+10;
   return true;
