@@ -143,7 +143,7 @@ function mannequin(x,z,slot) {
 export function createRange(world) {
   const architecture=new T.Group(),details=new T.Group(),batches=new Map();
   world.add(architecture,details);
-  const walls=[],bounds=[24,27];
+  const walls=[],canopies=[],bounds=[24,27];
   function box(color,x,y,z,w,h,d) {
     if(!batches.has(color)) batches.set(color,[]);
     batches.get(color).push(cube.clone().scale(w,h,d).translate(x,y,z));
@@ -185,6 +185,7 @@ export function createRange(world) {
     }
     const tint=side<0?orange:blue;
     for(const x of [1,19]) wall(navy,x*side,-4,.36,.5,5.5);
+    canopies.push([side*10,-4,18,.45,5.49,5.07],[side*10,-4,18,.48,5.545,5.455]);
     box(steel,side*10,5.28,-4,18,.42,.45);
     box(tint,side*10,5.5,-4,18,.09,.48);
     sign(details,side<0?'01    /    BẮN BIA':'02    /    SÁT THƯƠNG',tint,side*6.85,4.68,-3.74,6.8,1.05);
@@ -246,6 +247,6 @@ export function createRange(world) {
     batch(p.group,parts).userData={zone,dummy:p};
   }
   world.add(...targets,...dummies.map(p=>p.group));
-  const layout={bounds,walls,targets:[...targets,...dummies.filter(p=>p.team).map(p=>p.group)]};
+  const layout={bounds,walls,canopies,targets:[...targets,...dummies.filter(p=>p.team).map(p=>p.group)]};
   return {architecture,layout,dummies,targets};
 }

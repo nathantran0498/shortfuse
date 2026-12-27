@@ -37,6 +37,17 @@ const terraces=[
 ];
 export const galleryRoof=[4.5,-7.5,7.4,25,7.44,6.88];
 const canopies=[tunnelRoof,galleryRoof];
+export const portals=[
+  [4.5,-20,7,6.89],[-4.5,-20,7,3.16],[4.5,5,7,6.89],[-4.5,5,7,3.16],
+  [21.5,8,6.1,5.8],[20.5,-29,11,4.5],[-16.55,9.6,4.9,5.6],[-20.2,-26.2,7.6,5.6]
+];
+export const galleryBeams=[-20,-16,-12,-8,-4,0,4.9],tunnelBeams=[-19,-15,-11,-7,-3,1,5];
+const overhangs=portals.flatMap(([x,z,w,h])=>[
+  [x,z,w+1,.82,h+.5,h],[x,z,w+1.5,1.15,h+.715,h+.51]
+]);
+for(const z of galleryBeams) overhangs.push([4.5,z,7.15,.36,galleryRoof[5]+.02,galleryRoof[5]-.04]);
+for(const z of tunnelBeams) overhangs.push([-4.5,z,7.2,.52,3.15,3.125]);
+
 function overhead(x,z) {
   for(const [cx,cz,w,d,,bottom] of canopies)
     if(Math.abs(x-cx)<=w/2 && Math.abs(z-cz)<=d/2) return bottom;
@@ -146,5 +157,5 @@ export function templeLayout() {
   shrine(-10.5,35.5,4.6,3.1,4.8);
   return {name:'Temple',bounds,outline,walls,sites:[{name:'A',x:21,z:16},{name:'B',x:-18.7,z:19.5}],
     bomb:[0,-35.5],spawns:[0,3,-3,6,-6].map(x=>[x,40]),attackSpawns:[0,3,-3,6,-6].map(x=>[x,-40]),
-    ground:templeGround,overhead,canopies,roof:tunnelRoof,occludes:bridgeOccludes};
+    ground:templeGround,overhead,canopies,overhangs,roof:tunnelRoof,occludes:bridgeOccludes};
 }

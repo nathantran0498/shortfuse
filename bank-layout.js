@@ -19,6 +19,27 @@ export function bankOccludes(a,b) {
   return false;
 }
 
+// The roof follows the same landings and slopes as the floor. The lobby
+// steps up one unit. Keep the padded camera limits separate from the mesh.
+export const bankRoof=(x,z)=>bankGround(x,z)+(z<-25?9:8);
+export const coffers=[];
+for(const x of [-26,-6,6,26]) for(let z=-20;z<33;z+=6)
+  coffers.push([x,bankGround(x,z)+6.8,z,Math.abs(x)>10?13.5:5.8,5.6]);
+for(let x=-28;x<=28;x+=8) coffers.push([x,8.7,-33,7.8,14]);
+
+const canopies=[
+  [0,-25,2*halfWidth,.12,9,8],
+  [0,-25.55,17.9,.5,6.425,3.175],
+  ...coffers.flatMap(([x,y,z,w,d])=>[
+    [x,z,w,d,y+.09,y-.09],[x,z,w-.38,d-.38,y-.065,y-.195]
+  ])
+];
+for(const s of [-1,1]) {
+  const y=s*storey;
+  canopies.push([25.5*s,5.9,5.55,1.68,y+7.915,y+3.965],
+    [26*s,25.5,5.06,2.05,y+8,y+staffLintel]);
+}
+
 // Low signs and doorway lintels also stop high jumps and chase cameras.
 export function bankCeiling(x,z) {
   const y=bankGround(x,z),u=Math.abs(x);
@@ -96,7 +117,7 @@ export function bankLayout() {
   furniture('desks',6.65,20,4.7,2.6);
   barricade(-6.85,23,4.3,2.2);
   wall(3,27,3.6,1.5);wall(-3,29.5,3.6,1.5);
-  return {name:'Bank',bounds:[halfWidth,halfLength],walls,overhead:bankCeiling,ground:bankGround,occludes:bankOccludes,
+  return {name:'Bank',bounds:[halfWidth,halfLength],walls,canopies,ceilingSurface:bankRoof,overhead:bankCeiling,ground:bankGround,occludes:bankOccludes,
     sites:[{name:'A',x:26,z:19},{name:'B',x:-26,z:19}],bomb:[0,-32.5],
     attackSpawns:[0,3,-3,6,-6].map(x=>[x,-39]),spawns:[0,3,-3,6,-6].map(x=>[x,38])};
 }

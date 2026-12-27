@@ -2,7 +2,7 @@ import {wardenKit,gatePlacement,interceptorPlacement,wardenKeys} from './warden.
 import {wardenSpec} from './warden-devices.js';
 import {applyFlash} from './flash.js';
 import {setupRanges,placementRange} from './setup-ranges.js?v=balance7';
-import {mountSurface,seamPoint} from './mount-surface.js';
+import {installRoofCover,mountSurface,seamPoint,terrainHit} from './mount-surface.js?v=roof1';
 import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
 import {aftershock} from './coda-motion.js?v=balance7';
@@ -99,8 +99,11 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout,walls,architecture,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
+export function createSkills({roster,arena,layout={},walls,architecture,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
   const ground=arena.ground||(()=>0);
+  const ceiling=installRoofCover(layout,walls);
+  const ceilingField=ceiling?{ceiling}:null;
+  const terrain={ground,ceiling:ceiling||(()=>Infinity)};
   const objects=new Set(),base=walls.length;
   // Keep controllable devices out of the player roster (damage, scoring,
   // targeting). Their own status timers run even between camera sessions.
@@ -142,8 +145,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     return walls.some(box=>!box.transparent && intersectCover(aimRay,box,contact) && a.distanceToSquared(contact)<length);
   }
   const blasts=new Set();
-  const surface=mountSurface(architecture,walls,base);
-  const terrainSurface=mountSurface(null,walls,base,{ground,ceiling:arena.ceiling??(()=>Infinity)});
+  const surface=mountSurface(architecture,walls,base,ceilingField);
+  const terrainSurface=mountSurface(null,walls,base,terrain);
   const dockSurface=architecture?surface:terrainSurface;
   const dockProbe=architecture && ((p,yaw,pitch,buying)=>interceptorPlacement(terrainSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
@@ -151,9 +154,9 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   const gateProbe=simpleSurface && ((p,yaw,pitch,buying)=>gatePlacement(simpleSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
   const warden=wardenKit({objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp});
-  const coda=acousticKit({surface,separated,targets,roster,objects,blasts,arena,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const coda=acousticKit({surface,separated,targets,roster,objects,blasts,arena:terrain,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
   const light=opticsKit({arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
-  const scent=perfumeDevices({separated,targets,roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect});
+  const scent=perfumeDevices({separated,targets,roster,objects,blocked,covered,wallHit,layout,arena:terrain,sound,reveal,remove,fx,onDetect});
   let wildPreview;
   function rebuild() {
     wildPreview=null;
@@ -262,7 +265,9 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
   function wallHit(origin,dir,range) {
     aimRay.set(origin,dir);
     let nearest=null;
-    for(const box of walls) if(intersectCover(aimRay,box,contact)) {
+    const endY=origin.y+dir.y*range,low=Math.min(origin.y,endY),high=Math.max(origin.y,endY);
+    for(const box of walls) {
+      if(high<box.min.y || low>box.max.y || !intersectCover(aimRay,box,contact)) continue;
       const d=origin.distanceTo(contact);
       if(d<=range) {
         range=d;
@@ -271,6 +276,8 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         nearest={pos:contact.clone(),yaw,horizontal,ceiling:Math.abs(contact.y-box.min.y)<.001 && dir.y>0,box};
       }
     }
+    const roof=ceilingField && terrainHit(origin,dir,range,ceilingField);
+    if(roof) return {...roof,horizontal:false,ceiling:true};
     return nearest;
   }
   function floor(p,yaw,pitch,range) {
@@ -663,25 +670,10 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     const start=vec(o),vel=o.velocity,delta=advanceThrow(o,dt);
     let pos=start.clone().add(delta);
     const length=delta.length(),dir=delta.normalize();
-    let hit=wallHit(start,dir,length);
+    const hit=wallHit(start,dir,length);
     if(barrierDistance(start,dir)<= (hit?start.distanceTo(hit.pos):length)) {
       if(!probe) remove(o);
       return false;
-    }
-    // Bank lintels and the sloping ceiling are height fields, not wall boxes.
-    if(layout.overhead && pos.y+.075>=arena.ceiling(pos.x,pos.z)) {
-      let lo=0,hi=1;
-      const at=pos.clone();
-      for(let i=0;i<10;i++) {
-        at.lerpVectors(start,pos,(lo+hi)/2);
-        if(at.y+.075>=arena.ceiling(at.x,at.z)) hi=(lo+hi)/2;
-        else lo=(lo+hi)/2;
-      }
-      at.lerpVectors(start,pos,lo);
-      if(!hit || start.distanceTo(hit.pos)>length*lo) {
-        const lintel=at.y+.08<arena.ceiling(at.x,at.z);
-        hit={pos:at,horizontal:false,ceiling:!lintel,yaw:Math.atan2(dir.x,dir.z)};
-      }
     }
     const side=pos.z;
     if(buying) sideLimit(pos,o.owner.team);
@@ -691,9 +683,10 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
     if(hit || edge || pos.y<=baseY+(o.bounces ? .075 : .1)) {
       const floor=hit?.horizontal || (!hit && !edge && pos.y<=baseY+.1);
       const floorY=hit?.horizontal?hit.pos.y:baseY;
+      const normal=hit?.normal??(floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):hit?.ceiling?v(0,-1,0):
+        hit?forward(hit.yaw):Math.abs(pos.x)>layout.bounds[0]-.2?v(-Math.sign(pos.x),0,0):v(0,0,-Math.sign(pos.z)));
       if(o.kind==='disarm') {
-        o.normal=floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):hit?.ceiling?v(0,-1,0):
-          hit?forward(hit.yaw):Math.abs(pos.x)>layout.bounds[0]-.2?v(-Math.sign(pos.x),0,0):v(0,0,-Math.sign(pos.z));
+        o.normal=normal;
         if(hit) pos.copy(hit.pos).addScaledVector(o.normal,.01);
         else if(edge) pos.copy(start);
         else pos.y=baseY+.06;
@@ -705,9 +698,6 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
         o.flying=false;o.fuse=optics.fuse;vel.set(0,0,0);
         if(!probe) sound('confirm',pos);
       } else if(bouncing) {
-        const ceiling=hit?.ceiling;
-        const normal=floor && !hit?floorNormal(pos.x,pos.z):floor?v(0,1,0):ceiling?v(0,-1,0):hit?forward(hit.yaw):
-          Math.abs(pos.x)>layout.bounds[0]-.2?v(-Math.sign(pos.x),0,0):v(0,0,-Math.sign(pos.z));
         if(hit) pos.copy(hit.pos);
         if(floor) pos.y=floorY+.08;
         else if(edge) pos.copy(start);
@@ -745,7 +735,6 @@ export function createSkills({roster,arena,layout,walls,architecture,objective,d
           // Soft pouches and floor devices shed energy against cover. Keep a
           // little tangential motion so a glancing impact slides down the face.
           if(hit && !edge && !hit.ceiling) {
-            const normal=forward(hit.yaw);
             pos.addScaledVector(normal,.09);
             const vertical=vel.y;
             vel.addScaledVector(normal,-vel.dot(normal)).multiplyScalar(.14);

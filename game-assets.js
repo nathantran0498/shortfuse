@@ -5,13 +5,13 @@ export function modelURL(name) {
   if(name==='WardenArms') return './models/WardenArms.glb?v=warden2';
   if(name==='Warden') return './models/'+name+'.glb?v=warden1';
   if(name==='Bruma') return './models/'+name+'.glb?v=bruma1';
-  if(name==='Port') return './models/Port.glb?v=walls1';
+  if(name==='Port'||name==='Quay') return './models/'+name+'.glb?v=roof1';
   if(name==='MythArms') return './models/MythArms.glb?v=jersey2';
   if(name==='BastionArms') return './models/BastionArms.glb?v=brass1';
   if(name.endsWith('Arms')) return './models/'+name+'.glb?v=palms4';
   if(name==='WeaponDriver') return './models/WeaponDriver.glb?v=finish3';
   if(name==='Scout') return './models/Scout.glb?v=scout78';
-  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Quay'?'walls1':name==='Arsenal'?'black1':name==='Hands'?'knife4':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
+  const version=name==='Vitra'?'vitra78':name==='Miro'?'miro84':name==='Dune'?'dune84':name==='Bastion'?'bastion78hem1':name==='Suture'?'suture78':name==='Myth'?'myth78':name==='Speare'?'speare78':name==='Amore'?'train85':name==='Coda'?'native78':name==='Arsenal'?'black1':name==='Hands'?'knife4':name==='Hands-Base'?'place1':name==='Case'?'quay1':'ak4';
   return './models/'+name+'.glb?v='+version;
 }
 

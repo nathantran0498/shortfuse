@@ -4,7 +4,7 @@ import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=mist
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
 import {signalFor} from './radio-strategy.js?v=plant1';
 import {avoidDanger} from './bot-danger.js?v=balance7';
-import {seamPoint} from './mount-surface.js';
+import {seamPoint} from './mount-surface.js?v=roof1';
 import {releaseGraphics} from './match-cleanup.js';
 import {prepareMatchSkins} from './match-skins.js?v=pottery2';
 import {viewKit,limitedSight} from './remote-effects.js?v=prism1';
@@ -37,7 +37,7 @@ import {thermalPass,concussionPass} from './vision.js?v=rewind1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
-import {createSkills,metre,kindOf} from './skills.js?v=prism1';
+import {createSkills,metre,kindOf} from './skills.js?v=roof1';
 import {skillView,holdDevice} from './skill-view.js?v=prism1';
 import {casting,remoteView} from './casting.js?v=balance7';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from './agents.js?v=options1';
@@ -77,7 +77,7 @@ import {captureGameShortcuts} from './game-keyboard.js';
 import {fireGun,advanceWeapon,reload,refillInventory} from './inventory.js?v=grip2';
 import {freshGun,currentGun,damageAt,guns,store,money,pistolCash,newAccount,clearArmor,purchase,applyDamage,rewardKill,settleRound} from './loadout.js?v=economy2';
 import {createDrops} from './drops.js?v=options1';
-import {loadModel,armModel} from './game-assets.js?v=walls1';
+import {loadModel,armModel} from './game-assets.js?v=roof1';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -1631,9 +1631,9 @@ try {
   const loader=new GLTFLoader();
   const map=lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
-    if(name==='Lab') return import('./lab.js?v=walls1').then(m=>m.createLab());
-    if(name==='Bank') return import('./bank.js?v=walls1').then(m=>m.createBank());
-    if(name==='Temple') return import('./temple.js?v=walls1').then(m=>m.createTemple(world));
+    if(name==='Lab') return import('./lab.js?v=roof1').then(m=>m.createLab());
+    if(name==='Bank') return import('./bank.js?v=roof1').then(m=>m.createBank());
+    if(name==='Temple') return import('./temple.js?v=roof1').then(m=>m.createTemple(world));
     return loadModel(loader,renderer,name);
   }
   const selected=new Set(selection.picks.flat());
@@ -1685,9 +1685,6 @@ try {
   }
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
-  for(const [x,z,w,d,top,bottom] of layout.canopies??(layout.roof?[layout.roof]:[])) {
-    wallBoxes.push(new T.Box3(new T.Vector3(x-w/2,bottom,z-d/2),new T.Vector3(x+w/2,top,z+d/2)));
-  }
   firstShotBox=lab || temple || bank?wallBoxes.length:0;
   if(models.includes('Speare')) {
     dashView=createDashView(cloneRig(grip.scene),armAssets.get('Speare'));

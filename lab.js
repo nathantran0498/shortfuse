@@ -1,15 +1,10 @@
 import * as T from './vendor/three.module.min.js';
 import {batch,texture} from './map-geometry.js';
-import {labLayout,labHeight as H,tank} from './lab-layout.js?v=walls1';
+import {labLayout,labHeight as H,tank,fixtures,rails,crossbars} from './lab-layout.js?v=roof1';
 
 const pi=Math.PI,turn=pi*2,ink=0x122333,deep=0x233747,steel=0x546d7c,alloy=0x93aab2,
   ivory=0xdce6df,cyan=0x66faff,lime=0xaaff5d,amber=0xffab37,pink=0xff8bc4;
 const green='#abff68',violet='#ffa6db',gold='#ffbf4a';
-const fixtures=[];
-for(let z=-42;z<=42;z+=7) for(const x of [-23,-16,-4,4,13,23]) {
-  if(Math.hypot(x-19,z-21)>6 && Math.hypot(x+22,z-23)>5) fixtures.push([x,z]);
-}
-
 function pool(ctx,x,z,r,color) {
   const glow=ctx.createRadialGradient(x,z,0,x,z,r);
   glow.addColorStop(0,color);glow.addColorStop(1,'transparent');
@@ -121,11 +116,11 @@ export async function createLab() {
   const floor=mesh(new T.PlaneGeometry(2*W,2*L),new T.MeshBasicMaterial({map:deck(layout)}),0,0,0);
   floor.rotation.x=-pi/2;
   solid.shape(crate,ink,0,H+.12,0,2*W,.24,2*L);
-  for(let z=-46;z<47;z+=7) {
+  for(const z of crossbars) {
     box(deep,0,H-.2,z,2*W,.4,.36);
     box(steel,0,H-.405,z,2*W,.04,.4);
   }
-  for(const x of [-28,-18,-6,1,11,26]) {
+  for(const x of rails) {
     box(steel,x,7.35,0,.58,.42,2*L);
     for(const side of [-1,1]) tubeY(side>0?deep:alloy,x+.54*side,7.22,0,.26,2*L,.26,0,0,pi/2);
   }

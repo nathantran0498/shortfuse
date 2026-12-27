@@ -1,15 +1,31 @@
-import {Matrix3,Raycaster,Vector3} from './vendor/three.module.min.js';
+import {Box3,Matrix3,Raycaster,Vector3} from './vendor/three.module.min.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 
-// Simulations have height fields in place of the visible floor and ceiling.
-// Find the first crossing, including ramps and overhead platforms.
-function terrainHit(start,dir,limit,terrain) {
+// Shared by live matches, practice and CPU matches. These slabs are physical
+// cover, never obstacles in the navigation graph underneath them.
+export function installRoofCover(layout,walls) {
+  const slabs=layout.canopies??(layout.roof?[layout.roof]:[]);
+  if(!walls.some(b=>b.roof)) {
+    for(const [x,z,w,d,top,bottom] of slabs.concat(layout.overhangs??[])) {
+      const box=new Box3(new Vector3(x-w/2,bottom,z-d/2),new Vector3(x+w/2,top,z+d/2));
+      box.roof=true;
+      walls.push(box);
+    }
+  }
+  // Do not extend finite roofs to infinity using the player's headroom.
+  // Indoor maps can supply a continuous surface above the finite trim.
+  return layout.ceilingSurface??(slabs.length?null:layout.overhead);
+}
+
+// Only continuous surfaces use a height field. Bridges, lintels and roofs
+// with open sky above them have finite cover boxes instead.
+export function terrainHit(start,dir,limit,terrain) {
   const p=new Vector3();
   for(let lo=0;lo<limit;) {
     let hi=Math.min(limit,lo+.15);
     p.copy(start).addScaledVector(dir,hi);
-    const top=p.y>=terrain.ceiling(p.x,p.z);
-    if(!top && p.y>terrain.ground(p.x,p.z)) {lo=hi;continue;}
+    const top=terrain.ceiling && p.y>=terrain.ceiling(p.x,p.z);
+    if(!top && (!terrain.ground || p.y>terrain.ground(p.x,p.z))) {lo=hi;continue;}
     const height=top?terrain.ceiling:terrain.ground;
     for(let i=0;i<14;i++) {
       const mid=(lo+hi)/2;
@@ -31,7 +47,9 @@ function terrainHit(start,dir,limit,terrain) {
 // Navigation boxes cannot describe tapered pillars or bevels. Trace the
 // rendered architecture, then test temporary cover in its own coordinates.
 export function mountSurface(architecture,walls,base,terrain) {
-  const gates=walls.slice(0,base).filter(b=>b.gate);
+  // Some ceiling batches are non-raycast trim or single-sided meshes.
+  // Keep their physical underside available to both the aim and support rays.
+  const fixed=walls.slice(0,base).filter(b=>b.gate || b.roof);
   const ray=new Raycaster(),point=new Vector3(),matrix=new Matrix3();
   function trace(origin,dir,range) {
     ray.set(origin,dir);
@@ -46,7 +64,7 @@ export function mountSurface(architecture,walls,base,terrain) {
         nearest={pos:hit.point,normal};
       }
     }
-    const cover=architecture?gates.concat(walls.slice(base)):walls;
+    const cover=architecture?fixed.concat(walls.slice(base)):walls;
     for(const box of cover) {
       if(!intersectCover(ray.ray,box,point)) continue;
       const d=origin.distanceTo(point);
@@ -62,7 +80,7 @@ export function mountSurface(architecture,walls,base,terrain) {
       if(matrix) normal.transformDirection(matrix);
       nearest={pos,normal,box};
     }
-    if(terrain && !architecture) return terrainHit(origin,dir,range,terrain)??nearest;
+    if(terrain) return terrainHit(origin,dir,range,terrain)??nearest;
     return nearest;
   }
   function supported(hit,radius) {

@@ -2,10 +2,14 @@
 from dock_mesh import box, beam, stripe, freight, truss, save, seed, ink, iron, yellow, white
 
 W,L,G=24,34,27
-walls,canopies=[],[]
-layout=dict(bounds=[W,L],walls=walls,canopies=canopies,baseLine=G,
+walls,canopies,overhangs=[],[],[]
+layout=dict(bounds=[W,L],walls=walls,canopies=canopies,overhangs=overhangs,baseLine=G,
             spawns=[[0,31.6],[-12,31.6],[12,31.6]],
             patrol=[[0,15],[8,9],[12,0],[19,-11],[0,-15],[-8,-9],[-12,0],[-19,11]])
+
+def overhead(x,y,z,w,h,d,color):
+    box(x,y,z,w,h,d,color,bottom=True)
+    overhangs.append([x,z,w,d,y+h,y])
 
 # Water, concrete deck, panel joints, stencilled cargo lanes and embedded tracks.
 stripe(0,0,190,190,'367f92',-1.1)
@@ -60,13 +64,13 @@ for side in (1,-1):
             box(u,0,side*G,.26,4.19,.85,ink)
             for i in range(5):box(u,.12+i*.34,side*G,.27,.16,.88,yellow)
     for i,x in enumerate((-12,0,12),1):
-        box(x,4.17,side*G,6.1,.12,1,'a1f6fc',bottom=True)
-        box(x,3.99,side*G,6,.16,.56,tint,bottom=True)
+        overhead(x,4.17,side*G,6.1,.12,1,'a1f6fc')
+        overhead(x,3.99,side*G,6,.16,.56,tint)
         box(x,4.39,side*G,3,.64,.8,ink)
         for n in range(i):box(x+(n-(i-1)/2)*.38,4.48,side*G,.21,.45,.83,white)
         for z in (28.5,32):
-            box(x,5.25,side*z,5,.2,.7,ink,bottom=True)
-            box(x,5.19,side*z,4.7,.07,.38,'d1fbff',bottom=True)
+            overhead(x,5.25,side*z,5,.2,.7,ink)
+            overhead(x,5.19,side*z,4.7,.07,.38,'d1fbff')
         for dx in (-2.9,2.9):stripe(x+dx,side*30.5,.14,7,tint)
         for j in range(3):
             z=side*(28.5+j*.78)
@@ -75,7 +79,7 @@ for side in (1,-1):
         box(x,0,side*34,9,4.75,.11,ink)
         for k in range(20):box(x,.09+k*.22,side*33.93,8.6,.205,.04,iron)
     for x in range(-24,25,6):
-        box(x,4.91,side*30.6,.29,.51,7.3,ink,bottom=True)
+        overhead(x,4.91,side*30.6,.29,.51,7.3,ink)
         box(x,0,side*34,.36,5.5,.46,tint)
     # Port skyline, safety rail, warning stripes and dockside cranes.
     x=side*(W+.18)

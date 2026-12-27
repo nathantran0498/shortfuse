@@ -2,19 +2,21 @@ import {lensY,viewKit,limitedSight} from '../remote-effects.js';
 import {remoteView} from '../casting.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
+import {readFileSync} from 'node:fs';
+import {Box3,Group,Mesh,PlaneGeometry,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {createArena} from '../arena.js';
 import {startKit,pointFor,purchaseSkill} from '../agents.js';
 import {createSkills,metre,kindOf,throwRanges} from '../skills.js';
 import {interference} from '../speare.js';
-import {bankCeiling,bankGround} from '../bank-layout.js';
+import {labLayout} from '../lab-layout.js';
+import {bankLayout,bankCeiling,bankGround} from '../bank-layout.js';
 import {templeLayout} from '../temple-layout.js';
 import {wallBox} from '../wall-box.js';
 import {createDevice} from '../skill-view.js';
 import {tumble} from '../throw-motion.js';
 
 const tick=1/120,near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<e,a+' ≠ '+b);
-function setup(hero,walls=[],options={}) {
+function setup(hero,walls=[],options={},architecture) {
   const layout={bounds:[40,40],spawns:[],walls,...options},arena=createArena(layout);
   const roster=[hero,'Miro','Scout'].map((hero,i)=>{
     const p={hero,x:i*12,z:0,height:0,ground:0,rise:0,hp:100,team:i===1?1:0,duck:0,cash:800};
@@ -23,7 +25,7 @@ function setup(hero,walls=[],options={}) {
   });
   const [a,b,c]=roster,sounds=[],damage=[];
   const boxes=arena.boxes.map(w=>new Box3(new Vector3(w.left,w.base,w.near),new Vector3(w.right,w.height,w.far)));
-  const s=createSkills({roster,layout,arena,walls:boxes,fx(){},sound:name=>sounds.push(name),alert(){},damage:p=>damage.push(p)});
+  const s=createSkills({roster,layout,arena,architecture,walls:boxes,fx(){},sound:name=>sounds.push(name),alert(){},damage:p=>damage.push(p)});
   const step=n=>{for(let i=0;i<n;i++) s.tick(tick,false);};
   return {a,b,c,k:a.kit,s,boxes,arena,step,sounds,damage};
 }
@@ -102,6 +104,97 @@ test('All throws meet the bank ceiling and both Temple roofs from below without 
     if(sticky.includes(kind)) assert(o.y>a.ground+2.9);
     else if(!bouncing.includes(kind)) assert(o.y<a.ground+.15);
     else assert(o.bounces>=1);
+  }
+});
+function dock(name) {
+  const file=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  return JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12))).nodes.find(n=>n.name===name).extras;
+}
+test('Warden mounts on the underside seen by the throw solver even when the render batch skips raycasts',()=>{
+  const lab=labLayout(),temple=templeLayout(),bank=bankLayout();
+  for(const [layout,x,z,y] of [
+    [lab,19,-14,3.5],[lab,-17.5,-14,3.5],[lab,4,42,6.89],[lab,1,33,7.14],
+    [temple,4.5,-10,6.88],[temple,-4.5,-12,3.14],[temple,20.5,-29,4.5],
+    [bank,0,-20,8],[bank,4,-33,8.505],[bank,-26,25.5,-1.04],[bank,14,9,10.3],
+    [dock('Port'),2,26.4,5.5],[dock('Quay'),18,19,8.04]
+  ]) {
+    const {a,s,k,arena}=setup('Warden',[],layout,new Group());
+    Object.assign(a,{x,z,ground:arena.ground(x,z)});
+    assert(arena.clear(x,z),[layout.name,x,z].join(' '));
+    const up=Math.PI/2,probe=s.dockProbe(a,0,up),preview=s.preview(a,'interceptor',0,up);
+    assert(probe.valid && preview.valid,[layout.name,x,z].join(' '));
+    near(preview.at.y,y);near(probe.at.y,y);
+    const impact=s.predictThrow(a,'disarm',0,up);
+    near(impact.y,y+.01*preview.at.normal.y,.0001);
+    k.Q=1;
+    assert(s.cast(a,'Q',0,up));
+    const q=s.owned(a,'interceptor');
+    near(q.y,y);
+    assert(q.normal.y<-.9 && q.box.getCenter(new Vector3()).y<y);
+    if(x===14) assert(q.normal.x>.4);
+  }
+});
+test('A one-sided ceiling supports Q during setup, without spanning its open edge or extending the 7 m range',()=>{
+  const mesh=new Mesh(new PlaneGeometry(4,6));
+  mesh.rotation.x=-Math.PI/2;mesh.position.set(0,4,20);mesh.updateMatrixWorld();
+  const {a,k,s,step}=setup('Warden',[],{canopies:[[0,20,4,6,4.04,4]]},mesh);
+  a.z=20;k.Q=1;
+  for(const x of [2.4,1.95]) {
+    a.x=x;
+    assert(!s.preview(a,'interceptor',0,1.35,true).valid);
+    assert(!s.cast(a,'Q',0,1.35,true));assert.equal(k.Q,1);
+  }
+  a.x=0;
+  const hint=s.preview(a,'interceptor',0,1.35,true);
+  assert(hint.valid && hint.at.normal.y===-1);
+  assert(s.cast(a,'Q',0,1.35,true));step(100);
+  const q=s.owned(a,'interceptor');
+  near(q.y,4);near(q.z,hint.at.z);
+  assert(!s.cast(a,'Q',0,0,true));
+  assert(s.cast(a,'Q',0,0,false));
+  const high=setup('Warden',[],{canopies:[[0,0,4,6,10,9.5]]},new Group());
+  assert(!high.s.preview(high.a,'interceptor',0,1.35).valid);
+});
+test('Finite roofs catch throws from above without blocking flight through the open space over them',()=>{
+  const roof={canopies:[[0,-13,12,18,3.2,3]],overhead:(x,z)=>z<-4 && z>-22?3:Infinity};
+  const {a,s,k,step}=setup('Warden',[],roof);
+  const predicted=s.predictThrow(a,'disarm',0,1.35);
+  k.X=8;assert(s.cast(a,'X',0,1.35));
+  const o=s.owned(a,'disarm');
+  let over=false;
+  for(let i=0;i<420 && o.flying;i++) {
+    step(1);
+    if(o.z<-4 && o.y>5 && o.flying) over=true;
+  }
+  assert(over && !o.flying && o.normal.y===1);
+  near(o.y,3.21);near(o.z,predicted.z);
+  const c=setup('Coda',[],roof);c.k.C=1;
+  assert(c.s.cast(c.a,'C',0,1.35));
+  const hit=c.s.owned(c.a,'interrupter').path.hits[0];
+  assert(hit.floor && hit.position.z<-4);near(hit.position.y,3.3,.001);
+});
+test('Thin ceilings block mist, sticky charges and bouncing gear but leave real skylights open',()=>{
+  const layout={canopies:[[-2,0,3,14,3.02,3],[2,0,3,14,3.02,3]]};
+  for(const x of [0,2]) {
+    const covered=x!==0;
+    const {a,k,s}=setup('Bruma',[],layout);
+    a.x=x;k.Q=1;assert(s.cast(a,'Q',0,1.35));
+    const mist=s.owned(a,'mistJet');
+    if(covered) near(mist.end.y,3);else assert(mist.end.y>10);
+    for(const [hero,key] of [['Warden','X'],['Speare','Q'],['Miro','C']]) {
+      const t=setup(hero,[],layout);
+      t.a.x=x;t.k[key]=key==='X'?8:1;
+      assert(t.s.cast(t.a,key,0,1.35));
+      const [o]=t.s.objects;
+      let apex=0;
+      for(let i=0;i<40 && o.flying;i++) {t.s.tick(1/30);apex=Math.max(apex,o.y);}
+      if(covered) {
+        assert(apex<3);
+        if(key==='X') assert(o.normal.y===-1 && !o.flying);
+        if(key==='Q') assert(o.bounces>=1);
+        if(key==='C') assert(o.y<.15 && !o.flying);
+      } else assert(apex>5);
+    }
   }
 });
 test('Q / flash arm on the first side hit, C waits for the floor. Further bounces never reset a fuse',()=>{
@@ -466,7 +559,6 @@ test('Dune C conforms to slopes and slows feet on both sides without spilling of
 test('Local setup holograms show mount, floor, path and centred casts without spending charges',async()=>{
   const {placementProjector}=await import('../skill-view.js');
   const {hasPlacement}=await import('../placement-view.js');
-  const {Group}=await import('../vendor/three.module.min.js');
   const world=new Group(),show=placementProjector(world,()=>0);
   for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CEX',Dune:'QX',Bastion:'C'})) {
     for(const key of keys) {
@@ -506,7 +598,6 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
 test('Ultimate previews follow the cast volume and disappear without changing charges or targets',async()=>{
   const {placementProjector}=await import('../skill-view.js');
   const {hasPlacement}=await import('../placement-view.js');
-  const {Group}=await import('../vendor/three.module.min.js');
   const {drawCastRanges}=await import('../skill-radar.js');
   const world=new Group(),show=placementProjector(world,()=>0);
   for(const hero of ['Scout','Speare','Vitra','Dune','Amore']) {

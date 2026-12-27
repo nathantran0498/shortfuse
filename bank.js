@@ -1,6 +1,6 @@
 import {batch,texture} from './map-geometry.js';
 import * as T from './vendor/three.module.min.js';
-import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H,staffLintel} from './bank-layout.js?v=walls1';
+import {bankLayout,bankGround as ground,halfWidth as W,halfLength as L,storey as H,staffLintel,coffers} from './bank-layout.js?v=roof1';
 
 const pi=Math.PI,brass=0xe4af59,bronze=0x976032,ink=0x14242d,jade=0x145253,
   walnut=0x71382c,oak=0xa65f40,steel=0x537085,chrome=0xa8bdc6,leather=0x852f37,
@@ -133,13 +133,11 @@ export function createBank() {
       trim(brass,x+s*(w*.5-.42),y-.21,z,.09,.04,d-.82);
     }
   }
-  for(const x of [-26,-6,6,26]) for(let z=-20;z<33;z+=6) {
-    const y=ground(x,z);
-    coffer(x,y+6.8,z,Math.abs(x)>10?13.5:5.8,5.6,x< -10 && z>0?cyan:light);
+  for(const [x,y,z,w,d] of coffers) {
+    coffer(x,y,z,w,d,x< -10 && z>0?cyan:light);
     if(x< -10 && z>5) for(const dx of [4,4.55,5.1])
-      cyl(steel,x+dx,y+5.95,z,.4,6.03,.4,0,0,pi/2);
+      cyl(steel,x+dx,y-.85,z,.4,6.03,.4,0,0,pi/2);
   }
-  for(let x=-28;x<=28;x+=8) coffer(x,8.7,-33,7.8,14,light);
   for(const s of [-1,1]) for(const z of [10,29])
     for(let i=0;i<4;i++) glow(s>0?light:cyan,s*(10.3+i*2.5),6+s*(i+.5)*H/4,z,.22,.14,5.7);
 

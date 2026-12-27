@@ -4,6 +4,22 @@ export const labHeight=7.6;
 export const tank={x:19,z:21,r:3.15};
 const w=28.25*metre,l=44.5*metre;
 
+export const rails=[-28,-18,-6,1,11,26];
+export const crossbars=Array.from({length:14},(_,i)=>-46+i*7);
+export const fixtures=[];
+for(let z=-42;z<=42;z+=7) for(const x of [-23,-16,-4,4,13,23]) {
+  if(Math.hypot(x-19,z-21)>6 && Math.hypot(x+22,z-23)>5) fixtures.push([x,z]);
+}
+
+// Trim batches skip raycasts. Include the exposed faces of the ceiling,
+// crossbars and light housings in the same world coordinates as the deck.
+const overhangs=[
+  [0,0,2*w,2*l,labHeight+.24,labHeight],
+  ...crossbars.map(z=>[0,z,2*w,.4,labHeight,labHeight-.425]),
+  ...rails.map(x=>[x,0,.58,2*l,7.56,7.14]),
+  ...fixtures.map(([x,z])=>[x,z,1.12,3.9,7.15,6.89])
+];
+
 // The outer airlocks follow the rooms. +X is left from the attackers' end.
 const sections=[
   [-39,-14,16],[-32,-20,24],[-24,-26,27],[-14,-28,w],
@@ -134,7 +150,7 @@ export function labLayout() {
     innerPosts:[[12,25.7,5,25.7],[-12,20.8,-6,20.8]]
   };
   return {name:'Lab',bounds:[w,l],outline:[...west,...east.reverse()],walls,routes,
-    ground:()=>0,canopies,overhead,
+    ground:()=>0,canopies,overhangs,overhead,
     sites:[{name:'A',x:25.6,z:20},{name:'B',x:-18,z:17}],
     bomb:[0,-39.5],spawns:[0,3,-3,6,-6].map(x=>[x,43.5]),
     attackSpawns:[0,3,-3,6,-6].map(x=>[x,-44])};

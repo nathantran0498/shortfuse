@@ -26,7 +26,7 @@ import {agents,heroes,keys as skillKeys,startKit,pace,rate} from './agents.js?v=
 import {agentIcon} from './avatars.js';
 import {dress,sleeves} from './uniforms.js?v=throwNow1';
 import {createScout} from './scout.js?v=prism1';
-import {createSkills} from './skills.js?v=prism1';
+import {createSkills} from './skills.js?v=roof1';
 import {casting,remoteView} from './casting.js?v=balance7';
 import {skillView} from './skill-view.js?v=prism1';
 import {createSmokePass} from './smoke.js?v=mist5';
@@ -40,7 +40,7 @@ import {alloyAge} from './bastion-motion.js';
 import {showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=throwNow1';
 import {updateGloves} from './myth-motion.js';
 import {duration} from './status-effects.js?v=rose2';
-import {createRange} from './range-map.js';
+import {createRange} from './range-map.js?v=roof1';
 import {equipPractice,measureHit,targetDrill} from './range-rules.js';
 
 const $=id=>document.getElementById(id);

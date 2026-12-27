@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {templeLayout,bridge,peakDistance,galleryRoof} from './temple-layout.js?v=walls1';
+import {templeLayout,bridge,peakDistance,galleryRoof,portals,galleryBeams,tunnelBeams} from './temple-layout.js?v=roof1';
 import {stoneTexture,sky,springWater} from './temple-materials.js?v=cloister1';
 
 // Static architecture is batched by material. No per-block draw calls.
@@ -202,7 +202,7 @@ export function createTemple(world) {
       band(cx+s*offset,soffit-.015,cz,.075,.02,length,gold);
   }
   band(cx,top+1.4,cz,.61,.41,length+1,gold,.8);
-  for(const z of [-20,-16,-12,-8,-4,0,4.9]) {
+  for(const z of galleryBeams) {
     band(cx,soffit-.04,z,7.15,.06,.36,red);
     for(const s of [-1,1]) {
       const x=cx+s*3.48,y=layout.ground(x,z);
@@ -287,7 +287,7 @@ export function createTemple(world) {
   // A low, wet covered passage under the west colonnade.
   const [tx,tz,tw,td,th,ty]=layout.roof;
   brick(tx,ty,tz,tw,th-ty,td,0x566667);
-  for(let z=-19;z<=5;z+=4) {
+  for(const z of tunnelBeams) {
     band(-4.5,3.125,z,7.2,.025,.52,0x443534);
     for(const side of [-1,1]) {
       band(-4.5+side*3.36,0,z,.25,3,.6,0x38444a);
@@ -333,10 +333,7 @@ export function createTemple(world) {
       trim.tri([a-.18,t,z],[a+.18,t,z],[a,t-.36-random()*.27,z],new T.Color([ink,gold,0x763736][i%3]));
     }
   }
-  gate(4.5,-20,7,6.89,red);gate(-4.5,-20,7,3.16,teal);
-  gate(4.5,5,7,6.89,red);gate(-4.5,5,7,3.16,teal);
-  gate(21.5,8,6.1,5.8,red);gate(20.5,-29,11,4.5,red);
-  gate(-16.55,9.6,4.9,5.6,teal);gate(-20.2,-26.2,7.6,5.6,teal);
+  for(const [x,z,w,h] of portals) gate(x,z,w,h,x>0?red:teal);
   for(const s of [-1,1]) {
     for(let x=-30;x<=30;x+=5) wall(x,43.4*s,5,.8,5.8);
     for(let z=-40;z<=40;z+=5) wall(31.4*s,z,.8,5,6.4);
