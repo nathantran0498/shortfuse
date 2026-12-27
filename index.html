@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="collection.css?v=profile2">
   <link rel="stylesheet" href="results.css?v=missions1">
   <link rel="stylesheet" href="history.css?v=rank1">
-  <link rel="stylesheet" href="storefront.css?v=tiles1">
+  <link rel="stylesheet" href="storefront.css?v=tiles2">
   <link rel="stylesheet" href="play.css">
   <link rel="stylesheet" href="missions.css">
   <link rel="preload" href="models/squad.webp" as="image">
@@ -155,8 +155,8 @@
   </aside>
   <div id="saveMessage" role="status" hidden></div>
   <script type="module">
-    import {showCollection} from './collection.js?v=profile2';
-    import {updateWallet} from './storefront.js?v=tiles1';
+    import {showCollection} from './collection.js?v=tiles2';
+    import {updateWallet} from './storefront.js?v=tiles2';
     import {missionPanel} from './mission-panel.js';
     import {walletKey} from './skin-choice.js';
     import {createSettings} from './settings.js';
@@ -227,7 +227,8 @@
       if(ladder.open) ladder.close();
       if(nav.hidden) return;
       const key=location.hash.slice(1);
-      const [section,id]=key.split('/');
+      const [section,...parts]=key.split('/');
+      const id=parts[0];
       const page=['agents','inventory','store','history'].includes(section)?section:'play';
       document.body.dataset.page=page;
       for(const link of nav.querySelectorAll('[data-page]')) {
@@ -244,7 +245,7 @@
         return;
       }
       if(page!=='play') {
-        showCollection(el('collection'),page,page==='store'?key.slice('store/'.length):id);
+        showCollection(el('collection'),page,page==='store'?parts.join('/'):id);
         return;
       }
       const profile=currentRank();
@@ -270,6 +271,17 @@
         'Chọn súng miễn phí trong nhà hồi sinh. Qua rào chắn, dùng các dãy container để áp sát đối thủ.';
       maps.querySelector('h1').focus({preventScroll:true});
     }
+    // Render shop links immediately. Native hash navigation still handles
+    // deep links, modified clicks and browser Back/Forward.
+    el('collection').addEventListener('click',event=>{
+      if(event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const link=event.target.closest('.showcase a[href^="#store"]');
+      if(!link) return;
+      if(link.hash!==location.hash) history.pushState(null,'',link.hash);
+      event.preventDefault();
+      selectMode();
+      window.scrollTo(0,0);
+    });
     window.addEventListener('hashchange',selectMode);
     window.addEventListener('storage',event=>{
       if(event.key===walletKey || event.key===null) selectMode();

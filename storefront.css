@@ -61,6 +61,7 @@
 .storeGrid.sets{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 [data-page=store] main:has(.catalog){margin-block:clamp(0px,10vh - 52px,70px) auto}
 .shopTile{
+  user-select:none;touch-action:manipulation;
   --tint:157 202 234;--glow:54 114 162;
   border:1px solid rgb(var(--tint)/.36);border-radius:10px;overflow:hidden;
   background:linear-gradient(120deg,#152636,#091621);box-shadow:0 12px 26px #030c164d;

@@ -33,10 +33,10 @@ for(const item of finishes) {
 function collectionCard({name,key,items},owned) {
   const count=items.filter(item=>owned.has(item.id)).length;
   const cover=items.find(item=>item.weapon==='ak'||item.weapon==='acr')??items[0];
-  return `<a class="shopTile setTile" data-finish="${cover.id}" href="#store/collection/${key}">
+  return `<a draggable="false" class="shopTile setTile" data-finish="${cover.id}" href="#store/collection/${key}">
     <div class="tileArt">
       <span class="setCount">${stacks}${items.length} skin</span>
-      <img loading="lazy" src="${cover.image}" alt="">
+      <img draggable="false" loading="lazy" src="${cover.image}" alt="">
     </div>
     <div class="tileInfo">
       <div><h2>${name}</h2><span>Đã sở hữu ${count}/${items.length}</span></div>
@@ -50,8 +50,8 @@ function skinCard(item,path,owned,equipped) {
   const status=owned.has(item.id)?
     `<span class="ownedSkin">${check}${equipped.has(item.id)?'Đang dùng':'Đã sở hữu'}</span>`:
     `<span class="tilePrice">${coin}${formatCoins(item.price)}</span>`;
-  return `<a class="shopTile skinTile" data-finish="${item.id}" href="${path}/${item.id}">
-    <div class="tileArt"><img loading="lazy" src="${item.image}" alt=""></div>
+  return `<a draggable="false" class="shopTile skinTile" data-finish="${item.id}" href="${path}/${item.id}">
+    <div class="tileArt"><img draggable="false" loading="lazy" src="${item.image}" alt=""></div>
     <div class="tileInfo"><small>${series}</small><h2>${model}</h2>${status}</div>
   </a>`;
 }
