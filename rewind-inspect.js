@@ -19,12 +19,30 @@ export function rewindInspect(rig) {
     left.position.copy(support);
     mount.userData.inspect=0;
   }
-  function pose(t,id='bm93r') {
+  function pose(t,id='bm93r',dial) {
     if(t<=0 || t>=inspectDuration) return;
     base.copy(mount.position);
     orientation.copy(mount.quaternion);
     support.copy(left.position);
 
+    if(id==='m700'||id==='m1a') {
+      const solar=id==='m1a';
+      // Present the full scope, then bring the astrolabe on the stock
+      // toward the eye. Both hands remain attached to the same mount.
+      const lift=ease(t,0,.73)-ease(t,3.12,inspectDuration);
+      const focus=ease(t,.85,1.86)-ease(t,2.65,3.58);
+      const roll=ease(t,.56,2.36)-ease(t,2.6,3.48);
+      point.set(0,solar?.062:.084,.034+(solar?.19:.15)*focus).applyQuaternion(rifle.quaternion).add(rifle.position).applyQuaternion(orientation);
+      target.copy(point).add(base);
+      inverse.copy(orientation).multiply(rifle.quaternion).invert();
+      turn.setFromEuler(angles.set(.07+.13*roll,(solar?1.02:1.3)+(solar?.46:.22)*focus,-.07+(solar?.17:.29)*roll,'YXZ')).multiply(inverse);
+      turn.slerp(identity,1-lift);
+      mount.quaternion.premultiply(turn);
+      mount.position.set(-.04+.06*focus,-.008+.042*focus,-.553+.211*focus)
+        .lerp(target,1-lift).sub(point.applyQuaternion(turn));
+      if(dial) dial.inspect=t;
+      return ()=>{if(dial) dial.inspect=0;restore();};
+    }
     if(id==='mp5') {
       // Keep both grips fixed relative to the receiver. Rotate around the
       // transport keys, then roll the top display into view.
@@ -64,6 +82,7 @@ export function rewindInspect(rig) {
     return restore;
   }
   function ready(motion) {
+    if(motion.orrery && motion.slot===1 && motion.active==='AKHold') return motion.orrery;
     return motion.rewind && (
       motion.weaponId==='bm93r' && motion.slot===2 && !motion.active ||
       motion.weaponId==='mp5' && motion.slot===1 && motion.active==='AKHold'
@@ -72,13 +91,16 @@ export function rewindInspect(rig) {
   return {
     pose,
     begin(motion) {
-      if(!source && ready(motion)) {source=motion.rewind;weapon=motion.weaponId;time=0;}
+      if(!source && ready(motion)) {
+        source=motion.orrery??motion.rewind;weapon=motion.weaponId;time=0;
+        if(motion.orrery) motion.onInspect?.();
+      }
     },
     advance(motion,dt,blocked) {
       if(!source) return;
       time+=dt;
-      if(blocked || !ready(motion) || source!==motion.rewind || time>=inspectDuration) source=null;
+      if(blocked || !ready(motion) || source!==(motion.orrery??motion.rewind) || time>=inspectDuration) source=null;
     },
-    show() {return source?pose(time,weapon):undefined;}
+    show() {return source?pose(time,weapon,source):undefined;}
   };
 }

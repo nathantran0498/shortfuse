@@ -24,7 +24,13 @@ export const rewindBM93R={
 export const rewindMP5={
   id:'rewind-mp5',weapon:'mp5',name:'Rewind - MP5',price:4900,model:'Rewind-MP5',image:'models/Rewind-MP5.webp'
 };
-export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5];
+export const orreryM700={
+  id:'orrery-m700',weapon:'m700',name:'Orrery - M700 | Luna',price:5500,model:'Orrery-M700',image:'models/Orrery-M700.webp'
+};
+export const orreryM1A={
+  id:'orrery-m1a',weapon:'m1a',name:'Orrery - M1A | Sol',price:5500,model:'Orrery-M1A',image:'models/Orrery-M1A.webp'
+};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A];
 export const newWallet=()=>({coins:0,owned:[],equipped:null});
 export const formatCoins=n=>n.toLocaleString('vi-VN');
 // Original saves store a single skin ID or null. Keep that representation

@@ -1,6 +1,6 @@
-import {rewindInspect,inspectDuration} from './rewind-inspect.js?v=rewind2';
+import {rewindInspect,inspectDuration} from './rewind-inspect.js?v=sol1';
 import {actionCode,keyLabel} from './controls.js';
-import {rewindPreview} from './rewind-preview.js?v=rewind2';
+import {rewindPreview} from './rewind-preview.js?v=sol1';
 import {wardenPlayer} from './warden-audio.js';
 import {wardenTake,wardenSkills} from './warden-motion.js';
 import {wardenStage} from './warden-stage.js';
@@ -27,7 +27,7 @@ import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
 import {agents,heroes,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
-import {fitWeapon} from './armory-models.js?v=rewind2';
+import {fitWeapon} from './armory-models.js?v=sol1';
 import {guns} from './loadout.js?v=options1';
 import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
@@ -100,9 +100,12 @@ try {
   }
   const [body,hands,arsenal,initialAsset,bombAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero),load('Case')]);
   const localLibrary=await goldsmithLibrary(loader,arsenal.scene);
-  const tapes=new Set(Object.keys(localLibrary.skins??{}).filter(id=>localLibrary.skins[id].getObjectByName('Signal')));
-  const tape=tapes.size?rewindPreview():null;
-  const inspect=tape && rewindInspect(hands.scene);
+  const finishes=new Set(Object.keys(localLibrary.skins??{}).filter(id=>{
+    const model=localLibrary.skins[id];
+    return model.getObjectByName('Signal') || model.getObjectByName('LunaStars') || model.getObjectByName('SolRays');
+  }));
+  const effects=finishes.size?rewindPreview():null;
+  const inspect=effects && rewindInspect(hands.scene);
   const axe=!!localLibrary.skins?.dagger;
   const blade=hands.scene.getObjectByName('Dagger');
   if(axe) {
@@ -214,7 +217,8 @@ try {
     const knife=!action && slot===3 && current!=='Defuse';
     const single=action?.kind==='warden' && (action.key==='C'||action.key==='E');
     const mp5=current==='Inspect' && equipped[slot]==='mp5';
-    const span=mp5?1.76:knife?(axe?1.45:1.22):single?1.32:0;
+    const orrery=current==='Inspect' && effects?.orrery;
+    const span=orrery?1.72:mp5?1.76:knife?(axe?1.45:1.22):single?1.32:0;
     fpCamera.zoom=span && h && w?Math.min(1,w/(span*h)):1;
     fpCamera.setViewOffset(w,h,mp5?w*.066:h*(knife||centered?0:.19),0,w,h);
   }
@@ -308,9 +312,12 @@ try {
     }
     const useSlot=action?2:impact?1:slot;
     const id=action?'usp':equipped[useSlot];
-    if(tapes.has(id)) {tape.weaponId=id;tape.slot=useSlot;}
+    if(finishes.has(id)) {
+      effects.weaponId=id;effects.slot=useSlot;
+      if(effects.orrery && name==='Inspect' && replay) effects.onInspect();
+    }
     if(id && installed[useSlot]!==id) {
-      for(const rig of [model,hands.scene]) fitWeapon(rig,id,localLibrary,tape?.rewind);
+      for(const rig of [model,hands.scene]) fitWeapon(rig,id,localLibrary,effects?.orrery??effects?.rewind);
       installed[useSlot]=id;
     }
     mixer=mixers[Number(first)];
@@ -380,7 +387,7 @@ try {
     const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:
       section==='movement'?Object.keys(moves):slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
-    if(first && inspect && section==='weapons' && tapes.has(equipped[slot])) names.push('Inspect');
+    if(first && inspect && section==='weapons' && finishes.has(equipped[slot])) names.push('Inspect');
     if(section==='weapons') names.push('Defuse');
     for(const name of names) {
       if(name==='DeathFront') {
@@ -411,7 +418,7 @@ try {
   for(const [i,b] of [...$('.weapons').children].entries()) b.onclick=()=>changeSlot(i+1);
   window.onkeydown=e=>{
     if(voices||e.repeat||e.altKey||e.ctrlKey||e.metaKey||splash.open||e.target.tagName==='SELECT') return;
-    if(actionCode(e.code)==='KeyY' && first && inspect && section==='weapons' && tapes.has(equipped[slot])) return select('Inspect',true);
+    if(actionCode(e.code)==='KeyY' && first && inspect && section==='weapons' && finishes.has(equipped[slot])) return select('Inspect',true);
     if(['Digit1','Digit2','Digit3'].includes(e.code)) changeSlot(Number(e.code.at(-1)));
     if(keys.includes(e.key.toUpperCase())) chooseSkill(e.key.toUpperCase());
   };
@@ -488,9 +495,10 @@ try {
         else {
           const before=active?.time;
           mixer.update(seconds);
-          if(tape && active && tapes.has(equipped[slot]) && !voices && !document.hidden) {
-            if(current.endsWith('Fire') && before===0 && active.time>0) tape.onInterval(current,-1,0);
-            if(current.endsWith('Reload')) tape.onInterval(current,before,active.time);
+          if(effects && active && finishes.has(equipped[slot]) && !voices && !document.hidden) {
+            if(current.endsWith('Fire') && before===0 && active.time>0) effects.onInterval(current,-1,0);
+            if(current.endsWith('Reload') || (equipped[slot]==='m700' && (current==='AKFire' || current==='AKDraw')))
+              effects.onInterval(current,before,active.time);
           }
           brass.update(seconds);
           if(active && (current==='Fire'||current==='AKFire')) {
@@ -542,7 +550,7 @@ try {
       first && action?.kind==='armor' && action.age<alloyTime?showAlloyHands(hands.scene,action.age):
       first && hero==='Vitra' && action?showVitraHands(hands.scene,action.kind,recalling?action.age-recallAt:action.age,recalling):
       first && action?.kind==='calm'?showCalm(hands.scene,action.age):null;
-    const grip=current==='Inspect'?inspect.pose(age%(inspectDuration+.6),equipped[slot]):null;
+    const grip=current==='Inspect'?inspect.pose(age%(inspectDuration+.6),equipped[slot],effects.orrery):null;
     try {
       if(composite && outline.enabled) {
         scene.background=backdrop;

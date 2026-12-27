@@ -1,3 +1,4 @@
+import {orreryDial,connectOrrery} from './orrery.js';
 import {connectRewind,rewindMeter} from './rewind-meter.js?v=rewind2';
 import {machinePistol} from './bm93r.js';
 import {guns,gunSkin} from './loadout.js?v=options1';
@@ -76,7 +77,7 @@ export function fitWeapon(root,id,library,meter) {
     const magazine=name==='AKMagazine'||name==='AKFreshMagazine';
     // AK skins replace the embedded receiver and carrier. ACR and MP5 skins use
     // the separate body and left charging handle below, with shared mag pivots.
-    if(finish && (magazine || !variant)) {
+    if(finish && (magazine || !variant || (id==='m1a' && name==='AKCarrier'))) {
       const model=replace(pivot,magazine?'AKMagazine':name,finish);
       model.name=name+'Finish';
       model.position.set(0,0,0);
@@ -90,10 +91,11 @@ export function fitWeapon(root,id,library,meter) {
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id==='ak'||id==='m1a';
   mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,finish??library);
-  mount(find('BoltTravel'),id==='m700'?'m700Bolt':null,library);
+  mount(find('BoltTravel'),id==='m700'?'m700Bolt':null,finish??library);
   find('AKFlash').visible=id!=='acr';
   find('AKFlash').position.z=({ak:-.643,acr:-.72,mp5:-.41,m1a:-.746,m700:-.77})[id];
   const body=mount(find('AK47'),variant?id+'Body':null,finish??library);
+  if(finish && (id==='m700' || id==='m1a')) connectOrrery(body,meter);
   if(finish && id==='mp5') connectRewind(body,meter);
 }
 
@@ -109,8 +111,9 @@ export function bindArsenal(actor,library,...rigs) {
     const parts=weaponParts(library,actor,gun);
     if(installed[slot]?.id===id && installed[slot].parts===parts) return;
     const meter=parts.skins?.[id]?.getObjectByName('Signal') ? rewindMeter() : null;
-    for(const rig of rigs) fitWeapon(rig,id,parts,meter);
-    installed[slot]={id,parts,meter};
+    const orrery=(id==='m700'||id==='m1a') && parts.skins?.[id]?orreryDial(id,()=>actor.guns[slot]):null;
+    for(const rig of rigs) fitWeapon(rig,id,parts,orrery??meter);
+    installed[slot]={id,parts,meter,orrery};
   }
   // The buy panel can open before the first draw of the melee weapon.
   if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
@@ -121,6 +124,7 @@ export function bindArsenal(actor,library,...rigs) {
     actor.motion.weaponId=actor.guns[slot]?.id;
     if(gun?.id) install(slot,gun);
     actor.motion.rewind=gun?.id?installed[slot].meter:null;
+    actor.motion.orrery=gun?.id?installed[slot].orrery:null;
   };
 }
 

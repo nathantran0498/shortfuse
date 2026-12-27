@@ -1,6 +1,6 @@
 import {rewindRack} from './rewind-rack.js';
 import {hatchetGrip} from './hatchet-motion.js';
-import {gripContacts,thumbMotion} from './grip-contacts.js?v=rewind2';
+import {gripContacts,thumbMotion} from './grip-contacts.js?v=sol1';
 import {MathUtils,Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
 
 // The weapon mixer and the procedural casts supply wrist targets and joint

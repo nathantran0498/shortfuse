@@ -1,7 +1,7 @@
 import {weaponGrips} from './weapon-grips.js?v=palms4';
 import {deviceGrips} from './device-grips.js?v=palms4';
 import {deviceContact} from './device-contact.js';
-import {supportPoses,magazinePoses} from './support-poses.js?v=rewind2';
+import {supportPoses,magazinePoses} from './support-poses.js?v=sol1';
 import {pistolPoses} from './pistol-poses.js?v=palms4';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
@@ -134,6 +134,14 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
   // The viewer owns its own mixer, separate from the gameplay controller.
   for(const gun of [long,pistol]) if(gun) gun.userData.magTime??=0;
   if(long) long.userData.drawTime??=0;
+  const bolt=!left && long?.getObjectByName('BoltTravel');
+  // Lateral clearance in mm at full lift, measured on each glove against
+  // the M700 knob. Use the same contact for draw, cycling and reload.
+  const clearance=bolt && {Scout:23,Bastion:22.3,Myth:16.3,Miro:17.5,Suture:15.7,Speare:9.8,
+    Bruma:16.2,Dune:17.7,Amore:17.2,Vitra:8.3,Coda:13,Warden:29.7}[hero];
+  const carrier=!left && long?.getObjectByName('AKCarrier');
+  const carrierClearance=carrier && {Scout:36.1,Bastion:35.2,Myth:29.4,Miro:30.9,Suture:32.5,Speare:28.7,
+    Bruma:31.2,Dune:32.6,Amore:35.2,Vitra:25.7,Coda:30.7,Warden:44.8}[hero];
   const handle=left && long?.getObjectByName('LeftCharge');
   // Distance from the magazine grip to the front face of the handle (mm).
   const pullOffset={Scout:197.2,Bastion:193,Myth:194.4,Miro:195.6,Suture:193.6,Speare:196.8,
@@ -200,6 +208,29 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
       }
     }
   }
+  // Release the fore-end below its flared lip before moving to the box
+  // magazine. Follow its actual pivot until the spare has been seated.
+  function m1aSupport(gun,center,aim) {
+    const fore=support.m1a,box=carried.m1a,t=gun.userData.magTime;
+    const mag=carriedMagazine(gun,'m1a',t),ease=MathUtils.smoothstep;
+    const take=ease(t,.14,.426)-ease(t,1.714,1.94);
+    const lower=ease(t,.056,.179)-ease(t,.22,.412)+ease(t,1.72,1.849)-ease(t,1.918,2.03);
+    shift.copy(fore.shift).lerp(target.copy(box.shift).applyQuaternion(mag.quaternion).add(mag.position),take);
+    shift.x-=.061*Math.sin(Math.PI*take);
+    shift.y-=.078*lower;
+    const spreadThumb=ease(t,.02,.066)-ease(t,.12,.19)+ease(t,1.9,1.97)-ease(t,2.02,2.08);
+    shift.x+=.0045*ease(lower,0,.14)*spreadThumb;
+    center.copy(shift).applyQuaternion(gun.quaternion).add(gun.position);
+    pose.multiplyQuaternions(mag.quaternion,box.pose);
+    aim.copy(fore.pose).slerp(pose,take).premultiply(gun.quaternion);
+    fore.apply(1);
+    box.apply(take);
+    if(spreadThumb) {
+      spread.set(0,0,1).applyQuaternion(gun.quaternion).applyQuaternion(inverse.copy(aim).invert());
+      fingers[4].base.quaternion.premultiply(turn.setFromAxisAngle(spread,.19*spreadThumb));
+    }
+    return 1;
+  }
   function mp5Support(gun,center,aim) {
     const {magTime,drawTime}=gun.userData;
     const fore=support.mp5,box=carried.mp5;
@@ -255,6 +286,30 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     }
     return 1;
   }
+  // Uncurl as the hand leaves the grip, arc behind the stock and
+  // bring the middle finger back against the raised bolt handle.
+  function clearStock(gun,center,aim,distance) {
+    const sidePull=gun.userData.weaponId==='m1a';
+    const lift=sidePull?MathUtils.smoothstep(rest.y,.086,.109):MathUtils.clamp(bolt.rotation.z/.65,0,1);
+    // Ease past the flared end as the hand picks up or lets go of the
+    // carrier. During the pull the wrist tracks it at a constant 7 mm.
+    const bypass=sidePull?.008*MathUtils.smoothstep(Math.abs(rest.z-carrier.position.z-.007),0,.0014):0;
+    const clearanceAtCatch=sidePull?.0026*(1-MathUtils.smoothstep(carrier.position.z,0,.001)):0;
+    const reach=MathUtils.smoothstep(distance,.002,.082);
+    const open=MathUtils.smoothstep(distance,.002,.035)-MathUtils.smoothstep(distance,.058,.115);
+    const back=hero==='Bruma'?.017:hero==='Warden'?.026:.021;
+    // The reload pose closes slightly tighter at the back of the stroke.
+    const gap=sidePull?carrierClearance*.001+bypass+clearanceAtCatch:(clearance+(gun.userData.magTime ? .6 : 0))*.001;
+    center.add(shift.set(reach*(gap+.024*(1-lift)),open*.012,open*back).applyQuaternion(gun.quaternion));
+    if(open) {
+      for(const [i,f] of fingers.entries()) {
+        spread.set(0,i===4?-.68:i===0?-.7:-1.18,i===0?.3:1).normalize().applyQuaternion(gun.quaternion)
+          .applyQuaternion(inverse.copy(aim).invert());
+        if(f.parent!==palm) spread.applyQuaternion(inverse.copy(f.parent.quaternion).invert());
+        f.base.quaternion.premultiply(turn.setFromAxisAngle(spread,open*(i===4?-.84:i===3?.91:.79)));
+      }
+    }
+  }
   function fitWeapon(mode,center,aim) {
     const rifle=mode==='rifle',blade=mode==='knife' && !left,gun=blade?knife:rifle?long:pistol;
     if(!gun || (!rifle && !blade && mode!=='gun') || !gun.visible) return;
@@ -265,12 +320,14 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     rest.copy(center).sub(gun.position).applyQuaternion(inverse);
     const distance=rest.distanceTo(target.fromArray(neutral[mode][side]).multiplyScalar(.001));
     const weight=1-MathUtils.smoothstep(distance,.002,rifle?(left?.19:.12):.066);
-    if(!weight) return;
+    const cycling=rifle && (id==='m700'?clearance:id==='m1a' && carrierClearance) && distance>.002;
+    if(!weight && !cycling) return;
     const contact=blade?support?.knife:rifle?support?.[id||'ak']:hand?.[id==='bm93r'?'p228':id||'usp'];
     if(contact) {
       center.lerp(target.copy(contact.shift).applyQuaternion(gun.quaternion).add(gun.position),weight);
       aim.slerp(turn.multiplyQuaternions(gun.quaternion,contact.pose),weight);
       contact.apply(weight);
+      if(cycling) clearStock(gun,center,aim,distance);
       return rifle && left?weight:0;
     }
     pose.copy(left?(rifle?cradle:brace):trigger);
@@ -350,6 +407,8 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
       }
       return;
     }
+    if(mode==='rifle' && left && long?.visible && long.userData.weaponId==='m1a' &&
+      long.userData.magTime && carried?.m1a && support?.m1a) return m1aSupport(long,center,aim);
     if(mode==='rifle' && left && long?.visible && long.userData.weaponId==='mp5' &&
       (long.userData.magTime || long.userData.drawTime) && handle && pullOffset && carried?.mp5 && support?.mp5)
       return mp5Support(long,center,aim);

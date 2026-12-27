@@ -1,4 +1,4 @@
-import {rewindInspect} from './rewind-inspect.js?v=rewind2';
+import {rewindInspect} from './rewind-inspect.js?v=sol1';
 import {noteRelease} from './teamplay.js?v=team3';
 import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=mist5';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
@@ -66,10 +66,10 @@ import {createCase,signs} from './quay.js?v=rewind1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
-import {bindArsenal,followArsenal} from './armory-models.js?v=rewind2';
+import {bindArsenal,followArsenal} from './armory-models.js?v=sol1';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=rewind2';
+import {createWeaponAudio} from './weapon-audio.js?v=sol1';
 import {createAbilityVoices} from './ability-voices.js?v=half4';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
@@ -502,6 +502,7 @@ function deathCamera(dt=0,step=0) {
       observer.pose(null);
       observer.motion.mirror(p.motion);
       if(observer.motion.rewind) observer.motion.rewind.follow=p.motion.rewind;
+      if(observer.motion.orrery) observer.motion.orrery.follow=p.motion.orrery;
     }
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.z=0;
@@ -825,7 +826,7 @@ function control(dt) {
   caster.update(dt,yaw,pitch);
   if(!working && held && currentGun(player)?.mode==='auto') shoot(false,true);
   if(strike && !disabled && !working) melee(player,strike);
-  inspect.advance(player.motion,dt,working || disabled || caster.active || player.remote || handsBusy(player));
+  inspect.advance(player.motion,dt,scope.active || working || disabled || caster.active || player.remote || handsBusy(player));
   const impulse=Math.max(0,(hurt-.38)/.62);
   hands.rotation.set(flinch*impulse,0,tilt*impulse);
   swayGrip(player,hands,bob);
@@ -1544,7 +1545,7 @@ window.onkeydown=e=>{
     } else if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }
-  if(code==='KeyY' && !caster.active && match?.phase!=='break') inspect.begin(player.motion);
+  if(code==='KeyY' && !scope.active && !caster.active && match?.phase!=='break') inspect.begin(player.motion);
   if(code==='KeyR') reload(player);
   if(defuse && code==='KeyG') drops.discard(player,yaw);
   if(defuse && code==='KeyF') {

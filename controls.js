@@ -2,7 +2,7 @@
 // training range can consume the same logical keys.
 export const groups={
   'Di chuyển':{KeyW:'Tiến',KeyS:'Lùi',KeyA:'Sang trái',KeyD:'Sang phải',Space:'Nhảy',ShiftLeft:'Đi êm',ControlLeft:'Ngồi'},
-  'Trang bị':{Digit1:'Súng chính',Digit2:'Súng phụ',Digit3:'Cận chiến',Digit4:'Đặt / gỡ bom',KeyR:'Nạp đạn',KeyY:'Xem súng Rewind',KeyG:'Thả trang bị',KeyF:'Tương tác / nhặt'},
+  'Trang bị':{Digit1:'Súng chính',Digit2:'Súng phụ',Digit3:'Cận chiến',Digit4:'Đặt / gỡ bom',KeyR:'Nạp đạn',KeyY:'Xem súng',KeyG:'Thả trang bị',KeyF:'Tương tác / nhặt'},
   'Kỹ năng':{KeyQ:'Kỹ năng Q',KeyC:'Kỹ năng C',KeyE:'Kỹ năng E',KeyX:'Chiêu cuối'},
   'Trận đấu':{KeyB:'Mua / đổi súng',Tab:'Bảng điểm',KeyV:'Thoại chiến thuật'},
   'Ngắm bằng phím':{ArrowUp:'Lên',ArrowDown:'Xuống',ArrowLeft:'Trái',ArrowRight:'Phải'}

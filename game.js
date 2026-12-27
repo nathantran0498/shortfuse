@@ -1,4 +1,4 @@
-import {rewindInspect} from './rewind-inspect.js?v=rewind2';
+import {rewindInspect} from './rewind-inspect.js?v=sol1';
 import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
 import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
@@ -7,11 +7,11 @@ import {createWeaponPanel,showClock} from './hud.js?v=glyph1';
 import {createRadar} from './radar.js?v=balance7';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=rewind2';
+import {bindArsenal} from './armory-models.js?v=sol1';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
-import {createWeaponAudio} from './weapon-audio.js?v=rewind2';
+import {createWeaponAudio} from './weapon-audio.js?v=sol1';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
 import {captureGameShortcuts} from './game-keyboard.js';
@@ -196,7 +196,7 @@ function tick(dt) {
   caster.update(dt,yaw,pitch);
   if(strike) checkHit(strike.range,strike.kind,null,strike);
   if(held && currentGun(player)?.mode==='auto') shoot(false,true);
-  inspect.advance(motion,dt,caster.active || player.remote || handsBusy(player) || player.kit.stun || player.kit.channel || player.kit.dash);
+  inspect.advance(motion,dt,scope.active || caster.active || player.remote || handsBusy(player) || player.kit.stun || player.kit.channel || player.kit.dash);
   for(const item of Object.values(player.guns)) item.reserve=guns[item.id].reserve;
   for(const p of dummies) {
     p.recent-=dt;p.flash-=dt;
@@ -353,7 +353,7 @@ window.onkeydown=e=>{
   if(code==='KeyB') {leave('shop');shop.open();return;}
   if(code==='Space' && !caster.active?.map) jump(player,audio);
   if(['Digit1','Digit2','Digit3'].includes(code)) motion.equip(Number(code.at(-1)));
-  if(code==='KeyY' && !caster.active) inspect.begin(motion);
+  if(code==='KeyY' && !scope.active && !caster.active) inspect.begin(motion);
   if(code==='KeyR') reload(player);
 };
 window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=pause;

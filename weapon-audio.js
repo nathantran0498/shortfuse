@@ -24,9 +24,12 @@ export const cues={
   Slash:[[.06,'swing']],Stab:[[.19,'swing']]
 };
 
+const solCues={rack:'solRack',seat:'solSeat',lock:'solLock'};
+const lunaCues={rack:'lunaRack',seat:'lunaSeat',lock:'lunaLock'};
 const tapeCues={catch:'tapeEject',remove:'tapeLift',slide:'tapeSlide',seat:'tapeSeat'};
 
 export function bindWeaponCues(motion,play,source=null) {
+  motion.onInspect=()=>play(motion.weaponId==='m1a'?'solWind':'lunaWind',motion.slot,source,motion.weaponId);
   motion.onInterval=(clip,from,to)=>{
     const id=motion.weaponId;
     const markers=cues[clip==='AKReload' && id==='ak'?'AKSwap':weaponClip(clip,id)];
@@ -34,8 +37,10 @@ export function bindWeaponCues(motion,play,source=null) {
     for(const [time,name] of markers) {
       // Starting mid-clip (e.g. a holster transition) skips earlier contacts.
       if(from<time && time<=to && !(from<0 && time<to)) {
-        const tape=motion.rewind && (clip.endsWith('Reload') || clip.endsWith('Fire'));
-        const cue=tape?tapeCues[name]??name:name;
+        const tape=!motion.orrery && motion.rewind && (clip.endsWith('Reload') || clip.endsWith('Fire'));
+        motion.orrery?.pulse(name,clip);
+        const accent=motion.orrery?(id==='m1a'?solCues:lunaCues):tape?tapeCues:null;
+        const cue=accent?.[name]??name;
         if(tape) motion.rewind.pulse(cue);
         play(cue,motion.slot,source,id);
       }
@@ -99,6 +104,49 @@ export function synthesize(name,rate=44100,weaponId) {
     layer(t,.041,.18*g,2330*p,1820*p);
   }
   switch(name) {
+    case 'solWind':
+      // Escapement starting up and a single, softly resonating bronze bowl.
+      air(.012,.59,.16,560,5200,.016);
+      for(let i=0;i<12;i++) metal(.019*i+.003*i*i,.16-i*.007,.87+.037*i);
+      layer(.057,.739,.107,924,919,false,.014);
+      layer(.061,.677,.062,930,924,false,.016);
+      layer(.062,.415,.034,2180,2172,false,.012);
+      break;
+    case 'solRack':
+      air(0,.12,.45,450,5800);
+      for(let i=0;i<5;i++) metal(i*.016,.28-i*.026,.98+.108*i);
+      break;
+    case 'solSeat':
+      metal(0,.65,.71);metal(.021,.33,1.07);
+      layer(.006,.149,.39,208,98);air(.002,.084,.26,540,5200);
+      break;
+    case 'solLock':
+      metal(0,.57,.89);metal(.027,.24,1.28);
+      for(const [hz,level,decay] of [[929,.115,.56],[935,.05,.45],[2267,.051,.27],[3704,.03,.218]])
+        layer(.012,decay,level,hz+4,hz,false,.004);
+      break;
+    case 'lunaRack':
+    case 'lunaWind': {
+      const inspect=name==='lunaWind';
+      if(!inspect) metal(0,.58,1.08);
+      air(.006,inspect?.61:.139,.23,650,5300,.021);
+      for(let i=0;i<(inspect?9:5);i++) {
+        const t=inspect?.038*i+.004*i*i:.014*i+.0013*i*i;
+        metal(t,.22-i*.013,1.55-i*.044);
+        layer(t,.032,.075,3300-i*54,2010);
+      }
+      break;
+    }
+    case 'lunaSeat':
+      metal(0,.63,.74);metal(.026,.43,1.46);
+      layer(.016,.145,.28,256,124);air(0,.094,.39,545,7400);
+      break;
+    case 'lunaLock':
+      metal(0,.58,1.2);metal(.021,.25,.86);
+      // Inharmonic partials of a single struck crystal.
+      for(const [hz,level,decay] of [[1592,.115,.68],[1601,.065,.51],[3935,.055,.36],[5910,.028,.26]])
+        layer(.012,decay,level,hz+2,hz,false,.003);
+      break;
     case 'tapeEject':
       shell(0,.68,1.36);metal(.013,.27,1.3);
       shell(.047,.74,.86);air(.031,.085,.31,185,2800);
@@ -425,7 +473,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     const sound=context.createBufferSource(),gain=context.createGain();
     sound.buffer=buffers.get(key);
-    const pitch=shot||name.startsWith('tape')?1:pitchByGun[weaponId]??
+    const pitch=shot||name.startsWith('tape')||name.startsWith('luna')||name.startsWith('sol')?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
     const fixedPitch=name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());

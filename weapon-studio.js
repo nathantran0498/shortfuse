@@ -1,3 +1,4 @@
+import {connectOrrery,orreryDial} from './orrery.js';
 import {loadGoldsmith} from './goldsmith.js?v=pottery2';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -5,7 +6,7 @@ import {restWeapon} from './armory-models.js?v=pottery2';
 import {loadModel} from './game-assets.js?v=scout78';
 import {guns} from './loadout.js?v=damage1';
 
-// A single, on-demand canvas for all weapon pages. No animation loop in the lobby.
+// Reuse one canvas. Only a visible animated finish needs idle draws.
 export async function createStudio() {
   const canvas=document.createElement('canvas');
   const options={antialias:true,alpha:true};
@@ -81,9 +82,19 @@ export async function createStudio() {
   };
   canvas.tabIndex=0;
   const gold={};
-  let request=0;
+  let request=0,animation;
+  function shimmer(now) {
+    if(!canvas.isConnected || context.isContextLost()) return;
+    if(!document.hidden && now-lastDraw>=1000/24) {
+      draw();
+      lastDraw=now;
+    }
+    animation=requestAnimationFrame(shimmer);
+  }
+  let lastDraw=0;
   return {async show(container,id,active=false) {
     const ticket=++request;
+    cancelAnimationFrame(animation);
     let model;
     if(active) {
       // The skin GLB is self-contained. Its preview doesn't need the full rig.
@@ -110,6 +121,11 @@ export async function createStudio() {
     const bounds=new T.Box3().setFromObject(model,true);
     bounds.getSize(size);
     model.position.sub(bounds.getCenter(new T.Vector3()));
+    const orrery=active && (id==='m1a' || id==='m700');
+    if(orrery && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      connectOrrery(model.getObjectByName(id+'Body'),orreryDial(id));
+      animation=requestAnimationFrame(shimmer);
+    }
     pivot.clear().add(model);
     canvas.setAttribute('aria-label',(guns[id]?.name||(active?'Goldsmith - Hatchet':'Dao găm'))+' · Dùng phím mũi tên để xoay, Enter để đặt lại');
     reset();

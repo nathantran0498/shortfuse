@@ -1,10 +1,14 @@
-import {bindWeaponCues,synthesize} from './weapon-audio.js?v=rewind2';
+import {bindWeaponCues,synthesize} from './weapon-audio.js?v=sol1';
+import {orreryDial} from './orrery.js';
 import {rewindMeter} from './rewind-meter.js?v=rewind2';
 import {controls} from './controls.js';
 
 // Follow the viewer's clip clock, including slow motion, pause and replay.
 export function rewindPreview(id='bm93r') {
-  const motion={weaponId:id,slot:id==='mp5'?1:2,rewind:rewindMeter()};
+  const dials={m700:orreryDial('m700'),m1a:orreryDial('m1a')};
+  const motion={weaponId:id,slot:id==='bm93r'?2:1,rewind:rewindMeter(),
+    get orrery(){return dials[this.weaponId];}
+  };
   const samples=new Map();
   let context,volume=.65;
   try { volume=Math.min(1,Math.max(0,Number(localStorage.getItem('shortfuse.volume')??65)/100)); } catch {}

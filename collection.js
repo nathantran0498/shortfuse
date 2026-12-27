@@ -1,4 +1,4 @@
-import {showStore,lockIcon} from './storefront.js?v=rewind2';
+import {showStore,lockIcon} from './storefront.js?v=sol1';
 import {finishes,hasGoldsmith,selectGoldsmith,readWallet} from './skin-choice.js';
 import {agents,heroes,keys} from './agents.js?v=rose3';
 import {agentCard,agentIcon} from './avatars.js';
@@ -90,7 +90,7 @@ function listWeapons(root) {
 let studio;
 async function preview(container,id,active) {
   try {
-    studio??=import('./weapon-studio.js?v=pottery2').then(module=>module.createStudio());
+    studio??=import('./weapon-studio.js?v=sol1').then(module=>module.createStudio());
     const viewer=await studio;
     if(container.isConnected) await viewer?.show(container,id,active);
   } catch {

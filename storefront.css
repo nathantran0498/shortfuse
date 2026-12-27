@@ -194,3 +194,19 @@
 }
 #collection .showroom[data-finish^=rewind] h1{background-image:linear-gradient(#fff1ce 40%,#83edce 85%)}
 .showroom[data-finish^=rewind] .goldButton:enabled{background:linear-gradient(110deg,#ffb282,#ff7958)}
+
+.shopTile[data-finish^=orrery]{--tint:185 229 255;--glow:62 109 207}
+.showroom[data-finish^=orrery]{
+  --gold:#c1e6ff;border-color:#b9dbff7d;
+  background:radial-gradient(ellipse at 70% 46%,#4a74be98,transparent 57%),linear-gradient(118deg,#0c1224,#132a52 66%,#16132c)
+}
+#collection .showroom[data-finish^=orrery] h1{background-image:linear-gradient(#fcf3dd 20%,#d5e8ff 56%,#90bcff)}
+.showroom[data-finish^=orrery] .goldButton:enabled{background:linear-gradient(110deg,#e2fdff,#99bfff)}
+
+.shopTile[data-finish=orrery-m1a]{--tint:255 215 162;--glow:201 75 36}
+.showroom[data-finish=orrery-m1a]{
+  --gold:#ffd8a5;border-color:#ffd4a875;
+  background:radial-gradient(ellipse at 68% 46%,#ce6d3496,transparent 59%),linear-gradient(118deg,#1c1118,#55201f 66%,#2b1217)
+}
+#collection .showroom[data-finish=orrery-m1a] h1{background-image:linear-gradient(#fff7de 20%,#ffd391 56%,#ef8664)}
+.showroom[data-finish=orrery-m1a] .goldButton:enabled{background:linear-gradient(110deg,#ffe0a6,#ed9468)}
