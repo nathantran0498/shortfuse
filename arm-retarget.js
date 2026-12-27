@@ -1,5 +1,6 @@
+import {rewindRack} from './rewind-rack.js';
 import {hatchetGrip} from './hatchet-motion.js';
-import {gripContacts,thumbMotion} from './grip-contacts.js?v=palms4';
+import {gripContacts,thumbMotion} from './grip-contacts.js?v=rewind2';
 import {MathUtils,Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from './vendor/three.module.min.js';
 
 // The weapon mixer and the procedural casts supply wrist targets and joint
@@ -115,7 +116,8 @@ class ArmPose extends Group {
     const bridge=alignPalm && joints.filter(j=>j.parent===palm);
     const pivotPoint=alignPalm && palm.getObjectByName('Glove_indexmetaL').position;
     const palmOffset=alignPalm && pivotPoint.clone().sub(pivotPoint.clone().applyQuaternion(palmTurn));
-    this.sample=()=>{
+    const rack=side==='L' && rewindRack(hero,pistol,root,palm,limitFingerRotation);
+    const sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
         !pistol?.visible?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
@@ -130,6 +132,8 @@ class ArmPose extends Group {
       const axe=mode==='knife' && knife.userData.hatchet;
       const grasp=axe?(side==='R'?1:knife.userData.support||0):0;
       const braced=axe?0:fitGrip(mode,center,aim);
+      // Keep the elbow on its own side while the wrist rolls the pistol outward.
+      const inspect=side==='R' && mode==='gun'?presentation.userData.inspect:0;
       if(alignPalm && (mode!=='utility'||hero==='Warden'||hero==='Bruma'||hero==='Vitra')) {
         center.add(point.copy(palmOffset).applyQuaternion(aim));
         aim.multiply(palmTurn);
@@ -164,7 +168,7 @@ class ArmPose extends Group {
       }
       root.position.copy(center).add(point.copy(shift).applyQuaternion(aim))
         .sub(point.copy(palm.position).applyQuaternion(root.quaternion));
-      if(upper || braced) {
+      if(upper || braced || inspect) {
         // Keep the forearm on the shoulder-to-grip line while supporting
         // a primary. Blend back to the authored elbow on release. The
         // counter-rotation preserves every contact in weapon space.
@@ -177,7 +181,7 @@ class ArmPose extends Group {
           target.y-=.46*MathUtils.smoothstep(-center.z,.44,.63);
         elbow.copy(root.position).applyMatrix4(presentation.matrix);
         const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);
-        const swing=Math.max(braced||0,upper ? .64*lift*lift*(3-2*lift) : 0);
+        const swing=Math.max(braced||0,inspect||0,upper ? .64*lift*lift*(3-2*lift) : 0);
         if(swing>0) {
           point.copy(palm.position).applyQuaternion(root.quaternion).normalize();
           direction.copy(center).sub(target).normalize();
@@ -202,6 +206,7 @@ class ArmPose extends Group {
       if(braced) direction.lerp(point.copy(axis).applyQuaternion(root.quaternion).negate(),braced).normalize();
       sleeve.quaternion.setFromUnitVectors(axis,direction);
     };
+    this.sample=rack?()=>{sample();rack();}:sample;
   }
   updateMatrix() {
     if(this.visible) this.sample();

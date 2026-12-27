@@ -83,19 +83,26 @@ export function thermalPass(renderer,world,camera,roster) {
     materials.set(key,mat);
     return mat;
   }
-  return (eye,buying,limit,sceneDepth,separated)=>{
+  return (eye,buying,limit,sceneDepth,separated,groundCase)=>{
     const active=[];
+    const paranoia=eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia);
+    function include(model,position,pass) {
+      if(limit && camera.position.distanceToSquared(position)>limit*limit) return;
+      model.traverseVisible(mesh=>{
+        if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
+        active.push([mesh,mesh.material,mesh.layers.mask,pass]);
+      });
+    }
+    // Only the uncarried case joins the attacking team's occlusion mask.
+    // Keep its ground ring and all held or planted models in the normal pass.
+    if(groundCase && eye.team===1 && !paranoia && !separated?.(camera.position,groundCase.position))
+      include(groundCase,groundCase.position,'ally');
     for(const p of roster) {
       if(p===eye || !p.hp || p.group?.visible===false || separated?.(camera.position,p)) continue;
       const ally=p.team===eye.team;
       // Do not give away team identity under paranoia or reveal unmarked enemies.
-      if(ally ? eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia) : buying || !(p.kit?.reveal>0)) continue;
-      const root=p.group??p.model.scene;
-      if(limit && camera.position.distanceToSquared(root.position)>limit*limit) continue;
-      p.model.scene.traverseVisible(mesh=>{
-        if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
-        active.push([mesh,mesh.material,mesh.layers.mask,ally?'ally':'heat']);
-      });
+      if(ally ? paranoia : buying || !(p.kit?.reveal>0)) continue;
+      include(p.model.scene,(p.group??p.model.scene).position,ally?'ally':'heat');
     }
     if(!active.length) return;
     const mask=camera.layers.mask,background=world.background;

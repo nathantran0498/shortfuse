@@ -1,3 +1,4 @@
+import {rewindInspect} from './rewind-inspect.js?v=rewind2';
 import {goldsmithLibrary} from './goldsmith.js?v=pottery2';
 import {createCasings} from './casings.js';
 import {strideCycle,swayStrength,swayWeapon} from './locomotion.js';
@@ -6,11 +7,11 @@ import {createWeaponPanel,showClock} from './hud.js?v=glyph1';
 import {createRadar} from './radar.js?v=balance7';
 import {Recoil} from './recoil.js';
 import {createScope} from './scope.js?v=charge1';
-import {bindArsenal} from './armory-models.js?v=pottery2';
+import {bindArsenal} from './armory-models.js?v=rewind2';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
 import {gait,footsteps,jump,advanceJump} from './movement.js?v=stride1';
-import {createWeaponAudio} from './weapon-audio.js?v=options1';
+import {createWeaponAudio} from './weapon-audio.js?v=rewind2';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
 import {captureGameShortcuts} from './game-keyboard.js';
@@ -19,7 +20,7 @@ import {freshGun,currentGun,guns,damageAt} from './loadout.js?v=economy2';
 import {loadModel,armModel} from './game-assets.js?v=finish4';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion,knifeDamage} from './hand-motion.js?v=prism1';
+import {createHandMotion,knifeDamage} from './hand-motion.js?v=rewind2';
 import {createArena,distance,feet} from './arena.js?v=squad2';
 import {agents,heroes,keys as skillKeys,startKit,pace,rate} from './agents.js?v=options1';
 import {agentIcon} from './avatars.js';
@@ -53,7 +54,7 @@ const showWeapon=createWeaponPanel($('score'));
 const player={team:0,slot:0,model:{scene:new T.Group()},guns:{1:freshGun('ak'),2:freshGun('usp')}};
 player.model.scene.visible=false;
 const roster=[player];
-let renderer,hands,motion,marks,architecture,arena,targets,dummies,enemies,drill,radar;
+let renderer,hands,inspect,motion,marks,architecture,arena,targets,dummies,enemies,drill,radar;
 let skills,visual,caster,smoke,thermal,concussion,library;
 const audio=createWeaponAudio(dialog,camera,kind=>radar?.emit(kind),player,
   source=>skills?.separated(camera.position,source));
@@ -195,6 +196,7 @@ function tick(dt) {
   caster.update(dt,yaw,pitch);
   if(strike) checkHit(strike.range,strike.kind,null,strike);
   if(held && currentGun(player)?.mode==='auto') shoot(false,true);
+  inspect.advance(motion,dt,caster.active || player.remote || handsBusy(player) || player.kit.stun || player.kit.channel || player.kit.dash);
   for(const item of Object.values(player.guns)) item.reserve=guns[item.id].reserve;
   for(const p of dummies) {
     p.recent-=dt;p.flash-=dt;
@@ -218,7 +220,8 @@ function render(dt) {
       player.hero==='Amore'?showCalm(hands,duration.calm-k.calm):
       player.hero==='Vitra' && k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
       handsBusy(player)?showAlloyHands(hands,alloyAge(k)):null;
-    try {renderer.render(view,viewCamera);} finally {restore?.();}
+    const grip=inspect.show();
+    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
   }
   if(effects.stun) concussion(effects.stun);
 }
@@ -350,6 +353,7 @@ window.onkeydown=e=>{
   if(code==='KeyB') {leave('shop');shop.open();return;}
   if(code==='Space' && !caster.active?.map) jump(player,audio);
   if(['Digit1','Digit2','Digit3'].includes(code)) motion.equip(Number(code.at(-1)));
+  if(code==='KeyY' && !caster.active) inspect.begin(motion);
   if(code==='KeyR') reload(player);
 };
 window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=pause;
@@ -403,7 +407,7 @@ try {
   enemies=dummies.filter(p=>p.team!==player.team);
   drill=targetDrill(targets);arena=createArena(layout,roster);radar=createRadar(layout);
   const walls=arena.boxes.map(b=>new T.Box3(new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
-  hands=grip.scene;view.add(hands);
+  hands=grip.scene;view.add(hands);inspect=rewindInspect(hands);
   marks=createMarks(world,grip.animations,architecture);
   player.motion=motion=createHandMotion(grip);
   motion.primaryLocked=()=>player.kit?.disarmed;

@@ -67,7 +67,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     });
 
     await t.test('Bot rolls survive swaps, drops and spectating independently of player ownership',async t=>{
-      const {prepareMatchSkins}=await import('../match-skins.js');
+      const {prepareMatchSkins,matchSkins}=await import('../match-skins.js');
       const {bindArsenal,followArsenal}=await import('../armory-models.js');
       const {newWallet,walletKey,hasGoldsmith}=await import('../skin-choice.js');
       const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -82,7 +82,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       let loads=0;
       const loader={loadAsync:async url=>{loads++;return {scene:await load(url.split('/').pop().split('.glb')[0])};}};
       const player={x:0,z:0},bot={x:0,z:0,team:0},opponent={x:0,z:0,team:1};
-      const rolls=[.95,.05,.05,.95,.05,.95,.95,.05,.95,.05];
+      const rolls=matchSkins.flatMap(({weapon})=>['usp','ak'].includes(weapon)?[.05,.95]:[.95,.05]);
       const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
       assert.equal(hasGoldsmith(),false);
       const loose=createDrops(scene,hands,{open:()=>true,clear:()=>true,dropPoint:()=>null},()=>{},library);
@@ -153,7 +153,12 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       assert(loose.update(1,bot));
       assert.equal(bot.guns[2].skin,'goldsmith');
       assert.equal(scene.children.length,0);
-      assert.equal(loads,5);
+      assert.equal(loads,matchSkins.length);
+      assert.equal(bot.skinLoadout.bm93r,'rewind-bm93r');
+      assert.equal(opponent.skinLoadout.bm93r,null);
+      loose.toss(bot,freshGun('bm93r'),0,1);
+      assert(scene.children.at(-1).children[0].children.some(m=>m.material.name==='Spectrum'));
+      loose.clear();
       assert.equal(opponent.skinLoadout.ak,'goldsmith-ak');
       assert.equal(bot.skinLoadout.ak,null);
       const rifle=library.variants.get('goldsmith-ak');
@@ -204,6 +209,17 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         assert(!rest.getObjectByName('AKFreshMagazine'));
         assert(!rest.getObjectByName('Rifle'));
       }
+      assert.equal(bot.skinLoadout.mp5,'rewind-mp5');
+      assert.equal(opponent.skinLoadout.mp5,null);
+      loose.toss(bot,freshGun('mp5'),0,.3);
+      assert(scene.children.at(-1).children[0].children.some(m=>m.material.name==='Spectrum'));
+      assert(loose.update(1,player));
+      assert.equal(player.guns[1].skin,'rewind-mp5');
+      assert.deepEqual(player.skinLoadout,{});
+      player.motion.onEquip(1);
+      assert(player.motion.rewind);
+      loose.onDeath(player);
+      loose.clear();
       loose.toss(bot,freshGun('acr'),0,.3);
       assert(loose.update(1,player));
       assert.equal(player.guns[1].skin,'oriental-pottery-acr');
@@ -238,7 +254,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       wallet.equipped='goldsmith';
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>.99);
       assert.equal(player.skinLoadout.deagle,'goldsmith');
-      assert.equal(loads,15);
+      assert.equal(loads,3*matchSkins.length);
       const fallback=await prepareMatchSkins({loadAsync:async()=>{throw Error('offline');}},arsenal,player,[bot]);
       assert.equal(fallback.variants.size,0);
     });

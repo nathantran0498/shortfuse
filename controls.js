@@ -2,7 +2,7 @@
 // training range can consume the same logical keys.
 export const groups={
   'Di chuyển':{KeyW:'Tiến',KeyS:'Lùi',KeyA:'Sang trái',KeyD:'Sang phải',Space:'Nhảy',ShiftLeft:'Đi êm',ControlLeft:'Ngồi'},
-  'Trang bị':{Digit1:'Súng chính',Digit2:'Súng phụ',Digit3:'Cận chiến',Digit4:'Đặt / gỡ bom',KeyR:'Nạp đạn',KeyG:'Thả trang bị',KeyF:'Tương tác / nhặt'},
+  'Trang bị':{Digit1:'Súng chính',Digit2:'Súng phụ',Digit3:'Cận chiến',Digit4:'Đặt / gỡ bom',KeyR:'Nạp đạn',KeyY:'Xem súng Rewind',KeyG:'Thả trang bị',KeyF:'Tương tác / nhặt'},
   'Kỹ năng':{KeyQ:'Kỹ năng Q',KeyC:'Kỹ năng C',KeyE:'Kỹ năng E',KeyX:'Chiêu cuối'},
   'Trận đấu':{KeyB:'Mua / đổi súng',Tab:'Bảng điểm',KeyV:'Thoại chiến thuật'},
   'Ngắm bằng phím':{ArrowUp:'Lên',ArrowDown:'Xuống',ArrowLeft:'Trái',ArrowRight:'Phải'}
@@ -19,12 +19,11 @@ export const displayKey=code=>labels[code]||code.replace(/^(Key|Digit)/,'');
 export const optionsKey='shortfuse.controls';
 export function cleanOptions(data) {
   const result={bindings:{...defaultKeys},sight:{...defaultSight},effects:100,voices:100,musicLevel:100};
-  // Old saves may already use V for a different action. Preserve the
-  // entire layout and put radio on a free key in that case.
+  // Assign new actions a free key without resetting an older custom layout.
   const bindings={...data?.bindings};
-  if(!Object.hasOwn(bindings,'KeyV')) {
+  for(const action of ['KeyV','KeyY']) if(!Object.hasOwn(bindings,action)) {
     const used=new Set(Object.values(bindings));
-    bindings.KeyV=['KeyV','KeyZ','KeyT',...actions].find(code=>!used.has(code));
+    bindings[action]=[action,'KeyZ','KeyT',...actions].find(code=>!used.has(code));
   }
   const keys=actions.map(k=>bindings[k]);
   if(keys.every(allowedKey) && new Set(keys).size===actions.length)

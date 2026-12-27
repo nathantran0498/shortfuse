@@ -124,5 +124,7 @@ export function createCase(world,asset,o,player,arena) {
     el('work').value=o.progress/limit;
     el('work').classList.toggle('defusing',!!o.site);
   }
-  return {update,attach,connect};
+  return {update,attach,connect,
+    get groundCase() {return !o.carrier && !o.site && o.winner===null ? device : null;}
+  };
 }

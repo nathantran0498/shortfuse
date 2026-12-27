@@ -1,3 +1,6 @@
+import {rewindInspect,inspectDuration} from './rewind-inspect.js?v=rewind2';
+import {actionCode,keyLabel} from './controls.js';
+import {rewindPreview} from './rewind-preview.js?v=rewind2';
 import {wardenPlayer} from './warden-audio.js';
 import {wardenTake,wardenSkills} from './warden-motion.js';
 import {wardenStage} from './warden-stage.js';
@@ -15,7 +18,7 @@ import {alloyTime} from './bastion-motion.js';
 import {bindCase,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
 import {voicePlayer} from './viewer-voices.js?v=wardenVA1';
 import {createCasings} from './casings.js';
-import {weaponAnimation,actionRate} from './hand-motion.js?v=prism1';
+import {weaponAnimation,actionRate} from './hand-motion.js?v=rewind2';
 import {boltEjection} from './inventory.js?v=grip2';
 import {createLocomotion} from './locomotion.js?v=bruma1';
 import {skillIcon,rolePaths} from './agent-symbols.js?v=glyph1';
@@ -24,7 +27,7 @@ import {agentCard,agentIcon} from './avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js?v=mist5';
 import {agents,heroes,keys} from './agents.js?v=options1';
 import {dress,sleeves} from './uniforms.js?v=bruma1';
-import {fitWeapon} from './armory-models.js?v=pottery2';
+import {fitWeapon} from './armory-models.js?v=rewind2';
 import {guns} from './loadout.js?v=options1';
 import {loadModel,modelURL,armModel} from './game-assets.js?v=bruma1';
 import {createReaction,createSparks} from './reactions.js?v=coda78';
@@ -97,6 +100,9 @@ try {
   }
   const [body,hands,arsenal,initialAsset,bombAsset]=await Promise.all([load('WeaponDriver'),load('Hands'),load('Arsenal'),loadHero(hero),load('Case')]);
   const localLibrary=await goldsmithLibrary(loader,arsenal.scene);
+  const tapes=new Set(Object.keys(localLibrary.skins??{}).filter(id=>localLibrary.skins[id].getObjectByName('Signal')));
+  const tape=tapes.size?rewindPreview():null;
+  const inspect=tape && rewindInspect(hands.scene);
   const axe=!!localLibrary.skins?.dagger;
   const blade=hands.scene.getObjectByName('Dagger');
   if(axe) {
@@ -202,14 +208,15 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=current==='Inspect'||action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
     // Keep both hands in frame even in a narrow character studio.
     // The side-mounted canister and gate extend further than the discs.
     const knife=!action && slot===3 && current!=='Defuse';
     const single=action?.kind==='warden' && (action.key==='C'||action.key==='E');
-    const span=knife?(axe?1.45:1.22):single?1.32:0;
+    const mp5=current==='Inspect' && equipped[slot]==='mp5';
+    const span=mp5?1.76:knife?(axe?1.45:1.22):single?1.32:0;
     fpCamera.zoom=span && h && w?Math.min(1,w/(span*h)):1;
-    fpCamera.setViewOffset(w,h,h*(knife||centered?0:.19),0,w,h);
+    fpCamera.setViewOffset(w,h,mp5?w*.066:h*(knife||centered?0:.19),0,w,h);
   }
   new ResizeObserver(()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -251,7 +258,7 @@ try {
     Defuse:'Gỡ bom',HitHead:'Đầu', HitBody:'Thân', HitLegL:'Chân trái', HitLegR:'Chân phải',
     DeathFront:'Từ trước', DeathBack:'Từ sau', DeathLeft:'Từ trái', DeathRight:'Từ phải',
     AKHold:'Cầm AK-47', AKDraw:'Rút súng', AKFire:'Bắn', AKReload:'Thay băng',
-    Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng',
+    Inspect:'Xem súng · '+keyLabel('KeyY'), Hold:'Cầm súng', Draw:'Rút súng', Fire:'Bóp cò', Reload:'Thay băng',
     KnifeHold:axe?'Cầm rìu':'Cầm dao', KnifeDraw:axe?'Rút rìu':'Rút dao', Slash:'Chém nhẹ', Stab:axe?'Bổ mạnh':'Đâm mạnh'
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
@@ -301,13 +308,14 @@ try {
     }
     const useSlot=action?2:impact?1:slot;
     const id=action?'usp':equipped[useSlot];
+    if(tapes.has(id)) {tape.weaponId=id;tape.slot=useSlot;}
     if(id && installed[useSlot]!==id) {
-      for(const rig of [model,hands.scene]) fitWeapon(rig,id,localLibrary);
+      for(const rig of [model,hands.scene]) fitWeapon(rig,id,localLibrary,tape?.rewind);
       installed[useSlot]=id;
     }
     mixer=mixers[Number(first)];
     const hold=useSlot===1?'AKHold':useSlot===3?'KnifeHold':'Hold';
-    const pose=action||impact||section==='movement'?hold:name;
+    const pose=action||impact||section==='movement'||name==='Inspect'?hold:name;
     const clip=weaponAnimation((first?hands:body).animations,pose,id);
     active=clip && mixer.clipAction(clip);
     if(active) {
@@ -372,6 +380,7 @@ try {
     const names=impact?['HitHead','HitBody','HitLegL','HitLegR','DeathFront','DeathBack','DeathLeft','DeathRight']:
       section==='movement'?Object.keys(moves):slot===1?['AKHold','AKDraw','AKFire','AKReload']:
       slot===3?['KnifeHold','KnifeDraw','Slash','Stab']:['Hold','Draw','Fire','Reload'];
+    if(first && inspect && section==='weapons' && tapes.has(equipped[slot])) names.push('Inspect');
     if(section==='weapons') names.push('Defuse');
     for(const name of names) {
       if(name==='DeathFront') {
@@ -402,6 +411,7 @@ try {
   for(const [i,b] of [...$('.weapons').children].entries()) b.onclick=()=>changeSlot(i+1);
   window.onkeydown=e=>{
     if(voices||e.repeat||e.altKey||e.ctrlKey||e.metaKey||splash.open||e.target.tagName==='SELECT') return;
+    if(actionCode(e.code)==='KeyY' && first && inspect && section==='weapons' && tapes.has(equipped[slot])) return select('Inspect',true);
     if(['Digit1','Digit2','Digit3'].includes(e.code)) changeSlot(Number(e.code.at(-1)));
     if(keys.includes(e.key.toUpperCase())) chooseSkill(e.key.toUpperCase());
   };
@@ -478,6 +488,10 @@ try {
         else {
           const before=active?.time;
           mixer.update(seconds);
+          if(tape && active && tapes.has(equipped[slot]) && !voices && !document.hidden) {
+            if(current.endsWith('Fire') && before===0 && active.time>0) tape.onInterval(current,-1,0);
+            if(current.endsWith('Reload')) tape.onInterval(current,before,active.time);
+          }
           brass.update(seconds);
           if(active && (current==='Fire'||current==='AKFire')) {
             const id=equipped[slot],at=id==='m700'?boltEjection:.01;
@@ -498,7 +512,7 @@ try {
         native.travel(seconds,speed,duck,dir);
         const held=impact?1:slot;
         if(first && axe && held===3) viewHatchet(blade,movement?'KnifeHold':current,active?.time??0,slashSide);
-        native.pose(seconds,{slot:held,slashSide,active:impact||movement?null:current,
+        native.pose(seconds,{slot:held,slashSide,active:impact||movement||current==='Inspect'?null:current,
           weaponId:equipped[held],time:active?.time??0},duck,height);
         if(first && movement) {
           native.viewSway(hands.scene,speed/6.35);
@@ -528,13 +542,14 @@ try {
       first && action?.kind==='armor' && action.age<alloyTime?showAlloyHands(hands.scene,action.age):
       first && hero==='Vitra' && action?showVitraHands(hands.scene,action.kind,recalling?action.age-recallAt:action.age,recalling):
       first && action?.kind==='calm'?showCalm(hands.scene,action.age):null;
+    const grip=current==='Inspect'?inspect.pose(age%(inspectDuration+.6),equipped[slot]):null;
     try {
       if(composite && outline.enabled) {
         scene.background=backdrop;
         composite(scene,camera,[],0,true);
       } else renderer.render(scene,first?fpCamera:camera);
     } finally {
-      restore?.();
+      grip?.();restore?.();
       scene.background=null;
       outline.restore();
     }

@@ -1,7 +1,7 @@
 import {weaponGrips} from './weapon-grips.js?v=palms4';
 import {deviceGrips} from './device-grips.js?v=palms4';
 import {deviceContact} from './device-contact.js';
-import {supportPoses,magazinePoses} from './support-poses.js?v=palms4';
+import {supportPoses,magazinePoses} from './support-poses.js?v=rewind2';
 import {pistolPoses} from './pistol-poses.js?v=palms4';
 import {magazines,grasp,carriedMagazine,floorPlateSlide} from './magazine-motion.js';
 import {MathUtils,Quaternion,Vector3} from './vendor/three.module.min.js';
@@ -133,6 +133,11 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
   const devices=fittedGrip(deviceGrips[hero+side],side,palm);
   // The viewer owns its own mixer, separate from the gameplay controller.
   for(const gun of [long,pistol]) if(gun) gun.userData.magTime??=0;
+  if(long) long.userData.drawTime??=0;
+  const handle=left && long?.getObjectByName('LeftCharge');
+  // Distance from the magazine grip to the front face of the handle (mm).
+  const pullOffset={Scout:197.2,Bastion:193,Myth:194.4,Miro:195.6,Suture:193.6,Speare:196.8,
+    Bruma:194.7,Dune:195.1,Amore:194.5,Vitra:192.4,Coda:197,Warden:196.5}[hero];
   const fingers=digits.map(name=>{
     const chain=[1,2,3].map(i=>palm.getObjectByName('Glove_'+name+'0'+i+side));
     const parent=chain[0].parent;
@@ -149,7 +154,9 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
   }
   function holdMagazine(gun,id,t,center,aim) {
     const spec=magazines[id],rifle=!!spec.front;
-    const weight=grasp(id,t);
+    // The long cassette must already be seated in the palm when the
+    // spare appears. Reach for it while the spent magazine falls clear.
+    const weight=gun.userData.rewind && t<.79?MathUtils.smoothstep(t,.41,.57):grasp(id,t);
     if(!weight) return;
     // Follow the carried socket, even during the AK sweep when both
     // magazines are visible. The sockets are children of the weapon.
@@ -192,6 +199,61 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
         f.solve(p,r,weight,i===3?1:13,y-21*i,spec.front[i]-8,1,0,.14,-.35,0,-1);
       }
     }
+  }
+  function mp5Support(gun,center,aim) {
+    const {magTime,drawTime}=gun.userData;
+    const fore=support.mp5,box=carried.mp5;
+    const ease=MathUtils.smoothstep;
+    const lifting=magTime>1.714;
+    const t=lifting ? magTime-1.57 : drawTime;
+    const take=ease(magTime,.13,.427);
+    const pull=ease(t,lifting?.144:.222,.427);
+    const release=ease(t,.55,.758);
+    const curl=(lifting?1:take+pull)*(1-release);
+    // Keep the left palm braced on the fore-end until it can clear it.
+    shift.copy(fore.shift);
+    if(magTime>0) {
+      const mag=carriedMagazine(gun,'mp5',magTime);
+      shift.lerp(target.copy(box.shift).applyQuaternion(mag.quaternion).add(mag.position),take);
+      pose.multiplyQuaternions(mag.quaternion,box.pose);
+      shift.x-=.046*Math.sin(Math.PI*take);
+      shift.y-=.078*(ease(magTime,.032,.185)-ease(magTime,.24,.413));
+      if(lifting) shift.x-=.081*Math.sin(Math.PI*pull);
+    } else {
+      pose.copy(box.pose);
+    }
+    // Follow the moving knob and let go before the spring returns it.
+    if(pull) {
+      target.copy(box.shift).add(handle.position);
+      target.x-=.064;
+      target.y+=.226;
+      target.z-=.001*pullOffset;
+      shift.lerp(target,pull);
+      if(lifting) shift.z-=.024*Math.sin(Math.PI*pull);
+      pose.slerp(box.pose,pull);
+    }
+    if(!magTime) {
+      shift.x-=.101*Math.sin(Math.PI*pull);
+      shift.y-=.096*(ease(t,.136,.255)-ease(t,.303,.425));
+    }
+    shift.lerp(fore.shift,release);
+    shift.x-=.103*Math.sin(Math.PI*release);
+    shift.y-=.096*(ease(t,.55,.679)-ease(t,.722,lifting?.849:.814));
+    center.copy(shift).applyQuaternion(gun.quaternion).add(gun.position);
+    aim.copy(fore.pose).slerp(pose,curl).premultiply(gun.quaternion);
+    fore.apply(1);
+    box.apply(curl);
+    // Myth's thumb wraps higher on the handguard. Open it slightly
+    // before lowering the palm, then close it after the return.
+    if(hero==='Myth') {
+      const open=magTime && !lifting ? ease(magTime,0,.046)-ease(magTime,.1,.17) :
+        ease(t,.1,.146)-ease(t,.21,.29)+ease(t,.69,.76)-ease(t,lifting?.843:.807,lifting?.88:.839);
+      if(open) {
+        spread.set(0,0,1).applyQuaternion(gun.quaternion).applyQuaternion(inverse.copy(aim).invert());
+        fingers[4].base.quaternion.premultiply(turn.setFromAxisAngle(spread,.11*open));
+      }
+    }
+    return 1;
   }
   function fitWeapon(mode,center,aim) {
     const rifle=mode==='rifle',blade=mode==='knife' && !left,gun=blade?knife:rifle?long:pistol;
@@ -288,6 +350,9 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
       }
       return;
     }
+    if(mode==='rifle' && left && long?.visible && long.userData.weaponId==='mp5' &&
+      (long.userData.magTime || long.userData.drawTime) && handle && pullOffset && carried?.mp5 && support?.mp5)
+      return mp5Support(long,center,aim);
     const braced=fitWeapon(mode,center,aim)||0;
     if(!left || (mode!=='rifle' && mode!=='gun')) return;
     const gun=mode==='rifle'?long:pistol;

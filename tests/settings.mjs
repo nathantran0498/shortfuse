@@ -93,3 +93,13 @@ test('Ctrl + Shift + movement suppresses browser commands but still reaches crou
     assert(!blocked('',both,'wheel'));
   }
 });
+
+test('An existing binding on Y is preserved when Rewind inspect is introduced',()=>{
+  const legacy=cleanOptions();
+  delete legacy.bindings.KeyY;
+  legacy.bindings.KeyR='KeyY';
+  const {bindings}=cleanOptions(legacy);
+  assert.equal(bindings.KeyR,'KeyY');
+  assert.equal(bindings.KeyY,'KeyZ');
+  assert.equal(cleanOptions().bindings.KeyY,'KeyY');
+});

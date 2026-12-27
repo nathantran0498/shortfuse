@@ -24,6 +24,8 @@ export const cues={
   Slash:[[.06,'swing']],Stab:[[.19,'swing']]
 };
 
+const tapeCues={catch:'tapeEject',remove:'tapeLift',slide:'tapeSlide',seat:'tapeSeat'};
+
 export function bindWeaponCues(motion,play,source=null) {
   motion.onInterval=(clip,from,to)=>{
     const id=motion.weaponId;
@@ -31,7 +33,12 @@ export function bindWeaponCues(motion,play,source=null) {
     if(!markers) return;
     for(const [time,name] of markers) {
       // Starting mid-clip (e.g. a holster transition) skips earlier contacts.
-      if(from<time && time<=to && !(from<0 && time<to)) play(name,motion.slot,source,id);
+      if(from<time && time<=to && !(from<0 && time<to)) {
+        const tape=motion.rewind && (clip.endsWith('Reload') || clip.endsWith('Fire'));
+        const cue=tape?tapeCues[name]??name:name;
+        if(tape) motion.rewind.pulse(cue);
+        play(cue,motion.slot,source,id);
+      }
     }
   };
 }
@@ -84,7 +91,34 @@ export function synthesize(name,rate=44100,weaponId) {
       layer(t,d,g*a,f*p*1.04,f*p);
     }
   }
+  // A hollow plastic shell with two short, damped resonances.
+  function shell(t,g,p) {
+    air(t,.029,g,570,9900);
+    layer(t,.068,.38*g,870*p,650*p);
+    layer(t,.085,.22*g,370*p,260*p);
+    layer(t,.041,.18*g,2330*p,1820*p);
+  }
   switch(name) {
+    case 'tapeEject':
+      shell(0,.68,1.36);metal(.013,.27,1.3);
+      shell(.047,.74,.86);air(.031,.085,.31,185,2800);
+      break;
+    case 'tapeLift':
+      air(0,.23,.61,280,3900,.015);
+      for(let i=0;i<5;i++) shell(.017*i+.003*i*i,.2-i*.022,1.75-i*.12);
+      break;
+    case 'tapeSlide':
+      air(0,.235,.65,710,5900,.028);
+      air(.051,.16,.45,135,1560,.023);
+      shell(.048,.32,1.08);shell(.162,.41,1.22);
+      break;
+    case 'tapeSeat':
+      // Cassette hits the guide, the lid snaps, then the spring catches.
+      shell(0,.89,.88);layer(0,.12,.45,262,124);
+      shell(.034,.44,1.37);metal(.067,.63,1.29);
+      shell(.073,.65,.93);shell(.111,.26,1.53);
+      air(.082,.15,.19,390,2100);
+      break;
     case 'alloyBreak':
       // A brittle split on a low plate, then scattered metallic fragments.
       metal(0,.79,.77);air(.004,.22,.54,1300,11300);
@@ -391,7 +425,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     const sound=context.createBufferSource(),gain=context.createGain();
     sound.buffer=buffers.get(key);
-    const pitch=shot?1:pitchByGun[weaponId]??
+    const pitch=shot||name.startsWith('tape')?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
     const fixedPitch=name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());

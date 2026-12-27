@@ -1,3 +1,4 @@
+import {rewindInspect} from './rewind-inspect.js?v=rewind2';
 import {noteRelease} from './teamplay.js?v=team3';
 import {personality,adjustConfidence,clearMatchAI} from './bot-profile.js?v=mist5';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy,guardPost} from './buy-phase.js';
@@ -32,7 +33,7 @@ import {endDash} from './speare.js';
 import {intersectCover} from './wall-box.js?v=speare1';
 import {castMotion,gripTransition,usesDevice} from './cast-motion.js?v=throwNow1';
 import {sand} from './sand.js?v=sandFloor2';
-import {thermalPass,concussionPass} from './vision.js?v=spectate1';
+import {thermalPass,concussionPass} from './vision.js?v=rewind1';
 import {duration as effectDuration} from './status-effects.js?v=rose2';
 import {createSmokePass} from './smoke.js?v=mist5';
 import {enemyMask,enemyFor} from './enemy-outline.js?v=spectate1';
@@ -61,14 +62,14 @@ import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=support1';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=half4';
 import {createBarriers} from './barriers.js?v=port3';
-import {createCase,signs} from './quay.js?v=plant1';
+import {createCase,signs} from './quay.js?v=rewind1';
 import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
-import {bindArsenal,followArsenal} from './armory-models.js?v=pottery2';
+import {bindArsenal,followArsenal} from './armory-models.js?v=rewind2';
 import {createShop} from './shop.js?v=glyph1';
 import {createMarks} from './surface-marks.js';
-import {createWeaponAudio} from './weapon-audio.js?v=mist5';
+import {createWeaponAudio} from './weapon-audio.js?v=rewind2';
 import {createAbilityVoices} from './ability-voices.js?v=half4';
 import {createSettings} from './settings.js';
 import {actionCode,keyLabel} from './controls.js';
@@ -80,7 +81,7 @@ import {loadModel,armModel} from './game-assets.js?v=walls1';
 import {createSparks,incoming} from './reactions.js?v=coda78';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createHandMotion,knifeDamage} from './hand-motion.js?v=prism1';
+import {createHandMotion,knifeDamage} from './hand-motion.js?v=rewind2';
 import {createScout,cloneRig} from './scout.js?v=prism1';
 import {createArena,distance,feet} from './arena.js?v=squad2';
 
@@ -169,7 +170,7 @@ function canSee(observer,target) {
   }
   return observer===player ? cameraSees(camera,scope.active,wallBoxes,target,(a,b)=>skills.blocked(a,b,observer)) : botSees(observer,target,arena);
 }
-let arena, renderer, hands, dashView, state='ready', previous=0, elapsed=0;
+let arena, renderer, hands, inspect, dashView, state='ready', previous=0, elapsed=0;
 let yaw=0,pitch=0,bob=0,drag=false,hit=0,hurt=0;
 
 function worldSound(kind,source,weapon) {
@@ -414,7 +415,7 @@ function releaseMatch() {
   roster.length=wallBoxes.length=0;
   order=objective=caseView=barriers=observer=following=bombCamera=null;
   outlines=skills=visual=caster=smokePass=thermal=concussion=null;
-  arena=renderer=hands=dashView=architecture=drops=marks=radar=null;
+  arena=renderer=hands=inspect=dashView=architecture=drops=marks=radar=null;
 }
 
 function pause(end=false) {
@@ -500,6 +501,7 @@ function deathCamera(dt=0,step=0) {
     } else {
       observer.pose(null);
       observer.motion.mirror(p.motion);
+      if(observer.motion.rewind) observer.motion.rewind.follow=p.motion.rewind;
     }
     if(p.motion.slot===4) observer.animateCase(dt,p);
     observer.hands.rotation.z=0;
@@ -823,6 +825,7 @@ function control(dt) {
   caster.update(dt,yaw,pitch);
   if(!working && held && currentGun(player)?.mode==='auto') shoot(false,true);
   if(strike && !disabled && !working) melee(player,strike);
+  inspect.advance(player.motion,dt,working || disabled || caster.active || player.remote || handsBusy(player));
   const impulse=Math.max(0,(hurt-.38)/.62);
   hands.rotation.set(flinch*impulse,0,tilt*impulse);
   swayGrip(player,hands,bob);
@@ -1334,7 +1337,7 @@ function frame(now) {
     outlines?.restore();
     world.fog=fogBefore;
   }
-  thermal(eye,match?.buying,limit,sceneDepth,skills.separated);
+  thermal(eye,match?.buying,limit,sceneDepth,skills.separated,caseView?.groundCase);
   if(hidden) following.group.visible=true;
   for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   audio.hearing(eye.hp && effects?.deaf,eye.hp && effects?.jammed && state==='play',limit>0,state==='play' && eye.hp?effects?.cyclone:0);
@@ -1354,7 +1357,8 @@ function frame(now) {
       eye.hero==='Vitra' && handsBusy(eye)?showVitraHands(rig,'reflect',eye.kit.lightAge):
       handsBusy(eye)?showAlloyHands(rig,alloyAge(eye.kit)):
       eye.lightGesture?showVitraHands(rig,eye.lightGesture.kind,eye.kit.lightAge,eye.lightGesture.recall):null;
-    try {renderer.render(view,viewCamera);} finally {restore?.();}
+    const grip=following?null:inspect.show();
+    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
     accent(eye,rig,-1);
     if(sliding) dashView.rig.visible=false;
   }
@@ -1540,6 +1544,7 @@ window.onkeydown=e=>{
     } else if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }
+  if(code==='KeyY' && !caster.active && match?.phase!=='break') inspect.begin(player.motion);
   if(code==='KeyR') reload(player);
   if(defuse && code==='KeyG') drops.discard(player,yaw);
   if(defuse && code==='KeyF') {
@@ -1688,6 +1693,7 @@ try {
     view.add(dashView.rig);
   }
   hands=grip.scene;
+  inspect=rewindInspect(hands);
   view.add(hands);
   if(defuse) {
     const rig=cloneRig(hands);

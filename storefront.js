@@ -89,6 +89,8 @@ function showProduct(root,preview,item,path,backLabel) {
   const {name,image,price,id,weapon}=item;
   const [series,model]=name.split(' - ');
   const descriptions={
+    mp5:'Mặt B của “Summer ’93” với hai cuộn băng dưới nắp nhựa khói, cụm loa trên báng và nhãn viết tay dọc băng đạn cong. Dải đèn nhảy theo nhịp bắn và tiếng lẫy cassette.',
+    bm93r:'Máy cassette bỏ túi với vỏ kem, nút cam san hô và nắp nhựa khói. Dải đèn nhảy theo từng phát bắn và tiếng lẫy khi thay băng “Summer ’93”.',
     dagger:'Lưỡi rìu hình thang bằng vàng 24K, khảm sao trên nền men đen. Cán gỗ óc chó phủ bóng, viền vàng. Chém nhẹ luân phiên hai hướng, bổ mạnh bằng hai tay.',
     acr:'Đôi hạc dưới trăng, sóng nước trên ốp trước và cành hoa trên băng đạn. Nét lam trên nền sứ trắng điểm viền mạ vàng mảnh.',
     ak:'Vàng 24K đánh bóng từ thân súng đến băng đạn. Báng, tay cầm và ốp trước bằng gỗ óc chó phủ sơn bóng, khảm sao vàng trên nền men đen.',
@@ -108,7 +110,7 @@ function showProduct(root,preview,item,path,backLabel) {
           <div class="rotationTip" hidden><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M10 16c8 1 16-2 16-6s-6-6-12-6S2 6 2 10q0 3 5 5m-1-5 2 5-6 1"/></svg>Kéo để xoay</div>
         </div>
         <div class="productInfo">
-          <div class="productType">${weapon==='dagger'?'Skin dao':weapon==='ak'||weapon==='acr'?'Skin súng trường':'Skin súng lục'}</div>
+          <div class="productType">${weapon==='dagger'?'Skin dao':weapon==='mp5'?'Skin tiểu liên':weapon==='ak'||weapon==='acr'?'Skin súng trường':'Skin súng lục'}</div>
           <h1>${series}</h1>
           <h2>${model}</h2>
           <div class="storeAction"></div>

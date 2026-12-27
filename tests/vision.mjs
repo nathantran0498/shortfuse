@@ -92,3 +92,26 @@ test('Spectator excludes the watched ally and the dead player without a bot grou
   scan({team:1},false,7);
   assert.deepEqual(calls,[]);
 });
+
+test('Only attackers see an uncarried case through cover, using the ally depth pass',()=>{
+  const {scan,p,mesh,calls,original}=setup();
+  p.hp=0;
+  const eye={team:1,hp:100,kit:{}};
+  const device=p.group;
+  scan(eye,true,0,null,null,device);
+  assert.equal(calls.length,3);
+  assert.equal(calls[0].colorWrite,false);
+  const shader={fragmentShader:T.ShaderLib.normal.fragmentShader};
+  calls[2].onBeforeCompile(shader);
+  assert.match(shader.fragmentShader,/vec3 blue/);
+  assert.equal(mesh.material,original);
+  assert.equal(mesh.layers.mask,1);
+  calls.length=0;
+  scan({team:0,hp:100},false,0,null,null,device);
+  scan(eye,false,0,null,null,null);
+  scan(eye,false,6,null,null,device);
+  scan(eye,false,0,null,()=>true,device);
+  eye.kit.paranoia=1;
+  scan(eye,false,0,null,null,device);
+  assert.deepEqual(calls,[]);
+});

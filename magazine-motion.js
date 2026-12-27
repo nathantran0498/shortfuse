@@ -84,6 +84,9 @@ export function magazineClip(source,id) {
       tracks[index]=new VectorKeyframeTrack(name,change,on.flatMap(x=>[x,x,x]),InterpolateDiscrete);
       // Spent pistol magazines fall freely. Only the spare is carried.
       if(rifle || part===fresh) move(part+'.position',(t,p)=>p.add(arc(profile,t,offset)));
+      // Carry the extended pistol magazine clear of the hand reaching
+      // for the spare below the camera. Preserve the release and lock times.
+      else if(arm && id==='bm93r') move(part+'.position',(t,p)=>{p.x+=.19*smooth(t,.39,.62);});
     }
   }
   if(arm) {

@@ -1,3 +1,4 @@
+import {connectRewind,rewindMeter} from './rewind-meter.js?v=rewind2';
 import {machinePistol} from './bm93r.js';
 import {guns,gunSkin} from './loadout.js?v=options1';
 
@@ -25,7 +26,7 @@ function pistolFinish(pistol,skin) {
   if(skin) {
     for(const part of ['Trigger','Hammer','Magazine','FreshMagazine']) {
       pistol.getObjectByName(part).traverse(mesh=>{
-        if(!mesh.isMesh || mesh.userData.variant) return;
+        if(!mesh.isMesh || mesh.userData.variant || mesh.parent?.userData.variant) return;
         if(!restore.has(mesh)) restore.set(mesh,mesh.material);
         mesh.material=skin.getObjectByName(mesh.name).material;
       });
@@ -37,7 +38,7 @@ function pistolFinish(pistol,skin) {
   }
 }
 
-export function fitWeapon(root,id,library) {
+export function fitWeapon(root,id,library,meter) {
   const find=name=>root.getObjectByName(name);
   if(id==='dagger') {
     const blade=find('Dagger'),skin=library.skins?.dagger;
@@ -52,16 +53,18 @@ export function fitWeapon(root,id,library) {
     const variant=id!=='usp' || !!skin;
     const pistol=find('USP');
     pistol.userData.weaponId=id;
+    pistol.userData.rewind=id==='bm93r' && !!skin;
     for(const child of pistol.children) {
       if(/^(USP_frame|Dust_cover|Breech|Adapter|Suppressor|Sleeve_band|End_cap|Bore)/.test(child.name))
         child.visible=!variant;
     }
-    const parts=id==='bm93r'?machinePistol(library):skin||library;
+    const parts=skin || (id==='bm93r'?machinePistol(library):library);
     const extension=id==='bm93r'?'bm93rExtension':skin?.getObjectByName('uspRim')?.name;
     for(const name of ['Magazine','FreshMagazine']) mount(find(name),extension,parts);
     pistolFinish(pistol,skin);
     mount(pistol,variant?id+'Body':null,parts);
-    replace(find('SlideAssembly'),variant?id+'Slide':null,parts);
+    const slide=replace(find('SlideAssembly'),variant?id+'Slide':null,parts);
+    if(skin && id==='bm93r') connectRewind(slide,meter);
     return;
   }
   const variant=id!=='ak';
@@ -71,7 +74,7 @@ export function fitWeapon(root,id,library) {
   for(const name of ['Rifle','AKCarrier','AKMagazine','AKFreshMagazine']) {
     const pivot=find(name);
     const magazine=name==='AKMagazine'||name==='AKFreshMagazine';
-    // AK skins replace the embedded receiver and carrier. ACR skins use
+    // AK skins replace the embedded receiver and carrier. ACR and MP5 skins use
     // the separate body and left charging handle below, with shared mag pivots.
     if(finish && (magazine || !variant)) {
       const model=replace(pivot,magazine?'AKMagazine':name,finish);
@@ -90,7 +93,8 @@ export function fitWeapon(root,id,library) {
   mount(find('BoltTravel'),id==='m700'?'m700Bolt':null,library);
   find('AKFlash').visible=id!=='acr';
   find('AKFlash').position.z=({ak:-.643,acr:-.72,mp5:-.41,m1a:-.746,m700:-.77})[id];
-  mount(find('AK47'),variant?id+'Body':null,finish??library);
+  const body=mount(find('AK47'),variant?id+'Body':null,finish??library);
+  if(finish && id==='mp5') connectRewind(body,meter);
 }
 
 export function weaponParts(library,owner,gun) {
@@ -104,8 +108,9 @@ export function bindArsenal(actor,library,...rigs) {
     const id=gun.id;
     const parts=weaponParts(library,actor,gun);
     if(installed[slot]?.id===id && installed[slot].parts===parts) return;
-    for(const rig of rigs) fitWeapon(rig,id,parts);
-    installed[slot]={id,parts};
+    const meter=parts.skins?.[id]?.getObjectByName('Signal') ? rewindMeter() : null;
+    for(const rig of rigs) fitWeapon(rig,id,parts,meter);
+    installed[slot]={id,parts,meter};
   }
   // The buy panel can open before the first draw of the melee weapon.
   if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
@@ -115,6 +120,7 @@ export function bindArsenal(actor,library,...rigs) {
     const gun=slot===3?melee:actor.guns[slot];
     actor.motion.weaponId=actor.guns[slot]?.id;
     if(gun?.id) install(slot,gun);
+    actor.motion.rewind=gun?.id?installed[slot].meter:null;
   };
 }
 
