@@ -49,7 +49,7 @@ export function gatePlacement(surface,start,dir,buying,allowed) {
     otherSupport:b.box?.panel?b.box:null},kind:'gate'};
 }
 
-export function wardenKit({objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp}) {
+export function wardenKit({onAbility,objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp}) {
   const hostile=(o,p)=>p.hp>0 && p.team!==o.owner.team;
   function activate(o) {
     if(!readyToIntercept(o)) return false;
@@ -108,7 +108,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
         if(reflected(p,'magnet')) continue;
         o.bound.add(p);
         (p.kit.bindings??=new Set()).add(o);
-        p.kit.magnet=C.duration;
+        p.kit.magnet=C.duration;onAbility?.('snare',o,p);
       }
       sound('wd-bind',o);
     } else if(o.kind==='disarm') {
@@ -134,7 +134,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
     if(o.target) {
       if(t+eps>=o.triggerAt+E.delay) {
         if(hostile(o,o.target)) {
-          reveal(o.target,E.reveal);
+          reveal(o.target,E.reveal);onAbility?.('detect',o,o.target);
           alert?.(o.owner.team,'Cổng Từ phát hiện địch',o.target);
           sound('wd-scan',o);
           onFollowUp?.(o.owner,'e-detect');
@@ -159,6 +159,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
       if(at<0||at>len||y<base-.05||y>base+1.8-.44*(p.duck||0)) continue;
       o.target=p;o.triggerAt=t;o.trigger=o.partner.trigger=true;
       if(!reflected(p,'gateSlow')) p.kit.gateSlow=E.slow;
+      onAbility?.('snare',o,p);onAbility?.('device',o,p);
       sound('wd-trip',o);
       break;
     }
@@ -182,7 +183,7 @@ export function wardenKit({objects,roster,remove,covered,separated,layout,reveal
         p.kit.disarmed=X.lock;
         if(p.motion?.slot===1) p.motion.equip(p.guns?.[2]?2:3,true);
       }
-      reveal(p,X.reveal);
+      reveal(p,X.reveal);onAbility?.('detect',o,p);onAbility?.('control',o,p);onAbility?.('beam',o,p);
     }
     if(t+eps>=X.sweep) remove(o);
   }

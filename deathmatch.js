@@ -51,13 +51,13 @@ import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,tur
 import {createAnnouncer} from './announcer.js?v=rank1';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
 import {matchProfile,savedName} from './profile.js?v=names1';
-import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
+import {beginRound,recordHit,createBoard} from './scoreboard.js?v=ult1';
 import {createCombatReport} from './combat-report.js?v=glyph1';
 import {blindMap,currentRank,maps} from './player-save.js?v=missions1';
 import {seedLobby} from './ranked.js';
 import {showResults} from './results.js?v=missions1';
 import {trackMissions} from './mission-account.js';
-import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=glyph1';
+import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from './hud.js?v=ultimate1';
 import {Recoil} from './recoil.js?v=amore1';
 import {Objective,fusePulse} from './objective.js?v=support1';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js?v=half4';
@@ -1198,7 +1198,10 @@ function visibleCast(o) {
 function hud(preview) {
   board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
-  if(!solo) {showAllies();showOpponents();}
+  if(!solo) {
+    const carrier=objective?.site?null:objective?.carrier;
+    showAllies(carrier,skills.objects);showOpponents(carrier,skills.objects);
+  }
   const intermission=match?.phase==='break';
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);

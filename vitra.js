@@ -25,14 +25,14 @@ export function fieldContact(o,p,effect,inside) {
   return applied;
 }
 
-export function opticsKit({arena,blasts,roster,remove,pings,onPing,fx,sound}) {
+export function opticsKit({onAbility,arena,blasts,roster,remove,pings,onPing,fx,sound}) {
   function recall(p,o) {
     // A new fortification can occupy a previously clear return point.
     if(!arena.clear(o.x,o.z,o.y)) return false;
     fx('depart',p,1);
     Object.assign(p,{x:o.x,z:o.z,height:o.height,ground:o.ground,rise:0,plan:0});
     arena.move?.(p,0,0);
-    fx('arrive',o,1);sound('warp',o);remove(o);
+    onAbility?.('moved',o,p);fx('arrive',o,1);sound('warp',o);remove(o);
     return true;
   }
   function sweep(wave,age) {
@@ -42,7 +42,7 @@ export function opticsKit({arena,blasts,roster,remove,pings,onPing,fx,sound}) {
       const y=feet(q);
       const dy=Math.max(0,y-wave.y,wave.y-y-1.86+.44*q.duck);
       if(Math.hypot(distance(wave,q),dy)>radius+1e-8) continue;
-      wave.hit.add(q);
+      wave.hit.add(q);onAbility?.('beam',wave,q);onAbility?.('detect',wave,q);
       if(!reflected(q,'weak')) q.kit.weak=duration.weak;
       const ping={x:q.x,y,z:q.z,team:wave.owner.team,slot:q.slot,life:1};
       pings.add(ping);onPing?.(ping);

@@ -20,7 +20,7 @@ export function supplyShop(s,close,audio){
     extras:{
       infiniteReserve:true,items:shopItems,art:itemArt,count:s.count,
       price:s.price,limit:s.limit,refundPrice:s.refundPrice,refund:s.refund,
-      round:n=>s.stage.name+' · Đợt '+n+' / '+s.stage.waves.length+' · '+s.stage.waves[n-1].name,
+      round:n=>s.difficulty.name+' · '+s.stage.name+' · Đợt '+n+' / '+s.stage.waves.length+' · '+s.stage.waves[n-1].name,
       sections:[{title:'Vật phẩm',ids:['grenade','med']},{title:'Nâng cấp',ids:upgrades}]
     }
   });

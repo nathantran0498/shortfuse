@@ -210,3 +210,11 @@
 }
 #collection .showroom[data-finish=orrery-m1a] h1{background-image:linear-gradient(#fff7de 20%,#ffd391 56%,#ef8664)}
 .showroom[data-finish=orrery-m1a] .goldButton:enabled{background:linear-gradient(110deg,#ffe0a6,#ed9468)}
+
+.shopTile[data-finish^=jadestone]{--tint:171 255 208;--glow:29 166 114}
+.showroom[data-finish^=jadestone]{
+  --gold:#edce89;border-color:#9ee9bf80;
+  background:radial-gradient(ellipse at 69% 48%,#328b748f,transparent 56%),linear-gradient(120deg,#07171b,#103833 68%,#122427)
+}
+#collection .showroom[data-finish^=jadestone] h1{background-image:linear-gradient(#fffbe2 18%,#b7f6d7 58%,#6cd6ac)}
+.showroom[data-finish^=jadestone] .goldButton:enabled{background:linear-gradient(110deg,#d1fbdc,#81dcb7)}

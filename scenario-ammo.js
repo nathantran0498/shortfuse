@@ -54,7 +54,8 @@ export function ammunition(s,event,hit){
   function bullet(z,p,value,zone='body'){
     if(!p.hp||!z.hp||s.phase!=='wave'||s.collapse)return;
     const {fire,blast:power}=p.upgrades;
-    hit(z,p,value,zone);
+    const {multiplier,bonus}=s.perks.bullet(z,p,zone);
+    hit(z,p,value*multiplier,zone,null,bonus);
     if(s.collapse)return;
     if(power)blast({x:z.x,z:z.z,y:z.height+1},p,5*power,splashRadius,false);
     if(fire&&z.hp){

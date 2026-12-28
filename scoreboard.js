@@ -70,6 +70,7 @@ export function createBoard(viewer,roster,tdm=false) {
   const board=document.createElement('div');
   board.id='board';
   board.hidden=true;
+  board.classList.toggle('withEconomy',!tdm);
   document.getElementById('hud').append(board);
   const names=['Xanh','Đỏ'];
   const tables=[];
@@ -82,7 +83,8 @@ export function createBoard(viewer,roster,tdm=false) {
       table.innerHTML=`<thead><tr>
         <th scope="col"><b></b>Đội ${names[team]}</th>
         <th scope="col">K</th><th scope="col">D</th><th scope="col">A</th>
-        <th scope="col">${tdm?'Chiêu cuối':team===viewer.team?'Tiền':'Tiền đầu ván'}</th>
+        <th scope="col" class="ultColumn">Chiêu cuối</th>
+        ${tdm?'':'<th scope="col">'+(team===viewer.team?'Tiền':'Tiền đầu ván')+'</th>'}
       </tr></thead><tbody></tbody>`;
       const rows=new Map();
       for(const p of roster) if(p.team===team) {
@@ -90,7 +92,7 @@ export function createBoard(viewer,roster,tdm=false) {
         if(p===viewer) row.className='me';
         const identity=row.insertCell();
         identity.append(avatar(p.hero),p.name+' · '+p.hero);
-        for(let i=0;i<4;i++) row.insertCell();
+        for(let i=0;i<(tdm?4:5);i++) row.insertCell();
         rows.set(p,row);
       }
       board.append(table);
@@ -113,7 +115,9 @@ export function createBoard(viewer,roster,tdm=false) {
         index++;
         row.classList.toggle('out',!p.hp);
         const {kills,deaths,assists}=p.stats;
-        [kills,deaths,assists,tdm?p.kit.X+'/'+agents[p.hero].X.max:money(visibleCash(viewer,p))].forEach((value,i)=>{
+        const cost=agents[p.hero].X.max,points=p.kit.X;
+        row.cells[4].className='ultColumn'+(points>=cost?' charged':'');
+        [kills,deaths,assists,points+'/'+cost,...(tdm?[]:[money(visibleCash(viewer,p))])].forEach((value,i)=>{
           const cell=row.cells[i+1];
           if(cell.textContent!==String(value)) cell.textContent=value;
         });

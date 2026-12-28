@@ -12,7 +12,7 @@ const range=atomizerRange,halfCone=Math.cos(atomizerHalfAngle);
 const chest=q=>new Vector3(q.x,feet(q)+1.18-.34*q.duck,q.z);
 const ray=new Ray(),hit=new Vector3(),box=new Box3();
 
-export function perfumeDevices({separated,roster,targets=()=>roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect}) {
+export function perfumeDevices({onAbility,separated,roster,targets=()=>roster,objects,blocked,covered,wallHit,layout,arena,sound,reveal,remove,fx,onDetect}) {
   function scan(o) {
     const from=o.box.getCenter(new Vector3());
     o.locks??=new Map();
@@ -37,7 +37,7 @@ export function perfumeDevices({separated,roster,targets=()=>roster,objects,bloc
       if(o.age+1e-8<lock.fire) continue;
       const dir=lock.aim.sub(from).normalize();
       objects.add({kind:'oilJet',emitter:o,owner:o.owner,key:'C',x:from.x,y:from.y,z:from.z,dir,age:0,left:range});
-      sound('deploy',o);
+      sound('deploy',o);onAbility?.('device',o);
       o.locks.set(q,{next:lock.fire+3.5});
     }
   }
@@ -61,7 +61,7 @@ export function perfumeDevices({separated,roster,targets=()=>roster,objects,bloc
     if(victim) {
       if(!reflected(victim,'flash')) applyFlash(victim.kit,'atomizer',duration.flash);
       if(!victim.controlled && victim.team!==o.owner.team) {
-        reveal(victim,2);
+        reveal(victim,2);onAbility?.('control',o,victim);onAbility?.('detect',o,victim);
         // Staggered hits from a single volley share one detection call.
         const device=o.emitter;
         if(device && device.age>=(device.nextCall??0)) {

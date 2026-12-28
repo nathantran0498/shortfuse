@@ -90,6 +90,7 @@ function showProduct(root,preview,item,path,backLabel) {
   const {name,image,price,id,weapon}=item;
   const [series,model]=name.split(' - ');
   const descriptions={
+    p228:'Thanh trượt thon tròn bằng ngọc bích đánh bóng. Ánh sáng lướt trên những vân xanh sữa, từ đường mây khảm vàng đến mặt ngọc trên tay cầm.',
     m1a:'Mặt trời hổ phách trên nền gỗ óc chó sơn đỏ rượu, viền đồng hồng. Mỗi phát bắn làm tắt một trong mười hai tia nắng. Xem súng để mở các vòng quỹ đạo quanh mặt trời.',
     m700:'Trăng khảm xà cừ trên nền men xanh đêm. Năm ngôi sao trên ống ngắm cho biết số đạn còn lại. Xem súng để mở các vòng quỹ đạo và chuyển động bánh răng.',
     mp5:'Mặt B của “Summer ’93” với hai cuộn băng dưới nắp nhựa khói, cụm loa trên báng và nhãn viết tay dọc băng đạn cong. Dải đèn nhảy theo nhịp bắn và tiếng lẫy cassette.',

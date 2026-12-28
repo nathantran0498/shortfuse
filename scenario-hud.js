@@ -1,3 +1,5 @@
+import {cardSlots,cardHover} from './scenario-card-view.js';
+import {full} from './agents.js?v=options1';
 import {campaignName} from './game-labels.js';
 import {showVitals,createWeaponPanel} from './hud.js?v=outbreak1';
 import {upgrades} from './scenario-kit.js';
@@ -25,9 +27,12 @@ function levelIcons(p){
 }
 function table(s,icons){
   const row=(cells,self=false)=>'<div class="row'+(self?' self':'')+'">'+cells.map(value=>'<span>'+value+'</span>').join('')+'</div>';
-  return row(['Đặc vụ','Hạ gục','Sát thương','Cứu',...(icons?['Nâng cấp']:[])])+rankSquad(s.party).map((p,i)=>row([
+  return row(['Đặc vụ','Hạ gục','Sát thương','Cứu',...(icons?['Chiêu cuối','Nâng cấp','Thẻ']:[])])+rankSquad(s.party).map((p,i)=>row([
     '<b>#'+(i+1)+'</b><img src="'+agentIcon(p.hero)+'">'+p.hero+(p===s.me?' · Bạn':''),
-    p.kills,formatCoins(p.damage),p.saves,...(icons?['<span class="levels">'+icons.get(p)+'</span>']:[])
+    p.kills,formatCoins(p.damage),p.saves,...(icons?[
+      '<b class="ultColumn'+(p.kit.X>=full(p)?' charged':'')+'">'+p.kit.X+'/'+full(p)+'</b>',
+      '<span class="levels">'+icons.get(p)+'</span>',cardSlots(p)
+    ]:[])
   ],p===s.me)).join('');
 }
 function showReward(reward){
@@ -90,6 +95,19 @@ export function display(s,camera){
   $('pockets').innerHTML=pocketIds.map(id=>'<div data-supply="'+id+'" aria-label="'+shopItems[id].name+'"><kbd></kbd>'+itemArt(id)+'<strong></strong></div>').join('');
   $('kit').before($('pockets'));
   const icons=new Map();
+  const hover=cardHover(s);
+  function scoreboard(show){
+    const board=$('board');
+    if(show){
+      if(s.phase==='shop')for(const p of s.party)icons.set(p,levelIcons(p));
+      label('board',table(s,icons));
+    }
+    if(show===board.hidden){
+      board.hidden=!show;
+      if(show)hover.open();else hover.close();
+    }
+    if(show)hover.refresh();
+  }
   let wave,stage;
   let toast=0,banner=0,hit=0,ouch=0;
   for(const b of s.bots){
@@ -132,7 +150,7 @@ export function display(s,camera){
       for(const p of s.party)icons.set(p,levelIcons(p));
       label('upgrades',icons.get(me));
     }
-    $('board').hidden=!board;if(board)label('board',table(s,icons));
+    scoreboard(board);
     const final=s.stage.waves[s.wave].final;
     label('left',final?'Hộ vệ · '+Math.max(0,s.remaining-1):s.remaining+' còn lại');label('waves','S0'+s.stage.id+' · Đợt '+(s.wave+1)+' / '+s.stage.waves.length);label('clock',showTime(s.time));
     for(const [p,row] of rows){
@@ -172,6 +190,9 @@ export function display(s,camera){
     for(const z of s.mobs)tag(z,eye);
     for(const [p,el] of tags)if(p.team&&!s.mobs.includes(p)){tags.delete(p);el.remove();}
     showVitals(me);showWeapon(me);
+    const shield=Math.ceil(me.perk.shield+(me.perk.view?.shield||0));
+    $('cardShield').hidden=!me.hp||!shield;
+    if(shield)label('cardShield','Lá chắn +'+shield);
     $('hp').parentElement.style.setProperty('--fill',100*me.hp/me.maxHP+'%');
     label('cash',money(s.cash));label('fragCount',me.kills+' mạng');
     for(const slot of $('pockets').children){
@@ -195,7 +216,7 @@ export function display(s,camera){
     const won=s.phase==='won';
     const travel=won&&s.destination;
     if(travel)$('nextStage').textContent='Đến '+travel.name+' →';
-    label('stageName',campaignName+' &nbsp; / &nbsp; Stage 0'+s.stage.id+' &nbsp; / &nbsp; '+s.stage.name);
+    label('stageName',campaignName+' · '+s.difficulty.name+' &nbsp; / &nbsp; Stage 0'+s.stage.id+' &nbsp; / &nbsp; '+s.stage.name);
     label('verdict',won?s.stage.verdict:'Tổ đội bị hạ');
     showReward(reward);
     const status=s.campaignStart!==1?'Chơi thử · Không nhận xu<br>':reward?'Hoàn thành chiến dịch · 4 bản đồ · 16 đợt<br>':'';
@@ -206,5 +227,5 @@ export function display(s,camera){
     $('again').classList.toggle('primary',!travel);
     label('stats',table(s));
   }
-  return {update,announce,notify,damage,end,hurt(){ouch=s.time+.4;}};
+  return {update,announce,notify,damage,end,scoreboard,hurt(){ouch=s.time+.4;}};
 }

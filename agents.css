@@ -134,3 +134,9 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 #pickup.tetherWindow:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:#bfa1ff;
   transform-origin:left;transform:scaleX(var(--remaining))}
 #debuffEdges.silenced{background:linear-gradient(180deg,#eb65ff50,transparent 12%);border-top:2px dashed #ffbafaab}
+#hud #board .ultColumn{width:16%;text-align:center;font-variant-numeric:tabular-nums;padding-inline:0}
+#hud #board td.ultColumn{color:#c2d7e3}
+#hud #board .ultColumn.charged{color:#79ffcc;text-shadow:0 0 .65em #4ef7ad85}
+#hud #board.withEconomy :is(td,th):first-child{width:38%}
+#hud #board.withEconomy :is(td,th):last-child{width:21%;white-space:normal}
+#hud #board th.ultColumn{white-space:normal}

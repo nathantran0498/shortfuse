@@ -1,3 +1,11 @@
+// One preset per run. The shared waves and enemy definitions stay at Normal.
+export const difficulties=Object.freeze([
+  {id:'normal',name:'Thường',hp:1,damage:1,speed:1,interval:1},
+  {id:'hard',name:'Khó',hp:1.05,damage:1.10,speed:1.03,interval:.95},
+  {id:'nightmare',name:'Ác Mộng',hp:1.10,damage:1.20,speed:1.06,interval:.90}
+].map(Object.freeze));
+export const findDifficulty=id=>difficulties.find(level=>level.id===id);
+
 export const layout={
   bounds:[20,18],
   spawns:[[0,4],[-3.2,1.2],[3.2,1.2],[0,7.6]],

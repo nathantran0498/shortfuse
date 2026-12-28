@@ -18,13 +18,14 @@ import {captureGameShortcuts} from './game-keyboard.js';
 import {campaignName} from './game-labels.js';
 import {actionCode} from './controls.js';
 import {createSettings} from './settings.js?v=names1';
-import {chooseRoster} from './draft.js?v=outbreak1';
+import {chooseRoster} from './draft.js?v=difficulty1';
 import {savedName} from './profile.js?v=names1';
 import {createComms} from './comms.js';
 import {teamBanter} from './scenario-voices.js';
 import {createAbilityVoices} from './ability-voices.js';
 import {supplyShop} from './scenario-supplies.js';
 import {scenario,stages,types,shopItems} from './scenario-rules.js';
+import {difficulties,findDifficulty} from './scenario-stages.js';
 import {scenarioDescription} from './scenario-skills.js';
 import {keys as skillKeys,pace,agents} from './agents.js?v=options1';
 import {casting,remoteView} from './casting.js?v=pvekit1';
@@ -49,6 +50,7 @@ import {greenhouse} from './scenario-greenhouse.js';
 import {actors} from './scenario-actors.js';
 import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
+import {vectorCard} from './scenario-card-view.js';
 import {display} from './scenario-hud.js';
 import {settleScenario} from './scenario-rewards.js';
 
@@ -66,14 +68,42 @@ function resize(){
   me.aspect=camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();
 }
-const requested=new URLSearchParams(location.search).get('stage');
+const params=new URLSearchParams(location.search);
+const requested=params.get('stage');
+const difficulty=findDifficulty(params.get('difficulty'));
 const entry=stages.find(st=>String(st.id)===requested)??stages[0];
 const assets={},loader=new GLTFLoader();
 let scenery;
 function setStage(stage){
   document.body.dataset.map=stage.name;
   document.body.dataset.stage=stage.id;
-  document.title='Shortfuse · '+campaignName+' · '+stage.name;
+  document.title='Shortfuse · '+campaignName+' · '+stage.name+' · '+difficulty.name;
+}
+function showDifficulties(){
+  document.title='Shortfuse · '+campaignName+' · Chọn độ khó';
+  document.body.dataset.stage=entry.id;
+  if(entry.id>1)$('missionInfo').textContent='Chơi thử '+entry.name+' · Không nhận xu';
+  const art={normal:'walker',hard:'butcher',nightmare:'hive'};
+  const percent=value=>value===1?'Chuẩn':(value>1?'+':'−')+Math.round(Math.abs(value-1)*100)+'%';
+  $('levelChoices').innerHTML=difficulties.map((level,i)=>`
+    <a class="levelCard" data-level="${level.id}" href="scenario.html?difficulty=${level.id}${requested?'&amp;stage='+entry.id:''}">
+      <div class="levelArt" aria-hidden="true">
+        <img src="models/outbreak/${art[level.id]}.webp" alt="">
+        <i>${'<b></b>'.repeat(i+1)}</i>
+      </div>
+      <div class="levelCopy">
+        <h2>${level.name}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></h2>
+        <dl>
+          <div><dt>Máu zombie</dt><dd>${percent(level.hp)}</dd></div>
+          <div><dt>Sát thương zombie</dt><dd>${percent(level.damage)}</dd></div>
+          <div><dt>Tốc độ di chuyển</dt><dd>${percent(level.speed)}</dd></div>
+          <div><dt>Thời gian hồi chiêu</dt><dd>${percent(level.interval)}</dd></div>
+          <div><dt>Chờ giữa các nhóm</dt><dd>${percent(level.interval)}</dd></div>
+        </dl>
+      </div>
+    </a>`).join('');
+  $('route').innerHTML=stages.map(st=>`<li${st===entry?' aria-current="step"':''}><span>0${st.id}</span>${st.name}</li>`).join('');
+  $('difficulty').hidden=false;
 }
 function buildMap(){
   if(scenery){
@@ -100,23 +130,26 @@ async function deploy(){
   let draft;
   try{
     setStage(entry);
+    document.body.dataset.level=difficulty.id;
+    $('levelName').textContent=difficulty.name;
     $('failure').querySelector('a').href=location.href;
     const pick=chooseRoster(savedName()||'Người chơi',false,false,selection,{
-      size:4,mode:campaignName+' · Stage 0'+entry.id,description:scenarioDescription
+      size:4,mode:campaignName+' · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
+      back:'scenario.html'+(requested?'?stage='+entry.id:'')
     });
     const nav=document.querySelector('#draft .pickMap');
     // The lobby always starts a full campaign. Keep stage selection for test links and the offline demo.
     if(requested||location.protocol==='file:'){
-      nav.innerHTML='<b>'+(entry.id===1?campaignName:'Chơi thử · Không nhận xu')+'</b>'+stages.map(st=>
-        '<a href="scenario.html?stage='+st.id+'" '+(st===entry?'aria-current="page"':'')+'>'+
+      nav.innerHTML='<b>'+difficulty.name+(entry.id===1?'':' · Không nhận xu')+'</b>'+stages.map(st=>
+        '<a href="scenario.html?difficulty='+difficulty.id+'&amp;stage='+st.id+'" '+(st===entry?'aria-current="page"':'')+'>'+
         '<em>0'+st.id+'</em>'+st.name+'</a>').join('');
     }else{
-      nav.innerHTML='<b>'+campaignName+' · '+entry.name+'</b><span>Vượt đủ 4 màn · Nhận xu theo sát thương và thứ hạng</span>';
+      nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Vượt đủ 4 màn để nhận xu theo sát thương và thứ hạng</span>';
     }
     draft=await pick;
     selection.dispose();
     state='loading';hero=draft.picks[0][0];
-    game=scenario(hero,respond,Math.random,draft.picks[0],entry);me=game.me;eye=me;
+    game=scenario(hero,respond,Math.random,draft.picks[0],entry,difficulty.id);me=game.me;eye=me;
     game.party.forEach((p,i)=>p.name=draft.names[i]);
     skills=game.skills;
     me.model={scene:new T.Group()};me.model.scene.visible=false;
@@ -183,28 +216,51 @@ function openShop(){
   if(call)audio.preloadAnnouncement(call.name);
   game.opening=call;
 }
-deploy();
+if(difficulty)deploy();
+else showDifficulties();
 $('again').onclick=()=>location.reload();
 $('retryReward').onclick=()=>hud.end(settleScenario(game));
-$('nextStage').onclick=async()=>{
+$('nextStage').onclick=()=>{
   if(state!=='won'||!game.destination)return;
-  const next=$('nextStage'),stage=game.destination;
-  next.disabled=true;next.textContent='Đang tải '+stage.name+'…';
+  const offers=game.offerCards();
+  $('cardRoute').textContent=hero+' · '+game.stage.name+' → '+game.destination.name;
+  $('cardChoices').replaceChildren(...offers.map((c,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
+    b.onclick=()=>travel(i);
+    return b;
+  }));
+  state='cards';$('over').hidden=true;$('cardDraft').hidden=false;
+};
+async function travel(index){
+  if(state!=='cards'||!game.destination)return;
+  const stage=game.destination;
+  state='travel';
+  $('cardHeading').textContent='Đang tải '+stage.name+'…';
   try{
     await Promise.all(stage.models.filter(id=>!assets[id]).map(loadEnemy));
   }catch(err){
-    console.error(err);next.disabled=false;next.textContent='Tải lại '+stage.name+' →';return;
+    console.error(err);state='cards';$('cardHeading').textContent='Chọn lại để tải '+stage.name;return;
   }
-  if(!game.nextStage())return;
+  if(!game.nextStage(index))return;
   setStage(stage);buildMap();
   skills=game.skills;
   visual.changeArena(stage.layout,game.arena);
   caster.changeArena(game.arena,skills);
   cast.receive('travel');
-  next.disabled=false;
-  $('over').hidden=true;openShop();
-};
+  $('cardDraft').hidden=true;$('cardChoices').replaceChildren();
+  $('cardHeading').textContent='Chọn 1 trong 2 thẻ';
+  openShop();
+}
+function hideBoard(){
+  keys.delete('Tab');hud?.scoreboard(false);
+  if($('hud').classList.contains('shopping')){
+    $('hud').classList.remove('shopping');$('hud').hidden=true;
+    $('tabCursor').before($('hud'),$('cardTip'));
+  }
+}
 function release(){
+  hideBoard();
   keys.clear();drag=pressed=false;game.interact=false;scope.update(false);
   if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
@@ -217,12 +273,13 @@ function resume(){
 }
 function pause(){
   if(state!=='play')return;
-  state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+game.stage.name+' · Đợt '+(game.wave+1));
+  state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+difficulty.name+' · '+game.stage.name+' · Đợt '+(game.wave+1));
 }
 function respond(kind,p,q,amount,zone){
   cast.receive(kind,p,q);
   switch(kind){
     case 'start':
+      hideBoard();
       me.motion.reset();me.motion.equip(1,true);
       yaw=bob=step=0;pitch=-.038;eye=me;brass.clear();recoil.reset();
       shop.close();$('hud').hidden=false;
@@ -325,25 +382,34 @@ document.addEventListener('pointerlockchange',()=>{
   }else if(locked)pause();
 });
 document.addEventListener('mousemove',e=>{
-  if(state!=='play')return;
+  if(state!=='play'||keys.has('Tab'))return;
   const dx=e.movementX*settings.mouseScale(),dy=e.movementY*settings.mouseScale();
   if(!caster.turn(dx,dy,e)&&(locked||drag))turn(dx,dy);
 });
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onmousedown=e=>{
-  if(state!=='play'||![0,2].includes(e.button))return;
+  if(state!=='play'||keys.has('Tab')||![0,2].includes(e.button))return;
   if(!me.hp||me.remote)return;
   if(caster.active){if(caster.active.launch)hud.notify('');caster.click(e,yaw,pitch);return;}
   drag=true;if(e.button===0)pressed=true;
   shoot(e.button===2,false);
 };
 window.addEventListener('mouseup',e=>{drag=false;if(e.button===0)pressed=false;});
-window.addEventListener('blur',pause);
+window.addEventListener('blur',()=>{hideBoard();pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 captureGameShortcuts(()=>state);
 window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   const code=actionCode(e.code);
+  if((state==='play'||state==='shop')&&code==='Tab'){
+    e.preventDefault();pressed=drag=false;keys.add(code);
+    if(state==='shop'){
+      // The modal shop makes all nodes outside it inert, even fixed HUD layers.
+      $('shop').append($('hud'),$('cardTip'));
+      $('hud').classList.add('shopping');$('hud').hidden=false;
+    }
+    hud.scoreboard(true);return;
+  }
   if(state==='shop'&&code==='KeyB'){game.start();return;}
   if(state!=='play')return;
   if(code==='Escape'){pause();return;}
@@ -376,7 +442,10 @@ window.addEventListener('keydown',e=>{
   if(code==='KeyY'&&!scope.active&&!caster.active)inspect.begin(me.motion);
   if(['Digit1','Digit2','Digit3'].includes(code))me.motion.equip(Number(code.at(-1)));
 });
-window.addEventListener('keyup',e=>keys.delete(actionCode(e.code)));
+window.addEventListener('keyup',e=>{
+  const code=actionCode(e.code);
+  if(code==='Tab')hideBoard();else keys.delete(code);
+});
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
 function tick(dt){
   if(me.hp){
@@ -384,7 +453,7 @@ function tick(dt){
     turn(axis('ArrowRight','ArrowLeft')*dt*700,axis('ArrowDown','ArrowUp')*dt*700);
     const k=me.kit;
     if(me.remote?.kind==='drone')skills.drive(me.remote,dt,dx,dz);
-    const speed=me.remote||k.channel||k.dash||k.pulling?0:gait(me,keys,dt)*pace(me);
+    const speed=me.remote||k.channel||k.dash||k.pulling?0:gait(me,keys,dt)*pace(me)*(1+game.perks.value(me,'speed'));
     advanceJump(me,dt,audio);
     const scale=speed*dt/Math.max(1,Math.hypot(dx,dz));
     game.arena.move(me,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*scale,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*scale);

@@ -99,7 +99,7 @@ function boxFor(e) {
   return new Box3(v(e.x-w,e.y,e.z-d),v(e.x+w,e.y+e.h,e.z+d));
 }
 
-export function createSkills({roster,arena,layout={},walls,architecture,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled}) {
+export function createSkills({roster,arena,layout={},walls,architecture,objective,damage,alert,fx,sound,onCast,onDetect,onFollowUp,onInvalidPlacement,onPing,onDisabled,onAbility}) {
   const ground=arena.ground||(()=>0);
   const ceiling=installRoofCover(layout,walls);
   const ceilingField=ceiling?{ceiling}:null;
@@ -159,10 +159,10 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   const simpleSurface=architecture && mountSurface(null,walls,base);
   const gateProbe=simpleSurface && ((p,yaw,pitch,buying)=>gatePlacement(simpleSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
-  const warden=wardenKit({objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp});
-  const coda=acousticKit({surface,separated,targets,roster,objects,blasts,arena:terrain,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
-  const light=opticsKit({arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
-  const scent=perfumeDevices({separated,targets,roster,objects,blocked,covered,wallHit,layout,arena:terrain,sound,reveal,remove,fx,onDetect});
+  const warden=wardenKit({onAbility,objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp});
+  const coda=acousticKit({onAbility,surface,separated,targets,roster,objects,blasts,arena:terrain,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
+  const light=opticsKit({onAbility,arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
+  const scent=perfumeDevices({onAbility,separated,targets,roster,objects,blocked,covered,wallHit,layout,arena:terrain,sound,reveal,remove,fx,onDetect});
   let wildPreview;
   function rebuild() {
     wildPreview=null;
@@ -199,6 +199,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       else p.kit.cooldown=45;
     }
     else if(!p.kit.refills && (o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume)) p.kit.cooldown=45;
+    if(!refund&&!retiring)onAbility?.('remove',o);
     if(o.hp!==undefined && !refund) fx('break',o,.48);
   }
   // Death is a permanent outage for this placement. A device still in flight
@@ -485,14 +486,14 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     if(kind==='dash') {
       if(k.pulling) return false;
       startDash(p,yaw,target?.has?target:null);
-      useSkill(p,key);fx('dash',p,1);sound('dash',p);return true;
+      useSkill(p,key);onAbility?.('spend',{owner:p,key,kind});fx('dash',p,1);sound('dash',p);return true;
     }
     if(['reflect','calm','armor','haste','jump','boost'].includes(kind)) {
       if(p.hero==='Myth') k.mythGesture={kind,age:0};
       if(kind==='boost') k.boost=true;
       else if(kind==='jump') k.flight=duration.flight;
       else k[kind]=duration[kind];
-      useSkill(p,key);fx(kind,p,1);sound('confirm',p);return true;
+      useSkill(p,key);onAbility?.('spend',{owner:p,key,kind});fx(kind,p,1);sound('confirm',p);return true;
     }
     const o={kind,key,owner:p,x:p.x,z:p.z,y:ground(p.x,p.z)+.03,yaw,pitch:0,age:0,radius:(radii[kind]||0)*metre,
       hp:strength[kind],w:.48,h:.34,d:.48};
@@ -563,6 +564,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     }
     if(o.hp!==undefined && !o.flying && !o.box) o.box=kind==='wall'?wallBox(o):boxFor(o);
     useSkill(p,key);
+    onAbility?.('spend',o);
     if(buying) {
       o.reserved=true;
       k.placed[key]=(k.placed[key]||0)+1;
@@ -625,7 +627,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   function raiseRift(o) {
     o.age=0;
     o.barrier=wallBox(o);
-    o.barrier.transparent=true;
+    o.barrier.transparent=true;onAbility?.('device',o);
     rebuild();
     // Move straddling actors just outside the new collision plane.
     const side=v(Math.cos(o.yaw),0,-Math.sin(o.yaw));
@@ -654,7 +656,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     onDetect?.(o.owner,'x-first-detect');
     o.yaw=Math.atan2(o.x-target.x,o.z-target.z);
     o.pitch=Math.atan2(eyes(target).y-o.lens.position.y,range);
-    reveal(target,2);
+    reveal(target,2);onAbility?.('detect',o,target);
     const emitter={x:o.x,z:o.z,team:o.owner.team,slot:'echo',hp:1};
     sound(o.weapon==='usp'?'pistol':'rifle',emitter,o.weapon);
   }
@@ -800,15 +802,17 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
         const direct=forward(angle(p),p.lookPitch??p.pitch).dot(to.normalize())>.65;
         if((o.kind==='prism' && !direct) || reflected(p,'flash')) continue;
         const time=direct?duration.flash:duration.glance;
-        applyFlash(k,o.kind,time);
+        applyFlash(k,o.kind,time);onAbility?.('control',o,p);
       } else {
         if(reflected(p,'stun')) continue;
         if(k.stun<=duration.stun) k.stun=k.stunDuration=duration.stun;
+        onAbility?.('control',o,p);
         if(p.controlled || o.kind==='shockorb' || ((p.hero==='Scout'||p.hero==='Coda') && k.channel)) continue;
         k.push=v(p.x-o.x,0,p.z-o.z).normalize().multiplyScalar(12);
         p.rise=Math.max(p.rise,3.5);
       }
     }
+    onAbility?.('burst',o);
     if(!flash) {
       const wave={kind:o.kind,owner:o.owner,x:o.x,y:o.y,z:o.z,radius:o.radius,age:0,sweep:.19,duration:.48};
       blasts.add(wave);
@@ -981,6 +985,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
         }
         if(airborne && !o.flying) {
           o.age=0;
+          if(['grenade','pressure','magnet'].includes(o.kind))onAbility?.('burst',o);
           if(o.kind==='quicksand') {
             for(const q of targets()) if(q.hp && q.kind!=='camera' && fieldContact(o,q,'quicksand',inSand(q,o,ground))) q.kit.quicksand=sand.slowTime;
           }
@@ -1028,6 +1033,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
             for(const q of targets()) if(q.hp && inSurge(q,o)) {
               if(!reflected(q,'stun')) q.kit.stun=q.kit.stunDuration=surge.duration;
               if(!reflected(q,'deaf')) q.kit.deaf=q.kit.deafDuration=surge.duration;
+              onAbility?.('beam',o,q);onAbility?.('control',o,q);
             }
             fx('surge',o);
             sound('boom',o);remove(o);
@@ -1090,7 +1096,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
             if(q===p || !q.hp || o.hit.has(q) || separated(front,q)) continue;
             const hit=q.controlled?hitsDevice(o,q.box,o.traveled,to):hitsAgent(o,q,o.traveled,to);
             if(!hit) continue;
-            o.hit.add(q);
+            o.hit.add(q);onAbility?.('beam',o,q);
             if(mist) {
               if(!reflected(q,'nearsight')) {
                 q.kit.mistSight=2.5;
@@ -1102,7 +1108,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
             const resisted=reflected(q,'suppressed');
             if(!resisted) q.kit.suppressed=duration.suppressed;
             if(q.controlled) continue;
-            if(q.team!==p.team) reveal(q,1);
+            if(q.team!==p.team){reveal(q,1);onAbility?.('detect',o,q);onAbility?.('control',o,q);}
             if(resisted) continue;
             if(q.remote?.kind==='drone') remove(q.remote);
             q.remote=null;
@@ -1129,6 +1135,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
             q.x=MathUtils.lerp(o.from.x,o.x,u);q.z=MathUtils.lerp(o.from.z,o.z,u);
             if(u>=1) {
               if(!arena.clear(q.x,q.z)) {q.x=o.from.x;q.z=o.from.z;}
+              else if(distance(q,o.from)>.01)onAbility?.('moved',o,q);
               q.height=q.rise=0;remove(o);
             }
           }
@@ -1184,14 +1191,14 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
           if(!o.trigger && t>=1.25 && roster.some(q=>q.hp && q.team!==p.team && (trap
             ? distance(q,o)<=trigger && Math.abs(feet(q)-o.y)<.25
             : Math.hypot(feet(q)-ground(o.x,o.z),distance(q,o))<=trigger))) {
-            o.trigger=t+(trap?.5:2.5);
+            o.trigger=t+(trap?.5:2.5);onAbility?.('device',o);
             sound('beep',o);alert(p.team,trap?'Bẫy Ảnh đã kích hoạt':'Robot phát hiện địch',o);
           }
           if(t>=o.trigger) {
             if(trap) {
               let detected=false;
               for(const q of roster) if(q.hp && q.team!==p.team && distance(q,o)<=o.radius+1e-8) {
-                reveal(q,duration.reveal);
+                reveal(q,duration.reveal);onAbility?.('detect',o,q);
                 detected=true;
               }
               if(detected) onDetect?.(p,'e-detect');
@@ -1202,7 +1209,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
         }
         case 'lock':
           if(t>=lockDelay) {
-            for(const q of targets()) if(q.hp && q.kind!=='camera' && q.team!==p.team && zoneState(o,q).inside && !reflected(q,'slow')) q.kit.slow=duration.slow;
+            for(const q of targets()) if(q.hp && q.kind!=='camera' && q.team!==p.team && zoneState(o,q).inside && !reflected(q,'slow')) {q.kit.slow=duration.slow;onAbility?.('snare',o,q);}
             fx('pulse',o,o.radius);sound('boom',o);remove(o);
           }
           break;
@@ -1211,7 +1218,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
           o.kit.channel=Math.max(0,beams.laser.delay-o.age);
           if(t>=beams.laser.delay) {
             for(const q of roster) if(q.hp && q!==p && hitsAgent(o,q)) {
-              if(q.team!==p.team) reveal(q,duration.reveal);
+              if(q.team!==p.team){reveal(q,duration.reveal);onAbility?.('detect',o,q);onAbility?.('beam',o,q);}
               damage(q,p,q.team===p.team?65:100,o.key);
             }
             for(const other of objects) if(other.box && hitsDevice(o,other.box)) hitObject(other,100,p.team);

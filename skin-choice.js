@@ -30,7 +30,10 @@ export const orreryM700={
 export const orreryM1A={
   id:'orrery-m1a',weapon:'m1a',name:'Orrery - M1A | Sol',price:5500,model:'Orrery-M1A',image:'models/Orrery-M1A.webp'
 };
-export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A];
+export const jadestoneP228={
+  id:'jadestone-p228',weapon:'p228',name:'Jadestone - P228',price:3500,model:'Jadestone-P228',image:'models/Jadestone-P228.webp'
+};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228];
 export const newWallet=()=>({coins:0,owned:[],equipped:null});
 export const formatCoins=n=>n.toLocaleString('vi-VN');
 // Original saves store a single skin ID or null. Keep that representation

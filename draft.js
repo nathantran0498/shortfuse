@@ -112,7 +112,7 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
     <div class="teamSlots"></div></div>`;
   view.innerHTML=`
     <div class="pickTop">
-      <a href="./#modes">${icon('arrow')} Chọn chế độ</a>
+      <a href="${coop?.back??'./#modes'}">${icon('arrow')} ${coop?.back?'Đổi độ khó':'Chọn chế độ'}</a>
       <div class="pickMap">${icon('pin')}<b></b><span>${mode}</span></div>
       <div class="pickBrand"><img src="shortfuse.png" alt="Shortfuse"></div>
     </div>

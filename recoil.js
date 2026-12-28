@@ -45,7 +45,7 @@ export class Recoil {
     const profile=handling[id];
     const hip=id==='m700' && !scoped?4.5:0;
     const moving=profile.run*Math.min(1,this.speed/6.6);
-    return (hip+moving+(id===this.id?profile.bloom*this.heat:0))*(kit?.calm?.35:1);
+    return (hip+moving+(id===this.id?profile.bloom*this.heat:0))*(kit?.calm?.35:1)*(kit?.cardSpread??1);
   }
   // Only call after the trigger has actually consumed a round. The current
   // bullet uses the pre-kick aim, so tapping after recovery is accurate.
@@ -63,7 +63,7 @@ export class Recoil {
     this.age=0;
     this.startPitch=this.pitch;
     this.startYaw=this.yaw;
-    const kick=rad*(kit?.intoxicated?1.65:1);
+    const kick=rad*(kit?.intoxicated?1.65:1)*(kit?.cardKick??1);
     this.peakPitch=Math.min(profile.cap*kick,this.pitch+profile.lift*kick);
     this.peakHeat=Math.min(1,this.heat+(id==='deagle'?1:.17));
     this.step++;

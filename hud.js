@@ -9,17 +9,47 @@ function write(node,value) {
   if(node.textContent!==String(value)) node.textContent=value;
 }
 
+// Channeled ultimates finish at release. Persistent fields and devices have
+// their own lifetime. Myth's boost lives on the kit until the round resets.
+export function ultimateState(p,objects){
+  const k=p.kit;
+  if(!k)return '';
+  if(p.hero==='Myth'&&k.boost)return 'active';
+  if(!p.hp)return '';
+  if(k.channel>0)return 'active';
+  if(objects)for(const o of objects){
+    if(o.owner===p&&o.key==='X'&&!o.disabled&&(!o.kit||o.kit===k))return 'active';
+  }
+  return k.X>=agents[p.hero].X.max?'ready':'';
+}
+
 export function createTeamPortraits(element,players) {
   const faces=players.map(p=>avatar(p.hero));
   element.replaceChildren(...faces);
   element.hidden=false;
   let lastTeam;
-  const living=[];
-  return ()=>{
+  const living=[],states=[];
+  let carrierIndex=-1;
+  return (carrier,objects)=>{
+    const next=carrier?.hp?players.indexOf(carrier):-1;
+    if(next!==carrierIndex){
+      carrierIndex=next;
+      element.classList.toggle('hasCase',next>=0);
+      if(next>=0){
+        const slot=element.id==='blueMembers'?players.length-1-next:next;
+        element.style.setProperty('--carrier',String((slot+.5)/players.length));
+      }
+    }
     const team=players[0].team;
     let changed=team!==lastTeam;
     for(let i=0;i<players.length;i++) {
       const alive=players[i].hp>0;
+      const state=ultimateState(players[i],objects);
+      if(states[i]!==state){
+        faces[i].classList.toggle('ultReady',state==='ready');
+        faces[i].classList.toggle('ultActive',state==='active');
+        states[i]=state;
+      }
       if(living[i]===alive) continue;
       living[i]=alive;
       faces[i].classList.toggle('out',!alive);

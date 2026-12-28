@@ -43,7 +43,7 @@ export function squadSkills(s,units,layout,event,hit){
       new Box3(new Vector3(-w,0,Math.min(z,z+sign)),new Vector3(w,wallHeight,Math.max(z,z+sign))));
   }
   const speak=(p,key)=>event('skillVoice',p,key);
-  const skills=createSkills({roster:units,arena,layout,walls,
+  const skills=createSkills({roster:units,arena,layout,walls,onAbility:s.perks.signal,
     damage(q,p,value){if(q.team===1)hit(q,p,value);},
     onDetect:speak,onFollowUp:speak,
     onInvalidPlacement(p){if(p===me)speak(p,'invalid');},
@@ -97,6 +97,11 @@ export function squadSkills(s,units,layout,event,hit){
     if(p.remote){
       const o=p.remote;
       if(o.kind==='drone')skills.drive(o,dt,0,-1);
+      if(o.kind==='camera'){
+        o.yaw=o.base+Math.sin(o.age*2)*Math.PI/4;
+        if(target||o.age>=o.stopScan||o.disabled)p.remote=null;
+        return;
+      }
       if(target&&distance(p,target)<6||o.age>3){
         if(o.kind==='drone')skills.remove(o);
         p.remote=null;
@@ -114,6 +119,12 @@ export function squadSkills(s,units,layout,event,hit){
       if(use('X',p.hero==='Warden'?down: p.hero==='Miro'?-.58:0)){k.wait=1.75;return;}
     }
     if(p.hero==='Warden'&&owned('interceptor')&&s.mobs.some(z=>z.hp&&z.type==='spitter')&&use('Q'))return;
+    // Review the camera in safe intervals instead of leaving Miro's E unused.
+    const camera=p.hero==='Miro'&&!target&&owned('camera');
+    if(camera&&!camera.disabled&&camera.age>=(camera.nextScan??.5)){
+      camera.stopScan=camera.age+1.5;camera.nextScan=camera.age+9;
+      p.remote=camera;return;
+    }
     const satchel=owned('satchel');
     if(satchel&&target&&satchelReady(satchel)&&distance(target,satchel)<4&&!party.some(q=>q.hp&&distance(q,satchel)<4.5)){
       skills.burst(satchel);return;
@@ -157,13 +168,13 @@ export function squadSkills(s,units,layout,event,hit){
     skills.tick(dt,false);
     for(const w of skills.blasts)if(w.kind==='interrupter'){
       for(const z of s.mobs)if(z.hp&&distance(z,w)<w.radius*Math.min(1,w.age/w.sweep)&&arena.open(w,z)){
-        z.kit.suppressed=4;
+        z.kit.suppressed=4;s.perks.signal('control',w,z);
       }
     }
     for(const p of party)if(p.remote&&p.hp){
       const o=p.remote;
       for(const z of s.mobs)if(z.hp&&distance(z,o)<19&&Math.cos(face(o,z)-o.yaw)>.7&&arena.open(o,z)&&!skills.blocked(o,z,o)){
-        z.kit.reveal=2;
+        z.kit.reveal=Math.max(2,z.kit.reveal);s.perks.signal('detect',o,z);
       }
     }
   }
@@ -176,7 +187,7 @@ export function squadSkills(s,units,layout,event,hit){
       if(o.kind!=='interceptor'||o.activateAt==null||o.disabled||!o.owner.hp||o.hits.length>=Q.capacity||
         o.age-o.activateAt>=Q.duration||o.age-(o.hits.at(-1)?.at??-1)<Q.interval||!skills.canIntercept(o,at))continue;
       o.hits.push({at:o.age,to:at.sub(o).divideScalar(metre)});
-      if(o.hits.length===1)speak(o.owner,'q-first-intercept');
+      if(o.hits.length===1){speak(o.owner,'q-first-intercept');s.perks.signal('device',o);}
       event('sound','wd-zap',o);return true;
     }
     return false;

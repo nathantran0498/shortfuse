@@ -4,7 +4,15 @@ Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom, Xếp hạ
 
 ## Chiến dịch · DOCK 07, STATION, GREENHOUSE và HIVEMIND
 
-Chọn một trong 12 đặc vụ và chiến đấu cùng ba bot. Vào từ sảnh để bắt đầu chiến dịch ở **01 DOCK 07**. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
+Vào từ sảnh để bắt đầu chiến dịch ở **01 DOCK 07**. Chọn độ khó rồi chọn một trong 12 đặc vụ để chiến đấu cùng ba bot. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
+
+Độ khó áp dụng cho cả 16 đợt, bao gồm các trận đấu trùm. Có thể bấm **Đổi độ khó** khi chọn đặc vụ. Giá mua đồ, tiền thưởng mỗi mạng, cách tính xu và thời gian cảnh báo trước đòn đánh đều giữ nguyên.
+
+- **Thường** giữ nguyên các chỉ số và nhịp xuất hiện của zombie.
+- **Khó** tăng 5% máu, 10% sát thương và 3% tốc độ di chuyển của zombie. Thời gian hồi chiêu của zombie và khoảng cách thời gian giữa các nhóm giảm 5%.
+- **Ác Mộng** tăng 10% máu, 20% sát thương và 6% tốc độ di chuyển của zombie. Thời gian hồi chiêu của zombie và khoảng cách thời gian giữa các nhóm giảm 10%.
+
+### Lộ trình chiến dịch
 
 - **Stage 01 · DOCK 07** có bốn đợt với 98 zombie. Né axit của Spitter và vòng đập đất của Brute.
 - Khi đã giữ được bến, chọn **Đến STATION** trên bảng tổng kết. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $250 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
@@ -44,6 +52,14 @@ Khi mở shop, kể cả khi chuyển màn, người còn sống giữ nguyên m
 - Vượt đủ 16 đợt từ DOCK 07 đến khi hạ The Hive để nhận **1% tổng sát thương cá nhân** vào ví xu. Chỉ tính máu thực sự lấy đi của zombie và làm tròn một lần đến số xu gần nhất. Thua hoặc dừng giữa chừng không nhận xu.
 - Hạng 1 nhận thêm **25 xu**, hạng 2 thêm **15 xu**, hạng 3 thêm **10 xu**. Hạng 4 nhận phần sát thương. Nhấn Tab để xem thứ hạng của cả đội theo tổng sát thương. Nếu bằng nhau, ưu tiên số mạng hạ gục, rồi số lần cứu đồng đội, sau đó giữ thứ tự đội hình.
 - Tiền mua đồ ($), vật phẩm và nâng cấp chỉ dùng trong chiến dịch. Nhiệm vụ, lịch sử PvP và RR giữ nguyên.
+
+### Thẻ nâng cấp giữa các màn
+
+Sau DOCK 07, STATION và GREENHOUSE, mỗi người chọn **1 trong 2 thẻ** trước khi mở shop màn kế tiếp. Ba bot tự chọn riêng. Thẻ kỹ năng ghi rõ phím và tên chiêu được nâng cấp theo đặc vụ. Chẳng hạn Nổ Phụ của Myth thêm 75 sát thương trong bán kính 3,75 m khi **C – Bom Choáng** phát nổ. Thẻ kỹ năng được giữ đến hết chiến dịch, các hiệu ứng tạm kết thúc khi hết đợt.
+
+- Mỗi lượt có 25% cơ hội ô thứ hai là thẻ tiện ích dùng ngay. Có thể nhận $2.500, tăng một cấp cho hai chỉ số ngẫu nhiên khác nhau chưa đạt trần hoặc hồi đầy máu và 50 giáp.
+- Mỗi người chỉ thấy từng loại thẻ một lần trong một chiến dịch, tối đa hai thẻ cho cùng một phím.
+- Giữ **Tab** khi mua đồ hoặc chiến đấu để xem điểm chiêu cuối và ba ô thẻ của từng thành viên. Di chuột lên ô tròn để đọc thẻ. Thả Tab để quay lại điều khiển.
 
 ## Gọi bài và chuẩn bị giao tranh
 
@@ -103,7 +119,9 @@ Mỗi đặc vụ có một thẻ chân dung riêng khi chọn. Ảnh tách nề
 
 Trong TDM và Đặt Bom 5v5, chân dung hai đội quay về phía tỉ số ở giữa. Chân dung người bị hạ mờ đi và sáng lại khi hồi sinh hoặc bắt đầu ván mới.
 
-Giữ **Tab** trong TDM hoặc Đặt Bom 5v5 để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và điểm chiêu cuối trong TDM hoặc tiền trong Đặt Bom. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Trong Đặt Bom, tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
+Trên thanh đặc vụ hai đội, biểu tượng **C4** nằm dưới người đang giữ bom. Nền vàng trong báo chiêu cuối đã sẵn sàng. Nền xanh ngọc báo đang vận sức hoặc chiêu còn hiệu lực. Riêng Myth giữ nền xanh ngọc từ lúc kích hoạt đến hết ván.
+
+Giữ **Tab** trong TDM, Đặt Bom hoặc Xếp hạng để xem tỉ số, số mạng hạ (K), số lần bị hạ (D), số hỗ trợ (A) và điểm chiêu cuối của cả hai đội. Chế độ đặt bom có thêm cột tiền. Mỗi đội được xếp theo ACS hiện tại từ cao xuống thấp, tính cả ván đang chơi. Chỉ bảng cuối trận hiển thị số ACS. Thả phím để đóng bảng. Trong Đặt Bom, tiền đội mình cập nhật trực tiếp. Tiền đối thủ được ghi nhận trước khi mua đồ đầu ván và giữ nguyên đến ván sau.
 
 K/D/A cộng dồn trong trận. Nếu bạn gây sát thương rồi đồng đội hạ mục tiêu trước khi mục tiêu hồi sinh, bạn nhận một hỗ trợ. Trong Đặt Bom, tiền nằm ngay trên thanh đạn ở góc dưới bên phải.
 

@@ -13,7 +13,7 @@ const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
 const cone=Math.cos(aftershock.halfAngle);
 
-export function acousticKit({surface,separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
+export function acousticKit({onAbility,surface,separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
     if(!noises.has(kind) || !roster.includes(p) || !p.hp) return;
@@ -23,7 +23,7 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       if(o.kind!=='sensor'||!o.owner.hp||!o.active||o.reserved||o.disabled||o.owner.team===p.team||source.distanceTo(o)>sensor.range||separated?.(source,o)) continue;
       if([...pings].some(mark=>mark.team===o.owner.team && mark.slot===p.slot)) continue;
       const ping={x:at.x,y:at.y,z:at.z,team:o.owner.team,slot:p.slot,life:1};
-      pings.add(ping);onPing?.(ping);
+      pings.add(ping);onPing?.(ping);onAbility?.('device',o);onAbility?.('detect',o,p);
       if(!o.reported) {
         o.reported=true;
         onDetect?.(o.owner,'e-first-detect');
@@ -144,7 +144,7 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
       if(t>=o.path.fuseAt) {
         const wave={kind:o.kind,owner:o.owner,x:o.x,y:o.y,z:o.z,seen:new Set(),
           age:o.age-dt-o.path.fuseAt,radius:interrupter.radius,sweep:interrupter.sweep,duration:interrupter.sweep+.2};
-        blasts.add(wave);
+        blasts.add(wave);onAbility?.('burst',o);
         fx('pulse',wave,wave.radius);sound('boom',o);remove(o);
       }
     } else if(o.kind==='sensor') {
@@ -168,7 +168,7 @@ export function acousticKit({surface,separated,objects,blasts,roster,targets=()=
         // Only enemies emit marks, but anyone still on a mark takes the shock.
         if(!q.hp) continue;
         if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=aftershock.height) && q.kit.stun<2.25 && !reflected(q,'stun'))
-          q.kit.stun=q.kit.stunDuration=2.25;
+          {q.kit.stun=q.kit.stunDuration=2.25;onAbility?.('control',o,q);onAbility?.('beam',o,q);}
       }
       for(const mark of o.marks) fx('pulse',{kind:'aftershock',x:mark.x,y:mark.y+.06,z:mark.z},o.radius);
       sound('boom',o);remove(o);

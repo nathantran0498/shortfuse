@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {scenario,stages} from '../scenario-rules.js';
+import {agents,full,heroes,keys} from '../agents.js';
+import {agentCards,dealCards,awardCard} from '../scenario-cards.js';
+import {shopItems,upgrades} from '../scenario-kit.js';
+import {kindOf} from '../skills.js';
+import {ultimateState} from '../hud.js';
+
+const get=(p,id,key)=>agentCards(p.hero).find(c=>c.id===id&&(!key||c.key===key));
+function play(hero){
+  const s=scenario(hero,()=>{},()=>.42);
+  s.start();
+  for(const b of s.bots)b.kit.wait=b.fireIn=999;
+  return s;
+}
+function step(s,t){for(let i=0;i<Math.round(60*t);i++)s.tick(1/60);}
+
+test('Each personal pool binds its copy and effect to a real native ability, for all human and bot slots',()=>{
+  const ids=new Set();
+  let seed=3;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const hero of heroes){
+    const cards=agentCards(hero);
+    for(const c of cards){
+      ids.add(c.id);
+      assert.equal(c.agent,hero);
+      if(c.key){
+        assert.equal(c.skill,c.key+' - '+agents[hero][c.key].name);
+        assert(c.body.includes(c.skill));
+        assert(!c.body.includes('undefined'));
+      }else assert(c.id>=56);
+    }
+    const p=scenario(hero).me;
+    for(let i=0;i<100;i++){
+      p.seenCards.clear();p.cards=[];
+      for(let j=1;j<=3;j++){
+        const [a,b]=dealCards(p,random,stages.slice(j));
+        assert(a.key&&a.key!=='X'&&a.key!==b.key);
+        assert(a.group!==b.group&&a.id!==b.id);
+        for(const c of [a,b]){
+          assert(cards.includes(c)&&!p.seenCards.has(c.id));
+          if(c.key)assert(p.cards.filter(o=>o.key===c.key).length<2);
+          p.seenCards.add(c.id);
+        }
+        p.cards.push(random()<.5?a:b);
+      }
+    }
+  }
+  assert.equal(ids.size,59);
+});
+
+test('Transfers offer a stable pair, award one personal card per member and retire all six offers after three transfers',()=>{
+  const s=scenario('Myth',()=>{},()=>.42,['Myth','Warden','Bruma','Coda']);
+  assert.equal(s.offerCards(),null);
+  for(let i=0;i<3;i++){
+    s.phase='won';s.cleared=4;
+    const pair=s.offerCards();
+    assert.equal(pair,s.offerCards());
+    assert(!s.nextStage());assert(!s.nextStage(2));
+    assert(s.nextStage(1));assert(!s.nextStage(1));
+    assert.equal(s.me.cards[i],pair[1]);
+    for(const p of s.party){
+      assert.equal(p.cards.length,i+1);
+      assert.equal(p.cards[i].agent,p.hero);
+      assert.equal(p.seenCards.size,2*(i+1));
+    }
+  }
+  s.phase='won';assert.equal(s.offerCards(),null);assert(!s.nextStage(0));
+  assert.equal(scenario('Myth').me.cards.length,0);
+});
+
+test('Utility cards pay once, select two different uncapped stats and avoid useless rewards',()=>{
+  const {me:p}=scenario('Vitra'),cash=p.cash;
+  const rng=()=>0;
+  awardCard(p,get(p,56),rng);assert.equal(p.cash,cash+2500);
+  for(const id of upgrades)p.upgrades[id]=shopItems[id].prices.length;
+  p.upgrades.rapid--;p.upgrades.blast--;
+  awardCard(p,get(p,57),rng);
+  assert.deepEqual(p.cards[1].stats,['rapid','blast']);
+  assert.equal(p.upgrades.blast,3);assert.equal(p.upgrades.rapid,3);
+  p.hp=4;p.maxHP=220;
+  awardCard(p,get(p,58),rng);assert.equal(p.hp,220);assert.equal(p.armor,50);
+  p.seenCards.add(56);
+  assert(dealCards(p,rng).every(c=>c.key));
+});
+
+test('Nổ Phụ fires once at the actual Myth C burst, damages only zombies within 3.75 and does not scale with gun upgrades',()=>{
+  const s=play('Myth'),p=s.me;
+  p.cards.push(get(p,0));p.upgrades.damage=5;
+  assert.match(p.cards[0].body,/C - Bom Choáng/);
+  step(s,2.1);
+  const [a,b]=s.mobs;
+  Object.assign(a,{x:0,z:-3.74});Object.assign(b,{x:0,z:-3.76});
+  const obj={owner:p,kind:'flash',key:'C',x:0,y:1,z:0};
+  const health=s.party.map(q=>q.hp);
+  s.skills.burst(obj);
+  s.perks.signal('burst',obj);
+  assert.equal(a.maxHP-a.hp,75);assert.equal(b.hp,b.maxHP);
+  assert.equal(p.damage,75);assert.deepEqual(s.party.map(q=>q.hp),health);
+});
+
+test('Vitra E movement card waits for actual recall, short-lived benefits reset separately from cards',()=>{
+  const s=play('Vitra'),p=s.me;
+  p.cards.push(get(p,4));
+  assert(s.skills.cast(p,'E',0,0));step(s,.75);
+  assert.equal(p.kit.cardKick,1);p.z-=2;
+  assert(s.skills.cast(p,'E',0,0));step(s,.12);
+  assert.equal(p.kit.cardKick,.6);assert.equal(p.kit.cardSpread,.8);
+  s.perks.reset();
+  assert.equal(p.kit.cardKick,1);assert.equal(p.cards.length,1);
+});
+
+test('Myth X triggers its healing card immediately and stays active past all timed effects',()=>{
+  const s=play('Myth'),p=s.me;
+  p.cards.push(get(p,31,'X'),get(p,55));
+  p.hp=20;p.kit.regen=60;p.kit.X=full(p);
+  assert.equal(ultimateState(p),'ready');
+  assert(s.skills.cast(p,'X',0,0));assert.equal(p.kit.X,0);
+  assert.equal(s.perks.value(s.bots[0],'haste'),.12);
+  step(s,4.1);assert.equal(p.hp,40);
+  step(s,2.1);
+  assert.equal(s.perks.value(s.bots[0],'haste'),0);
+  assert.equal(ultimateState(p,s.skills.objects),'active');
+});
+
+test('Every native Q/C/E/X can run with its matching cards attached, without affecting other agents’ cast counts',()=>{
+  for(const hero of heroes)for(const key of keys){
+    const s=play(hero),p=s.me,kind=kindOf(p,key),wall=['atomizer','camera','rift','gate'].includes(kind);
+    p.cards.push(...agentCards(hero).filter(c=>c.key===key));
+    if(wall)p.z=2;
+    p.kit.X=full(p);
+    assert(s.skills.cast(p,key,wall?-Math.PI/2:0,wall?-.15:-.45,false,kind==='tether'?p:{x:0,z:-5}),hero+key);
+    assert.equal(p.castCounts[key],1,hero+key);
+    if(key==='X')assert.equal(ultimateState(p,s.skills.objects),'active',hero);
+    step(s,7);
+    assert(s.party.every(q=>Number.isFinite(q.hp+q.x+q.z+q.damage)));
+    assert(s.bots.every(q=>!Object.keys(q.castCounts).length));
+  }
+});
