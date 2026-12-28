@@ -1,5 +1,5 @@
 import {handsBusy} from '../agents/hand-actions.js';
-import {currentGun,guns} from './loadout.js';
+import {currentGun,guns,magazineSize} from './loadout.js';
 
 // The spent case stays with the M700 until the bolt opens, even when
 // switching weapons interrupts the shot before the extraction frame.
@@ -8,7 +8,7 @@ export const boltEjection=.345;
 export function reload(p) {
   if(p.kit?.disarmed && p.motion.slot===1 || p.kit?.dash || handsBusy(p)) return;
   const {motion}=p, item=p.guns[motion.slot];
-  if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<currentGun(p).capacity)
+  if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<magazineSize(p,currentGun(p)))
     motion.play(item.slot===1?'AKReload':'Reload');
 }
 
@@ -49,7 +49,7 @@ export function advanceWeapon(p,dt,speed=0,travel) {
     p.onEject?.(gun.id);
   }
   if(loading && !motion.reloading) {
-    const count=Math.min(gun.capacity-item.ammo,item.reserve);
+    const count=Math.min(magazineSize(p,gun)-item.ammo,item.reserve);
     item.ammo+=count;
     item.reserve-=count;
   }
@@ -63,7 +63,7 @@ export function refillInventory(p) {
     if(!item) continue;
     const gun=guns[item.id];
     delete item.spentCase;
-    item.ammo=gun.capacity;
+    item.ammo=magazineSize(p,gun);
     item.reserve=gun.reserve;
   }
 }

@@ -8,14 +8,14 @@ Từ sảnh, chọn **Chiến dịch → OUTBREAK → độ khó**. Chọn một
 
 Độ khó áp dụng cho cả 16 đợt, bao gồm các trận đấu trùm. Có thể bấm **Đổi độ khó** khi chọn đặc vụ. Giá mua đồ, tiền thưởng mỗi mạng, cách tính xu và thời gian cảnh báo trước đòn đánh đều giữ nguyên.
 
-- **Thường** giữ nguyên các chỉ số và nhịp xuất hiện của zombie.
-- **Khó** tăng 5% máu, 10% sát thương và 3% tốc độ di chuyển của zombie. Thời gian hồi chiêu của zombie và khoảng cách thời gian giữa các nhóm giảm 5%.
-- **Ác Mộng** tăng 10% máu, 20% sát thương và 6% tốc độ di chuyển của zombie. Thời gian hồi chiêu của zombie và khoảng cách thời gian giữa các nhóm giảm 10%.
+Chọn **Thường**, **Khó** hoặc **Ác Mộng**. Mức cao hơn có bầy đông hơn, các nhóm xuất hiện sát nhau hơn và đặc vụ cần thêm thời gian hồi kỹ năng cơ bản. Các con số về đội hình và máu trùm dưới đây áp dụng cho mức Thường.
 
 ### Lộ trình chiến dịch
 
+Sau mỗi đợt thắng, **Wave [x] completed!** hiện cùng đồng hồ đếm ngược 5 giây. Số đợt tính từ 1 đến 4 trên mỗi bản đồ. Trong 5 giây này bạn vẫn có thể di chuyển, ngắm bắn, nạp đạn, dùng kỹ năng, vật phẩm và cứu đồng đội. Hết giờ, cửa hàng mở cho đợt kế tiếp. Riêng đợt 4 chuyển sang bảng tổng kết, sau đó đội chọn thẻ nếu còn màn tiếp theo. Khi cả đội bị hạ, bảng kết quả hiện ngay.
+
 - **Stage 01 · DOCK 07** có bốn đợt với 98 zombie. Né axit của Spitter và vòng đập đất của Brute.
-- Khi đã giữ được bến, chọn **Đến STATION** trên bảng tổng kết. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $250 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
+- Khi đã giữ được bến, chọn **Đến STATION** trên bảng tổng kết. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $1.500 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
 - **Stage 02 · STATION** có bốn đợt với 145 zombie. Ra khỏi vòng độc của Bloater, nấp sau cột để tránh tiếng rít làm chậm và giảm thính giác của Screamer. Tiếng rít còn khiến zombie gần đó chạy nhanh hơn. Né sang bên khi Butcher giơ đao. Khi còn nửa máu, hắn gầm lên và vung đao thường xuyên hơn.
 - Từ đợt thứ hai ở STATION, ray nháy vàng trong 2,4 giây trước khi có điện trong 2 giây. Rời đường ray hoặc nhảy đúng lúc. Dụ zombie vào vùng điện để hạ chúng. Đội vẫn nhận tiền cho các mạng do ray điện hạ, nhưng không ai nhận thêm điểm X.
 - **Stage 03 · GREENHOUSE** có bốn đợt với 172 zombie. Rời vòng cam trước khi Leap chạm đất. Stalker ngụy trang khi cách bạn hơn 4,5 m. Bắn trúng hoặc dùng kỹ năng trinh sát để lộ vị trí của nó. Khi thấy vệt tím, né sang bên. Stalker Alpha còn nửa máu sẽ tung hai cú lao liên tiếp.
@@ -32,19 +32,28 @@ Từ sảnh, chọn **Chiến dịch → OUTBREAK → độ khó**. Chọn một
 
 Khi mở shop, kể cả khi chuyển màn, người còn sống giữ nguyên máu. Đồng đội đang gục đứng dậy với 50% máu tối đa. Khi một người ngã trong đợt, đến gần và giữ **F** trong 2 giây để cứu. Nếu cả đội cùng ngã, màn chơi kết thúc.
 
-- Mỗi người bắt đầu chiến dịch với $900. Mỗi lần chuyển đợt, tiền thưởng tính theo màn sắp vào. Màn 1 cộng $200, màn 2 cộng $250, màn 3 cộng $350 và màn 4 cộng $500. Khi đổi bản đồ, chỉ cộng một lần. Tổng thưởng chuyển đợt là $5.000 qua 15 lần, bao gồm ba lần đổi bản đồ.
+- Mỗi người bắt đầu chiến dịch với $900. Trong từng màn, cả đội nhận tiền sau đợt 1, 2 và 3. Khi đổi màn, mỗi người chỉ nhận thưởng vào màn mới. Tổng cộng mỗi người nhận $11.150 qua 15 lần chuyển đợt.
+
+  | Màn | Mỗi lần chuyển đợt trong màn | Khi vào từ màn trước |
+  | --- | ---: | ---: |
+  | DOCK 07 | $150 | — |
+  | STATION | $200 | $1.500 |
+  | GREENHOUSE | $300 | $2.500 |
+  | HIVEMIND | $400 | $4.000 |
+
 - Khi một zombie bị hạ, cả bốn người đều nhận đủ tiền thưởng vào ví riêng. Walker cho $10, Runner $25, Spitter $35, Leap $40, Bloater $50, Stalker $55, Screamer $60, Brute $80, Butcher $90 và Stalker Alpha $100. The Hive cùng hộ vệ tự gục khi boss chết không cho tiền mua đồ. Xu thưởng khi hoàn thành chiến dịch được tính riêng.
 - Trong cửa hàng giữa các đợt, mua súng, giáp, nâng cấp và vật phẩm. Nhấn **B** để vào đợt. Đạn dự trữ vô hạn, bấm **R** để thay băng sớm.
-- Trên thanh vũ khí có năm biểu tượng nâng cấp theo thứ tự bên dưới. Giữ **Tab** để xem cấp của cả đội. Cấp đã mua giữ đến hết chiến dịch. Bot ưu tiên túi cứu thương khi yếu máu, để dành tiền lên cấp và mua lựu đạn khi sắp gặp bầy đông. Mỗi bot tự hồi máu khi cần, ném đón đường bầy zombie và đổi vị trí khi bắn nếu có đường an toàn.
+- Trên thanh vũ khí có sáu biểu tượng nâng cấp theo thứ tự bên dưới. Giữ **Tab** để xem cấp của cả đội. Cấp đã mua giữ đến hết chiến dịch. Bot ưu tiên túi cứu thương khi yếu máu, để dành tiền lên cấp và mua lựu đạn khi sắp gặp bầy đông. Mỗi bot tự hồi máu khi cần, ném đón đường bầy zombie và đổi vị trí khi bắn nếu có đường an toàn.
   - **Sát thương** tăng 20% sát thương trực tiếp mỗi cấp. Giá lần lượt $650, $1.000, $1.800, $3.000 và $5.250.
   - **Máu** tăng 30 HP tối đa và hồi 30 HP mỗi cấp. Giá $500, $750, $1.250, $2.000 và $3.750.
   - **Tốc độ bắn** tăng 10% mỗi cấp với giá $500, $1.250 và $3.000. Thời gian nạp đạn giữ nguyên.
+  - **Đạn Dự Trữ** tăng sức chứa mỗi băng của cả hai súng thêm 10% theo từng cấp, tối đa 50%. Số viên làm tròn theo sức chứa gốc. Giá lần lượt $500, $750, $1.250, $2.000 và $3.750.
   - **Đạn lửa** gây 3, 6 hoặc 9 sát thương mỗi 0,5 giây trong 2 giây. Giá $1.250, $3.000 và $6.000. Bắn tiếp làm mới thời gian cháy của người bắn. Các nguồn lửa từ nhiều đồng đội được tính riêng.
   - **Đạn nổ** gây thêm 5, 10 hoặc 15 sát thương lên mục tiêu và zombie trong bán kính 1,6 m. Giá $1.250, $3.000 và $6.000. Có thể dùng cùng Đạn lửa. Sát thương phụ không kích hoạt thêm vụ nổ.
 - Cả đội giữ số túi cứu thương và lựu đạn chưa dùng qua mọi đợt và lần chuyển màn trong cùng chiến dịch. Ô vật phẩm hiển thị số lượng đang mang. Chỉ có thể hoàn món vừa mua trong đợt hiện tại.
 - **4 · Lựu đạn bộc phá** giá $400. Mỗi người mang tối đa 1 quả. Nếu còn lựu đạn từ đợt trước, cửa hàng sẽ khóa mua cho đến khi bạn dùng hết. Chuột trái để ném, chuột phải để cất. Sau khi chạm đất 1,25 giây, lựu đạn gây 150 sát thương cố định lên zombie trong vòng 3,5 m. Vật chắn chặn sát thương. Người ném và đồng đội luôn an toàn.
 - **5 · Túi cứu thương** giá $300, hồi 60 HP và mang tối đa 3 túi.
-- Mỗi đặc vụ giữ đủ **Q, C, E, X**. Q, C, E đầy ở đầu mỗi đợt, từng lượt dùng hồi sau 20 giây. Riêng Cổng Từ bắt đầu hồi khi bị phá. X khởi đầu với 3 điểm và nhận thêm 2 khi chuyển đợt. Mỗi người được 1 điểm X khi tự hạ đủ 5 zombie thường hoặc hạ 1 boss. Mạng lẻ được giữ qua các đợt và màn. Hạ boss không làm mất số mạng lẻ.
+- Mỗi đặc vụ giữ đủ **Q, C, E, X**. Q, C, E đầy ở đầu mỗi đợt, từng lượt dùng hồi theo độ khó. Riêng Cổng Từ bắt đầu hồi khi bị phá. X khởi đầu với 3 điểm và nhận thêm 2 khi chuyển đợt. Mỗi người được 1 điểm X khi tự hạ đủ 5 zombie thường hoặc hạ 1 boss. Mạng lẻ được giữ qua các đợt và màn. Hạ boss không làm mất số mạng lẻ.
 - Khi bạn hoặc đồng đội tung kỹ năng, đặc vụ phát câu thoại tương ứng. Chiêu cuối dùng bản thu dành cho phe mình. Thoại dừng khi đặc vụ gục.
 - Trong X của Amoré, cả đội chỉ bị Cận Thị khi còn trong vùng hương. Chỉ kẻ địch bị Hoang Tưởng.
 - Dùng chuột trái để tung hoặc đặt thiết bị. Với bản đồ chiến thuật, chọn điểm bằng chuột trái và xác nhận bằng chuột phải. Dùng lại phím kỹ năng để thoát drone hoặc camera. Bấm F để kéo dây neo của Suture khi không đứng gần người cần cứu.
@@ -53,13 +62,13 @@ Khi mở shop, kể cả khi chuyển màn, người còn sống giữ nguyên m
 - Hạng 1 nhận thêm **25 xu**, hạng 2 thêm **15 xu**, hạng 3 thêm **10 xu**. Hạng 4 nhận phần sát thương. Nhấn Tab để xem thứ hạng của cả đội theo tổng sát thương. Nếu bằng nhau, ưu tiên số mạng hạ gục, rồi số lần cứu đồng đội, sau đó giữ thứ tự đội hình.
 - Tiền mua đồ ($), vật phẩm và nâng cấp chỉ dùng trong chiến dịch. Nhiệm vụ, lịch sử PvP và RR giữ nguyên.
 
-### Thẻ nâng cấp giữa các màn
+### Thẻ nâng cấp chiến dịch
 
-Sau DOCK 07, STATION và GREENHOUSE, mỗi người chọn **1 trong 2 thẻ** trước khi mở shop màn kế tiếp. Ba bot tự chọn riêng. Thẻ kỹ năng ghi rõ phím và tên chiêu được nâng cấp theo đặc vụ. Chẳng hạn Nổ Phụ của Myth thêm 75 sát thương trong bán kính 3,75 m khi **C – Bom Choáng** phát nổ. Thẻ kỹ năng được giữ đến hết chiến dịch, các hiệu ứng tạm kết thúc khi hết đợt.
+Trước shop đầu trận và mỗi lần chuyển sang màn tiếp theo, mỗi người chọn **1 trong 2 thẻ**, tối đa 4 thẻ trong chiến dịch. Ba bot tự chọn riêng. Thẻ kỹ năng ghi rõ phím và tên chiêu được nâng cấp theo đặc vụ. Chẳng hạn Nổ Phụ của Myth thêm 75 sát thương trong bán kính 3,75 m khi **C – Bom Choáng** phát nổ. Thẻ kỹ năng được giữ đến hết chiến dịch, các hiệu ứng tạm kết thúc khi hết đợt.
 
 - Mỗi lượt có 25% cơ hội ô thứ hai là thẻ tiện ích dùng ngay. Có thể nhận $2.500, tăng một cấp cho hai chỉ số ngẫu nhiên khác nhau chưa đạt trần hoặc hồi đầy máu và 50 giáp.
 - Mỗi người chỉ thấy từng loại thẻ một lần trong một chiến dịch, tối đa hai thẻ cho cùng một phím.
-- Giữ **Tab** khi mua đồ hoặc chiến đấu để xem điểm chiêu cuối và ba ô thẻ của từng thành viên. Di chuột lên ô tròn để đọc thẻ. Thả Tab để quay lại điều khiển.
+- Giữ **Tab** khi mua đồ hoặc chiến đấu để xem điểm chiêu cuối và bốn ô thẻ của từng thành viên. Di chuột lên ô tròn để đọc thẻ. Thả Tab để quay lại điều khiển.
 
 ## Gọi bài và chuẩn bị giao tranh
 
@@ -303,9 +312,9 @@ Vào [DOCK](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi phase kế
 | 2 | MP5, M1A, M700 | Nhẹ, 25 điểm |
 | 3 | AK-47, Remington ACR | Nặng, 50 điểm |
 
-Hai nhà kho ở hai đầu cảng đều có ba cửa. Rào chắn đạn cả hai chiều và chỉ cho đội chủ nhà đi qua. Bạn hồi sinh sau 2,5 giây với 100 máu, giáp của phase và đầy lượt Q, C, E. Ra khỏi nhà để dùng kỹ năng. Mỗi lượt đã dùng hồi độc lập sau **20 giây**. Điểm **X** tích lũy xuyên suốt trận đến khi dùng chiêu cuối.
+Hai nhà kho ở hai đầu cảng đều có ba cửa. Rào chắn đạn cả hai chiều. Rời nhà rồi, bạn chỉ trở lại khi hồi sinh hoặc bắt đầu phase mới. Bạn hồi sinh sau 2,5 giây với 100 máu, giáp của phase và đầy lượt Q, C, E. Ra khỏi nhà để dùng kỹ năng. Mỗi lượt đã dùng hồi độc lập sau **20 giây**. Điểm **X** tích lũy xuyên suốt trận đến khi dùng chiêu cuối.
 
-TDM trên DOCK không dùng tiền. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
+TDM trên DOCK không dùng tiền. Tất cả súng có đạn dự trữ vô hạn và cần nạp lại khi hết băng. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
 
 - **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng ở cả ba sân. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với USP-Silencer, P228, Desert Eagle, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. B.M93R, MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.

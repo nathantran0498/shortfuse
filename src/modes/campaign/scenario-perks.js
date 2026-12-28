@@ -1,7 +1,7 @@
 // Effects are local to one campaign. A wave owns its timers and effects,
 // while cards and actual purchases stay with the agent across transfers.
 import {distance} from '../../maps/arena.js';
-import {guns} from '../../weapons/loadout.js';
+import {guns,magazineSize} from '../../weapons/loadout.js';
 import {types,attacks} from './scenario-stages.js';
 import {inCyclone} from '../../agents/bruma/bruma.js';
 
@@ -98,7 +98,7 @@ export function wavePerks(s,hit,event){
     if(has(p,4,'E')){buff(q,'kick',4,.4);buff(q,'spread',4,.2);}
     if(has(p,5,'E')){
       const gun=q.guns[q.motion?.slot]??q.guns[1];
-      const size=guns[gun.id].capacity;
+      const size=magazineSize(q,guns[gun.id]);
       gun.ammo=Math.min(size,gun.ammo+Math.ceil(size*.3));
     }
     if(has(p,6,'E'))for(const z of nearby(q,3)){

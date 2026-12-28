@@ -30,6 +30,10 @@ export const store={
 };
 export const money=value=>value.toLocaleString('vi-VN')+'$';
 export const currentGun=p=>guns[p.guns[p.motion.slot]?.id];
+// OUTBREAK levels are personal. Never change a shared weapon definition.
+export function magazineSize(p,gun){
+  return Math.round(gun.capacity*(10+(p.upgrades?.magazine??0))/10);
+}
 export function freshGun(id) {
   const {slot,capacity,reserve}=guns[id];
   return {id,slot,ammo:capacity,reserve};

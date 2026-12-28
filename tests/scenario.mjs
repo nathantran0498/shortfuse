@@ -107,7 +107,7 @@ test('Play all waves, keep upgrades, count one bounty per kill, empty wave entit
     }
     assert.equal(s.phase,i<3?'shop':'won');
     assert.equal(s.remaining,0);assert.equal(s.mobs.length,0);assert.equal(s.pools.length,0);
-    if(i===0){assert.equal(s.cash,665);assert(!s.buy('m700'));}
+    if(i===0){assert.equal(s.cash,615);assert(!s.buy('m700'));}
     if(i===1){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
   }
   assert.equal(seen.size,4);assert.equal(s.kills,total);assert.equal(s.cleared,4);
@@ -193,7 +193,7 @@ test('Old custom numeric controls survive the addition of quick slots',()=>{
 test('Upgrades have independent price ladders, exact undo and no cross-wave refunds',()=>{
   const s=sim('Warden');
   s.me.cash=12000;
-  for(const [id,costs] of [['health',[500,750,1250,2000,3750]],['damage',[650,1000,1800,3000,5250]],['rapid',[500,1250,3000]],['fire',[1250,3000,6000]],['blast',[1250,3000,6000]]]){
+  for(const [id,costs] of [['health',[500,750,1250,2000,3750]],['magazine',[500,750,1250,2000,3750]],['damage',[650,1000,1800,3000,5250]],['rapid',[500,1250,3000]],['fire',[1250,3000,6000]],['blast',[1250,3000,6000]]]){
     for(const cost of costs){
       const before=s.cash;
       assert.equal(s.price(id),cost);assert(s.buy(id));

@@ -1,4 +1,4 @@
-import {guns,store,freshGun,clearArmor} from '../../weapons/loadout.js';
+import {store,freshGun,clearArmor} from '../../weapons/loadout.js';
 import {startKit,agents} from '../../agents/agents.js';
 
 export const stages=[
@@ -35,7 +35,9 @@ export class TeamDeathmatch {
   }
   equip(p,id) {
     if(!this.live || !this.stage.weapons.includes(id)) return false;
-    p.guns={[guns[id].slot]:freshGun(id)};
+    const item=freshGun(id);
+    item.reserve=Infinity;
+    p.guns={[item.slot]:item};
     p.bolt=p.cooldown=0;
     return true;
   }

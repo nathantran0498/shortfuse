@@ -62,7 +62,7 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   s.me.kit.X=4;s.me.hp=45;s.bots[0].hp=0;
   assert(s.nextStage());assert(!s.nextStage());
   assert.equal(s.stage,station);assert.equal(s.phase,'shop');assert.equal(s.wave,0);assert.equal(s.cleared,0);
-  assert.equal(s.time,t);assert.equal(s.cash,cash+250);assert.equal(s.me.kit.X,6);
+  assert.equal(s.time,t);assert.equal(s.cash,cash+1500);assert.equal(s.me.kit.X,6);
   assert.notEqual(s.arena,before);assert.notEqual(s.skills,kit);assert.equal(s.arena.ceiling(0,0),6.4);
   assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.equal(s.bots[0].hp,Math.ceil(beforeRevive/2)+s.bots[0].maxHP-beforeRevive);
@@ -76,12 +76,12 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   assert.equal(s.destination,stages[2]);
   const gateCash=s.cash;
   assert(s.nextStage());assert.equal(s.stage,stages[2]);
-  assert.equal(s.cash,gateCash+350);assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
+  assert.equal(s.cash,gateCash+2500);assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   clearStage(s);
   assert.equal(s.kills,415);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,415);
   const earned=s.cash;
-  assert.equal(s.destination,stages[3]);assert(s.nextStage());assert.equal(s.cash,earned+500);
+  assert.equal(s.destination,stages[3]);assert(s.nextStage());assert.equal(s.cash,earned+4000);
   assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   assert.equal(s.limit('health'),5);assert.equal(s.limit('med'),3);

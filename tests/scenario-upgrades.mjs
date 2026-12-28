@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
+import {reload,advanceWeapon} from '../src/weapons/inventory.js';
+import {guns,magazineSize} from '../src/weapons/loadout.js';
 import {demolition} from '../src/modes/campaign/scenario-ammo.js';
 import {demolitionModel} from '../src/modes/campaign/scenario-grenade.js';
 import {distance} from '../src/maps/arena.js';
@@ -36,7 +38,7 @@ test('Each teammate gets the full bounty even if a different agent finishes the 
 });
 test('All 16 shops preserve squad supplies across waves and maps. Only new purchases can be refunded',()=>{
   const s=squad();
-  const bonuses=[200,200,200,250,250,250,250,350,350,350,350,500,500,500,500,0];
+  const bonuses=[150,150,150,1500,200,200,200,2500,300,300,300,4000,400,400,400,0];
   const bounties=[215,440,550,515,785,920,1150,1035,935,1235,1440,1185,1110,1315,1415,0];
   assert(s.buy('med'));assert(s.buy('med'));assert(!s.buy('med'));
   for(const p of s.bots)Object.assign(p,{med:3,grenade:1});
@@ -229,7 +231,7 @@ test('Emergency first aid, upgrade savings and one grenade per bot are independe
   const [saving,urgent,rich]=s.bots;
   Object.assign(saving,{cash:600,med:0,grenade:0});
   Object.assign(urgent,{cash:550,med:0,hp:32,grenade:0});
-  Object.assign(rich,{cash:2400,med:0,grenade:0});
+  Object.assign(rich,{cash:2450,med:0,grenade:0});
   equipBots(s);
   assert.equal(saving.cash,600);assert.equal(saving.grenade,0);
   assert.equal(urgent.cash,250);assert.equal(urgent.med,1);
@@ -277,4 +279,29 @@ test('Bots throw at a group, leave an isolated target alone and avoid duplicatin
   assert.equal(s.grenades[0].owner,throws[0]);assert.equal(throws[0].grenade,0);
   assert.equal(s.bots.reduce((n,p)=>n+p.grenade,0),2);
   assert.equal(s.me.grenade,0);
+});
+
+test('Magazine upgrades apply to both slots and reloads, independently of bot levels and unmodified gun data',()=>{
+  for(let level=0;level<=5;level++){
+    const s=squad(),p=s.me,b=s.bots[0];
+    for(let i=0;i<level;i++)assert(s.buy('magazine'));
+    if(level===5)assert(!s.buy('magazine'));
+    assert(s.buy('ak'));assert(s.buy('bm93r'));
+    b.upgrades.magazine=5-level;
+    start(s);
+    for(const slot of [1,2]){
+      const item=p.guns[slot],expected=Math.round((slot===1?25:15)*(10+level)/10);
+      assert.equal(item.ammo,expected);
+      p.motion={slot,play(){this.reloading=true;},advance(){this.reloading=false;}};
+      item.ammo=expected-1;
+      reload(p);assert(p.motion.reloading);
+      advanceWeapon(p,1/60);
+      assert.equal(item.ammo,expected);assert.equal(item.reserve,Infinity);
+      reload(p);assert(!p.motion.reloading);
+    }
+    b.guns[1].ammo=0;b.loading=.05;step(s,8);
+    assert.equal(b.guns[1].ammo,45-3*level);
+    assert.equal(magazineSize({},guns.ak),25);
+    assert.equal(guns.bm93r.capacity,15);
+  }
 });

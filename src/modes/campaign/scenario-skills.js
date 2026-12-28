@@ -23,12 +23,12 @@ export function scenarioDescription(hero,key){
   const cost=key==='X'?a.max+' điểm':a.max+' lượt';
   return '<div class="skillCopy"><b>'+a.name+' · '+cost+'</b><p>'+(changes[hero]?.[key]??a.text)+'</p></div>';
 }
-export function equipWave(p){
+export function equipWave(p,refillSeconds=20){
   const points=p.kit.X??3;
   startKit(p,true,false);
   const k=p.kit;
   for(const key of keys)k[key]=key==='X'?points:agents[p.hero][key].max;
-  k.refillSeconds=20;k.refills={Q:[],C:[],E:[]};k.wait=.4+p.slot*.45;
+  k.refillSeconds=refillSeconds;k.refills={Q:[],C:[],E:[]};k.wait=.4+p.slot*.45;
   p.remote=null;p.lookYaw=0;p.lookPitch=0;p.casting=0;
 }
 const face=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);

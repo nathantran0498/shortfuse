@@ -159,7 +159,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   const simpleSurface=architecture && mountSurface(null,walls,base);
   const gateProbe=simpleSurface && ((p,yaw,pitch,buying)=>gatePlacement(simpleSurface,eyes(p),forward(yaw,pitch),
     buying,pos=>insideGate(p.team,pos.z)));
-  const warden=wardenKit({onAbility,objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp});
+  const warden=wardenKit({onAbility,objects,roster,remove,covered,separated,layout,arena,reveal,sound,alert,onFollowUp});
   const coda=acousticKit({onAbility,surface,separated,targets,roster,objects,blasts,arena:terrain,ground,walls,layout,covered,sound,fx,remove,onPing,onDisabled,onDetect});
   const light=opticsKit({onAbility,arena,blasts,roster,remove,pings:coda.pings,onPing,fx,sound});
   const scent=perfumeDevices({onAbility,separated,targets,roster,objects,blocked,covered,wallHit,layout,arena:terrain,sound,reveal,remove,fx,onDetect});
@@ -616,7 +616,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     const o=tetherFor(p);
     if(!o || !p.hp || p.kit.suppressed || !o.target.hp || !arena.clear(o.x,o.z)) return false;
     const q=o.target;
-    if(q.kit.dash || q.kit.channel) return false;
+    if(q.kit.dash || q.kit.channel || arena.respectsBase?.(q,o.z)===false) return false;
     objective?.interrupt(q);
     q.remote=null;q.kit.pulling=true;
     o.from=vec(q);o.age=0;o.progress=0;
@@ -636,7 +636,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       for(const delta of [.41,-.41,.6,-.6]) {
         const shift=(Math.sign(offset)||1)*delta-offset;
         const x=q.x+side.x*shift,z=q.z+side.z*shift;
-        if(arena.clear(x,z,feet(q))) {q.x=x;q.z=z;break;}
+        if(arena.respectsBase?.(q,z)!==false && arena.clear(x,z,feet(q))) {q.x=x;q.z=z;break;}
       }
     }
     alert(o.owner.team,'Vết rách phát hiện địch',o);
@@ -1134,7 +1134,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
             const u=MathUtils.smoothstep(o.progress,0,.32);
             q.x=MathUtils.lerp(o.from.x,o.x,u);q.z=MathUtils.lerp(o.from.z,o.z,u);
             if(u>=1) {
-              if(!arena.clear(q.x,q.z)) {q.x=o.from.x;q.z=o.from.z;}
+              if(!arena.clear(q.x,q.z) && arena.respectsBase?.(q,o.from.z)!==false) {q.x=o.from.x;q.z=o.from.z;}
               else if(distance(q,o.from)>.01)onAbility?.('moved',o,q);
               q.height=q.rise=0;remove(o);
             }

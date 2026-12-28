@@ -173,13 +173,14 @@ export async function deploy({entry,difficulty,requested}){
     shop=supplyShop(game,()=>{if(state==='shop')game.start();},audio);
     draft.progress(96,entry.name+' · Vượt 4 đợt và hạ '+types[entry.boss].name+'.');
     await draft.finish();draft.close();
-    openShop();requestAnimationFrame(frame);
+    showCards();requestAnimationFrame(frame);
   }catch(err){
     console.error(err);draft?.close();$('failure').hidden=false;
     $('failure').querySelector('p').textContent='Không tải được sân. '+err.message;
   }
 }
 function openShop(){
+  $('cardDraft').hidden=true;$('cardChoices').replaceChildren();
   state='shop';
   shop.open(game.wave+1);
   const call=banter();
@@ -189,17 +190,24 @@ function openShop(){
 $('again').onclick=()=>location.reload();
 $('retryReward').onclick=()=>hud.end(settleScenario(game));
 $('nextStage').onclick=()=>{
-  if(state!=='won'||!game.destination)return;
+  if(state==='won'&&game.destination)showCards();
+};
+function showCards(){
   const offers=game.offerCards();
-  $('cardRoute').textContent=hero+' · '+game.stage.name+' → '+game.destination.name;
+  const opening=game.phase==='cards';
+  $('cardHeading').textContent='Chọn 1 trong 2 thẻ';
+  $('cardRoute').textContent=hero+' · '+game.stage.name+(opening?'':' → '+game.destination.name);
   $('cardChoices').replaceChildren(...offers.map((c,i)=>{
     const b=document.createElement('button');
     b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
-    b.onclick=()=>travel(i);
+    b.onclick=()=>{
+      if(!opening)return travel(i);
+      if(state==='cards'&&game.pickOpeningCard(i))openShop();
+    };
     return b;
   }));
   state='cards';$('over').hidden=true;$('cardDraft').hidden=false;
-};
+}
 async function travel(index){
   if(state!=='cards'||!game.destination)return;
   const stage=game.destination;
@@ -216,8 +224,6 @@ async function travel(index){
   visual.changeArena(stage.layout,game.arena);
   caster.changeArena(game.arena,skills);
   cast.receive('travel');
-  $('cardDraft').hidden=true;$('cardChoices').replaceChildren();
-  $('cardHeading').textContent='Chọn 1 trong 2 thẻ';
   openShop();
 }
 function hideBoard(){
@@ -259,11 +265,27 @@ function respond(kind,p,q,amount,zone){
         voices.interaction(actor,name,.94);
       }
       break;
+    case 'waveComplete':
+      previous=performance.now();
+      // Bank a completed campaign even if the player exits during the countdown.
+      if(game.wavePlan.final)settleScenario(game);
+      hud.announce('');
+      $('waveResult').textContent='Wave '+game.cleared+' completed!';
+      $('waveNext').textContent=game.cleared===game.stage.waves.length?'Xem tổng kết':'Mở cửa hàng';
+      $('waveSeconds').textContent=game.intermission;
+      $('waveComplete').hidden=false;
+      audio.play('confirm');
+      break;
     case 'end':
+      $('waveComplete').hidden=true;
       caster.cancel();visual.clear();ordnance.clear();
-      state=game.phase;release();$('hud').hidden=true;voices.reset();audio.resetRound();
-      if(state==='shop'){openShop();audio.play('confirm');}
-      else{hud.end(settleScenario(game));$('over').hidden=false;audio.play(state==='won'?'confirm':'stormWarning');}
+      state=game.phase;
+      release();$('hud').hidden=true;voices.reset();audio.resetRound();
+      if(state==='shop')openShop();
+      else{
+        hud.end(settleScenario(game));$('over').hidden=false;
+        if(state==='lost')audio.play('stormWarning');
+      }
       break;
     case 'spawn':
       if(p.type==='hive'){hud.announce('THE HIVE  /  TRẬN CUỐI');audio.play('hiveDown');}
@@ -415,7 +437,7 @@ window.addEventListener('keyup',e=>{
   if(code==='Tab')hideBoard();else keys.delete(code);
 });
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
-function tick(dt){
+function tick(dt,elapsed){
   if(me.hp){
     const {x,z}=me,dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
     turn(axis('ArrowRight','ArrowLeft')*dt*700,axis('ArrowDown','ArrowUp')*dt*700);
@@ -439,15 +461,24 @@ function tick(dt){
     inspect.advance(me.motion,dt,scope.active||caster.active||me.remote||handsBusy(me));
     brass.update(dt);
   }
-  game.tick(dt);
+  game.tick(dt,elapsed);
   if(state==='play')voices.advance(dt);
 }
-function frame(now){
+function frame(){
   requestAnimationFrame(frame);
   if(state!=='play')return;
-  const dt=T.MathUtils.clamp((now-previous)/1000,.00001,.2);previous=now;
-  for(let left=dt;left>1e-7&&state==='play';left-=1/60)tick(Math.min(left,1/60));
+  // Cap physics work on slow frames, but count all unpaused time towards the shop.
+  const now=performance.now(),elapsed=(now-previous)/1000;previous=now;
+  const dt=T.MathUtils.clamp(elapsed,.00001,.2);
+  for(let left=dt;left>1e-7&&state==='play';left-=1/60){
+    const step=Math.min(left,1/60);
+    tick(step,left===dt?elapsed:0);
+  }
   if(state!=='play')return;
+  if(game.intermission){
+    const seconds=Math.ceil(game.intermission);
+    if(Number($('waveSeconds').textContent)!==seconds)$('waveSeconds').textContent=seconds;
+  }
   sync();cast.update(dt,eye);animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'));swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering)hands.position.y-=.37*caster.active.gesture.dip;
   const effects=viewKit(eye),limit=limitedSight(eye)?sand.sight:0;

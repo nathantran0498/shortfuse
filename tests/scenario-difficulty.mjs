@@ -25,7 +25,7 @@ test('A new campaign uses Normal unless a valid preset was chosen',()=>{
     const {s,z}=encounter(level);
     const id=['hard','nightmare'].includes(level)?level:'normal';
     assert.equal(s.difficulty.id,id);
-    assert.equal(z.hp,{normal:175,hard:184,nightmare:193}[id]);
+    assert.equal(z.hp,{normal:175,hard:201,nightmare:254}[id]);
     assert.equal(z.speed,2.06*{normal:1,hard:1.03,nightmare:1.06}[id]);
     assert.equal(s.party.length,4);
     assert.equal(s.me.maxHP,100);
@@ -47,7 +47,7 @@ test('Melee and acid scale, while special attacks retain their warning and impac
     assert.equal(boss.z.action.name,'GroundSlam');
     assert.equal(boss.z.action.impact,attacks.GroundSlam.impact);
     assert.equal(boss.z.action.duration,attacks.GroundSlam.duration);
-    assert.equal(boss.z.special,5*level.interval);
+    assert.equal(boss.z.special,5*level.special);
   }
 });
 
@@ -68,7 +68,7 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
     let hiveHP=0,cleared=0;
     const s=scenario('Warden',(kind,z)=>{
       if(kind!=='spawn')return;
-      assert.equal(z.hp,Math.round(types[z.type].hp*level.hp));
+      assert.equal(z.hp,Math.round(types[z.type].hp*(z.type==='hive'?level.hiveHP:level.hp)));
       assert.equal(z.maxHP,z.hp);
       if(z.type==='hive')hiveHP=z.hp;
     },()=>.46,null,stages[0],level.id);
@@ -88,12 +88,12 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
       if(s.destination)assert.equal(settleScenario(s),null);
     }while(s.nextStage());
     assert.equal(cleared,16);
-    assert.equal(s.kills,566);
+    assert.equal(s.kills,{normal:566,hard:677,nightmare:850}[level.id]);
     assert.equal(settleScenario(s).total,Math.round(s.me.damage/100)+25);
     return {time:s.time,hiveHP,cash:s.cash};
   });
-  assert.deepEqual(results.map(r=>r.hiveHP),[22000,23100,24200]);
-  assert.equal(new Set(results.map(r=>r.cash)).size,1);
+  assert.deepEqual(results.map(r=>r.hiveHP),[22000,27500,38500]);
+  assert(results[0].cash<results[1].cash&&results[1].cash<results[2].cash);
   assert(results[0].time>results[1].time&&results[1].time>results[2].time);
 });
 
@@ -126,5 +126,80 @@ test('Old campaign links preserve the selected test stage when changing difficul
     const next=campaignRoute(new URL(outbreakURL(back.requested,difficulties[2]),'https://example.test/').search);
     assert.equal(next.entry,stage);
     assert.equal(next.difficulty.id,'nightmare');
+  }
+});
+
+test('Only ordinary enemies are reinforced. All stage waves and Hive calls use the same plan as the shop',()=>{
+  for(const [level,count,interval,guards] of [['normal',1,1,18],['hard',1.2,.9,22],['nightmare',1.5,.7,27]]){
+    for(const stage of stages){
+      const s=scenario('Scout',undefined,()=>.5,null,stage,level);
+      for(const [i,w] of stage.waves.entries()){
+        s.wave=i;
+        const plan=s.wavePlan;
+        const bosses=letters=>letters.join('').replace(/[^bkaq]/g,'');
+        const fixed=bosses(w.groups);
+        assert.equal(bosses(plan.groups),fixed);
+        assert.equal(plan.total,Math.round((w.total-fixed.length)*count)+fixed.length);
+        assert.equal(plan.interval,w.interval*interval);
+        if(w.final){
+          assert.equal(plan.maxAdds,guards);
+          assert.equal(plan.guards.join('').length,guards);
+          assert.equal(bosses(plan.guards),'');
+        }
+      }
+    }
+  }
+});
+
+test('Group start times accelerate while charges for the entire party take 20, 25 or 40 seconds',()=>{
+  for(const [level,gap,refill] of [['normal',4.7,20],['hard',4.23,25],['nightmare',3.29,40]]){
+    const times=[];
+    const s=scenario('Bastion',kind=>{if(kind==='spawn')times.push(s.clock);},()=>.5,null,stages[0],level);
+    s.start();
+    for(const p of s.party)assert.equal(p.kit.refillSeconds,refill);
+    assert(s.skills.cast(s.me,'E',0,0,false,{x:0,z:0}));
+    for(let i=0;i<refill*60-1;i++)s.skills.advance(1/60);
+    assert.equal(s.me.kit.E,1);
+    s.skills.advance(1/60);assert.equal(s.me.kit.E,2);
+    step(s,390);
+    assert(Math.abs(times[s.wavePlan.groups[0].length]-times[0]-gap)<.017);
+  }
+});
+
+test('The Hive uses its own damage multiplier, including Quake, without stacking normal zombie damage',()=>{
+  for(const [id,factor] of [['normal',1],['hard',1.2],['nightmare',1.4]]){
+    const s=scenario('Scout',undefined,()=>.5,null,stages[3],id);
+    s.wave=s.cleared=3;s.start();
+    for(const p of s.bots)p.kit.wait=p.fireIn=999;
+    step(s,103);
+    const boss=s.mobs[0],hp=s.me.hp;
+    Object.assign(boss,{action:null,recover:0,target:s.me,rethink:99,phase:1,x:0,z:s.me.z-3});
+    step(s,1);assert.equal(boss.action.name,'Quake');
+    step(s,75);assert(Math.abs(s.me.hp-(hp-58*factor))<.001);
+  }
+});
+
+test('A clear stays playable for five seconds at every difficulty, then pays once and opens the next shop',()=>{
+  for(const {id} of difficulties){
+    const events=[];
+    const s=scenario('Scout',kind=>events.push(kind),()=>.5,null,stages[0],id);
+    s.start();
+    while(!s.intermission&&s.clock<50){
+      for(const z of s.mobs)if(z.hp)s.hit(z,s.me,9999);
+      s.tick(1/30);
+    }
+    const cash=s.cash;
+    assert.equal(s.intermission,5);assert.equal(s.wave,0);assert.equal(s.cleared,1);
+    assert(!s.buy('med'));assert(!s.start());
+    s.me.hp=30;assert(s.use('med'));assert.equal(s.me.hp,90);
+    assert(s.skills.cast(s.me,'Q',0,0));
+    step(s,299);
+    assert.equal(s.phase,'wave');assert.equal(s.cash,cash);
+    step(s,1);
+    assert.equal(s.phase,'shop');assert.equal(s.wave,1);assert.equal(s.cash,cash+150);
+    assert.equal(s.intermission,0);assert(!s.skills.objects.size);
+    step(s,360);
+    assert.equal(events.filter(k=>k==='waveComplete').length,1);
+    assert.equal(events.filter(k=>k==='end').length,1);
   }
 });

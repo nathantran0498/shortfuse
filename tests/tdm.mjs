@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {TeamDeathmatch} from '../src/modes/pvp/tdm.js';
 import {agents,heroes,useSkill,tickKit,pointFor,full} from '../src/agents/agents.js';
 import {guns,newAccount} from '../src/weapons/loadout.js';
+import {advanceWeapon,reload} from '../src/weapons/inventory.js';
 import {createArena} from '../src/maps/arena.js';
 import {createBarriers} from '../src/maps/barriers.js';
 import {startDash,advanceDash} from '../src/agents/speare/speare.js';
@@ -62,12 +63,22 @@ test('Free phase weapons, ammunition and armor apply on every life. The ultimate
       assert.equal(game.equip(p,id),allowed.includes(id));
       if(!allowed.includes(id)) continue;
       assert.deepEqual(Object.keys(p.guns),[String(guns[id].slot)]);
-      p.guns[guns[id].slot].ammo=0;
+      const item=p.guns[guns[id].slot];
+      assert.equal(item.reserve,Infinity);
+      p.motion={slot:item.slot,play(){this.reloading=true;},advance(){this.reloading=false;}};
+      for(let i=0;i<6;i++){
+        item.ammo=0;reload(p);assert(p.motion.reloading);
+        advanceWeapon(p,1/60);
+        assert.equal(item.ammo,guns[id].capacity);
+        assert.equal(item.reserve,Infinity);
+      }
+      item.ammo=0;
       p.armor=0;
       useSkill(p,'C');
       game.spawn(p);
       assert.equal(p.guns[guns[id].slot].id,id);
       assert.equal(p.guns[guns[id].slot].ammo,guns[id].capacity);
+      assert.equal(p.guns[guns[id].slot].reserve,Infinity);
       assert.equal(p.kit.X,game.phase);
       assert.equal(p.kit.C,2);
       assert.equal(p.armor,armor);
@@ -110,7 +121,7 @@ test('Every hero gets full basic abilities with independent 20-second charge tim
   }
 });
 
-test('Both Port bases allow allied passage, block hostile jumps and dashes, and stop shots in either direction',()=>{
+test('Both Port bases allow exits only, block jumps and dashes back in, and stop shots in either direction',()=>{
   const {bounds,baseLine}=layout;
   const covers=createBarriers(new Group(),bounds[0],null,[baseLine,-baseLine]).cover();
   const p={hp:100,kit:{},height:0};
@@ -123,6 +134,13 @@ test('Both Port bases allow allied passage, block hostile jumps and dashes, and 
     arena.move(p,0,-sign*7);
     assert(!arena.inBase(p));
     arena.move(p,0,sign*7);
+    assert(!arena.inBase(p));
+    assert.equal(arena.next(p,arena.spawn(team,slot)),undefined);
+    p.height=2;
+    startDash(p,team?0:Math.PI);
+    advanceDash(p,arena,.25);
+    assert(!arena.inBase(p));
+    Object.assign(p,arena.spawn(team,slot),{height:0});
     assert(arena.inBase(p));
     for(const dir of [1,-1]) {
       const ray=new Ray(new Vector3(p.x,1.6,sign*baseLine-dir*4),new Vector3(0,0,dir));

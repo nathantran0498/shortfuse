@@ -28,7 +28,7 @@ export function fieldContact(o,p,effect,inside) {
 export function opticsKit({onAbility,arena,blasts,roster,remove,pings,onPing,fx,sound}) {
   function recall(p,o) {
     // A new fortification can occupy a previously clear return point.
-    if(!arena.clear(o.x,o.z,o.y)) return false;
+    if(!arena.clear(o.x,o.z,o.y) || arena.respectsBase?.(p,o.z)===false) return false;
     fx('depart',p,1);
     Object.assign(p,{x:o.x,z:o.z,height:o.height,ground:o.ground,rise:0,plan:0});
     arena.move?.(p,0,0);

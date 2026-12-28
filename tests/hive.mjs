@@ -119,7 +119,8 @@ test('Chest multiplier stacks once with upgrades. The collapse cancels adds and 
   assert(s.collapse);assert.equal(s.kills,1);assert.equal(p.kills,1);assert.equal(s.cash,cash);
   assert(!s.remaining);assert(s.mobs.every(z=>!z.hp));assert(!s.use('grenade'));
   step(s,1.64);assert.equal(s.phase,'wave');
-  step(s,.2);assert.equal(s.phase,'won');assert.equal(s.cleared,4);assert(!s.nextStage());
+  step(s,.2);assert(s.intermission>4.9);assert.equal(s.phase,'wave');
+  step(s,5);assert.equal(s.phase,'won');assert.equal(s.cleared,4);assert(!s.nextStage());
   assert(!s.mobs.length&&!s.skills.objects.size&&!s.collapse);
   assert.equal(events.filter(k=>k==='collapse').length,1);
   const again=sim();assert(!again.collapse&&!again.kills&&!again.wave);

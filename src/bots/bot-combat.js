@@ -25,7 +25,7 @@ export function findCover(p,enemy,map,roster) {
     for(let i=-5;i<=5;i++) {
       const a=away+i*Math.PI/8;
       const q={x:p.x+radius*Math.cos(a),z:p.z+radius*Math.sin(a)};
-      if(!map.clear(q.x,q.z) || map.inBase({...q,team:1-p.team}) ||
+      if(!map.clear(q.x,q.z) || map.respectsBase?.(p,q.z)===false ||
          !map.open(p,q,.33) || !sheltered(map,q,enemy)) continue;
       if(roster.some(ally=>ally!==p && ally.hp && ally.team===p.team &&
         (distance(q,ally)<.8 || (ally.brain?.cover && distance(q,ally.brain.cover)<.8)))) continue;

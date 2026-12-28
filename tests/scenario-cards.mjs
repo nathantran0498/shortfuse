@@ -34,7 +34,7 @@ test('Each personal pool binds its copy and effect to a real native ability, for
     const p=scenario(hero).me;
     for(let i=0;i<100;i++){
       p.seenCards.clear();p.cards=[];
-      for(let j=1;j<=3;j++){
+      for(let j=0;j<=3;j++){
         const [a,b]=dealCards(p,random,stages.slice(j));
         assert(a.key&&a.key!=='X'&&a.key!==b.key);
         assert(a.group!==b.group&&a.id!==b.id);
@@ -50,10 +50,15 @@ test('Each personal pool binds its copy and effect to a real native ability, for
   assert.equal(ids.size,59);
 });
 
-test('Transfers offer a stable pair, award one personal card per member and retire all six offers after three transfers',()=>{
+test('The opening draw and three transfers each offer two choices, retiring eight and keeping four per agent',()=>{
   const s=scenario('Myth',()=>{},()=>.42,['Myth','Warden','Bruma','Coda']);
+  const opening=s.offerCards();
+  assert.equal(opening,s.offerCards());
+  assert(!s.start());assert(!s.buy('med'));assert(!s.pickOpeningCard(2));
+  assert(s.pickOpeningCard(0));assert(!s.pickOpeningCard(1));
+  assert.equal(s.me.cards[0],opening[0]);assert.equal(s.phase,'shop');
   assert.equal(s.offerCards(),null);
-  for(let i=0;i<3;i++){
+  for(let i=1;i<4;i++){
     s.phase='won';s.cleared=4;
     const pair=s.offerCards();
     assert.equal(pair,s.offerCards());

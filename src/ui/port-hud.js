@@ -23,7 +23,7 @@ export function createPortHud(game,player,choose) {
         b.type='button';
         b.innerHTML=`<span><kbd data-key-code="Digit${i+1}">${keyLabel('Digit'+(i+1))}</kbd>${g.name}</span>
           <img alt="" src="assets/textures/${id}.webp?v=black1">
-          <small>${g.damage.body} sát thương thân <b>${g.capacity} / ${g.reserve}</b></small>`;
+          <small>${g.damage.body} sát thương thân <b>${g.capacity} / ∞</b></small>`;
         b.onclick=()=>choose(id);
         return b;
       }));

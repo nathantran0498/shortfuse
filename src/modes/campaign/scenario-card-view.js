@@ -1,4 +1,5 @@
 import {icon} from './scenario-card-art.js';
+import {stages} from './scenario-stages.js';
 import {agents} from '../../agents/agents.js';
 import {skillIcon} from '../../ui/agent-symbols.js';
 
@@ -97,10 +98,10 @@ export function vectorCard(o){
 
 const sockets=new WeakMap();
 export function cardSlots(p){
-  // A player's hand only grows between stages. Damage totals can change every frame.
+  // One card per stage. Damage totals can change every frame.
   const cached=sockets.get(p);
   if(cached?.count===p.cards.length)return cached.html;
-  const slots=Array.from({length:3},(_,i)=>{
+  const slots=Array.from({length:stages.length},(_,i)=>{
     const c=p.cards[i];
     if(!c)return '<i class="cardSocket" aria-label="Chưa chọn"></i>';
     return '<i class="cardSocket filled" data-member="'+p.slot+'" data-card="'+i+'" style="--tone:'+c.tint+'" aria-label="'+c.title+' · '+c.body+'"><svg viewBox="0 0 100 100">'+icon(c.id,c.tint)+'</svg></i>';
@@ -132,7 +133,7 @@ export function cardHover(s){
     if(!card)return;
     const w=tip.offsetWidth,h=tip.offsetHeight;
     const row=target.parentElement.getBoundingClientRect();
-    // Keep all three slots visible when moving between them.
+    // Keep all slots visible when moving between them.
     tip.style.left=Math.max(4,row.right+14+w>innerWidth?row.left-w-12:row.right+10)+'px';
     tip.style.top=Math.max(4,Math.min(row.top+(row.height-h)*.5,innerHeight-h-6))+'px';
   }

@@ -1,7 +1,7 @@
 import {campaignName,maps} from '../core/game-labels.js';
 import {keyLabel} from '../core/controls.js';
 import {agents,purchaseSkill,refundSkill} from '../agents/agents.js';
-import {guns,store,money,offer,refundItem,refundPrice} from '../weapons/loadout.js';
+import {guns,store,money,offer,refundItem,refundPrice,magazineSize} from '../weapons/loadout.js';
 import {agentIcon} from './avatars.js';
 import {skillIcon} from './skill-icons.js';
 
@@ -200,7 +200,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       ${item.key?spec('target','Sử dụng','Phím '+keyLabel('Digit'+item.key)):
         spec('wallet','Giá từng cấp',item.prices.slice(0,extras.limit(id)).map(money).join(' · '))}`:gun?`
       <h3>Sát thương</h3>${damageTable(gun)}
-      ${spec('ammo','Băng / Dự trữ',gun.capacity+' / '+(extras?.infiniteReserve?'∞':gun.reserve))}
+      ${spec('ammo','Băng / Dự trữ',magazineSize(player,gun)+' / '+(extras?.infiniteReserve?'∞':gun.reserve))}
       ${spec('rate','Tốc độ bắn',number(gun.rate)+' phát/s')}
       ${spec('target',modes[gun.mode],gun.mode==='auto'?'Giữ chuột':'Nhấn từng phát')}`:
       `<h3>Bảo vệ</h3>

@@ -1544,7 +1544,7 @@ window.onkeydown=e=>{
   if(code==='KeyB') {
     if(tdm) {
       if(arena.inBase(player)) openPortPicker();
-      else notify('Về nhà để đổi súng');
+      else notify('Chờ hồi sinh để đổi súng');
     } else if(match && !match.buying) notify('Đã hết giờ mua đồ');
     else openShop();
   }

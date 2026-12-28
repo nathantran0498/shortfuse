@@ -5,11 +5,14 @@ const radius = .33;
 export const feet=p=>(p.ground||0)+p.height;
 function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=>0,roof,overhead},roster=[]) {
   const inBase=p=>!!baseLine && (p.team?-p.z:p.z)>=baseLine;
-  // Only the owning team may cross the threshold, even while airborne.
+  // A spawn places the agent inside. After crossing out, even a partial step
+  // through the barrier must keep moving out until the whole body is clear.
   function respectsBase(p,z) {
     if(!baseLine) return true;
     const team=p.team??p.owner?.team;
-    return team===undefined || (team?z:-z)<=baseLine-radius;
+    if(team===undefined)return true;
+    const sign=team?-1:1,home=p.z*sign,to=z*sign;
+    return to>=-baseLine+radius && (home>=baseLine || to<=Math.max(baseLine-radius,home));
   }
   function ceiling(x,z) {
     if(overhead) return overhead(x,z);
@@ -128,6 +131,13 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
   // A shortest path between two legal buy positions can leave spawn and
   // re-enter it. Restrict every intermediate corner, not just the last step.
   function region(a,b) {
+    // Geometry queries between map points have no team. Only actors need
+    // directional access checks, both on the goal and on intermediate turns.
+    if(!respectsBase(a,b.z)) return;
+    if(baseLine && (a.team??a.owner?.team)!==undefined && Math.abs(a.z)<baseLine) {
+      if(!regions.has('field')) regions.set('field',graph(nodes.filter(q=>Math.abs(q.z)<=baseLine-radius)));
+      return regions.get('field');
+    }
     if(!limits) return full;
     let low=-Infinity,high=Infinity;
     for(const gate of limits) {
@@ -257,7 +267,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,inBase,patrol,setGates,perchAt,dropPoint};
+  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,inBase,respectsBase,patrol,setGates,perchAt,dropPoint};
 }
 
 // Rebuild the visibility graph only when a temporary wall appears or falls.

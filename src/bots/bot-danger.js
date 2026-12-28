@@ -48,7 +48,7 @@ function exitPoint(p,hazards,map,roster,mission) {
     const x=-Math.sin(angle),z=-Math.cos(angle);
     for(const r of [1.2,2,3,4,5,6.4,7.5]) {
       const q={x:p.x+r*x,z:p.z+r*z};
-      if(!map.clear(q.x,q.z) || map.inBase?.({...q,team:1-p.team}) || !map.open(p,q,.33)) break;
+      if(!map.clear(q.x,q.z) || map.respectsBase?.(p,q.z)===false || !map.open(p,q,.33)) break;
       let clearance=Infinity,enter=false;
       for(const o of hazards) {
         if(o.kind!=='laser') {

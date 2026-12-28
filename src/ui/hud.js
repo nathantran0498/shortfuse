@@ -2,7 +2,7 @@ import {keyLabel} from '../core/controls.js';
 import {skillIcon} from './skill-icons.js';
 import {agents} from '../agents/agents.js';
 import {avatar} from './avatars.js';
-import {currentGun,guns} from '../weapons/loadout.js';
+import {currentGun,guns,magazineSize} from '../weapons/loadout.js';
 
 const el=id=>document.getElementById(id);
 function write(node,value) {
@@ -91,6 +91,7 @@ export function createWeaponPanel(panel) {
     <div id="ammo"><b id="mag"></b><span id="reserve"></span></div>
     <div class="bar"></div>`;
   const image=panel.querySelector('img');
+  let lastSize;
   return p=>{
     if(panel.hidden!==(p.hp===0)) panel.hidden=p.hp===0;
     if(panel.hidden) return;
@@ -104,15 +105,19 @@ export function createWeaponPanel(panel) {
       image.hidden=!gun && !axe;
       if(axe) image.src='assets/textures/Goldsmith-Hatchet.webp';
       else if(gun) image.src='assets/textures/'+id+'.webp?v=black1';
-      panel.style.setProperty('--cell',100/(gun?.capacity || 1)+'%');
+    }
+    const size=gun?magazineSize(p,gun):1;
+    if(size!==lastSize){
+      lastSize=size;
+      panel.style.setProperty('--cell',100/size+'%');
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
     const action=slot===4?'Giữ '+keyLabel('Digit4')+' đặt · '+keyLabel('KeyG')+' thả':({Stab:axe?'Bổ mạnh':'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:axe?'Rút rìu':'Rút dao'}[p.motion.active]||'Sẵn sàng');
     write(el('mag'),gun?item.ammo:'');
     write(el('reserve'),gun?(status||' / '+(item.reserve===Infinity?'∞':item.reserve)):action);
     panel.classList.toggle('loading',!!status);
-    panel.classList.toggle('low',!!gun && item.ammo<=gun.capacity*.25);
-    panel.style.setProperty('--fill',(gun?item.ammo/gun.capacity:1)*100+'%');
+    panel.classList.toggle('low',!!gun && item.ammo<=size*.25);
+    panel.style.setProperty('--fill',(gun?item.ammo/size:1)*100+'%');
   };
 }
 

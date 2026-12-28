@@ -142,7 +142,8 @@ function botChoice(s,p,choices,rng){
     if(c.id===56)return p.cash<1200?2:.6;
     if(c.style==='Sinh tồn'&&p.hp<p.maxHP*.66)score+=1.4;
     if(c.style==='Đồng đội'&&s.party.some(q=>q.hp<=0))score+=1;
-    if(s.destination.id===4&&['Sát thương','Bắn súng','Đồng đội'].includes(c.style))score+=1.1;
+    const stage=s.phase==='cards'?s.stage:s.destination;
+    if(stage.id===4&&['Sát thương','Bắn súng','Đồng đội'].includes(c.style))score+=1.1;
     if(s.party.some(q=>q.cards.some(o=>o.id===c.id)))score-=1;
     return score;
   };
@@ -163,8 +164,9 @@ export function cardDraft(s,stages,rng){
   let offers;
   for(const p of s.party)Object.assign(p,{cards:[],seenCards:new Set(),castCounts:{}});
   function offer(){
-    if(s.phase!=='won'||!s.destination)return null;
-    offers??=s.party.map(p=>dealCards(p,rng,stages.slice(s.stage.id)));
+    const stage=s.phase==='cards'?s.stage:s.phase==='won'?s.destination:null;
+    if(!stage||s.me.cards.length>=stages.length)return null;
+    offers??=s.party.map(p=>dealCards(p,rng,stages.slice(stage.id-1)));
     return offers[0];
   }
   function commit(choice){

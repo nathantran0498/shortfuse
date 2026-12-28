@@ -6,11 +6,11 @@ import {squadSkills,equipWave} from './scenario-skills.js';
 import {reflected} from '../../agents/vitra/vitra.js';
 import {handsBusy} from '../../agents/hand-actions.js';
 import {agents,startKit,pointFor,full,pace,rate} from '../../agents/agents.js';
-import {guns,freshGun,purchase,applyDamage} from '../../weapons/loadout.js';
+import {guns,freshGun,purchase,applyDamage,magazineSize} from '../../weapons/loadout.js';
 
 import {jump} from '../../core/movement.js';
 import {hunter,concealed,scan,threatened,huntMotion} from './scenario-hunters.js';
-import {stages,types,codes,attacks,tracks,uv,hivePhases,findDifficulty} from './scenario-stages.js';
+import {stages,types,codes,attacks,tracks,uv,hivePhases,findDifficulty,wavePlan} from './scenario-stages.js';
 export {stages,layout,gates,waves,types} from './scenario-stages.js';
 import {shopItems,levels,upgrade,equipBots} from './scenario-kit.js';
 import {ammunition} from './scenario-ammo.js';
@@ -26,13 +26,15 @@ const spawn=(hero,slot,layout)=>({
 export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=null,stage=stages[0],difficultyId='normal'){
   const difficulty=findDifficulty(difficultyId)??findDifficulty('normal');
   let {layout,gates,waves}=stage;
+  let plans=waves.map(w=>wavePlan(w,difficulty));
   const base=['Scout','Bastion','Myth','Miro'];
   const party=(lineup??[hero,...base.filter(k=>agents[k].role!==agents[hero].role)]).map((id,i)=>spawn(id,i,layout));
   const me=party[0],bots=party.slice(1),units=[...party];
   let arena=createArena(layout,units);
   const s={me,party,bots,stage,arena,difficulty,campaignStart:stage.id,get destination(){return stages[stage.id];},rail:null,uv:null,collapse:0,mobs:[],pools:[],phase:'shop',wave:0,time:0,clock:0,get cash(){return me.cash;},
+    get wavePlan(){return plans[s.wave];},intermission:0,
     get damage(){return me.upgrades.damage;},get health(){return me.upgrades.health;},get med(){return me.med;},get grenade(){return me.grenade;},receipts:{},cleared:0,remaining:0,kills:0,railKills:0,interact:false};
-  for(const p of party)equipWave(p);
+  for(const p of party)equipWave(p,difficulty.refill);
   // Standalone practice supplies a modest loadout in lieu of the port's rewards.
   if(stage.id>1){
     for(const p of party){
@@ -41,7 +43,15 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     }
   }
   const draft=cardDraft(s,stages,random);
-  s.offerCards=draft.offer;
+  s.offerCards=()=>{
+    if(s.phase==='shop'&&!s.time&&!s.wave&&!me.cards.length)s.phase='cards';
+    return draft.offer();
+  };
+  s.pickOpeningCard=choice=>{
+    if(s.phase!=='cards'||!draft.commit(choice))return false;
+    s.phase='shop';
+    return true;
+  };
   const perks=s.perks=wavePerks(s,hit,event);
   let skills=s.skills=squadSkills(s,units,layout,event,hit);
   const ammo=ammunition(s,event,hit);
@@ -50,15 +60,16 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(s.phase!=='won'||!next||!draft.commit(choice))return false;
     stage=s.stage=next;
     ({layout,gates,waves}=stage);
+    plans=waves.map(w=>wavePlan(w,difficulty));
     arena=s.arena=createArena(layout,units);
     skills=s.skills=squadSkills(s,units,layout,event,hit);
     Object.assign(s,{phase:'shop',cleared:0,wave:0,clock:0});
     for(const p of party){
-      p.cash+=stage.waveBonus;
+      p.cash+=stage.entryBonus;
       const [x,z]=layout.spawns[p.slot];
       Object.assign(p,{x,z,revive:0,guard:0,reviver:null,goal:null,via:null,focus:null});
       p.kit.X=Math.min(full(p),p.kit.X+2);
-      equipWave(p);
+      equipWave(p,difficulty.refill);
     }
     resetShop();return true;
   }
@@ -112,15 +123,15 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
   resetShop();
   function start(){
     if(s.phase!=='shop')return false;
-    const w=waves[s.wave];s.phase='wave';s.clock=0;s.interact=false;
+    const w=s.wavePlan;s.phase='wave';s.clock=0;s.interact=false;
     s.remaining=w.total;nextSurge=6;
     if(w.uv)s.uv={index:s.wave%2,progress:0,cooldown:0,active:0,helper:null};
     queue=w.groups.flatMap((batch,i)=>Array.from(batch,(letter,j)=>({
-      type:codes[letter],at:1.6+i*w.interval*difficulty.interval+j*.38*difficulty.interval,
+      type:codes[letter],at:1.6+i*w.interval+j*Math.min(.38,w.interval/batch.length),
       gate:types[codes[letter]].boss||(i===0&&!s.wave&&stage===stages[0])?0:(i*2+j+s.wave)%w.doors
     })));
     for(const p of party){
-      equipWave(p);
+      equipWave(p,difficulty.refill);
       const [x,z]=layout.spawns[p.slot];
       Object.assign(p,{x,z,guard:0,revive:0,loading:0,fireIn:.55,burst:0,cooldown:0,bolt:0,
         yaw:Math.PI,height:0,rise:0,duck:0,duckTime:0,travel:0,focus:null,strafe:null});
@@ -128,13 +139,22 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
         p.guns[1]=freshGun(stage!==stages[0]||s.wave>=2?(p.slot===2?'ak':'acr'):'mp5');
         if(stage.id>=2)p.armor=Math.max(stage.id>=3?50:25,p.armor);
       }
-      for(const item of Object.values(p.guns))Object.assign(item,freshGun(item.id),{reserve:Infinity});
+      for(const item of Object.values(p.guns)){
+        delete item.spentCase;
+        item.ammo=magazineSize(p,guns[item.id]);item.reserve=Infinity;
+      }
     }
     perks.reset();
     event('start',s);return true;
   }
+  function complete(){
+    // Keep the current wave playable. No hazards or new enemies during the countdown.
+    s.cleared++;s.intermission=5;
+    s.pools.length=0;s.rail=null;s.uv=null;
+    event('waveComplete',s);
+  }
   function finish(win){
-    if(win)s.cleared++;
+    s.intermission=0;
     s.phase=!win?'lost':s.cleared===waves.length?'won':'shop';
     for(const b of bots)skills.cancelBot(b);
     skills.clear();perks.reset();
@@ -156,7 +176,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     const ids=[gate,...gates.slice(0,waves[s.wave].doors).map((_,i)=>i).filter(i=>i!==gate)];
     const door=ids.find(i=>party.every(p=>!p.hp||distance(p,{x:gates[i][0],z:gates[i][1]})>5))??gate;
     const [x,z]=gates[door],d=types[type];
-    const hp=Math.round(d.hp*difficulty.hp);
+    const hp=Math.round(d.hp*(type==='hive'?difficulty.hiveHP:difficulty.hp));
     const mob={type,team:1,id:++serial,x,z,hp,maxHP:hp,height:0,yaw:Math.atan2(-x,-z),
       rage:0,exposed:0,speed:d.speed*difficulty.speed*(.93+random()*.14),action:null,dead:0,special:0,stun:0,recover:.22,flinch:0,travel:0,life:0};
     Object.assign(mob,{slot:mob.id+3,confused:false,lookPitch:0,ground:0,rise:0,duck:0});
@@ -196,12 +216,13 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     }
     event('hit',z,source,amount,secondary||zone);
   }
+  const damageFactor=from=>from?.type==='hive'?difficulty.hiveDamage:difficulty.damage;
   function hurt(p,amount,from){
-    if(!p.hp||p.guard>0||s.collapse)return;
+    if(!p.hp||p.guard>0||s.collapse||s.intermission)return;
     if(from?.r&&reflected(p,'acid'))return;
     p.kit.regen=2.25;
     // Electric rails are environmental. Acid and attacks scale together.
-    if(from!==s.rail)amount*=difficulty.damage;
+    if(from!==s.rail)amount*=damageFactor(from);
     applyDamage(p,perks.incoming(p,amount*(p.kit.armor?.5:1),from));
     if(!p.hp){
       skills.cancelBot(p);skills.onDeath(p);
@@ -305,7 +326,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     p.fireIn=decay(p.fireIn,dt*rate(p)*(1+.1*p.upgrades.rapid)*(1+perks.value(p,'haste')));
     if(p.loading){
       p.loading=decay(p.loading,dt);
-      if(!p.loading)item.ammo=gun.capacity;
+      if(!p.loading)item.ammo=magazineSize(p,gun);
     }
     const ready=!p.action&&!p.remote&&!p.kit.stun&&!p.kit.channel&&!handsBusy(p);
     if(ready&&p.med&&p.hp<=p.maxHP*.62&&p.maxHP-p.hp>=Math.min(60,p.maxHP*.5)&&s.time>=(p.healAt||0)){
@@ -330,7 +351,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       if(plan)skills.equipGrenade(p,plan,()=>useSupply(p,'grenade',plan.yaw,plan.pitch,plan.at));
     }
     if(!safe&&p.remote?.kind==='camera')p.remote=null;
-    if(safe||p.remote)skills.useBot(p,threat,dt);
+    if((safe&&!s.intermission)||p.remote)skills.useBot(p,threat,dt);
     if(p.action||p.remote||p.kit.channel||p.kit.dash||p.kit.pulling||handsBusy(p))return;
     if(!threat?.hp)threat=null;
     const evade=s.mobs.find(z=>z.action&&!z.action.fired&&
@@ -380,7 +401,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
         }
       }
     }
-    if(!item.ammo||(!threat&&item.ammo<gun.capacity*.5)){
+    if(!item.ammo||(!threat&&item.ammo<magazineSize(p,gun)*.5)){
       if(!p.loading){p.loading=(item.id==='mp5'?2.4:2.5)*perks.reloadTime(p);event('reload',p);}
       return;
     }
@@ -411,7 +432,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
   }
   function special(z,name,p,cooldown){
     // Preserve the warning duration and the authored impact frame.
-    z.special=cooldown*difficulty.interval;
+    z.special=cooldown*difficulty.special;
     const {duration,impact}=attacks[name];
     act(z,name,p,duration,impact);
   }
@@ -421,9 +442,9 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(a.name==='HiveCall'){
       // Consume a call only once, at the animation's release frame. A stun
       // during the wind-up can therefore deny this particular reinforcement.
-      const group=hivePhases[z.phase-1].guards;
+      const group=s.wavePlan.guards[z.phase-1];
       for(let i=0;i<group.length;i++){
-        queue.push({type:codes[group[i]],gate:1+(i+z.phase*2)%(gates.length-1),at:s.clock+.3+i*.42*difficulty.interval});
+        queue.push({type:codes[group[i]],gate:1+(i+z.phase*2)%(gates.length-1),at:s.clock+.3+i*.42});
       }
       s.remaining+=group.length;
       queue.sort((a,b)=>a.at-b.at);event('brood',z);return;
@@ -433,11 +454,11 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       z.coreOpen=2.65;event('quake',z);return;
     }
     if(tgt.kind){
-      if(tgt.hp&&distance(tgt,z)<info.reach+(tgt.kind==='wall'?1.75:.45))skills.hitObject(tgt,info.damage,1);
+      if(tgt.hp&&distance(tgt,z)<info.reach+(tgt.kind==='wall'?1.75:.45))skills.hitObject(tgt,info.damage*damageFactor(z),1);
       return;
     }
     if(tgt.team===1){
-      if(tgt.hp&&distance(tgt,z)<info.reach+.45)hit(tgt,z.confuser||me,info.damage*2);
+      if(tgt.hp&&distance(tgt,z)<info.reach+.45)hit(tgt,z.confuser||me,info.damage*2*damageFactor(z));
       return;
     }
     if(a.name==='Leap'||a.name==='Ambush'||a.name==='Charge'){
@@ -577,19 +598,24 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     me.perk.reloadScale=null;
     return me.bolt||['Fire','AKFire'].includes(me.motion.active)?elapsed:dt;
   }
-  function tick(dt){
+  function tick(dt,elapsed=dt){
     if(s.phase!=='wave')return;
     s.time+=dt;s.clock+=dt;
     if(s.collapse){
       s.collapse=decay(s.collapse,dt);
       for(const z of s.mobs)z.dead-=dt;
-      if(!s.collapse)finish(true);
+      if(!s.collapse)complete();
       return;
+    }
+    if(s.intermission){
+      s.intermission=decay(s.intermission,elapsed);
+      if(s.intermission<1e-8)return finish(true);
     }
     skills.advance(dt);if(s.collapse)return;
     perks.advance(dt);if(s.collapse)return;
     ammo.advance(dt);if(s.collapse)return;
-    power(dt);if(s.collapse)return;
+    if(!s.intermission)power(dt);
+    if(s.collapse)return;
     if(queue.length&&queue[0].at<=s.clock&&s.mobs.filter(z=>z.hp).length<12)add(queue.shift());
     scan(s,dt,event);
     for(const p of party){
@@ -625,7 +651,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       if(!z.hp&&z.dead<=0){s.mobs.splice(i,1);units.splice(units.indexOf(z),1);event('remove',z);}
     }
     if(!party.some(p=>p.hp))finish(false);
-    else if(!s.remaining&&!s.collapse)finish(true);
+    else if(!s.remaining&&!s.collapse&&!s.intermission)complete();
   }
   return Object.assign(s,{nextStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,weaponStep,tick,nearestDown});
 }

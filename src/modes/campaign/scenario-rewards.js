@@ -10,7 +10,8 @@ export function rankSquad(party){
 
 export function settleScenario(s){
   // Only nextStage() can advance a campaign, and only after clearing each map.
-  if(s.campaignStart!==1||s.phase!=='won'||s.destination||s.cleared!==s.stage.waves.length)return null;
+  const cleared=s.phase==='won'||(s.phase==='wave'&&s.intermission>0);
+  if(s.campaignStart!==1||!cleared||s.destination||s.cleared!==s.stage.waves.length)return null;
   if(paid.has(s))return paid.get(s);
   const place=rankSquad(s.party).indexOf(s.me)+1;
   const damage=s.me.damage,base=Math.round(damage/100),bonus=bonuses[place-1]??0;

@@ -5,6 +5,7 @@ export const shopItems={
   damage:{name:'Sát thương',prices:[650,1000,1800,3000,5250],hint:'Mỗi cấp tăng 20% sát thương trực tiếp.'},
   health:{name:'Máu',prices:[500,750,1250,2000,3750],hint:'Mỗi cấp tăng 30 HP tối đa và hồi ngay 30 HP.'},
   rapid:{name:'Tốc độ bắn',prices:[500,1250,3000],hint:'Mỗi cấp tăng 10% tốc độ bắn cho cả hai súng. Thời gian nạp đạn giữ nguyên.'},
+  magazine:{name:'Đạn Dự Trữ',prices:[500,750,1250,2000,3750],hint:'Mỗi cấp tăng 10% sức chứa băng đạn của súng chính và súng phụ, tối đa 50%. Số viên được làm tròn theo sức chứa gốc. Đạn dự trữ vẫn vô hạn.'},
   fire:{name:'Đạn lửa',prices:[1250,3000,6000],hint:'Thiêu đốt trong 2 giây, gây 3 / 6 / 9 sát thương mỗi 0,5 giây. Bắn tiếp để làm mới thời gian cháy.'},
   blast:{name:'Đạn nổ',prices:[1250,3000,6000],hint:'Mỗi viên trúng đích gây thêm 5 / 10 / 15 sát thương lên mục tiêu và zombie trong bán kính 1,6 m.'}
 };
@@ -17,9 +18,9 @@ export function upgrade(p,id,delta=1){
 
 // Each bot plans one permanent upgrade per shop, then spends spare cash on supplies.
 const plans=[
-  ['damage','rapid','fire','health','blast'],
-  ['health','blast','damage','rapid','fire'],
-  ['fire','damage','blast','health','rapid']
+  ['damage','rapid','magazine','fire','health','blast'],
+  ['health','blast','damage','rapid','fire','magazine'],
+  ['fire','damage','blast','magazine','health','rapid']
 ];
 function nextUpgrade(p,budget=Infinity){
   const plan=plans[p.slot-1];
@@ -36,9 +37,8 @@ function invest(p,plan){
 
 export function equipBots(s){
   const wave=(s.stage.id-1)*4+s.wave;
-  const w=s.stage.waves[s.wave];
-  const nextStage=s.wave+1<s.stage.waves.length?s.stage:s.destination;
-  const nextBonus=nextStage?.waveBonus??0;
+  const w=s.wavePlan;
+  const nextBonus=s.wave+1<s.stage.waves.length?s.stage.waveBonus:s.destination?.entryBonus??0;
   const horde=w.final||w.groups.some(g=>g.length>=4);
   for(const p of s.bots){
     if(p.lastShop===wave)continue;

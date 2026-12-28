@@ -1,8 +1,8 @@
 // One preset per run. The shared waves and enemy definitions stay at Normal.
 export const difficulties=Object.freeze([
-  {id:'normal',name:'Thường',hp:1,damage:1,speed:1,interval:1},
-  {id:'hard',name:'Khó',hp:1.05,damage:1.10,speed:1.03,interval:.95},
-  {id:'nightmare',name:'Ác Mộng',hp:1.10,damage:1.20,speed:1.06,interval:.90}
+  {id:'normal',name:'Thường',hp:1,damage:1,speed:1,special:1,interval:1,count:1,refill:20,hiveHP:1,hiveDamage:1},
+  {id:'hard',name:'Khó',hp:1.15,damage:1.10,speed:1.03,special:.95,interval:.9,count:1.2,refill:25,hiveHP:1.25,hiveDamage:1.2},
+  {id:'nightmare',name:'Ác Mộng',hp:1.45,damage:1.30,speed:1.06,special:.9,interval:.7,count:1.5,refill:40,hiveHP:1.75,hiveDamage:1.4}
 ].map(Object.freeze));
 export const findDifficulty=id=>difficulties.find(level=>level.id===id);
 
@@ -122,13 +122,37 @@ const last=coreWaves.at(-1);
 const guards=hivePhases.map(p=>p.guards).join('');
 last.threats=[...new Set([...last.threats,...Array.from(guards,c=>codes[c])])];
 last.maxAdds=guards.length;
+
+// Round the running total, so small groups keep their share of a wave's
+// reinforcements. Only repeat ordinary enemies, never a boss or a Hive call.
+function reinforce(groups,factor){
+  let seen=0;
+  return groups.map(group=>{
+    let extra='';
+    for(const code of group){
+      if(types[codes[code]].boss)continue;
+      seen++;
+      if(Math.round(seen*factor)-Math.round((seen-1)*factor)>1)extra+=code;
+    }
+    return group+extra;
+  });
+}
+export function wavePlan(wave,level){
+  const groups=reinforce(wave.groups,level.count);
+  const plan={...wave,groups,total:groups.join('').length,interval:wave.interval*level.interval};
+  if(wave.final){
+    plan.guards=reinforce(hivePhases.map(p=>p.guards),level.count);
+    plan.maxAdds=plan.guards.join('').length;
+  }
+  return plan;
+}
 export const stages=[
-  {id:1,waveBonus:200,name:'DOCK 07',layout,gates,waves,boss:'brute',verdict:'Đã giữ được bến'},
-  {id:2,waveBonus:250,name:'STATION',layout:station,gates:[[0,-23],[-15,0],[15,0],[0,23],[-15,-21],[15,21]],
+  {id:1,waveBonus:150,entryBonus:0,name:'DOCK 07',layout,gates,waves,boss:'brute',verdict:'Đã giữ được bến'},
+  {id:2,waveBonus:200,entryBonus:1500,name:'STATION',layout:station,gates:[[0,-23],[-15,0],[15,0],[0,23],[-15,-21],[15,21]],
     waves:metroWaves,boss:'butcher',verdict:'Đã giải phóng nhà ga'},
-  {id:3,waveBonus:350,name:'GREENHOUSE',layout:glasshouse,gates:[[0,-21],[-21,-8],[21,-8],[-21,9],[21,9],[-10,21],[10,21],[0,21]],
+  {id:3,waveBonus:300,entryBonus:2500,name:'GREENHOUSE',layout:glasshouse,gates:[[0,-21],[-21,-8],[21,-8],[-21,9],[21,9],[-10,21],[10,21],[0,21]],
     waves:gardenWaves,boss:'alpha',verdict:'Đã kiểm soát nhà kính'},
-  {id:4,waveBonus:500,name:'HIVEMIND',layout:core,gates:[[0,-22],[-23,-9],[23,-9],[-23,11],[23,11],[0,23],[-11,-23],[11,-23]],
+  {id:4,waveBonus:400,entryBonus:4000,name:'HIVEMIND',layout:core,gates:[[0,-22],[-23,-9],[23,-9],[-23,11],[23,11],[0,23],[-11,-23],[11,-23]],
     waves:coreWaves,boss:'hive',verdict:'Đã tiêu diệt The Hive'}
 ];
 for(const stage of stages){

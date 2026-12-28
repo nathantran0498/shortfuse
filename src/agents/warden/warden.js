@@ -49,7 +49,7 @@ export function gatePlacement(surface,start,dir,buying,allowed) {
     otherSupport:b.box?.panel?b.box:null},kind:'gate'};
 }
 
-export function wardenKit({onAbility,objects,roster,remove,covered,separated,layout,reveal,sound,alert,onFollowUp}) {
+export function wardenKit({onAbility,objects,roster,remove,covered,separated,layout,arena,reveal,sound,alert,onFollowUp}) {
   const hostile=(o,p)=>p.hp>0 && p.team!==o.owner.team;
   function activate(o) {
     if(!readyToIntercept(o)) return false;
@@ -204,7 +204,8 @@ export function wardenKit({onAbility,objects,roster,remove,covered,separated,lay
         const d=distance(field,p);
         if(d>field.radius) {
           p.x=field.x+(p.x-field.x)*field.radius/d;
-          p.z=field.z+(p.z-field.z)*field.radius/d;
+          const z=field.z+(p.z-field.z)*field.radius/d;
+          if(arena?.respectsBase?.(p,z)!==false)p.z=z;
         }
       }
     }
