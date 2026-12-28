@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recordMatch,recentMatches,exportSave,parseSave,restoreSave} from '../player-save.js';
+import {maps,recordMatch,recentMatches,exportSave,parseSave,restoreSave} from '../player-save.js';
 import {summarize} from '../history.js';
 import {rankMatch} from '../scoreboard.js';
 import {walletKey,newWallet,readWallet,buyGoldsmith,selectGoldsmith,hasGoldsmith} from '../skin-choice.js';
@@ -41,6 +41,8 @@ test('History retains ten newest completed boards and never references live stat
   }
   const history=recentMatches();
   assert.deepEqual(history.map(m=>m.roster[m.viewer].stats.kills),[10,9,8,7,6,5,4,3,2,1]);
+  assert.deepEqual(history.slice(0,2).map(m=>m.map),['port','quay']);
+  assert.deepEqual(history.slice(0,2).map(m=>maps[m.map]),['DOCK','DOCK']);
   assert.equal(history[0].roster.length,6);
   assert.equal(history[1].roster.length,10);
   assert.ok(!('rig' in history[0].roster[5]));

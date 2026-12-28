@@ -35,7 +35,7 @@ const effects=[
 export function effectFraction(p,key) {
   if(!p.hp) return 0;
   const k=p.kit;
-  if(key==='nearsight' && k.cyclone) return 1;
+  if(key==='nearsight' && (k.cyclone || k.wildSight)) return 1;
   if(key==='chill' && k.pressure) return Math.max(k.pressure/.8,k.chill?k.chill/k.chillDuration:0);
   if(key==='lockWarning') return k.lockWarning||0;
   if(key==='boost') return Number(k.boost);

@@ -268,6 +268,53 @@ export function synthesize(name,rate=44100,weaponId) {
       air(.085,.68,.48,790,6300,.105);
       air(.21,.58,.33,270,3100,.09);
       break;
+    case 'hiveCall':
+      for(let j=0;j<6;j++){
+        const t=j*.065;
+        air(t,.42,.5,160,2350,.047);
+        for(const f of [66,133,271])layer(t,.44,.145,f*(1+j*.11),f*1.44,false,.041);
+      }
+      break;
+    case 'hiveTremor':
+      for(let i=0;i<3;i++){
+        metal(i*.22,.28,.38+i*.11);layer(i*.22,.36,.54,86+35*i,47);
+      }
+      break;
+    case 'hiveRush':
+      air(0,.51,1.4,170,1500,.046);layer(.02,.48,.53,227,51);
+      air(.39,.44,1.28,450,6200,.057);break;
+    case 'hiveDown':
+    case 'hiveImpact':
+      metal(0,.52,.38);layer(0,.82,.9,164,36);air(.02,.79,1.4,54,1280);
+      for(let k=1;k<7;k++)metal(.053*k,.24/k,.26+k*.12);
+      if(name==='hiveDown')for(const f of [158,219,224,340])layer(.13,.68,.18,f,f*.24,false,.122);
+      break;
+    case 'uvScan':
+      air(0,.65,.65,640,4630,.057);
+      for(let j=0;j<3;j++)layer(.115*j,.45,.165,308+j*119,1970+j*370,false,.028);
+      break;
+    case 'leapRise':
+      air(0,.4,.65,98,1200);air(.19,.61,.56,500,6000,.06);
+      layer(.03,.44,.24,110,440,false,.024);break;
+    case 'ambush':
+      for(let i=0;i<4;i++)air(i*.052,.24,.39,870+i*420,5600,.022);
+      layer(.002,.34,.22,1477,439);air(.29,.39,.84,210,2430,.02);break;
+    case 'zArc':
+      for(let i=0;i<13;i++){
+        const t=i*.057;
+        air(t,.08,.35,1050,9300);layer(t,.066,.22,415,91);
+      }
+      break;
+    case 'zShriek':
+    case 'zRoar': {
+      const shrill=name==='zShriek',base=shrill?390:82;
+      for(let i=0;i<6;i++){
+        const t=i*.083,f=base*(1+.28*Math.sin(i*.65));
+        air(t,.36,.52,shrill?850:95,shrill?5700:1460,.026);
+        for(let h=1;h<5;h++)layer(t,.36,.21/h,f*h*1.32,f*h*.93,false,.035);
+      }
+      break;
+    }
     case 'stormWarning':
       // A falling pair of wind tones over a dry, granular rush.
       air(0,.73,.8,180,2340,.065);

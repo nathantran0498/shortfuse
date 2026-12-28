@@ -39,7 +39,7 @@ export function draftSlot(picks,side,slot,selected) {
 
 function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
   const start=performance.now();
-  const solo=names.length===1;
+  const solo=!picks[1].length;
   // Warm only the portraits needed for the HUD, once both sides are public.
   for(const hero of new Set(picks.flat())) new Image().src=agentIcon(hero);
   const formation=(side)=>{
@@ -89,16 +89,19 @@ function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
   };
 }
 
-export function chooseRoster(name,defuse,solo,audio) {
-  const size=teamSize(defuse);
+export function chooseRoster(name,defuse,solo,audio,coop=null) {
+  const size=coop?.size??teamSize(defuse);
+  const oneSide=solo||!!coop;
+  const copy=(h,k)=>coop?coop.description(h,k):skill(h,k,defuse);
   const {map,bank,temple}=document.body.dataset;
-  const background=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':defuse?'quay':'port';
-  const mode=solo?'Tập một mình':document.body.hasAttribute('data-ranked')?'Xếp hạng 5v5':defuse?'Đặt Bom 5v5':'TDM 3v3';
+  const background=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':defuse||coop?'quay':'port';
+  const mode=coop?coop.mode:solo?'Tập một mình':document.body.hasAttribute('data-ranked')?'Xếp hạng 5v5':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';
+  if(coop)view.classList.add('coop');
   view.style.setProperty('--map-art','url("models/'+background+'.webp?v=port3")');
   document.body.append(view);
-  const names=[name,...(solo?[]:nextBots(name,2*size-1))];
+  const names=[name,...(solo?[]:nextBots(name,(oneSide?size:2*size)-1))];
   const picks=[[],[]];
   let selected=null,locked=false;
   const start=performance.now();
@@ -131,7 +134,7 @@ export function chooseRoster(name,defuse,solo,audio) {
           <button id="lock" disabled>${icon('lock')}<span>Khóa</span></button>
         </div>
       </div>
-      ${solo?'':lineup(1)}
+      ${oneSide?'':lineup(1)}
     </div>`;
   const el=s=>view.querySelector(s);
   el('.pickMap b').textContent=map;
@@ -173,7 +176,7 @@ export function chooseRoster(name,defuse,solo,audio) {
     el('.choice b').textContent=label(hero);
     el('.choice span').textContent=info.role;
     el('.skillKeys').innerHTML=keys.map(key=>`<button aria-label="${key} · ${info[key].name}">
-      ${skillIcon(hero,key)}<kbd>${keyLabel('Key'+key)}</kbd>${skill(hero,key,defuse)}</button>`).join('');
+      ${skillIcon(hero,key)}<kbd>${keyLabel('Key'+key)}</kbd>${copy(hero,key)}</button>`).join('');
     el('#lock').disabled=false;
     el('#lock span').textContent='Khóa '+label(hero);
     updateTeams();
@@ -190,10 +193,10 @@ export function chooseRoster(name,defuse,solo,audio) {
       <div class="portrait"><img src="${agentCard(selected)}" alt="${label(selected)}"></div>
       <div class="kitInfo"><small>${icon(info.role)}${info.role}</small><h1>${label(selected)}</h1>
         <div class="abilities" tabindex="0">${keys.map(k=>`<article>
-          <div>${skillIcon(selected,k)}<kbd>${keyLabel('Key'+k)}</kbd></div>${skill(selected,k,defuse)}</article>`).join('')}</div>
+          <div>${skillIcon(selected,k)}<kbd>${keyLabel('Key'+k)}</kbd></div>${copy(selected,k)}</article>`).join('')}</div>
       </div></div>
       <div class="lockStatus">${icon('check')} Đã khóa ${label(selected)}</div>`;
-    el('.pickHeading small').textContent='Chờ các đội khóa';
+    el('.pickHeading small').textContent=coop?'Chờ đồng đội khóa':'Chờ các đội khóa';
   }
   for(const b of buttons) b.onclick=()=>{
     if(b.disabled||locked) return;
@@ -220,7 +223,12 @@ export function chooseRoster(name,defuse,solo,audio) {
       for(let i=0;i<names.length;i++) {
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
-          if(i) picks[t][slot]=random(available(picks,t).filter(h=>t || h!==selected));
+          if(i) {
+            const pool=available(picks,t).filter(h=>t || h!==selected);
+            const filled=coop?[...picks[t],selected].filter(Boolean).map(h=>agents[h].role):[];
+            const missing=pool.filter(h=>!filled.includes(agents[h].role));
+            picks[t][slot]=random(missing.length?missing:pool);
+          }
           else {
             selected??=random(available(picks,0));
             lockPlayer();
@@ -250,7 +258,7 @@ export function chooseRoster(name,defuse,solo,audio) {
       if(end && now>=end) {
         clearInterval(timer);
         music.stop();
-        const team=solo?1:Math.floor(Math.random()*2);
+        const team=coop?0:solo?1:Math.floor(Math.random()*2);
         const loading=loadingScreen(view,{names,picks,team,defuse,mode,map});
         resolve({team,names,picks,...loading});
       }

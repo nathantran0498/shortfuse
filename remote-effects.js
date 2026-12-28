@@ -3,7 +3,7 @@ export const lensY=o=>o.y+(o.kind==='camera'?.15:.36);
 
 // The pilot still feels effects on their body. Overlay the device's own
 // timers for the feed only, so switching views never copies a debuff.
-const shared=['flash','stun','deaf','nearsight','mistSight','cyclone','jammed',
+const shared=['flash','stun','deaf','nearsight','mistSight','cyclone','wildSight','jammed',
   'paranoia','suppressed','slow','chill','pressure','quicksand'];
 export function viewKit(p) {
   const remote=p.remote?.kit;
@@ -19,5 +19,5 @@ export function viewKit(p) {
 
 export function limitedSight(p) {
   const k=p.kit,r=p.remote?.kit;
-  return !!(k?.nearsight || k?.cyclone || r?.nearsight || r?.cyclone);
+  return !!(k?.nearsight || k?.cyclone || k?.wildSight || r?.nearsight || r?.cyclone || r?.wildSight);
 }

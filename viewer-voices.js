@@ -1,3 +1,4 @@
+import {maps} from './game-labels.js';
 import {radioLabels} from './radio-lines.js';
 import {voiceLibrary} from './ability-voices.js?v=wardenVA1';
 import {agents} from './agents.js?v=brumaVO1';
@@ -19,11 +20,10 @@ const labels={
   'x-nearsighted-kill':'X · Hạ địch bị cận thị'
 };
 
-const mapNames={quay:'Khu Cảng Bỏ Hoang',bank:'Phi Vụ Thế Kỷ',lab:'Phòng Thí Nghiệm',temple:'Ngôi Đền Cổ'};
 const sections={map:'Mở đầu bản đồ',ally:'Về đồng minh',enemy:'Về đối phương'};
 function subject(kind,target) {
   if(kind==='reply')return target;
-  if(kind==='map') return mapNames[target];
+  if(kind==='map') return maps[target];
   return target.split('-').map(id=>agents[id]?.label||id).join(' hoặc ');
 }
 

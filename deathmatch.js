@@ -53,7 +53,7 @@ import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-mo
 import {matchProfile,savedName} from './profile.js?v=names1';
 import {beginRound,recordHit,createBoard} from './scoreboard.js?v=port3';
 import {createCombatReport} from './combat-report.js?v=glyph1';
-import {blindMap,currentRank} from './player-save.js?v=missions1';
+import {blindMap,currentRank,maps} from './player-save.js?v=missions1';
 import {seedLobby} from './ranked.js';
 import {showResults} from './results.js?v=missions1';
 import {trackMissions} from './mission-account.js';
@@ -67,7 +67,7 @@ import {createBombCamera,spectateTarget} from './bomb-camera.js?v=bank1';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from './movement.js?v=sonic2';
 import {createScope,normalFov,scopeFov} from './scope.js?v=charge1';
 import {bindArsenal,followArsenal} from './armory-models.js?v=sol1';
-import {createShop} from './shop.js?v=glyph1';
+import {createShop} from './shop.js?v=names1';
 import {createMarks} from './surface-marks.js';
 import {createWeaponAudio} from './weapon-audio.js?v=sol1';
 import {createAbilityVoices} from './ability-voices.js?v=half4';
@@ -121,7 +121,7 @@ const mapKey=competitive?blindMap():defuse && params.get('map');
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
 if(temple || bank || lab) {
   document.body.dataset[mapKey]='';
-  document.body.dataset.map=lab?'Phòng Thí Nghiệm':bank?'Phi Vụ Thế Kỷ':'Ngôi Đền Cổ';
+  document.body.dataset.map=maps[mapKey];
   document.title='Shortfuse · '+document.body.dataset.map;
   $('#menu h1').textContent=document.body.dataset.map;
 }

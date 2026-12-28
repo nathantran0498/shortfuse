@@ -16,4 +16,4 @@
 - Thử nhảy thường và dùng Phi Bộ ở từng điểm boosting. Kiểm tra khả năng đáp, đứng, rời bệ và nguy cơ vượt biên.
 - Với bản đồ Đặt Bom, kiểm tra tầm nhìn cả hai chiều ở nhiều vị trí và độ cao, gồm tư thế ngồi, đứng, lúc nhảy và khi đứng trên bệ. Thử khi không có khói và khi các vật cản có thể phá đã bị phá.
 
-Tham khảo cách kiểm tra [tầm nhìn giữa hai site](../tests/defuse.mjs) và [điểm cao, va chạm đường biên](../tests/temple.mjs) của Khu Cảng Bỏ Hoang. Khi áp dụng cho bản đồ khác, dùng tọa độ và cao độ thực tế của bản đồ đó.
+Tham khảo cách kiểm tra [tầm nhìn giữa hai site](../tests/defuse.mjs) và [điểm cao, va chạm đường biên](../tests/temple.mjs) của DOCK. Khi áp dụng cho bản đồ khác, dùng tọa độ và cao độ thực tế của bản đồ đó.

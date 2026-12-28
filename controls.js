@@ -1,3 +1,5 @@
+import {campaignName} from './game-labels.js';
+
 // Action IDs match the original input codes so movement, abilities and the
 // training range can consume the same logical keys.
 export const groups={
@@ -5,6 +7,7 @@ export const groups={
   'Trang bị':{Digit1:'Súng chính',Digit2:'Súng phụ',Digit3:'Cận chiến',Digit4:'Đặt / gỡ bom',KeyR:'Nạp đạn',KeyY:'Xem súng',KeyG:'Thả trang bị',KeyF:'Tương tác / nhặt'},
   'Kỹ năng':{KeyQ:'Kỹ năng Q',KeyC:'Kỹ năng C',KeyE:'Kỹ năng E',KeyX:'Chiêu cuối'},
   'Trận đấu':{KeyB:'Mua / đổi súng',Tab:'Bảng điểm',KeyV:'Thoại chiến thuật'},
+  [campaignName]:{Digit5:'Túi cứu thương'},
   'Ngắm bằng phím':{ArrowUp:'Lên',ArrowDown:'Xuống',ArrowLeft:'Trái',ArrowRight:'Phải'}
 };
 const actions=Object.values(groups).flatMap(Object.keys);
@@ -21,9 +24,9 @@ export function cleanOptions(data) {
   const result={bindings:{...defaultKeys},sight:{...defaultSight},effects:100,voices:100,musicLevel:100};
   // Assign new actions a free key without resetting an older custom layout.
   const bindings={...data?.bindings};
-  for(const action of ['KeyV','KeyY']) if(!Object.hasOwn(bindings,action)) {
+  for(const action of ['KeyV','KeyY','Digit5']) if(!Object.hasOwn(bindings,action)) {
     const used=new Set(Object.values(bindings));
-    bindings[action]=[action,'KeyZ','KeyT',...actions].find(code=>!used.has(code));
+    bindings[action]=[action,'KeyZ','KeyT',...actions,'KeyU','KeyI','KeyO'].find(code=>!used.has(code));
   }
   const keys=actions.map(k=>bindings[k]);
   if(keys.every(allowedKey) && new Set(keys).size===actions.length)

@@ -40,10 +40,10 @@ Chạy `node tools/arena/balance.mjs --pairs 4 --seed 731 --workers 4`. Mỗi c�
 
 | Bản đồ | Số ván | Công thắng | Thủ thắng |
 |---|---:|---:|---:|
-| Khu Cảng Bỏ Hoang | 557 | 49,91% | 50,09% |
-| Phi Vụ Thế Kỷ | 534 | 60,11% | 39,89% |
-| Ngôi Đền Cổ | 536 | 40,67% | 59,33% |
-| Phòng Thí Nghiệm | 550 | 63,09% | 36,91% |
+| DOCK | 557 | 49,91% | 50,09% |
+| HEIST | 534 | 60,11% | 39,89% |
+| TEMPLE | 536 | 40,67% | 59,33% |
+| LAB | 550 | 63,09% | 36,91% |
 | **Tổng** | **2.177** | **53,47%** | **46,53%** |
 
 Bài đấu 5v5 dùng AI tự điều phối, không có người bấm V. Đội công di chuyển trong lúc mua, đội thủ bắt đầu ở vị trí được giao. Bước mô phỏng khi giao tranh là 100 ms. Mô hình tầm nhìn và vùng trúng đạn đã giản lược. Kết quả chưa tách riêng tác động của comms lên tỷ lệ thắng.

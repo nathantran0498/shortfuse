@@ -1,3 +1,4 @@
+import {campaignName} from './game-labels.js';
 import {fullscreenControls} from './game-keyboard.js';
 import {groups,controls,limits,optionsKey,readOptions,keyLabel,rebind,resetKeys,defaultSight} from './controls.js';
 
@@ -18,6 +19,13 @@ function renderSight(el) {
 }
 export function createSettings({menu,reticle,audio,onMusic}={}) {
   let prefs=preferences(),listening,resume;
+  // Slot 4 is shared with the bomb in PvP. Only show the action for this mode.
+  const sections={...groups};
+  if(document.body.dataset.mode==='scenario'){
+    const {Digit4,...equipment}=groups['Trang bị'];
+    sections['Trang bị']=equipment;
+    sections[campaignName]={Digit4:'Lựu đạn bộc phá',...groups[campaignName]};
+  }
   const modal=document.createElement('dialog');
   modal.id='sfSettings';
   modal.setAttribute('aria-labelledby','sfTitle');
@@ -39,7 +47,7 @@ export function createSettings({menu,reticle,audio,onMusic}={}) {
         ${slider('mouse','Độ nhạy chuột',[10,300],5)}
         <div class="sfBind sfFullscreen" hidden><span>Chặn thêm phím tắt khi chơi</span><button type="button"></button></div>
         <div class="sfNote" role="status"></div>
-        <div class="sfGrid">${Object.entries(groups).map(([title,items])=>`<div><div class="sfCaption">${title}</div>
+        <div class="sfGrid">${Object.entries(sections).map(([title,items])=>`<div><div class="sfCaption">${title}</div>
           ${Object.entries(items).map(([code,name])=>`<div class="sfBind">${name}<button aria-label="Đổi phím ${name}" data-bind="${code}"></button></div>`).join('')}</div>`).join('')}</div>
       </div>
       <div data-page-id="sight" hidden>

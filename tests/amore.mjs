@@ -10,6 +10,8 @@ import {Recoil} from '../recoil.js';
 import {createDevice} from '../skill-view.js';
 import {faceMask,faceEffects} from '../face-effects.js';
 import {inWild} from '../amore.js';
+import {limitedSight,viewKit} from '../remote-effects.js';
+import {effectFraction} from '../status-effects.js';
 
 function demo(onDetect) {
   const layout={walls:[[0,12,10,.2,4]],bounds:[40,40],spawns:[]};
@@ -118,18 +120,25 @@ test('Wild Mist grows for four seconds with clipped geometry, universal nearsigh
   assert(!inWild(o,0,1,11));assert(!c.kit.nearsight);
   assert.equal(b.kit.paranoia,2);assert.equal(b.kit.nearsight,2);
   for(const p of [a,ally]) {
-    assert.equal(p.kit.nearsight,2);
+    assert(limitedSight(p));
+    assert.equal(effectFraction(p,'nearsight'),1);
+    assert(faceMask(p)&8);
     assert.equal(p.kit.paranoia,0);
   }
   const eye={x:0,y:1.6,z:16};
   assert(!s.blocked(eye,{...eye,x:7*metre},a));
   assert(s.blocked(eye,{...eye,x:7.01*metre},a));
   ally.x=18;
-  b.x=18;step(1.99);assert(b.kit.paranoia>0);step(.01);assert(!b.kit.paranoia);
+  b.x=18;step(.01);
+  assert(!limitedSight(ally));assert.equal(effectFraction(ally,'nearsight'),0);
+  assert.equal(faceMask(ally)&8,0);
+  assert(limitedSight(b)&&b.kit.paranoia>0);
+  step(1.98);assert(b.kit.paranoia>0);step(.01);assert(!b.kit.paranoia);
   assert.equal(ally.kit.nearsight,0);
-  assert.equal(a.kit.nearsight,2);
+  assert(limitedSight(a));
+  ally.x=10;step(.01);assert(limitedSight(ally));
   a.hp=0;step(1);assert(Math.abs(o.opacity-.5)<1e-6);
-  step(1);assert(!s.owned(a,'wild'));view.userData.dispose();
+  step(1);assert(!s.owned(a,'wild'));assert(!limitedSight(ally));view.userData.dispose();
 });
 
 test('Wild Mist respects a reflected entry and preserves overlapping sandstorm time at round end',()=>{
@@ -137,14 +146,15 @@ test('Wild Mist respects a reflected entry and preserves overlapping sandstorm t
   a.kit.X=9;assert(cast('X'));
   ally.kit.reflect=8;
   step(4);
-  assert(!ally.kit.reflect && !ally.kit.nearsight);
+  assert(!ally.kit.reflect && !limitedSight(ally));
   ally.x=23;step(.01);ally.x=10;step(.01);
-  assert.equal(ally.kit.nearsight,2);
+  assert(limitedSight(ally));
   c.kit.X=8;assert(s.cast(c,'X',0,0,false));
   a.x=-2;step(.01);
   assert.equal(a.kit.stormSource,c);
   step(1);
-  assert.equal(a.kit.nearsight,2);
+  assert.equal(effectFraction(a,'nearsight'),1);
+  assert(Math.abs(a.kit.nearsight-1.5)<1e-6);
   s.endRound();
   assert(Math.abs(a.kit.nearsight-1.5)<1e-6);
   assert.equal(a.kit.nearsightDuration,2.5);
@@ -164,7 +174,7 @@ test('A round ending clears the mist and restores team recognition',()=>{
   a.kit.X=9;assert(cast('X'));step(4);assert(b.kit.paranoia);
   s.endRound();
   assert(!b.kit.paranoia && !b.kit.nearsight);
-  assert(!a.kit.nearsight && !ally.kit.nearsight);
+  assert(!limitedSight(a) && !limitedSight(ally));
   assert(!s.owned(a,'wild'));
 });
 
@@ -276,15 +286,18 @@ test('Diffuser blooms from the nozzle during its fuse, with no early debuff, and
 
 test('Wild Mist expires at 20 s including growth, even if death starts a late fade',()=>{
   for(const alive of [true,false]) {
-    const {a,s,step,cast}=demo();
+    const {a,s,ally,b,step,cast}=demo();
     a.kit.X=9;
     assert(cast('X'));
     step(19);
     if(!alive) a.hp=0;
     step(.99);
     assert(s.owned(a,'wild'));
+    assert(limitedSight(ally));
     step(.01);
     assert(!s.owned(a,'wild'));
+    assert(!limitedSight(a)&&!limitedSight(ally));
+    assert(limitedSight(b)&&b.kit.paranoia>0);
   }
 });
 
@@ -301,4 +314,20 @@ test('Oil fully blinds on contact from behind and refreshes the entire duration 
   spray();step(1.4);spray();
   step(2.01);assert(!b.kit.reveal && b.kit.flash>0);
   step(.24);assert.equal(b.kit.flash,0);
+});
+
+test('Leaving friendly mist removes only that field, including the caster and the remote feed',()=>{
+  const {a,ally,s,cast,step}=demo();
+  a.kit.X=9;assert(cast('X'));step(4);
+  assert(limitedSight(a));
+  a.x=22;step(.01);assert(!limitedSight(a));assert(!a.kit.paranoia);
+  a.x=0;step(.01);assert(limitedSight(a));assert(!a.kit.paranoia);
+  Object.assign(ally.kit,{mistSight:1.5,nearsight:1.5,nearsightDuration:2.5});
+  ally.x=22;step(.01);
+  assert(limitedSight(ally));assert(Math.abs(ally.kit.nearsight-1.49)<1e-6);
+  assert.equal(ally.kit.nearsightDuration,2.5);step(1.5);assert(!limitedSight(ally));
+  const remote={kit:a.kit};ally.remote=remote;
+  assert(limitedSight(ally));assert(viewKit(ally).wildSight);
+  s.remove(s.owned(a,'wild'));
+  assert(!limitedSight(ally)&&!limitedSight(a));
 });

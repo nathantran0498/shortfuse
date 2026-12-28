@@ -16,7 +16,7 @@ import {alloyCoat} from './alloy-view.js?v=vitraArms1';
 import {duration} from './status-effects.js?v=rose2';
 import {alloyTime} from './bastion-motion.js';
 import {bindCase,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js?v=plant1';
-import {voicePlayer} from './viewer-voices.js?v=wardenVA1';
+import {voicePlayer} from './viewer-voices.js?v=names1';
 import {createCasings} from './casings.js';
 import {weaponAnimation,actionRate} from './hand-motion.js?v=rewind2';
 import {boltEjection} from './inventory.js?v=grip2';

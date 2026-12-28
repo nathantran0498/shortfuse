@@ -12,7 +12,7 @@ import {MathUtils} from './vendor/three.module.min.js';
 import {agents,full,useSkill} from './agents.js?v=options1';
 import {optics} from './vitra.js?v=optics1';
 import {canUseDuringBuy,satchelReady,laserTime,kindOf,throwRange,metre,bastionRange,inCastRange,pruneTargets} from './skills.js?v=balance7';
-import {holdDevice} from './skill-view.js?v=balance7';
+import {holdDevice} from './skill-view.js?v=pvekit1';
 import {distance} from './arena.js?v=port3';
 
 function watchCamera(p,camera) {
@@ -53,7 +53,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
   function update(dt,yaw,pitch) {
     if(!active) return;
     const {gesture,key,kind}=active;
-    if(!player.kit.channel && (player.kit.suppressed || player.kit.stun)) {cancel();return;}
+    if(!player.kit.channel && ((!active.launch && player.kit.suppressed) || player.kit.stun)) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && !gesture.spent && (active.time-=dt)<=0) {
       cancel();notify('Đã hết thời gian bắn laser');return;
@@ -77,7 +77,16 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     if(gesture.lowering) return;
     if(lowering) putAway();
     const pose=gesture.sample();
-    for(const rig of rigs) rig(kind,player.team,dt,pose);
+    for(const rig of rigs) rig(kind,player.team,dt,pose,active.model);
+  }
+  // A carried PvE item shares the grenade pose and holster clock, but consumes
+  // its own stock only when the throw actually leaves the player's hand.
+  function equipThrowable(model,launch){
+    if(active?.time||active?.release||player.remote||player.kit.channel||player.kit.stun||handsBusy(player))return false;
+    if(active?.launch){retract();return true;}
+    cancel();
+    active={kind:'grenade',slot:player.motion.slot,gesture:castMotion('grenade',player),model,launch};
+    return true;
   }
   function press(key,yaw,pitch,keys) {
     const k=player.kit,kind=kindOf(player,key);
@@ -140,7 +149,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     notify(message);
   }
   function click(e,yaw,pitch) {
-    if(!active || active.release || player.kit.suppressed || player.kit.stun) return;
+    if(!active || active.release || (!active.launch && player.kit.suppressed) || player.kit.stun) return;
     const {map,targets,key}=active;
     if(map) {
       pruneTargets(player,targets);
@@ -168,12 +177,12 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       }
     } else if(active.gesture.tossing) {
       if(e.button===2 && active.kind==='prism') {active.bounce=!active.bounce;return;}
-      if(e.button===2 && ['magnet','disarm','pressure','footdisc'].includes(active.kind)) {retract();return;}
+      if(e.button===2 && (active.launch || ['magnet','disarm','pressure','footdisc'].includes(active.kind))) {retract();return;}
       const short=e.button===2;
       const target=active.kind==='prism'?{bounce:active.bounce}:null;
       // Resolve aim, charge and launch together, before another mousemove
       // or simulation tick can change the direction or spend a second use.
-      if(!skills.cast(player,key,yaw,pitch,match?.buying,target,short)) {
+      if(!(active.launch?active.launch(yaw,pitch):skills.cast(player,key,yaw,pitch,match?.buying,target,short))) {
         notify('Không thể dùng kỹ năng ở đây');
         return;
       }
@@ -203,7 +212,10 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     o.pitch=MathUtils.clamp(o.pitch-dy*speed,-1.15,.87);
     return true;
   }
-  return {press,cancel,click,turn,update,get active(){return active;}};
+  function changeArena(nextArena,nextSkills) {
+    cancel();arena=nextArena;skills=nextSkills;
+  }
+  return {press,equipThrowable,cancel,click,turn,update,changeArena,get active(){return active;}};
 }
 
 // Bots spend the same charges and use only their own sight or squad contacts.

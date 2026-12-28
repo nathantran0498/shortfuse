@@ -2,7 +2,7 @@
 
 **Erik Halvorsen · Tromsø, Na Uy · Defender**
 
-Có thể chọn Warden ở Đặt Bom, Xếp hạng, Cảng Đôi và Trường tập bắn. Warden dùng từ trường để đánh chặn kỹ năng, giữ đối thủ trong một vùng nhỏ, phát hiện người vượt cổng và khóa súng chính khi đối phương bị sóng quét trúng.
+Có thể chọn Warden ở Đặt Bom, Xếp hạng, TDM trên DOCK và Trường tập bắn. Warden dùng từ trường để đánh chặn kỹ năng, giữ đối thủ trong một vùng nhỏ, phát hiện người vượt cổng và khóa súng chính khi đối phương bị sóng quét trúng.
 
 | Phím | Kỹ năng | Giá | Số lượt | Mốc thời gian chính |
 | --- | --- | ---: | --- | --- |
@@ -47,7 +47,7 @@ Mọi kẻ địch trong bán kính **3 m** tại thời điểm nổ bị trói
 3. **Kẻ địch đầu tiên** bước qua cổng bị làm chậm ngay. Từ lúc này, đối phương có **0,65 giây** để phá ít nhất một trong hai đầu phát.
 4. Nếu cả hai đầu vẫn nguyên vẹn khi hết thời gian phản ứng, mục tiêu bị lộ diện trong **1,5 giây**. Phá một trong hai đầu kịp thời sẽ ngăn lần lộ diện đó.
 
-Mỗi đầu phát có **40 HP**. Cổng giảm **50%** tốc độ di chuyển trong **1,5 giây**. E có **1 lượt miễn phí** và chỉ bắt đầu hồi **45 giây** khi một đầu bị phá hoặc cổng tự hủy sau khi kích hoạt xong. Thu hồi cổng trong giai đoạn mua đồ sẽ trả lại lượt dùng ngay. Ở Cảng Đôi và Trường Tập Bắn, thời gian hồi sau khi cổng bị phá lần lượt là **20 giây** và **1 giây**. Cổng chỉ bắt đầu phát hiện sau khi rào hạ.
+Mỗi đầu phát có **40 HP**. Cổng giảm **50%** tốc độ di chuyển trong **1,5 giây**. E có **1 lượt miễn phí** và chỉ bắt đầu hồi **45 giây** khi một đầu bị phá hoặc cổng tự hủy sau khi kích hoạt xong. Thu hồi cổng trong giai đoạn mua đồ sẽ trả lại lượt dùng ngay. Ở TDM trên DOCK và Trường Tập Bắn, thời gian hồi sau khi cổng bị phá lần lượt là **20 giây** và **1 giây**. Cổng chỉ bắt đầu phát hiện sau khi rào hạ.
 
 ## X · Tước Khí Giới
 

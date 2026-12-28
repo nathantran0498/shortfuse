@@ -1,6 +1,49 @@
 # Shortfuse
 
-Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom và Xếp hạng. Chọn chế độ trong sảnh. Riêng Xếp hạng sẽ tự bốc bản đồ. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
+Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom, Xếp hạng và [Chiến dịch](./scenario.html). Chọn chế độ trong sảnh. Riêng Xếp hạng sẽ tự bốc bản đồ. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
+
+## Chiến dịch · DOCK 07, STATION, GREENHOUSE và HIVEMIND
+
+Chọn một trong 12 đặc vụ và chiến đấu cùng ba bot. Vào từ sảnh để bắt đầu chiến dịch ở **01 DOCK 07**. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
+
+- **Stage 01 · DOCK 07** có bốn đợt với 98 zombie. Né axit của Spitter và vòng đập đất của Brute.
+- Khi đã giữ được bến, chọn **Đến STATION** trên bảng tổng kết. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $250 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
+- **Stage 02 · STATION** có bốn đợt với 145 zombie. Ra khỏi vòng độc của Bloater, nấp sau cột để tránh tiếng rít làm chậm và giảm thính giác của Screamer. Tiếng rít còn khiến zombie gần đó chạy nhanh hơn. Né sang bên khi Butcher giơ đao. Khi còn nửa máu, hắn gầm lên và vung đao thường xuyên hơn.
+- Từ đợt thứ hai ở STATION, ray nháy vàng trong 2,4 giây trước khi có điện trong 2 giây. Rời đường ray hoặc nhảy đúng lúc. Dụ zombie vào vùng điện để hạ chúng. Đội vẫn nhận tiền cho các mạng do ray điện hạ, nhưng không ai nhận thêm điểm X.
+- **Stage 03 · GREENHOUSE** có bốn đợt với 172 zombie. Rời vòng cam trước khi Leap chạm đất. Stalker ngụy trang khi cách bạn hơn 4,5 m. Bắn trúng hoặc dùng kỹ năng trinh sát để lộ vị trí của nó. Khi thấy vệt tím, né sang bên. Stalker Alpha còn nửa máu sẽ tung hai cú lao liên tiếp.
+- Từ đợt thứ hai ở GREENHOUSE, đứng trên đĩa UV đang sáng liên tục 0,85 giây để soi cả Stalker và Alpha trong 6 giây, kể cả những con vừa xuất hiện. Hai đĩa A và B hoạt động luân phiên. Đĩa tiếp theo sẵn sàng sau 13 giây kể từ lúc kích hoạt. Bot cũng có thể bật UV.
+- Chọn **Đến GREENHOUSE** sau khi thắng STATION để mang theo tiến trình như lần chuyển màn trước. Chơi thử GREENHOUSE sẽ có $7.000, Máu và Sát thương cấp 2.
+
+**Stage 04 · HIVEMIND**
+
+- Chọn **Đến HIVEMIND** sau khi vượt GREENHOUSE để giữ toàn bộ tiến trình. Chơi riêng màn cuối bắt đầu với $9.000, 190 HP, Máu và Sát thương cấp 3.
+- Ba đợt đầu lần lượt có 48, 50 và 52 zombie, gồm Brute, Butcher và Stalker Alpha. Dùng lại đĩa UV ở đợt 3. Warden có thể gắn Q dưới hai cầu kỹ thuật.
+- Đợt cuối đối đầu với **The Hive** có 22.000 HP. Boss gọi 5, 6 rồi 7 hộ vệ khi vừa trỗi dậy, khi còn 65% và 30% máu. Dùng choáng hoặc áp chế trong lúc lấy đà để ngắt từng lần gọi. Ở pha 3, boss di chuyển nhanh hơn và ra đòn thường xuyên hơn.
+- Né ngang khỏi đường lao đỏ. Khi boss dậm đất, nấp sau cột, ra khỏi vòng cam 9 m hoặc nhảy lúc có cảnh báo. Bot cũng biết né hai đòn này.
+- Lõi vàng trên ngực nhận 1,65 lần sát thương thân người từ đạn. Vòng sáng hình lục giác báo hiệu hệ số tăng lên 2,5 trong 2,35 giây sau cú lao hoặc 2,65 giây sau cú dậm. Khi boss gục, hộ vệ còn sống cũng gục theo và không tính thêm mạng.
+
+Khi mở shop, kể cả khi chuyển màn, người còn sống giữ nguyên máu. Đồng đội đang gục đứng dậy với 50% máu tối đa. Khi một người ngã trong đợt, đến gần và giữ **F** trong 2 giây để cứu. Nếu cả đội cùng ngã, màn chơi kết thúc.
+
+- Mỗi người bắt đầu chiến dịch với $900. Mỗi lần chuyển đợt, tiền thưởng tính theo màn sắp vào. Màn 1 cộng $200, màn 2 cộng $250, màn 3 cộng $350 và màn 4 cộng $500. Khi đổi bản đồ, chỉ cộng một lần. Tổng thưởng chuyển đợt là $5.000 qua 15 lần, bao gồm ba lần đổi bản đồ.
+- Khi một zombie bị hạ, cả bốn người đều nhận đủ tiền thưởng vào ví riêng. Walker cho $10, Runner $25, Spitter $35, Leap $40, Bloater $50, Stalker $55, Screamer $60, Brute $80, Butcher $90 và Stalker Alpha $100. The Hive cùng hộ vệ tự gục khi boss chết không cho tiền mua đồ. Xu thưởng khi hoàn thành chiến dịch được tính riêng.
+- Trong cửa hàng giữa các đợt, mua súng, giáp, nâng cấp và vật phẩm. Nhấn **B** để vào đợt. Đạn dự trữ vô hạn, bấm **R** để thay băng sớm.
+- Trên thanh vũ khí có năm biểu tượng nâng cấp theo thứ tự bên dưới. Giữ **Tab** để xem cấp của cả đội. Cấp đã mua giữ đến hết chiến dịch. Bot ưu tiên túi cứu thương khi yếu máu, để dành tiền lên cấp và mua lựu đạn khi sắp gặp bầy đông. Mỗi bot tự hồi máu khi cần, ném đón đường bầy zombie và đổi vị trí khi bắn nếu có đường an toàn.
+  - **Sát thương** tăng 20% sát thương trực tiếp mỗi cấp. Giá lần lượt $650, $1.000, $1.800, $3.000 và $5.250.
+  - **Máu** tăng 30 HP tối đa và hồi 30 HP mỗi cấp. Giá $500, $750, $1.250, $2.000 và $3.750.
+  - **Tốc độ bắn** tăng 10% mỗi cấp với giá $500, $1.250 và $3.000. Thời gian nạp đạn giữ nguyên.
+  - **Đạn lửa** gây 3, 6 hoặc 9 sát thương mỗi 0,5 giây trong 2 giây. Giá $1.250, $3.000 và $6.000. Bắn tiếp làm mới thời gian cháy của người bắn. Các nguồn lửa từ nhiều đồng đội được tính riêng.
+  - **Đạn nổ** gây thêm 5, 10 hoặc 15 sát thương lên mục tiêu và zombie trong bán kính 1,6 m. Giá $1.250, $3.000 và $6.000. Có thể dùng cùng Đạn lửa. Sát thương phụ không kích hoạt thêm vụ nổ.
+- Cả đội giữ số túi cứu thương và lựu đạn chưa dùng qua mọi đợt và lần chuyển màn trong cùng chiến dịch. Ô vật phẩm hiển thị số lượng đang mang. Chỉ có thể hoàn món vừa mua trong đợt hiện tại.
+- **4 · Lựu đạn bộc phá** giá $400. Mỗi người mang tối đa 1 quả. Nếu còn lựu đạn từ đợt trước, cửa hàng sẽ khóa mua cho đến khi bạn dùng hết. Chuột trái để ném, chuột phải để cất. Sau khi chạm đất 1,25 giây, lựu đạn gây 150 sát thương cố định lên zombie trong vòng 3,5 m. Vật chắn chặn sát thương. Người ném và đồng đội luôn an toàn.
+- **5 · Túi cứu thương** giá $300, hồi 60 HP và mang tối đa 3 túi.
+- Mỗi đặc vụ giữ đủ **Q, C, E, X**. Q, C, E đầy ở đầu mỗi đợt, từng lượt dùng hồi sau 20 giây. Riêng Cổng Từ bắt đầu hồi khi bị phá. X khởi đầu với 3 điểm và nhận thêm 2 khi chuyển đợt. Mỗi người được 1 điểm X khi tự hạ đủ 5 zombie thường hoặc hạ 1 boss. Mạng lẻ được giữ qua các đợt và màn. Hạ boss không làm mất số mạng lẻ.
+- Khi bạn hoặc đồng đội tung kỹ năng, đặc vụ phát câu thoại tương ứng. Chiêu cuối dùng bản thu dành cho phe mình. Thoại dừng khi đặc vụ gục.
+- Trong X của Amoré, cả đội chỉ bị Cận Thị khi còn trong vùng hương. Chỉ kẻ địch bị Hoang Tưởng.
+- Dùng chuột trái để tung hoặc đặt thiết bị. Với bản đồ chiến thuật, chọn điểm bằng chuột trái và xác nhận bằng chuột phải. Dùng lại phím kỹ năng để thoát drone hoặc camera. Bấm F để kéo dây neo của Suture khi không đứng gần người cần cứu.
+- Warden Q chặn axit của Spitter, X khóa đòn tấn công của zombie. Coda C ngắt đòn đặc biệt. Đĩa bước chân của Coda và bản sao của Suture có thể dụ cả bầy đi chỗ khác. Khói cản tầm nhìn, drone và camera đánh dấu zombie.
+- Vượt đủ 16 đợt từ DOCK 07 đến khi hạ The Hive để nhận **1% tổng sát thương cá nhân** vào ví xu. Chỉ tính máu thực sự lấy đi của zombie và làm tròn một lần đến số xu gần nhất. Thua hoặc dừng giữa chừng không nhận xu.
+- Hạng 1 nhận thêm **25 xu**, hạng 2 thêm **15 xu**, hạng 3 thêm **10 xu**. Hạng 4 nhận phần sát thương. Nhấn Tab để xem thứ hạng của cả đội theo tổng sát thương. Nếu bằng nhau, ưu tiên số mạng hạ gục, rồi số lần cứu đồng đội, sau đó giữ thứ tự đội hình.
+- Tiền mua đồ ($), vật phẩm và nâng cấp chỉ dùng trong chiến dịch. Nhiệm vụ, lịch sử PvP và RR giữ nguyên.
 
 ## Gọi bài và chuẩn bị giao tranh
 
@@ -8,7 +51,7 @@ Bấm **V** rồi bấm **1** Holding, **2** Rushing, **3** Go A, **4** Go B, **
 
 Bot cân nhắc thông tin đồng đội đã thấy, thời gian còn lại và tình trạng bom. Một người đại diện trả lời. Nếu từ chối, bot có thể gọi hướng khác ngay sau đó. Ví dụ khi đã thấy nhiều địch ở A, bot có thể trả lời **No → Go B**. Bấm **V → 7** để đổi hướng nếu phương án vẫn khả thi. Bot tiếp tục ưu tiên nhặt bom, đặt gỡ và tránh vùng nguy hiểm.
 
-Khi đang mua, đội công đến gần rào theo hướng đã chọn. Nếu đổi bài, bot tìm lối qua phần sân còn mở. Bot có thể đổi dao, nhảy, bước ngang hay chém rào khi chờ rồi rút súng trước khi rào hạ. Đội thủ chuẩn bị thiết bị và quan sát ở góc được giao. Trong Cảng Đôi, A, B và Mid là các hướng di chuyển.
+Khi đang mua, đội công đến gần rào theo hướng đã chọn. Nếu đổi bài, bot tìm lối qua phần sân còn mở. Bot có thể đổi dao, nhảy, bước ngang hay chém rào khi chờ rồi rút súng trước khi rào hạ. Đội thủ chuẩn bị thiết bị và quan sát ở góc được giao. Trong TDM trên DOCK, A, B và Mid là các hướng di chuyển.
 
 Chạy `node tools/arena/coordination.mjs` để kiểm tra phản hồi, hướng đi và vị trí chờ của 10 bậc trên cả bốn bản đồ đặt bom. [Xem cách đo và kết quả](docs/coordination.md).
 
@@ -70,7 +113,7 @@ Khi thêm đặc vụ, hãy áp dụng [quy chuẩn thiết kế của Shortfuse
 
 Sau khi chọn bản đồ, bạn có 60 giây để chọn và khoá nhân vật. Màn chọn luôn mở với ô của bạn để trống, kể cả khi chơi lại. Khi hết giờ, game khoá lựa chọn hiện tại hoặc chọn ngẫu nhiên một đặc vụ còn trống nếu bạn chưa chọn ai. Mỗi đội chỉ có một người chơi mỗi nhân vật. Bạn chỉ thấy trạng thái khoá của đối thủ. Sau khi mọi người đã khoá và đếm ngược hết 5 giây, game chia phe ngẫu nhiên và hiện đội hình hai bên trên màn hình tải sân. Đội mình luôn ở bên trái bảng điểm.
 
-Giá mua và cách hồi chiêu theo mạng hạ gục hoặc sau 45 giây dưới đây áp dụng cho Đặt Bom. Ở Cảng Đôi, **Q**, **C**, **E** miễn phí và từng lượt hồi sau 20 giây.
+Giá mua và cách hồi chiêu theo mạng hạ gục hoặc sau 45 giây dưới đây áp dụng cho Đặt Bom. Ở TDM trên DOCK, **Q**, **C**, **E** miễn phí và từng lượt hồi sau 20 giây.
 
 | Nhân vật | Q | C | E đặc trưng | X chiêu cuối |
 | --- | --- | --- | --- | --- |
@@ -159,15 +202,15 @@ Mỗi người có một mạng mỗi ván. Đội công có thể đánh nhanh,
 
 Bot dựa vào tầm nhìn, tiếng động trong tầm nghe, thông tin từ kỹ năng và dấu trên bản đồ của đội. Khi khuất tầm mắt, bot dự đoán hướng đi dựa vào lần quan sát cuối. Bot cần nhìn thấy thiết bị đủ lâu trước khi phản ứng. Đi chậm giúp phát hiện bẫy sớm hơn để phá, lùi lại hoặc đi vòng. Khi chạy nhanh, bot dễ lọt vào bẫy.
 
-[Phòng Thí Nghiệm](./defuse.html?map=lab) là bunker rộng tối đa 56,5 m và dài 89 m. Từ hành lang xuất phát, đội công chọn Long A qua kho lạnh hoặc Short A qua phòng sạch để vào khu cách ly. Long B men theo bến hàng, còn Short B đi qua buồng khử nhiễm vào phòng nghiên cứu. Vạch liền chỉ đường Long, vạch đứt chỉ đường Short. Vạch xanh lam chạy dọc Mid rồi tách thành hai lối riêng vào A và B. Từ đây có thể đi vòng ra cửa bunker nơi đội thủ xuất phát. Hai site khuất tầm nhìn của nhau. Myth có thể dùng Phi Bộ để lên tám vị trí cao.
+[LAB](./defuse.html?map=lab) là bunker rộng tối đa 56,5 m và dài 89 m. Từ hành lang xuất phát, đội công chọn Long A qua kho lạnh hoặc Short A qua phòng sạch để vào khu cách ly. Long B men theo bến hàng, còn Short B đi qua buồng khử nhiễm vào phòng nghiên cứu. Vạch liền chỉ đường Long, vạch đứt chỉ đường Short. Vạch xanh lam chạy dọc Mid rồi tách thành hai lối riêng vào A và B. Từ đây có thể đi vòng ra cửa bunker nơi đội thủ xuất phát. Hai site khuất tầm nhìn của nhau. Myth có thể dùng Phi Bộ để lên tám vị trí cao.
 
-[Phi Vụ Thế Kỷ](./defuse.html?map=bank) rộng 64 × 78 m. Phe công xuất phát trong sảnh ngân hàng, nhặt bom trước quầy rồi lên văn phòng giám đốc ở tầng hai bên trái (A) hoặc xuống kho vàng dưới hầm bên phải (B). Mỗi điểm có một đường Main, một cửa vào từ Mid và một lối dành cho nhân viên dẫn về phía đội thủ. Tại Mid, các tủ hồ sơ và bàn lật có thanh giằng chắn đạn. Myth có thể dùng Phi Bộ đáp lên bảy vị trí cao 2,55–2,68 m trên vách ngăn, trụ gãy và tủ hồ sơ.
+[HEIST](./defuse.html?map=bank) rộng 64 × 78 m. Phe công xuất phát trong sảnh ngân hàng, nhặt bom trước quầy rồi lên văn phòng giám đốc ở tầng hai bên trái (A) hoặc xuống kho vàng dưới hầm bên phải (B). Mỗi điểm có một đường Main, một cửa vào từ Mid và một lối dành cho nhân viên dẫn về phía đội thủ. Tại Mid, các tủ hồ sơ và bàn lật có thanh giằng chắn đạn. Myth có thể dùng Phi Bộ đáp lên bảy vị trí cao 2,55–2,68 m trên vách ngăn, trụ gãy và tủ hồ sơ.
 
-[Ngôi Đền Cổ](./defuse.html?map=temple) có ranh giới uốn theo các bậc đá. Main A xuyên qua các cổng dẫn vào sân chuông, còn Main B men theo kênh nước và rẽ qua cửa cống vào sân thác. Ở Mid, bạn có thể đi trên cầu cao có mái ngói hoặc luồn qua ba vách đá so le trong hầm ẩm thấp. Cả hai đường đều có lối rẽ vào A, B và lối vòng ra sân sau đội thủ. Tường giữa đền chắn tầm nhìn trực tiếp giữa hai site.
+[TEMPLE](./defuse.html?map=temple) có ranh giới uốn theo các bậc đá. Main A xuyên qua các cổng dẫn vào sân chuông, còn Main B men theo kênh nước và rẽ qua cửa cống vào sân thác. Ở Mid, bạn có thể đi trên cầu cao có mái ngói hoặc luồn qua ba vách đá so le trong hầm ẩm thấp. Cả hai đường đều có lối rẽ vào A, B và lối vòng ra sân sau đội thủ. Tường giữa đền chắn tầm nhìn trực tiếp giữa hai site.
 
 Myth có thể dùng Phi Bộ để lên 10 bệ đá cao 2,52–2,70 m, trong đó mỗi site có hai bệ. Đặt bom trên sàn trong vạch site. Bom và súng rơi từ bệ sẽ nằm cạnh chân bệ để mọi đặc vụ có thể nhặt.
 
-[Khu Cảng Bỏ Hoang](./defuse.html) có đường biên bất đối xứng trong khung 58 × 80 m. Main A luồn qua bãi container đến cầu trục vàng. Main B đi dưới mái thép khu hải quan, vòng qua kho hàng để vào B. Từ Mid, rẽ trước trạm điều hành để sang một trong hai site. Đội thủ có đường xoay phía sau trạm. Mười kiện hàng màu vàng trên minimap cao 2,55–2,70 m, có thể nhảy lên bằng Phi Bộ của Myth.
+[DOCK](./defuse.html) có đường biên bất đối xứng trong khung 58 × 80 m. Main A luồn qua bãi container đến cầu trục vàng. Main B đi dưới mái thép khu hải quan, vòng qua kho hàng để vào B. Từ Mid, rẽ trước trạm điều hành để sang một trong hai site. Đội thủ có đường xoay phía sau trạm. Mười kiện hàng màu vàng trên minimap cao 2,55–2,70 m, có thể nhảy lên bằng Phi Bộ của Myth.
 
 Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy và Pillow. Hình học sân, đường biên, vật cản và các điểm cao dùng chung dữ liệu trong file này.
 
@@ -223,7 +266,7 @@ Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức â
 
 ## Sinh tử đội trên web
 
-Vào [Cảng Đôi](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi phase kết thúc ngay khi một đội hạ đủ **20 mạng**. Sau **5 giây**, hai đội về nhà, đổi trang bị và bắt đầu phase kế tiếp từ 0–0. Đội có **tổng số mạng cao hơn sau ba phase** thắng trận. Nếu tổng bằng nhau thì hòa.
+Vào [DOCK](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi phase kết thúc ngay khi một đội hạ đủ **20 mạng**. Sau **5 giây**, hai đội về nhà, đổi trang bị và bắt đầu phase kế tiếp từ 0–0. Đội có **tổng số mạng cao hơn sau ba phase** thắng trận. Nếu tổng bằng nhau thì hòa.
 
 | Phase | Chọn một súng | Giáp miễn phí |
 | --- | --- | --- |
@@ -233,7 +276,7 @@ Vào [Cảng Đôi](./deathmatch.html) để đấu 3v3 với năm bot. Mỗi ph
 
 Hai nhà kho ở hai đầu cảng đều có ba cửa. Rào chắn đạn cả hai chiều và chỉ cho đội chủ nhà đi qua. Bạn hồi sinh sau 2,5 giây với 100 máu, giáp của phase và đầy lượt Q, C, E. Ra khỏi nhà để dùng kỹ năng. Mỗi lượt đã dùng hồi độc lập sau **20 giây**. Điểm **X** tích lũy xuyên suốt trận đến khi dùng chiêu cuối.
 
-Cảng Đôi không dùng tiền. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
+TDM trên DOCK không dùng tiền. Khi hồi sinh, nhấp vào thẻ súng hoặc nhấn phím số tương ứng. Nhấn **B** để chọn lại khi ở trong nhà. Mỗi người mang một súng và dao.
 
 - **1** chọn súng chính (SMG, Rifle, Sniper Rifle), **2** chọn Pistol, **3** rút dao. **R** thay băng ở cả ba sân. Nạp đạn chỉ lấy đủ số viên còn thiếu từ đạn dự trữ. Khi băng rỗng, nhân vật tự nạp nếu còn đạn.
 - Nhấn chuột trái từng phát với USP-Silencer, P228, Desert Eagle, M1A và M700. M700 tự kéo khóa nòng sau mỗi phát. Giữ chuột phải để ngắm. B.M93R, MP5, Remington ACR và AK-47 bắn liên thanh khi giữ chuột trái.

@@ -235,7 +235,7 @@ export function holdDevice(rig,animations) {
   const holder=new T.Group(),binding=bindCase(rig,holder);
   const full=!!rig.getObjectByName('WeaponMount');
   let last,suture,dune,laser,weather,warden;
-  return (kind,team,dt,pose)=>{
+  return (kind,team,dt,pose,customModel)=>{
     if(!full && last!==kind) setDeviceContact(rig,null);
     if(last && last!==kind) {
       if(wardenKeys[last]) warden?.hide();
@@ -266,7 +266,7 @@ export function holdDevice(rig,animations) {
     if(kind!==last) {
       holder.scale.setScalar(1);
       if(kind!=='smoke' && kind!=='barrage') {
-        const model=kind==='atomizer'?roseDevice(kind,true):kind==='laser' && animations?laserGun():gadget(kind,palette[team]);
+        const model=customModel??(kind==='atomizer'?roseDevice(kind,true):kind==='laser' && animations?laserGun():gadget(kind,palette[team]));
         if(kind==='lock') model.scale.set(.53,.39,.53);
         if(kind==='laser' && !animations) model.rotation.x=-.75;
         model.userData.gripScale=model.scale.clone();
@@ -555,7 +555,12 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
   el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
-  const map=tacticalMap(tab.querySelector('canvas'),layout,player,roster,hands,viewCamera,arena);
+  let map;
+  function changeArena(nextLayout,nextArena) {
+    arena=nextArena;
+    map=tacticalMap(tab.querySelector('canvas'),nextLayout,player,roster,hands,viewCamera,arena);
+  }
+  changeArena(layout,arena);
   const faces=faceEffects(world),bodies=bodyEffects(world);
   const updateBar=abilityBar(el('kit'));
   const warning=warningIcon();
@@ -788,5 +793,5 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
   function markUtilities(outlines,eye) {
     for(const [o,g] of devices) outlines.addUtility(o,g,eye);
   }
-  return {update,effect,clear,markUtilities,get insideStatic(){return insideStatic;},cursor:map.cursor,beginMap:map.begin};
+  return {update,effect,clear,markUtilities,get insideStatic(){return insideStatic;},changeArena,get cursor(){return map.cursor;},get beginMap(){return map.begin;}};
 }

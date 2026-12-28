@@ -46,7 +46,7 @@ export const agents={
     Q:ability('Nước Hoa An Thần',250,'Xịt nước hoa lên bản thân để giảm độ tản đạn.'),
     C:ability('Máy Xịt Tinh Dầu',300,'Máy gắn tường tự nhắm bắn địch. Tinh dầu làm mù người trúng tia và làm lộ kẻ địch.'),
     E:ability('Khói Hương Quyến Rũ',0,'Đặt máy, sau khi rào mở có thể kích hoạt để phun khói. Khói làm súng giật mạnh hơn, trừ súng của Amoré cùng đội.'),
-    X:ability('Nốt Hương Hoang Dại',0,'Khói gây Cận Thị cho mọi người, kể cả Amoré. Chỉ địch bị Hoang Tưởng, nhìn đồng đội thành đối thủ và có thể gây sát thương cho họ.',9)},
+    X:ability('Nốt Hương Hoang Dại',0,'Amoré và đồng minh chỉ bị Cận Thị khi ở trong vùng hương. Địch bị Cận Thị và Hoang Tưởng, có thể gây sát thương cho đồng đội ngay cả khi vừa rời vùng.',9)},
   Vitra:{role:'Vanguard',color:'#64f5bc',
     Q:ability('Phản Quang',275,'Tạo khiên vô hiệu hóa hiệu ứng bất lợi đầu tiên nhận phải, sau đó khiên vỡ.'),
     C:ability('Quang Tiễn',275,'Ném mảnh quang năng phát nổ, làm mù những người nhìn vào nó. Nhấp chuột phải để bật hoặc tắt chế độ nảy.'),
@@ -68,7 +68,7 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,pressure:0,chill:0,cyclone:0,mistSight:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -135,7 +135,7 @@ export function tickKit(p,dt) {
     if(!k[key] && key==='cooldown') k.E=1+Number(k.extra);
     if(!k[key] && key==='flight' && p.hp) p.rise=Math.sqrt(2*19*3*1.82/1.7*(k.quicksand?sand.slowFactor:1));
   }
-  if(p.hp && k.boost && !k.regen) p.hp=Math.min(100,p.hp+5*dt);
+  if(p.hp && k.boost && !k.regen) p.hp=Math.min(p.maxHP??100,p.hp+5*dt);
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);

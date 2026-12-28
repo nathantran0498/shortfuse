@@ -126,3 +126,8 @@ body:is(:not([data-page]),[data-page=play]:has(#modes:not([hidden]))) main{
   #modes h1{font-size:26px}
   #modes #rankInfo{padding-top:.45em}
 }
+#outbreak{--tone:#88e1b3}
+@media(min-width:801px){
+  .playlists:has(#outbreak) .playlist{min-height:clamp(70px,10.7vh,128px);padding-block:.73em}
+  .playlists:has(#outbreak){gap:clamp(7px,1.15vh,16px)}
+}

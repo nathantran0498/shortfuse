@@ -56,10 +56,10 @@ Mỗi bản đồ có 100 trận cùng bậc và 90 trận giữa hai bậc li�
 
 | Bản đồ | Trận | Round | Công thắng | Thủ thắng | Khoảng 95% của phe thủ |
 |---|---:|---:|---:|---:|---:|
-| Khu Cảng Bỏ Hoang | 190 | 2.747 | 1.404 · 51,11% | 1.343 · 48,89% | 46,34% – 51,44% |
-| Phi Vụ Thế Kỷ | 190 | 2.797 | 1.454 · 51,98% | 1.343 · 48,02% | 45,74% – 50,29% |
-| Ngôi Đền Cổ | 190 | 2.748 | 1.433 · 52,15% | 1.315 · 47,85% | 45,61% – 50,10% |
-| Phòng Thí Nghiệm | 190 | 2.723 | 1.304 · 47,89% | 1.419 · 52,11% | 49,63% – 54,60% |
+| DOCK | 190 | 2.747 | 1.404 · 51,11% | 1.343 · 48,89% | 46,34% – 51,44% |
+| HEIST | 190 | 2.797 | 1.454 · 51,98% | 1.343 · 48,02% | 45,74% – 50,29% |
+| TEMPLE | 190 | 2.748 | 1.433 · 52,15% | 1.315 · 47,85% | 45,61% – 50,10% |
+| LAB | 190 | 2.723 | 1.304 · 47,89% | 1.419 · 52,11% | 49,63% – 54,60% |
 | **Tổng** | 760 | 11.015 | 5.595 · 50,79% | 5.420 · 49,21% | — |
 
 Khoảng 95% là ước lượng gần đúng theo 95 cặp trận đảo phe xuất phát trên mỗi bản đồ. Mỗi cặp giữ nguyên các round của hai trận khi ước lượng độ biến động. Kết quả dùng để chỉnh chiến thuật trên mẫu thử. Cần thử thêm với seed khác để kiểm tra khả năng lặp lại.
@@ -72,15 +72,15 @@ Cùng 760 mã trận, cùng các bậc và đội hình ban đầu. Chạy lại
 
 | Bản đồ | Thủ thắng ở lượt đầu | Thủ thắng sau chỉnh |
 |---|---:|---:|
-| Khu Cảng Bỏ Hoang | 46,87% | 48,89% |
-| Phi Vụ Thế Kỷ | 57,10% | 48,02% |
-| Ngôi Đền Cổ | 47,85% | 47,85% |
-| Phòng Thí Nghiệm | 39,15% | 52,11% |
+| DOCK | 46,87% | 48,89% |
+| HEIST | 57,10% | 48,02% |
+| TEMPLE | 47,85% | 47,85% |
+| LAB | 39,15% | 52,11% |
 
-- Ở Khu Cảng Bỏ Hoang, đội có súng trường chọn cặp giữ sâu khi chưa có thế thủ hiệu quả hoặc đã thấy đối thủ đổi hướng.
-- Ở Phi Vụ Thế Kỷ, góc ngắn gần đường nối dành cho phục kích hoặc đánh cặp khi tiết kiệm. Người có súng trường có thêm đường lùi phía sau tường.
-- Ở Ngôi Đền Cổ, mỗi cửa có người quan sát riêng. Đội công có thể chia hướng sau khi xông thẳng thất bại.
-- Ở Phòng Thí Nghiệm, đội công thăm dò hai cánh trước khi tập trung lực lượng và có thể đánh nhanh nếu thăm dò thất bại. Bot Mid hỗ trợ khi nhận tín hiệu từ hai cửa.
+- Ở DOCK, đội có súng trường chọn cặp giữ sâu khi chưa có thế thủ hiệu quả hoặc đã thấy đối thủ đổi hướng.
+- Ở HEIST, góc ngắn gần đường nối dành cho phục kích hoặc đánh cặp khi tiết kiệm. Người có súng trường có thêm đường lùi phía sau tường.
+- Ở TEMPLE, mỗi cửa có người quan sát riêng. Đội công có thể chia hướng sau khi xông thẳng thất bại.
+- Ở LAB, đội công thăm dò hai cánh trước khi tập trung lực lượng và có thể đánh nhanh nếu thăm dò thất bại. Bot Mid hỗ trợ khi nhận tín hiệu từ hai cửa.
 
 ### Hành vi theo bậc
 

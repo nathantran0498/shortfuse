@@ -12,7 +12,7 @@ Với video VFX, dùng mẫu Scout-78-1P-3P.mp4. Ưu tiên hiệu ứng vừa s�
 
 ## Kịch bản một góc nhìn
 
-Mặc định quay tại **Khu Cảng Bỏ Hoang**, ở làn có vạch vàng, container và tường đủ gần để thử kỹ năng. Dùng đúng model, rig, tay, vũ khí, hoạt ảnh và hiệu ứng của bản game đang kiểm tra. Chạy lại cùng chuỗi đầu vào cho hai góc, bước mô phỏng 1/30 giây. Khung hình trong bảng tính từ 0 ở mỗi góc, gồm cả hai đầu. Cộng 540 để tìm khung 3P trong bản ghép.
+Mặc định quay tại **DOCK**, ở làn có vạch vàng, container và tường đủ gần để thử kỹ năng. Dùng đúng model, rig, tay, vũ khí, hoạt ảnh và hiệu ứng của bản game đang kiểm tra. Chạy lại cùng chuỗi đầu vào cho hai góc, bước mô phỏng 1/30 giây. Khung hình trong bảng tính từ 0 ở mỗi góc, gồm cả hai đầu. Cộng 540 để tìm khung 3P trong bản ghép.
 
 | Khung | Bắt đầu | Nhãn mẫu Scout | Hành động cần thấy |
 |---|---:|---|---|

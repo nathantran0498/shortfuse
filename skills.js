@@ -7,7 +7,7 @@ import {advanceGesture,handsBusy} from './hand-actions.js?v=optics1';
 import {opticsKit,optics,reflected,fieldContact} from './vitra.js?v=optics1';
 import {aftershock} from './coda-motion.js?v=balance7';
 import {acousticKit,codaKinds} from './coda.js?v=prism1';
-import {perfumeDevices,shapeWild,crossesWild,updateWild,wildDuration,atomizerRange,atomizerHalfAngle} from './amore.js?v=prism1';
+import {perfumeDevices,shapeWild,crossesWild,updateWild,friendlyWildSight,wildDuration,atomizerRange,atomizerHalfAngle} from './amore.js?v=prism1';
 import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} from './speare.js?v=balance7';
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js?v=vitra78';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from './wall-box.js?v=speare1';
@@ -180,6 +180,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     if(!objects.delete(o)) return;
     remotes.delete(o);
     if(o.kind==='gateEnd'||wardenKeys[o.kind]) warden.detach(o);
+    if(o.kind==='wild') for(const q of targets(true)) q.kit.wildSight=friendlyWildSight(objects,q);
     if(o.kind==='cyclone') for(const q of targets(true)) q.kit.cyclone=q.hp?inCyclone(objects,q):0;
     const p=o.owner;
     if(o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='aftershock') o.kit.channel=0;
@@ -239,7 +240,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     for(const p of roster) {
       p.remote=null;
       endDash(p);
-      if(p.kit) Object.assign(p.kit,{magnet:0,gateSlow:0,bindings:null,disarmed:0,disarmWarning:0,mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,mistSight:0});
+      if(p.kit) Object.assign(p.kit,{magnet:0,gateSlow:0,bindings:null,disarmed:0,disarmWarning:0,mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0});
     }
     coda.pings.clear();blasts.clear();
     objects.clear();remotes.clear();
@@ -572,7 +573,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     if(kind==='wall') rebuild();
     if(kind==='drone' || kind==='camera') {
       Object.assign(o,{controlled:true,team:p.team,ground:o.y,height:0,duck:0,
-        kit:{stun:0,flash:0,deaf:0,nearsight:0,chill:0,slow:0,paranoia:0,cyclone:0}});
+        kit:{stun:0,flash:0,deaf:0,nearsight:0,chill:0,slow:0,paranoia:0,cyclone:0,wildSight:0}});
       remotes.add(o);
       for(const field of objects) if(field.kind==='sandstorm' && distance(o,field)<=field.radius) field.inside.add(o);
       o.kit.cyclone=inCyclone(objects,o);
@@ -1226,7 +1227,10 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       }
     }
     warden.sync();
-    for(const q of targets()) q.kit.cyclone=q.hp?inCyclone(objects,q):0;
+    for(const q of targets()){
+      q.kit.cyclone=q.hp?inCyclone(objects,q):0;
+      q.kit.wildSight=friendlyWildSight(objects,q);
+    }
   }
   function stopWall(p) {
     const wall=owned(p,'sandwall');
@@ -1235,5 +1239,5 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     sound('catch',wall);
     return true;
   }
-  return {ground,ceilingAt,canIntercept:warden.canIntercept,gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  return {ground,ceilingAt,wallHit,canIntercept:warden.canIntercept,gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

@@ -1,3 +1,4 @@
+import {campaignName,maps} from './game-labels.js';
 import {keyLabel} from './controls.js';
 import {agents,purchaseSkill,refundSkill} from './agents.js?v=options1';
 import {guns,store,money,offer,refundItem,refundPrice} from './loadout.js?v=options1';
@@ -55,12 +56,20 @@ function spec(symbol,label,value) {
   return `<div class="spec">${icon(symbol)}${label}<b>${value}</b></div>`;
 }
 
-export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRefund}) {
+export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRefund,extras=null}) {
   const shop=document.createElement('dialog');
   shop.id='shop';
   shop.setAttribute('aria-labelledby','shopTitle');
   document.body.append(shop);
   const el=q=>shop.querySelector(q);
+  const products=extras?{...store,...extras.items}:store;
+  const picture=id=>extras?.items[id]?extras.art(id):art(id);
+  function dealFor(id) {
+    const it=extras?.items[id];
+    if(!it)return offer(player,id);
+    const owned=extras.count(id)>=extras.limit(id),cost=extras.price(id);
+    return {owned,blocked:false,cost,missing:owned?0:Math.max(0,cost-player.cash)};
+  }
   const trading=()=>shop.open && canBuy();
   function undoButton(key,name,amount,refund) {
     const button=document.createElement('button');
@@ -77,10 +86,10 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
     return button;
   }
   function card(id) {
-    const item=store[id];
+    const item=products[id];
     const button=`<button class="item" data-item="${id}">
-      <div class="illustration">${art(id)}</div>
-      <b>${item.name}</b>${item.armor?`<small>+${item.armor} giáp</small>`:''}<span></span><i>${icon('check')}</i>
+      <div class="illustration">${picture(id)}</div>
+      <b>${item.name}</b>${extras?.items[id]?'<small class="quantity"></small>':item.armor?`<small>+${item.armor} giáp</small>`:''}<span></span><i>${icon('check')}</i>
     </button>`;
     return practice?button:`<div class="shopCard">${button}</div>`;
   }
@@ -91,6 +100,9 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   }
   const armor=practice?'':`<section class="zone protection" style="--cols:2"><h3>Giáp</h3>
     <div>${card('light')}${card('heavy')}</div></section>`;
+  const extraZones=extras?extras.sections.map(({title,ids})=>
+    `<section class="zone equipment" style="--cols:${ids.length}"><h3>${title}${ids.includes('med')?'<span id="shopHealth"></span>':''}</h3>
+      <div>${ids.map(card).join('')}</div></section>`).join(''):'';
   shop.classList.toggle('practice',practice);
   shop.innerHTML=`
     <div class="shop-head">
@@ -106,7 +118,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
     <div class="shop-body">
       <div class="catalog">
         ${zones.map(zone).join('')}${armor}
-        ${practice?'':'<section class="zone powers" style="--cols:3"><h3>Kỹ năng <span></span></h3><div class="stock"></div></section>'}
+        ${extras?extraZones:practice?'':'<section class="zone powers" style="--cols:3"><h3>Kỹ năng <span></span></h3><div class="stock"></div></section>'}
       </div>
       <section class="inspect">
         <div id="detail"></div>
@@ -120,7 +132,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   let selected;
   const abilities=el('.stock');
   function stock() {
-    if(practice || !player.kit) return;
+    if(!abilities || !player.kit) return;
     const hero=agents[player.hero];
     const who=hero.label||player.hero;
     el('.powers h3 span').textContent=who;
@@ -157,46 +169,56 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   function select(id,message='') {
     selected=id;
     stock();
-    const item=store[id],gun=guns[id];
-    const {cost,owned,blocked,exchange,missing}=offer(player,id);
+    const item=products[id],gun=guns[id],extra=extras?.items[id];
+    const {cost,owned,blocked,exchange,missing}=dealFor(id);
     for(const button of shop.querySelectorAll('[data-item]')) {
-      const key=button.dataset.item,deal=offer(player,key);
+      const key=button.dataset.item,deal=dealFor(key),supply=extras?.items[key];
+      if(extras&&products[key].armor)button.querySelector('small').hidden=!!deal.blocked;
+      if(supply){
+        const prefix=supply.key?'['+keyLabel('Digit'+supply.key)+']  ':'Cấp ';
+        button.querySelector('.quantity').textContent=prefix+extras.count(key)+' / '+extras.limit(key);
+      }
       button.classList.toggle('owned',deal.owned);
       button.classList.toggle('unaffordable',!practice && (deal.missing>0 || deal.blocked));
       button.setAttribute('aria-pressed',id===key);
-      const amount=practice?0:refundPrice(player,key);
+      const amount=practice?0:supply?extras.refundPrice(key):refundPrice(player,key);
       button.querySelector('i').hidden=!deal.owned || !!amount;
       if(!practice) {
         const card=button.parentNode;
         card.querySelector('.undo')?.remove();
-        if(amount) card.append(undoButton(key,store[key].name,amount,()=>refundItem(player,key)));
+        if(amount) card.append(undoButton(key,products[key].name,amount,()=>supply?extras.refund(key):refundItem(player,key)));
       }
-      button.querySelector('span').textContent=deal.owned?'Đang dùng':deal.blocked?'Đã có giáp nặng':
+      button.querySelector('span').textContent=deal.owned?(supply?'Đã đủ':'Đang dùng'):deal.blocked?'Đã có giáp nặng':
         deal.cost<0?'Hoàn '+money(-deal.cost):deal.exchange?'Bù '+money(deal.cost):money(deal.cost);
     }
+    if(extras)el('#shopHealth').textContent=Math.ceil(player.hp)+' / '+player.maxHP+' HP';
     el('#balance').textContent=practice?'Thử miễn phí':money(player.cash);
     const armorStatus=player.armor ? number(player.armor)+' / '+store[player.armorTier].armor : '0';
-    const stats=gun?`
+    const stats=extra?`
+      <h3>${item.key?'Vật phẩm':'Nâng cấp'}</h3><p>${item.hint}</p>
+      ${spec('cart',item.key?'Đang mang':'Cấp hiện tại',extras.count(id)+' / '+extras.limit(id))}
+      ${item.key?spec('target','Sử dụng','Phím '+keyLabel('Digit'+item.key)):
+        spec('wallet','Giá từng cấp',item.prices.slice(0,extras.limit(id)).map(money).join(' · '))}`:gun?`
       <h3>Sát thương</h3>${damageTable(gun)}
-      ${spec('ammo','Băng / Dự trữ',gun.capacity+' / '+gun.reserve)}
+      ${spec('ammo','Băng / Dự trữ',gun.capacity+' / '+(extras?.infiniteReserve?'∞':gun.reserve))}
       ${spec('rate','Tốc độ bắn',number(gun.rate)+' phát/s')}
       ${spec('target',modes[gun.mode],gun.mode==='auto'?'Giữ chuột':'Nhấn từng phát')}`:
       `<h3>Bảo vệ</h3>
       ${spec('shield','Giáp sau khi mua',item.armor)}
       ${spec('target','Hấp thụ sát thương','66%')}
       ${spec('shield','Giáp hiện tại',armorStatus)}`;
-    el('#detail').innerHTML=`<div class="kind">${gun?gun.zone+'　/　Ô '+gun.slot:'Bảo hộ'}</div>
-      <h2>${item.name}</h2><div class="hero">${art(id)}</div>${stats}`;
+    el('#detail').innerHTML=`<div class="kind">${extra?campaignName:gun?gun.zone+'　/　Ô '+gun.slot:'Bảo hộ'}</div>
+      <h2>${item.name}</h2><div class="hero">${picture(id)}</div>${stats}`;
     const action=el('#buyAction');
     const short=!practice&&missing>0;
     action.disabled=(!practice&&(owned||blocked))||short;
     action.textContent=practice?(owned?'Nạp đầy và dùng':'Dùng thử'):
-      owned?'Đã trang bị':blocked?'Đã có giáp nặng':short?'Thiếu '+money(missing):
+      owned?(extra?'Đã đủ':'Đã trang bị'):blocked?'Đã có giáp nặng':short?'Thiếu '+money(missing):
       cost<0?'Đổi giáp · Hoàn '+money(-cost):exchange?'Nâng giáp · Bù '+money(cost):'Mua　·　'+money(cost);
     if(!practice && (owned || !action.disabled)) action.insertAdjacentHTML('afterbegin',icon(owned?'check':'cart'));
     action.dataset.buy=id;
     const previous=gun&&player.guns[gun.slot];
-    const armorNote=!gun && !owned && !blocked && player.armor>0 ?
+    const armorNote=!extra && !gun && !owned && !blocked && player.armor>0 ?
       (exchange?'Đổi giáp chỉ tính phần chênh lệch.':'Giáp đã mất điểm. Mua giáp mới tính đủ giá.'):'';
     el('#receipt').textContent=message||armorNote||(id==='acr'?'ACR có sẵn ống giảm thanh.':id==='m700'?'Giữ chuột phải để ngắm qua ống kính.':'')||(!practice&&!owned&&!short?(previous?
       'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':''):'');
@@ -207,10 +229,10 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   }
   function buySelected() {
     if(!trading() || el('#buyAction').disabled) return;
-    const {cost,exchange}=offer(player,selected);
+    const {cost,exchange}=dealFor(selected);
     if(!buy(selected)) return;
     if(practice) {close();return;}
-    const receipt=cost<0?'Đã hoàn '+money(-cost)+'.':exchange?'Đã bù '+money(cost)+'.':'Đã mua '+store[selected].name+'.';
+    const receipt=cost<0?'Đã hoàn '+money(-cost)+'.':exchange?'Đã bù '+money(cost)+'.':'Đã mua '+products[selected].name+'.';
     select(selected,receipt);
   }
   for(const b of shop.querySelectorAll('[data-item]')) {
@@ -224,10 +246,11 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   shop.oncancel=e=>{e.preventDefault();close();};
   return {
     open(round) {
-      el('#round').textContent=practice?'Trường tập bắn':(document.body.dataset.map||'Cảng Đôi')+' · Ván '+round;
+      if(extras) el('#closeShop').firstChild.textContent='Vào đợt '+round+' ';
+      el('#round').textContent=extras?extras.round(round):practice?'Trường tập bắn':(document.body.dataset.map||maps.port)+' · Ván '+round;
       el('.portrait').innerHTML=practice?'':`<img src="${agentIcon(player.hero)}" alt="">`;
       el('.buyClock').hidden=true;
-      select(practice?'mp5':player.guns[2]?.id==='usp'?'p228':player.guns[player.motion.slot]?.id||'usp');
+      select(extras?'med':practice?'mp5':player.guns[2]?.id==='usp'?'p228':player.guns[player.motion.slot]?.id||'usp');
       shop.showModal();
       shop.scrollTop=0;
     },

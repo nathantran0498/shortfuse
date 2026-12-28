@@ -5,11 +5,11 @@ import {cleanName,savedName} from './profile.js?v=names1';
 import {heroes} from './agents.js?v=port3';
 
 import {freshRank,season,placements} from './ranked.js';
+import {maps} from './game-labels.js';
+export {maps};
+
 const rankKey='shortfuse.ranked';
 const historyKey='shortfuse.history',limit=10;
-export const maps={
-  port:'Cảng Đôi',quay:'Khu Cảng Bỏ Hoang',temple:'Ngôi Đền Cổ',bank:'Phi Vụ Thế Kỷ',lab:'Phòng Thí Nghiệm'
-};
 
 const pool=Object.keys(maps).filter(key=>key!=='port');
 export const blindMap=(random=Math.random)=>pool[Math.floor(random()*pool.length)];

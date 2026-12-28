@@ -84,7 +84,11 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     if(playing(announcement) || playing(ultimate) || playing(aceReply) || playing(current) || playing(channel(p).voice)) return;
     opening=null;
     used.add(name);
-    current=audio.announce(name,p===listener ? .85 : .64,distanceCheck(p),p);
+    interaction(p,name,p===listener ? .85 : .64);
+  }
+  function interaction(p,name,level) {
+    if(!p.hp || p.team!==listener.team) return;
+    current=audio.announce(name,level,distanceCheck(p),p);
     channel(p).voice=current;
   }
   function channel(p) {
@@ -92,12 +96,14 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     return speakers.get(p);
   }
   const distanceCheck=p=>p===listener?undefined:()=>outsideVoiceRange(p,pov());
-  function preload(roster) {
+  function preload(roster,{skillsOnly=false}={}) {
     for(const p of roster) {
+      if(skillsOnly && p.team!==listener.team) continue;
       audio.preloadAnnouncement(ultimateVoice(p,listener));
       if(p.team!==listener.team) continue;
-      if(p===listener) for(const key of Object.keys(radioLabels)) audio.preloadAnnouncement(radioClip(p,key));
-      for(const {clips} of recordings(p,p===listener)) {
+      if(!skillsOnly && p===listener) for(const key of Object.keys(radioLabels)) audio.preloadAnnouncement(radioClip(p,key));
+      for(const {key,clips} of recordings(p,p===listener)) {
+        if(skillsOnly && !isAbility(key) && key!=='invalid') continue;
         for(const name of clips) audio.preloadAnnouncement(name);
       }
     }
@@ -224,5 +230,5 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     opening=pending=current=announcement=ultimate=null;
     return playing(aceReply)?aceReply:null;
   }
-  return {preload,openRound,radio,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
+  return {preload,openRound,interaction,radio,speak,invalid,elimination,onAnnouncement,onDeath,advance,reset};
 }

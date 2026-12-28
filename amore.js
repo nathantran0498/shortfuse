@@ -124,6 +124,14 @@ export function crossesWild(a,b,o) {
   }
   return false;
 }
+// Allies are affected only while in contact. Leave timed effects from
+// Bruma, Dune and hostile Wild Mist on their own clocks.
+export function friendlyWildSight(objects,q) {
+  if(q.hp) for(const o of objects) {
+    if(o.kind==='wild' && o.owner.team===q.team && o.contacts?.nearsight?.get(q.kit))return 1;
+  }
+  return 0;
+}
 export function updateWild(o,dt,roster,remove) {
   if(o.age+1e-8>=wildDuration) return remove(o);
   if(!o.owner.hp || o.fading) {
@@ -134,8 +142,9 @@ export function updateWild(o,dt,roster,remove) {
   for(const q of roster) {
     const inside=q.hp && feet(q)+(q.controlled?q.h:1.86-.44*q.duck)>=o.y &&
       inWild(o,q.x,Math.max(o.y,feet(q)),q.z);
-    if(fieldContact(o,q,'nearsight',inside) && q.kit.nearsight<=2)
+    const enemy=q.team!==o.owner.team;
+    if(fieldContact(o,q,'nearsight',inside) && enemy && q.kit.nearsight<=2)
       q.kit.nearsight=q.kit.nearsightDuration=2;
-    if(fieldContact(o,q,'paranoia',inside && q.team!==o.owner.team)) q.kit.paranoia=2;
+    if(fieldContact(o,q,'paranoia',inside && enemy)) q.kit.paranoia=2;
   }
 }
