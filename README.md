@@ -2,9 +2,9 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom, Xếp hạng và [Chiến dịch](./scenario.html). Chọn chế độ trong sảnh. Riêng Xếp hạng sẽ tự bốc bản đồ. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
-## Chiến dịch · DOCK 07, STATION, GREENHOUSE và HIVEMIND
+## Chiến dịch · OUTBREAK
 
-Vào từ sảnh để bắt đầu chiến dịch ở **01 DOCK 07**. Chọn độ khó rồi chọn một trong 12 đặc vụ để chiến đấu cùng ba bot. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
+Từ sảnh, chọn **Chiến dịch → OUTBREAK → độ khó**. Chọn một trong 12 đặc vụ để cùng ba bot bắt đầu tại **DOCK 07**. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
 
 Độ khó áp dụng cho cả 16 đợt, bao gồm các trận đấu trùm. Có thể bấm **Đổi độ khó** khi chọn đặc vụ. Giá mua đồ, tiền thưởng mỗi mạng, cách tính xu và thời gian cảnh báo trước đòn đánh đều giữ nguyên.
 

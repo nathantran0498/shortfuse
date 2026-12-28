@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shortfuse · Chiến dịch · DOCK 07</title>
+<title>Shortfuse · Chọn chiến dịch</title>
 <link rel="icon" href="shortfuse.png"><link rel="stylesheet" href="./styles/fonts.css">
 <link rel="stylesheet" href="./styles/settings.css"><link rel="stylesheet" href="./styles/shop.css">
 <link rel="stylesheet" href="./styles/hud.css"><link rel="stylesheet" href="./styles/agents.css">
@@ -12,15 +12,30 @@
 </head>
 <body data-map="DOCK 07" data-mode="scenario">
 <canvas id="field" tabindex="-1"></canvas>
-<main id="difficulty" hidden>
+<main id="campaignMenu" hidden>
   <header>
-    <a href="./#modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Chọn chế độ</a>
+    <a id="campaignBack" href="./#modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Chọn chế độ</span></a>
     <img src="shortfuse.png" alt="Shortfuse">
   </header>
-  <section aria-labelledby="difficultyTitle">
+  <section id="campaigns" aria-labelledby="campaignTitle" hidden>
     <div class="brief">
-      <div><strong>Chiến dịch 01</strong><h1 id="difficultyTitle">Chọn độ khó</h1></div>
-      <div id="missionInfo">Tổ đội 4 người <span>·</span> 4 bản đồ <span>·</span> 16 đợt</div>
+      <div><strong>Chơi phối hợp</strong><h1 id="campaignTitle">Chọn chiến dịch</h1></div>
+    </div>
+    <a class="campaignCard" data-campaign="outbreak" href="scenario.html?campaign=outbreak" aria-labelledby="outbreakTitle" aria-describedby="outbreakInfo outbreakGoal">
+      <div class="campaignArt" aria-hidden="true"></div>
+      <div class="campaignCopy">
+        <div class="campaignNumber">Chiến dịch 01</div>
+        <h2 id="outbreakTitle">OUTBREAK</h2>
+        <div id="outbreakInfo" class="campaignInfo"></div>
+        <p id="outbreakGoal">Cùng đồng đội vượt qua các đợt zombie từ DOCK 07 đến HIVEMIND và tiêu diệt The Hive.</p>
+        <span class="campaignAction">Chọn độ khó<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></span>
+      </div>
+    </a>
+  </section>
+  <section id="difficulty" aria-labelledby="difficultyTitle" hidden>
+    <div class="brief">
+      <div><strong>Chiến dịch 01 · OUTBREAK</strong><h1 id="difficultyTitle">Chọn độ khó</h1></div>
+      <div id="missionInfo" class="campaignInfo"></div>
     </div>
     <div id="levelChoices"></div>
     <ol id="route" aria-label="Lộ trình chiến dịch"></ol>
@@ -80,5 +95,5 @@
       <button id="nextStage" class="primary" hidden></button></footer>
   </main>
 </section>
-<script type="module" src="./src/modes/campaign/scenario.js"></script>
+<script type="module" src="./src/modes/campaign/scenario-menu.js"></script>
 </body></html>

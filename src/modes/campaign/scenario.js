@@ -25,7 +25,7 @@ import {teamBanter} from './scenario-voices.js';
 import {createAbilityVoices} from '../../audio/ability-voices.js';
 import {supplyShop} from './scenario-supplies.js';
 import {scenario,stages,types,shopItems} from './scenario-rules.js';
-import {difficulties,findDifficulty} from './scenario-stages.js';
+import {outbreakURL} from './scenario-route.js';
 import {scenarioDescription} from './scenario-skills.js';
 import {keys as skillKeys,pace,agents} from '../../agents/agents.js';
 import {casting,remoteView} from '../../agents/casting.js';
@@ -68,42 +68,12 @@ function resize(){
   me.aspect=camera.aspect=viewCamera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();
 }
-const params=new URLSearchParams(location.search);
-const requested=params.get('stage');
-const difficulty=findDifficulty(params.get('difficulty'));
-const entry=stages.find(st=>String(st.id)===requested)??stages[0];
 const assets={},loader=new GLTFLoader();
 let scenery;
-function setStage(stage){
+function setStage(stage,difficulty){
   document.body.dataset.map=stage.name;
   document.body.dataset.stage=stage.id;
-  document.title='Shortfuse · '+campaignName+' · '+stage.name+' · '+difficulty.name;
-}
-function showDifficulties(){
-  document.title='Shortfuse · '+campaignName+' · Chọn độ khó';
-  document.body.dataset.stage=entry.id;
-  if(entry.id>1)$('missionInfo').textContent='Chơi thử '+entry.name+' · Không nhận xu';
-  const art={normal:'walker',hard:'butcher',nightmare:'hive'};
-  const percent=value=>value===1?'Chuẩn':(value>1?'+':'−')+Math.round(Math.abs(value-1)*100)+'%';
-  $('levelChoices').innerHTML=difficulties.map((level,i)=>`
-    <a class="levelCard" data-level="${level.id}" href="scenario.html?difficulty=${level.id}${requested?'&amp;stage='+entry.id:''}">
-      <div class="levelArt" aria-hidden="true">
-        <img src="assets/textures/outbreak/${art[level.id]}.webp" alt="">
-        <i>${'<b></b>'.repeat(i+1)}</i>
-      </div>
-      <div class="levelCopy">
-        <h2>${level.name}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></h2>
-        <dl>
-          <div><dt>Máu zombie</dt><dd>${percent(level.hp)}</dd></div>
-          <div><dt>Sát thương zombie</dt><dd>${percent(level.damage)}</dd></div>
-          <div><dt>Tốc độ di chuyển</dt><dd>${percent(level.speed)}</dd></div>
-          <div><dt>Thời gian hồi chiêu</dt><dd>${percent(level.interval)}</dd></div>
-          <div><dt>Chờ giữa các nhóm</dt><dd>${percent(level.interval)}</dd></div>
-        </dl>
-      </div>
-    </a>`).join('');
-  $('route').innerHTML=stages.map(st=>`<li${st===entry?' aria-current="step"':''}><span>0${st.id}</span>${st.name}</li>`).join('');
-  $('difficulty').hidden=false;
+  document.title='Shortfuse · OUTBREAK · '+stage.name+' · '+difficulty.name;
 }
 function buildMap(){
   if(scenery){
@@ -125,23 +95,23 @@ async function loadEnemy(id){
   a.userData.speed=a.parser.json.animations.find(c=>c.name==='Run').extras.speedMps;
   assets[id]=a;
 }
-async function deploy(){
+export async function deploy({entry,difficulty,requested}){
   const selection=createWeaponAudio(null,camera);
   let draft;
   try{
-    setStage(entry);
+    setStage(entry,difficulty);
     document.body.dataset.level=difficulty.id;
     $('levelName').textContent=difficulty.name;
     $('failure').querySelector('a').href=location.href;
     const pick=chooseRoster(savedName()||'Người chơi',false,false,selection,{
-      size:4,mode:campaignName+' · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
-      back:'scenario.html'+(requested?'?stage='+entry.id:'')
+      size:4,mode:'OUTBREAK · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
+      back:outbreakURL(requested)
     });
     const nav=document.querySelector('#draft .pickMap');
     // The lobby always starts a full campaign. Keep stage selection for test links and the offline demo.
     if(requested||location.protocol==='file:'){
       nav.innerHTML='<b>'+difficulty.name+(entry.id===1?'':' · Không nhận xu')+'</b>'+stages.map(st=>
-        '<a href="scenario.html?difficulty='+difficulty.id+'&amp;stage='+st.id+'" '+(st===entry?'aria-current="page"':'')+'>'+
+        '<a href="'+outbreakURL(st,difficulty)+'" '+(st===entry?'aria-current="page"':'')+'>'+
         '<em>0'+st.id+'</em>'+st.name+'</a>').join('');
     }else{
       nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Vượt đủ 4 màn để nhận xu theo sát thương và thứ hạng</span>';
@@ -216,8 +186,6 @@ function openShop(){
   if(call)audio.preloadAnnouncement(call.name);
   game.opening=call;
 }
-if(difficulty)deploy();
-else showDifficulties();
 $('again').onclick=()=>location.reload();
 $('retryReward').onclick=()=>hud.end(settleScenario(game));
 $('nextStage').onclick=()=>{
@@ -243,7 +211,7 @@ async function travel(index){
     console.error(err);state='cards';$('cardHeading').textContent='Chọn lại để tải '+stage.name;return;
   }
   if(!game.nextStage(index))return;
-  setStage(stage);buildMap();
+  setStage(stage,game.difficulty);buildMap();
   skills=game.skills;
   visual.changeArena(stage.layout,game.arena);
   caster.changeArena(game.arena,skills);
@@ -273,7 +241,7 @@ function resume(){
 }
 function pause(){
   if(state!=='play')return;
-  state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+difficulty.name+' · '+game.stage.name+' · Đợt '+(game.wave+1));
+  state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+game.difficulty.name+' · '+game.stage.name+' · Đợt '+(game.wave+1));
 }
 function respond(kind,p,q,amount,zone){
   cast.receive(kind,p,q);

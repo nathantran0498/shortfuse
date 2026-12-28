@@ -189,26 +189,66 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 [data-level="hard"]{--accent:#ffb265}
 [data-level="nightmare"]{--accent:#ff6a77}
 #levelName{font-weight:800;color:var(--accent);border-right:1px solid var(--rule);padding-right:1em}
-#difficulty{
+#campaignMenu{
   position:fixed;inset:0;display:flex;flex-direction:column;overflow:auto;isolation:isolate;
-  background:linear-gradient(105deg,#071521f5,#0b1929a8 55%,#0d1624e3),var(--stage-art) center/cover;
+  background:linear-gradient(105deg,#071521f5,#0b1929a8 55%,#0d1624e3),var(--stage-art,url(../assets/textures/outbreak/dock07.webp)) center/cover;
   font-size:clamp(14px,min(1.17vw,1.85vh),22px)
 }
-#difficulty header{
+#campaignMenu header{
   display:flex;justify-content:space-between;align-items:center;background:#050e19a1;
   padding:0 clamp(18px,3.35vw,86px);border-bottom:1px solid var(--rule);min-height:clamp(54px,8.5vh,102px)
 }
-#difficulty header img{width:clamp(96px,min(10vw,18vh),195px)}
-#difficulty header a{display:flex;align-items:center;gap:.65em;color:#cfdee8;min-height:44px}
-#difficulty header a:hover{color:var(--warm)}
-#difficulty svg{fill:none;stroke:currentColor;stroke-width:2;width:1.24em;height:1.24em}
-#difficulty section{margin:auto;width:min(88%,136vh,1600px);padding:2.5vh 0 3vh}
-#difficulty .brief{display:flex;align-items:end;justify-content:space-between;gap:1em;margin-bottom:3.1vh}
-#difficulty .brief strong{font-weight:800;letter-spacing:.18em;color:var(--warm);text-transform:uppercase;font-size:.87em}
-#difficulty .brief strong:before{content:"";display:inline-block;width:1.5em;height:.81em;margin:0 .65em 0 .2em;transform:skew(-22deg);background:repeating-linear-gradient(90deg,currentColor 0 .29em,transparent .29em .48em)}
-#difficulty h1{margin:.12em 0 0;font-size:clamp(36px,min(4.3vw,6.8vh),86px);line-height:1.15;font-weight:800;font-style:italic;letter-spacing:-.045em}
+#campaignMenu header img{width:clamp(96px,min(10vw,18vh),195px)}
+#campaignMenu header a{display:flex;align-items:center;gap:.65em;color:#cfdee8;min-height:44px}
+#campaignMenu header a:hover{color:var(--warm)}
+#campaignMenu svg{fill:none;stroke:currentColor;stroke-width:2;width:1.24em;height:1.24em}
+#campaignMenu section{margin:auto;width:min(88%,136vh,1600px);padding:2.5vh 0 3vh}
+#campaignMenu .brief{display:flex;align-items:end;justify-content:space-between;gap:1em;margin-bottom:3.1vh}
+#campaignMenu .brief strong{font-weight:800;letter-spacing:.18em;color:var(--warm);text-transform:uppercase;font-size:.87em}
+#campaignMenu .brief strong:before{content:"";display:inline-block;width:1.5em;height:.81em;margin:0 .65em 0 .2em;transform:skew(-22deg);background:repeating-linear-gradient(90deg,currentColor 0 .29em,transparent .29em .48em)}
+#campaignMenu h1{margin:.12em 0 0;font-size:clamp(36px,min(4.3vw,6.8vh),86px);line-height:1.15;font-weight:800;font-style:italic;letter-spacing:-.045em}
 #missionInfo{color:#ccdae2;padding-bottom:.4em;font-size:.96em}
-#missionInfo span{color:var(--warm);padding:0 .46em}
+.campaignCard{
+  --cut:1.6em;display:flex;align-items:center;isolation:isolate;position:relative;
+  min-height:clamp(340px,51vh,670px);padding:clamp(28px,5vh,80px) 5%;
+  background:#0a1b28;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);
+  border-top:3px solid var(--mint);box-shadow:inset 0 0 0 1px var(--rule)
+}
+.campaignArt,.campaignArt:before,.campaignArt:after{position:absolute;inset:0}
+.campaignArt{
+  z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 76% 40%,#e684425e,transparent 50%),
+    linear-gradient(100deg,#061420 13%,#0b222ac7 45%,#08162030),url(../assets/textures/outbreak/core.webp) center/cover
+}
+.campaignArt:before{
+  content:"";left:43%;background:url(../assets/textures/outbreak/hive.webp) center top/cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 20%,#000 94%,transparent);
+  transition:transform .35s;transform-origin:55% 38%
+}
+.campaignArt:after{content:"";background:linear-gradient(0deg,#06131ee0,transparent 33%),linear-gradient(90deg,#07152183,transparent 72%)}
+.campaignCopy{width:50%}
+.campaignNumber,.campaignAction{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.9em}
+.campaignNumber{color:var(--mint)}
+.campaignCopy h2{font-size:clamp(46px,min(6.9vw,10vh),136px);letter-spacing:-.052em;font-style:italic;line-height:1.15;margin:.08em 0 .16em}
+.campaignInfo{font-weight:700;word-spacing:.08em}
+.campaignCopy p{max-width:26em;color:#cee0e9;line-height:1.6;font-weight:400;margin:1.1em 0 1.9em}
+.campaignAction{
+  display:inline-flex;gap:1.5em;align-items:center;padding:1em 1.55em;background:var(--mint);color:#071b23;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - .8em),calc(100% - .8em) 100%,0 100%)
+}
+.campaignCard:is(:hover,:focus-visible){color:white;border-color:white}
+.campaignCard:focus-visible{outline:3px solid white;outline-offset:-4px}
+.campaignCard:is(:hover,:focus-visible) .campaignAction{background:white}
+.campaignCard:is(:hover,:focus-visible) .campaignArt:before{transform:scale(1.04)}
+@media(max-width:760px) and (min-height:501px), (max-width:599px){
+  .campaignCard{padding:0;display:block}
+  .campaignArt{position:relative;height:clamp(165px,33vh,320px)}
+  .campaignArt:before{left:0;background-size:auto 133%;mask-image:none}
+  .campaignArt:after{background:linear-gradient(0deg,#0a1b28,transparent 47%)}
+  .campaignCopy{position:relative;width:auto;padding:0 7% 7%;margin-top:-1.6em}
+  .campaignCopy h2{font-size:clamp(36px,11.5vw,66px)}
+  .campaignCopy p{max-width:none;margin:.7em 0 1.3em}
+  .campaignAction{width:100%;justify-content:space-between}
+}
 #levelChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.55vw,36px)}
 .levelCard{
   --cut:1.35em;--shade:color-mix(in srgb,var(--accent) 18%,#081521);
@@ -251,7 +291,7 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 #route [aria-current] span{color:var(--warm)}
 #route [aria-current]{color:white}
 @media(max-height:700px) and (min-width:761px){
-  #difficulty section{width:min(92%,158vh);min-width:min(92%,860px)}
+  #campaignMenu section{width:min(92%,158vh);min-width:min(92%,860px)}
   .levelArt{height:29vh}
   .levelCopy{padding:0 1.2em 1.1em}
   .levelCopy dl{gap:.25em;margin:.5em 0 0;padding-top:.5em}
@@ -260,13 +300,13 @@ body[data-stage="4"] #over h1{color:#ffca7c}
   #counter{gap:.65em;font-size:12px}
   #hud #waves{letter-spacing:.05em;font-size:11px}
   #levelName{padding-right:.65em}
-  #difficulty section{width:93%}
+  #campaignMenu section{width:93%}
   .levelCopy{padding-inline:1em}
-  #difficulty .brief{font-size:.9em}
+  #campaignMenu .brief{font-size:.9em}
 }
 @media(max-width:760px){
-  #difficulty section{width:90%;padding:24px 0}
-  #difficulty .brief{display:grid;gap:.6em;margin-bottom:16px}
+  #campaignMenu section{width:90%;padding:24px 0}
+  #campaignMenu .brief{display:grid;gap:.6em;margin-bottom:16px}
   #levelChoices{grid-template-columns:1fr}
   .levelCard{display:grid;grid-template-columns:38% 1fr}
   .levelArt{height:100%}
@@ -278,7 +318,18 @@ body[data-stage="4"] #over h1{color:#ffca7c}
   #route{display:grid;grid-template-columns:1fr 1fr;row-gap:.7em}
   #route li:not(:last-child):after{display:none}
 }
-@media(prefers-reduced-motion:reduce){.levelCard,.levelArt img{transition:none}}
+@media(min-width:600px) and (max-height:500px){
+  #campaignMenu #campaigns{padding:10px 0}
+  #campaigns .brief{margin-bottom:12px}
+  #campaigns .brief strong{display:none}
+  #campaignMenu #campaignTitle{margin:0;font-size:28px}
+  .campaignCard{min-height:0;padding:2.7vh 4%}
+  .campaignArt:before{inset:0 auto auto 72%;height:138%;aspect-ratio:1;translate:-50% 0}
+  .campaignCopy h2{font-size:clamp(32px,5vw,50px)}
+  .campaignCopy p{margin:.55em 0 .85em;font-size:.92em;line-height:1.45}
+  .campaignAction{padding:.75em 1.25em}
+}
+@media(prefers-reduced-motion:reduce){.campaignArt:before,.levelCard,.levelArt img{transition:none}}
 
 #cardDraft main{width:min(94vw,111vh,870px);padding:3vh 0;text-align:center}
 #cardDraft h1{font-size:clamp(24px,5vh,48px);margin:.3em 0 .5em}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
 import {attacks,difficulties,findDifficulty} from '../src/modes/campaign/scenario-stages.js';
 import {settleScenario} from '../src/modes/campaign/scenario-rewards.js';
+import {campaignRoute,outbreakURL} from '../src/modes/campaign/scenario-route.js';
 
 function step(s,frames){
   for(let i=0;i<frames;i++)s.tick(1/60);
@@ -94,4 +95,36 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
   assert.deepEqual(results.map(r=>r.hiveHP),[22000,23100,24200]);
   assert.equal(new Set(results.map(r=>r.cash)).size,1);
   assert(results[0].time>results[1].time&&results[1].time>results[2].time);
+});
+
+test('The campaign picker precedes OUTBREAK difficulty and the agent draft',()=>{
+  assert.equal(campaignRoute('').screen,'campaigns');
+  assert.equal(campaignRoute('?campaign=unknown&difficulty=hard').screen,'campaigns');
+  const select=campaignRoute('?campaign=outbreak');
+  assert.equal(select.screen,'difficulty');
+  assert.equal(campaignRoute('?campaign=outbreak&difficulty=unknown').screen,'difficulty');
+  for(const level of difficulties){
+    const draft=campaignRoute(new URL(outbreakURL(select.requested,level),'https://example.test/').search);
+    assert.equal(draft.screen,'draft');
+    assert.equal(draft.difficulty,level);
+    assert.equal(draft.entry,stages[0]);
+    assert.equal(draft.requested,undefined);
+    assert.equal(outbreakURL(draft.requested),'scenario.html?campaign=outbreak');
+  }
+});
+
+test('Old campaign links preserve the selected test stage when changing difficulty',()=>{
+  assert.equal(campaignRoute('?difficulty=hard').difficulty.id,'hard');
+  for(const stage of stages){
+    const menu=campaignRoute('?stage='+stage.id);
+    assert.equal(menu.screen,'difficulty');
+    assert.equal(menu.requested,stage);
+    const direct=campaignRoute('?difficulty=normal&stage='+stage.id);
+    assert.equal(direct.entry,stage);
+    const back=campaignRoute(new URL(outbreakURL(direct.requested),'https://example.test/').search);
+    assert.deepEqual(back,menu);
+    const next=campaignRoute(new URL(outbreakURL(back.requested,difficulties[2]),'https://example.test/').search);
+    assert.equal(next.entry,stage);
+    assert.equal(next.difficulty.id,'nightmare');
+  }
 });
