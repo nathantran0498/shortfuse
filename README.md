@@ -98,6 +98,8 @@ Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,
 - Bản build dùng chung các module JavaScript giữa các trang, ghép CSS theo thứ tự trên từng trang và gắn mã nội dung vào tên file. Cập nhật thẻ stylesheet hoặc module trong HTML khi thêm trang.
 - `tools/pack-voices.mjs` gom thoại kỹ năng và chiêu cuối đồng minh vào một gói mỗi đặc vụ. Gói cá nhân chứa lời thoại giao tranh, radio và báo đặt sai. Game tải riêng thoại khóa đặc vụ, tương tác, mở màn và chiêu cuối địch. Chỉ mục trong JavaScript trỏ đến đúng các byte MP3 gốc. Khi kết thúc trận, game hủy tải còn chờ và giải phóng URL tạm.
 
+Mỗi lần đẩy lên `main`, workflow **Shortfuse Pages** chạy kiểm thử, đóng gói, chờ lượt phát hành trực tiếp từ nhánh nếu có, rồi đưa `dist/` lên Pages và đối chiếu trang chủ với bản build. Khi đặt **Settings → Pages → Build and deployment → Source** thành **GitHub Actions**, GitHub chỉ chạy quy trình đóng gói này. Nếu nguồn vẫn là nhánh `main`, trang có thể tạm phục vụ bản mã nguồn trong lúc kiểm thử.
+
 ## Chơi trên trình duyệt
 
 Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `assets/models/`.

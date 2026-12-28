@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: shortfuse-pages
@@ -16,6 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      homepage: ${{ steps.digest.outputs.homepage }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,9 +30,24 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+      - id: digest
+        run: echo "homepage=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      # While the repository also publishes main directly, that deployment
+      # must finish first. With Actions as the only source this is a no-op.
+      - name: Wait for any branch deployment of this commit
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while true; do
+            pending=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic" \
+              --jq '[.workflow_runs[] | select(.path=="dynamic/pages/pages-build-deployment" and .status!="completed")] | length')
+            if [ "$pending" = 0 ]; then break; fi
+            sleep 10
+          done
 
   deploy:
     if: github.ref == 'refs/heads/main'
@@ -45,3 +63,17 @@ jobs:
     steps:
       - id: release
         uses: actions/deploy-pages@v4
+
+      - name: Verify the published homepage
+        env:
+          SITE: ${{ steps.release.outputs.page_url }}
+          EXPECTED: ${{ needs.build.outputs.homepage }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 15 "$SITE" -o "$RUNNER_TEMP/homepage.html" &&
+               echo "$EXPECTED  $RUNNER_TEMP/homepage.html" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
