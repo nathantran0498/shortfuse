@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {PerspectiveCamera} from '../vendor/three.module.min.js';
-import {metre} from '../sand.js';
-import {createVoiceEffects} from '../voice-effects.js';
+import {metre} from '../src/effects/sand.js';
+import {createVoiceEffects} from '../src/audio/voice-effects.js';
 
 function graph() {
   const param=()=>({cancelScheduledValues(){},setValueAtTime(v){this.value=v;},setTargetAtTime(v){this.value=v;}});

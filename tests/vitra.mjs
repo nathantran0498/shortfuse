@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Vector3} from '../vendor/three.module.min.js';
-import {startKit,pointFor,purchaseSkill,pace} from '../agents.js';
-import {createSkills,metre} from '../skills.js';
-import {createArena} from '../arena.js';
-import {applyDamage} from '../loadout.js';
-import {fieldContact} from '../vitra.js';
-import {abilityBar} from '../skill-icons.js';
+import {startKit,pointFor,purchaseSkill,pace} from '../src/agents/agents.js';
+import {createSkills,metre} from '../src/agents/skills.js';
+import {createArena} from '../src/maps/arena.js';
+import {applyDamage} from '../src/weapons/loadout.js';
+import {fieldContact} from '../src/agents/vitra/vitra.js';
+import {abilityBar} from '../src/ui/skill-icons.js';
 
 function game() {
   const layout={bounds:[40,40],spawns:[],walls:[]};
@@ -121,7 +121,7 @@ test('Death during charge cancels the wave and deletes the return point',()=>{
 });
 
 test('Reflect frees the hand after the fist, even if the shield breaks early',async()=>{
-  const {handsBusy}=await import('../hand-actions.js');
+  const {handsBusy}=await import('../src/agents/hand-actions.js');
   const {a,k,cast,pulse,tick}=game();
   k.Q=1;assert(cast('Q'));assert(handsBusy(a));
   pulse('shockorb');assert(!k.reflect);
@@ -132,8 +132,8 @@ test('Reflect frees the hand after the fist, even if the shield breaks early',as
 });
 
 test('Prism has no release delay, X charges from the click even during draw',async()=>{
-  const {castMotion}=await import('../cast-motion.js');
-  const {chargeValue}=await import('../vitra-optics.js');
+  const {castMotion}=await import('../src/agents/cast-motion.js');
+  const {chargeValue}=await import('../src/agents/vitra/vitra-optics.js');
   const prism=castMotion('prism');
   prism.advance(.5,()=>true);prism.commit();
   prism.advance(0,()=>true);assert(prism.spent);
@@ -151,7 +151,7 @@ test('Prism has no release delay, X charges from the click even during draw',asy
 });
 
 test('The anchor stays fixed under the spinning crystal and both recall effects expire',async()=>{
-  const {anchorView,refraction}=await import('../vitra-optics.js');
+  const {anchorView,refraction}=await import('../src/agents/vitra/vitra-optics.js');
   const o={x:3,y:1,z:-4,age:0};
   const marker=anchorView(o),crystal=marker.children[0];
   const y=crystal.position.y;

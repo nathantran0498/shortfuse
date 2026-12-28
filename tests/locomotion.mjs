@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Bone,Group,Vector3,Skeleton} from '../vendor/three.module.min.js';
-import {buildAgentRig} from '../agent-rig.js';
-import {heroes} from '../agents.js';
-import {fitSkeleton,createLocomotion,localTravel,strideCycle,swayWeapon,swayStrength} from '../locomotion.js';
-import {posture} from '../movement.js';
+import {buildAgentRig} from '../src/agents/agent-rig.js';
+import {heroes} from '../src/agents/agents.js';
+import {fitSkeleton,createLocomotion,localTravel,strideCycle,swayWeapon,swayStrength} from '../src/agents/locomotion.js';
+import {posture} from '../src/core/movement.js';
 
 
-const bytes=readFileSync(new URL('../models/WeaponDriver.glb',import.meta.url));
+const bytes=readFileSync(new URL('../assets/models/WeaponDriver.glb',import.meta.url));
 const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 const joints=doc.skins[0].joints;
 function actor(hero) {

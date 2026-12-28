@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {draftSlot,teamSize} from '../draft.js';
-import {agents,heroes,keys} from '../agents.js';
+import {draftSlot,teamSize} from '../src/ui/draft.js';
+import {agents,heroes,keys} from '../src/agents/agents.js';
 
 test('All skill descriptions omit numeric stats and control instructions',()=>{
   for(const hero of heroes) for(const key of keys) {

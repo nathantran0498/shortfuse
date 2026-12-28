@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {createAbilityVoices} from '../ability-voices.js';
-import {heroes,startKit} from '../agents.js';
-import {createSkills} from '../skills.js';
+import {createAbilityVoices} from '../src/audio/ability-voices.js';
+import {heroes,startKit} from '../src/agents/agents.js';
+import {createSkills} from '../src/agents/skills.js';
 
 function demo(hero,clear=()=>true) {
   const player={hero,team:0,x:0,z:0,height:0,duck:0,hp:100};
@@ -41,7 +41,7 @@ test('Cast and invalid lines rotate only through the available takes for each ag
         const name='abilities/'+hero.toLowerCase()+'-'+key.toLowerCase()+'-'+(single?'a':take);
         expected.push(name);
         assert(loaded.includes(name));
-        const data=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+        const data=readFileSync(new URL('../assets/voices/'+name+'.mp3',import.meta.url));
         assert(data.length>5000);
         recordings.add(data.toString('base64'));
       }
@@ -177,7 +177,7 @@ test('Combat recordings rotate independently per agent and survive round resets'
         const name='combat/'+hero.toLowerCase()+'-'+kind+'-'+letter;
         assert.equal(heard.at(-1),name);
         assert(loaded.includes(name));
-        const data=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+        const data=readFileSync(new URL('../assets/voices/'+name+'.mp3',import.meta.url));
         assert(data.length>5000);
         recordings.add(data.toString('base64'));
         voices.reset();
@@ -260,7 +260,7 @@ test('The active voice bank matches the shipped assets without retired takes',()
     voices.preload([player]);
     const available=[];
     for(const folder of ['abilities','combat','radio']) {
-      const files=readdirSync(new URL('../audio/'+folder+'/',import.meta.url));
+      const files=readdirSync(new URL('../assets/voices/'+folder+'/',import.meta.url));
       for(const name of files) if(name.startsWith(hero.toLowerCase()+'-') && name.endsWith('.mp3'))
         available.push(folder+'/'+name.slice(0,-4));
     }

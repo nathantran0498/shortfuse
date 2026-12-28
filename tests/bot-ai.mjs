@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {audibility,noiseKind} from '../acoustics.js';
-import {bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict} from '../bot-ai.js';
-import {advanceJump,footsteps,jump,gait} from '../movement.js';
-import {guns,newAccount,freshGun} from '../loadout.js';
-import {synthesize} from '../weapon-audio.js';
+import {audibility,noiseKind} from '../src/audio/acoustics.js';
+import {bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict} from '../src/bots/bot-ai.js';
+import {advanceJump,footsteps,jump,gait} from '../src/core/movement.js';
+import {guns,newAccount,freshGun} from '../src/weapons/loadout.js';
+import {synthesize} from '../src/audio/weapon-audio.js';
 
 const field={open:()=>true,clear:()=>true};
 const wall={...field,open:()=>false};

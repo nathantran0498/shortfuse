@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages} from '../scenario-rules.js';
-import {agents,full,heroes,keys} from '../agents.js';
-import {agentCards,dealCards,awardCard} from '../scenario-cards.js';
-import {shopItems,upgrades} from '../scenario-kit.js';
-import {kindOf} from '../skills.js';
-import {ultimateState} from '../hud.js';
+import {scenario,stages} from '../src/modes/campaign/scenario-rules.js';
+import {agents,full,heroes,keys} from '../src/agents/agents.js';
+import {agentCards,dealCards,awardCard} from '../src/modes/campaign/scenario-cards.js';
+import {shopItems,upgrades} from '../src/modes/campaign/scenario-kit.js';
+import {kindOf} from '../src/agents/skills.js';
+import {ultimateState} from '../src/ui/hud.js';
 
 const get=(p,id,key)=>agentCards(p.hero).find(c=>c.id===id&&(!key||c.key===key));
 function play(hero){

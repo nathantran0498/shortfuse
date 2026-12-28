@@ -5,7 +5,7 @@ import {parseArgs} from 'node:util';
 import {writeFileSync} from 'node:fs';
 import {report} from './report.mjs';
 import {simulate,maps} from './match.mjs';
-import {ranks} from '../../ranked.js';
+import {ranks} from '../../src/modes/pvp/ranked.js';
 
 function runner() {
   for(const task of workerData) {

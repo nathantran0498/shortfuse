@@ -1,10 +1,10 @@
 // Run with Node 22+ from the project root.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena, distance} from '../arena.js';
+import {createArena, distance} from '../src/maps/arena.js';
 
 function metadata(name) {
-  const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
   assert.equal(bytes.toString('ascii',0,4),'glTF');
   assert.equal(bytes.readUInt32LE(8),bytes.length);
   return JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));

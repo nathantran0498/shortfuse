@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createNoiseTrail,createRadar} from '../radar.js';
-import {audibility,noiseKind} from '../acoustics.js';
+import {createNoiseTrail,createRadar} from '../src/ui/radar.js';
+import {audibility,noiseKind} from '../src/audio/acoustics.js';
 
-import {drawCastRanges} from '../skill-radar.js';
-import {metre} from '../sand.js';
-import {inSurge} from '../speare.js';
+import {drawCastRanges} from '../src/ui/skill-radar.js';
+import {metre} from '../src/effects/sand.js';
+import {inSurge} from '../src/agents/speare/speare.js';
 
 test('map ring ends at the same distance as game audio and AI hearing',()=>{
   const trail=createNoiseTrail();

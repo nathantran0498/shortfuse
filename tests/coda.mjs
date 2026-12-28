@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectFraction} from '../status-effects.js';
-import {startKit,purchaseSkill} from '../agents.js';
+import {effectFraction} from '../src/effects/status-effects.js';
+import {startKit,purchaseSkill} from '../src/agents/agents.js';
 import {Box3,Vector3} from '../vendor/three.module.min.js';
-import {createSkills,metre} from '../skills.js';
-import {createArena} from '../arena.js';
-import {heldCoda,codaView} from '../coda-devices.js';
+import {createSkills,metre} from '../src/agents/skills.js';
+import {createArena} from '../src/maps/arena.js';
+import {heldCoda,codaView} from '../src/agents/coda/coda-devices.js';
 
 function match(onDetect) {
   const layout={bounds:[40,40],walls:[],spawns:[]},arena=createArena(layout);
@@ -129,7 +129,7 @@ test('Dư Chấn records only the initial cone, penetrates cover and allows dodg
 });
 
 test('A real bot landing emits a positional sound to the opposing sensor',async()=>{
-  const {advanceJump}=await import('../movement.js');
+  const {advanceJump}=await import('../src/core/movement.js');
   const {b,s,tick,cast}=match();
   cast('E',-.5);tick(1.6);
   b.height=.05;b.rise=-.9;

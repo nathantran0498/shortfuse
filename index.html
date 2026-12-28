@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="./styles/fonts.css">
   <title>Shortfuse · Chọn chế độ</title>
   <link rel="icon" href="shortfuse.png">
-  <link rel="stylesheet" href="lobby.css?v=squad1">
-  <link rel="stylesheet" href="music.css">
-  <link rel="stylesheet" href="settings.css">
-  <link rel="stylesheet" href="collection.css?v=profile2">
-  <link rel="stylesheet" href="results.css?v=missions1">
-  <link rel="stylesheet" href="history.css?v=rank1">
-  <link rel="stylesheet" href="storefront.css?v=jade1">
-  <link rel="stylesheet" href="play.css?v=names1">
-  <link rel="stylesheet" href="missions.css">
-  <link rel="preload" href="models/squad.webp" as="image">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","./player-save.js?v=missions1":"./player-save.js?v=names1","./results.js?v=missions1":"./results.js?v=mvp1","./storefront.js?v=sol1":"./storefront.js?v=jade1","./agents.js?v=rose3":"./agents.js?v=amoreDef1","./armory-models.js?v=pottery2":"./armory-models.js?v=sol1","./controls.js":"./controls.js?v=names1","./arm-retarget.js?v=palms4":"./arm-retarget.js?v=sol1","./skin-choice.js":"./skin-choice.js?v=jade1"}}</script>
+  <link rel="stylesheet" href="./styles/lobby.css">
+  <link rel="stylesheet" href="./styles/music.css">
+  <link rel="stylesheet" href="./styles/settings.css">
+  <link rel="stylesheet" href="./styles/collection.css">
+  <link rel="stylesheet" href="./styles/results.css">
+  <link rel="stylesheet" href="./styles/history.css">
+  <link rel="stylesheet" href="./styles/storefront.css">
+  <link rel="stylesheet" href="./styles/play.css">
+  <link rel="stylesheet" href="./styles/missions.css">
+  <link rel="preload" href="assets/textures/squad.webp" as="image">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-  <div class="art" aria-hidden="true"><div></div><img src="models/operator.webp" alt=""></div>
+  <div class="art" aria-hidden="true"><div></div><img src="assets/textures/operator.webp" alt=""></div>
   <header>
     <img src="shortfuse.png" alt="Shortfuse">
     <nav hidden aria-label="Sảnh chính">
@@ -68,7 +68,7 @@
       <div class="eyebrow">Chơi cùng bot</div>
       <h1>Chọn chế độ</h1>
       <div class="playlists">
-        <a class="playlist" href="#defuse" data-map="models/quay.webp?v=dock2" data-name="DOCK">
+        <a class="playlist" href="#defuse" data-map="assets/textures/quay.webp?v=dock2" data-name="DOCK">
           <svg class="modeMark" viewBox="0 0 48 48" aria-hidden="true">
             <path d="m9 16 7-6h16l7 6v20l-5 5H14l-5-5zM20 10V5h8v5M9 25H5m34 0h4M16 33h9m4 0h3"/>
             <path d="M15 17h18v10H15zM20 21v2m4-2v2m4-2v2"/>
@@ -76,7 +76,7 @@
           <div><h2>Đặt Bom <span>5v5</span></h2><p>Thắng 5 ván trước · 4 bản đồ</p></div>
           <svg class="go" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
-        <a class="playlist" href="#tdm" data-map="models/port.webp?v=port3" data-name="DOCK">
+        <a class="playlist" href="#tdm" data-map="assets/textures/port.webp?v=port3" data-name="DOCK">
           <svg class="modeMark" viewBox="0 0 48 48" aria-hidden="true">
             <path d="M9 34 36 7l6-1-1 6-27 27M5 30l13 13m-7-6-6 6M21 25 7 11 6 5l6 1 13 13m4 5 10 10-5 5-10-10m6 14 13-13m-6 7 6 6"/>
           </svg>
@@ -124,19 +124,19 @@
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       <a id="temple" class="card" href="defuse.html?map=temple" hidden>
-        <img src="models/temple.webp?v=cloister1" alt="TEMPLE">
+        <img src="assets/textures/temple.webp?v=cloister1" alt="TEMPLE">
         <span class="tag">Đặt Bom 5v5</span>
         <div class="copy"><h2>TEMPLE</h2><p>Qua cầu lợp ngói hay men theo hầm rêu? Rẽ về sân chuông hoặc đánh vòng qua sân nước.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       <a id="bank" class="card" href="defuse.html?map=bank" hidden>
-        <img src="models/bank.webp" alt="HEIST">
+        <img src="assets/textures/bank.webp" alt="HEIST">
         <span class="tag">Đặt Bom 5v5</span>
         <div class="copy"><h2>HEIST</h2><p>Từ sảnh ngân hàng, lên văn phòng tầng hai hoặc đột nhập kho vàng dưới hầm.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       <a id="lab" class="card" href="defuse.html?map=lab" hidden>
-        <img src="models/lab.webp" alt="LAB">
+        <img src="assets/textures/lab.webp" alt="LAB">
         <span class="tag">Đặt Bom 5v5</span>
         <div class="copy"><h2>LAB</h2><p>Mỗi site có Long và Short riêng. Qua Mid để rẽ vào khu cách ly A hoặc phòng nghiên cứu B.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
@@ -162,141 +162,6 @@
     <p>Hoàn thành một nhiệm vụ để nhận xu và mở nhiệm vụ ngẫu nhiên tiếp theo.</p>
   </aside>
   <div id="saveMessage" role="status" hidden></div>
-  <script type="module">
-    import {showCollection} from './collection.js?v=sol1';
-    import {updateWallet} from './storefront.js?v=sol1';
-    import {missionPanel} from './mission-panel.js';
-    import {walletKey} from './skin-choice.js';
-    import {createSettings} from './settings.js';
-    import {menuMusic} from './music.js?v=options1';
-    import {currentRank} from './player-save.js?v=missions1';
-    import {ranks} from './ranked.js';
-    import {rankBadge,crest} from './crests.js';
-    import {setupSaves,showHistory} from './history.js?v=missions1';
-    import {nameField,savedName} from './profile.js?v=names1';
-    const el=id=>document.getElementById(id);
-    const input=el('nickname'),confirm=nameField(input);
-    const nav=document.querySelector('nav');
-    const refreshMissions=missionPanel(el('missionButton'),el('missionPanel'));
-    let music;
-    const settings=createSettings({onMusic:()=>music?.settings()});
-    el('sfGear').onclick=()=>settings.open();
-    function welcome(edit=false) {
-      const name=savedName();
-      const returning=!!name && !edit;
-      nav.hidden=el('choices').hidden=el('collection').hidden=el('matchHistory').hidden=true;
-      el('importError').hidden=true;
-      document.body.removeAttribute('data-page');
-      document.title='Shortfuse · Hồ sơ người chơi';
-      el('welcome').hidden=false;
-      el('editor').hidden=returning;
-      input.disabled=returning;
-      el('edit').hidden=!returning;
-      el('greeting').textContent=returning?'Chào mừng trở lại':'Hồ sơ người chơi';
-      el('headline').textContent=returning?name:edit?'Đổi tên':'Bạn tên gì?';
-      el('enter').textContent=returning?'Tiếp tục':edit?'Lưu tên':'Vào sảnh';
-      if(returning) el('enter').focus();
-      else {input.value=name;input.select();}
-    }
-    function enter(name) {
-      if(!music) {
-        music=menuMusic(nav,'lobby');
-        nav.append(el('downloadSave'));
-      }
-      el('profile').textContent=name;
-      el('profile').setAttribute('aria-label','Đổi tên '+name);
-      nav.hidden=false;
-      el('welcome').hidden=true;
-      selectMode();
-    }
-    setupSaves(name=>{
-      music?.settings();
-      input.value=name;
-      input.setCustomValidity('');
-      history.replaceState(null,'','#modes');
-      enter(name);
-    });
-    el('edit').onclick=el('profile').onclick=()=>welcome(true);
-    el('welcome').onsubmit=event=>{
-      event.preventDefault();
-      const name=input.disabled?savedName():confirm();
-      if(name) enter(name);
-    };
-    const modes=document.querySelector('#modes'),maps=document.querySelector('#maps');
-    const map=document.querySelector('#map');
-    const ladder=el('ladder');
-    el('rankInfo').onclick=()=>ladder.showModal();
-    ladder.onclick=e=>{
-      if(e.target!==ladder) return;
-      const box=ladder.getBoundingClientRect();
-      if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) ladder.close();
-    };
-    function selectMode() {
-      if(ladder.open) ladder.close();
-      if(nav.hidden) return;
-      const key=location.hash.slice(1);
-      const [section,...parts]=key.split('/');
-      const id=parts[0];
-      const page=['agents','inventory','store','history'].includes(section)?section:'play';
-      document.body.dataset.page=page;
-      for(const link of nav.querySelectorAll('[data-page]')) {
-        if(link.dataset.page===page) link.setAttribute('aria-current','page');
-        else link.removeAttribute('aria-current');
-      }
-      el('choices').hidden=page!=='play';
-      el('collection').hidden=page==='play' || page==='history';
-      refreshMissions();
-      updateWallet();
-      el('matchHistory').hidden=page!=='history';
-      if(page==='history') {
-        showHistory(el('matchHistory'),id);
-        return;
-      }
-      if(page!=='play') {
-        showCollection(el('collection'),page,page==='store'?parts.join('/'):id);
-        return;
-      }
-      const profile=currentRank();
-      el('myRank').innerHTML=rankBadge(profile);
-      el('season').textContent=el('ladderSeason').textContent='Mùa '+profile.season;
-      el('divisions').innerHTML=ranks.map((rank,i)=>`<div>${crest(i*300)}${rank}</div>`).join('');
-      const mode=[...modes.querySelectorAll('[data-map]')].find(card=>card.hash==='#'+key);
-      maps.hidden=!mode;
-      modes.hidden=!!mode;
-      if(!mode) {document.title='Shortfuse · Chọn chế độ';return;}
-      const {name}=mode.dataset;
-      const defuse=key==='defuse';
-      document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':name);
-      el('lab').hidden=el('bank').hidden=el('temple').hidden=!defuse;
-      el('mapChoices').classList.toggle('options',defuse);
-      map.href=defuse?'defuse.html':'deathmatch.html';
-      map.querySelector('img').src=mode.dataset.map;
-      map.querySelector('img').alt=name;
-      map.querySelector('.tag').textContent=defuse?'Đặt Bom 5v5':'TDM 3v3';
-      map.querySelector('h2').textContent=name;
-      map.querySelector('p').textContent=defuse?
-        'Băng qua đường ray tới A, luồn dưới mái nhà kho tới B hoặc đánh từ Mid qua trạm điều hành.':
-        'Chọn súng miễn phí trong nhà hồi sinh. Qua rào chắn, dùng các dãy container để áp sát đối thủ.';
-      maps.querySelector('h1').focus({preventScroll:true});
-    }
-    // Render shop links immediately. Native hash navigation still handles
-    // deep links, modified clicks and browser Back/Forward.
-    el('collection').addEventListener('click',event=>{
-      if(event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      const link=event.target.closest('.showcase a[href^="#store"]');
-      if(!link) return;
-      if(link.hash!==location.hash) history.pushState(null,'',link.hash);
-      event.preventDefault();
-      selectMode();
-      window.scrollTo(0,0);
-    });
-    window.addEventListener('hashchange',selectMode);
-    window.addEventListener('storage',event=>{
-      if(event.key===walletKey || event.key===null) selectMode();
-    });
-    window.addEventListener('pageshow',event=>{if(event.persisted) selectMode();});
-    if(location.hash && savedName()) enter(savedName());
-    else welcome();
-  </script>
+  <script type="module" src="./src/ui/lobby.js"></script>
 </body>
 </html>

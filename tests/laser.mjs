@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../vendor/three.module.min.js';
-import {beams,initBeam} from '../beams.js';
-import {metre} from '../sand.js';
-import {laserEffect,laserThreat} from '../laser-view.js';
+import {beams,initBeam} from '../src/effects/beams.js';
+import {metre} from '../src/effects/sand.js';
+import {laserEffect,laserThreat} from '../src/effects/laser-view.js';
 
 function charge(age=.2) {
   const o={kind:'laser',owner:{team:0,hp:100},yaw:0,pitch:0,age};

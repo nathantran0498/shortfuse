@@ -1,0 +1,80 @@
+import {validateMissions} from '../core/missions.js';
+
+// Account cosmetics use a separate balance from the buy phase. Keep the
+// balance, ownership and selection together so a purchase needs one write.
+export const walletKey='shortfuse.wallet';
+export const goldsmith={
+  id:'goldsmith',weapon:'deagle',name:'Goldsmith - Desert Eagle',price:4900,model:'Goldsmith-Desert-Eagle',image:'assets/textures/Goldsmith-Desert-Eagle.webp'
+};
+export const goldsmithAK={
+  id:'goldsmith-ak',weapon:'ak',name:'Goldsmith - AK-47',price:4900,model:'Goldsmith-AK-47',image:'assets/textures/Goldsmith-AK-47.webp'
+};
+export const orientalPottery={
+  id:'oriental-pottery-usp',weapon:'usp',name:'Oriental Pottery - USP.S',price:3500,model:'Oriental-Pottery-USP-S',image:'assets/textures/Oriental-Pottery-USP-S.webp'
+};
+export const orientalPotteryACR={
+  id:'oriental-pottery-acr',weapon:'acr',name:'Oriental Pottery - ACR',price:3500,model:'Oriental-Pottery-ACR',image:'assets/textures/Oriental-Pottery-ACR.webp'
+};
+export const goldsmithHatchet={
+  id:'goldsmith-hatchet',weapon:'dagger',name:'Goldsmith - Hatchet',price:4900,model:'Goldsmith-Hatchet',image:'assets/textures/Goldsmith-Hatchet.webp'
+};
+export const rewindBM93R={
+  id:'rewind-bm93r',weapon:'bm93r',name:'Rewind - B.M93R',price:4900,model:'Rewind-BM93R',image:'assets/textures/Rewind-BM93R.webp'
+};
+export const rewindMP5={
+  id:'rewind-mp5',weapon:'mp5',name:'Rewind - MP5',price:4900,model:'Rewind-MP5',image:'assets/textures/Rewind-MP5.webp'
+};
+export const orreryM700={
+  id:'orrery-m700',weapon:'m700',name:'Orrery - M700 | Luna',price:5500,model:'Orrery-M700',image:'assets/textures/Orrery-M700.webp'
+};
+export const orreryM1A={
+  id:'orrery-m1a',weapon:'m1a',name:'Orrery - M1A | Sol',price:5500,model:'Orrery-M1A',image:'assets/textures/Orrery-M1A.webp'
+};
+export const jadestoneP228={
+  id:'jadestone-p228',weapon:'p228',name:'Jadestone - P228',price:3500,model:'Jadestone-P228',image:'assets/textures/Jadestone-P228.webp'
+};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228];
+export const newWallet=()=>({coins:0,owned:[],equipped:null});
+export const formatCoins=n=>n.toLocaleString('vi-VN');
+// Original saves store a single skin ID or null. Keep that representation
+// for zero or one selection and support a separate finish on each weapon.
+export const equippedIds=({equipped})=>equipped===null?[]:Array.isArray(equipped)?equipped:[equipped];
+const itemFor=id=>finishes.find(item=>item.id===id);
+export function validateWallet(wallet) {
+  const {coins,owned}=wallet,ids=equippedIds(wallet);
+  if(!Number.isSafeInteger(coins) || coins<0 || !Array.isArray(owned) ||
+     owned.length>finishes.length || new Set(owned).size!==owned.length || owned.some(id=>!itemFor(id)) ||
+     ids.some(id=>!owned.includes(id)) || new Set(ids.map(id=>itemFor(id).weapon)).size!==ids.length)
+    throw new Error('Ví xu không hợp lệ.');
+  return {coins,owned:[...owned],equipped:ids.length>1?[...ids]:ids[0]??null,
+    ...(wallet.missions===undefined?{}:{missions:validateMissions(wallet.missions)})};
+}
+export function readWallet() {
+  const data=localStorage.getItem(walletKey);
+  return data===null?newWallet():validateWallet(JSON.parse(data));
+}
+export function hasGoldsmith(item=goldsmith) {
+  try {return equippedIds(readWallet()).includes(item.id);}
+  catch {return false;}
+}
+function equip(wallet,item,active) {
+  const ids=equippedIds(wallet).filter(id=>itemFor(id).weapon!==item.weapon);
+  if(active) ids.push(item.id);
+  wallet.equipped=ids.length>1?ids:ids[0]??null;
+  localStorage.setItem(walletKey,JSON.stringify(wallet));
+  return true;
+}
+export function selectGoldsmith(active,item=goldsmith) {
+  try {
+    const wallet=readWallet();
+    if(!finishes.includes(item) || (active && !wallet.owned.includes(item.id))) return false;
+    return equip(wallet,item,active);
+  } catch {return false;}
+}
+export function buyGoldsmith(item=goldsmith) {
+  const wallet=readWallet();
+  if(!finishes.includes(item) || wallet.owned.includes(item.id) || wallet.coins<item.price) return false;
+  wallet.coins-=item.price;
+  wallet.owned.push(item.id);
+  return equip(wallet,item,true);
+}

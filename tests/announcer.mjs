@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {createAnnouncer,openingCalls,roundHonors} from '../announcer.js';
-import {Objective} from '../objective.js';
-import {beginRound} from '../scoreboard.js';
-import {newAccount,pickup,purchase,freshGun,takeGun} from '../loadout.js';
+import {createAnnouncer,openingCalls,roundHonors} from '../src/audio/announcer.js';
+import {Objective} from '../src/modes/pvp/objective.js';
+import {beginRound} from '../src/ui/scoreboard.js';
+import {newAccount,pickup,purchase,freshGun,takeGun} from '../src/weapons/loadout.js';
 
 function players() {
   return Array.from({length:6},(_,i)=>{
@@ -23,7 +23,7 @@ test('One intro voice per milestone except the 4–0 switch',()=>{
   assert.deepEqual(calls(6,1,4),['match-point']);
   assert.deepEqual(calls(9,4,4),['sudden-death']);
   for(const name of ['last-round','switching-side','ace','flawless','team-ace','thrifty']) {
-    const bytes=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+    const bytes=readFileSync(new URL('../assets/sounds/'+name+'.mp3',import.meta.url));
     assert(bytes.length>5000,name);
   }
 });
@@ -148,7 +148,7 @@ test('Round text and audio wait for a completed defuse or explosion after the th
     const result=defuse?'bomb-defused':'bomb-detonated';
     assert.equal(announcer.title,defuse?'BOMB DEFUSED!':'BOMB DETONATED!');
     assert.deepEqual(audio,[result]);
-    assert(readFileSync(new URL('../audio/'+result+'.mp3',import.meta.url)).length>5000);
+    assert(readFileSync(new URL('../assets/sounds/'+result+'.mp3',import.meta.url)).length>5000);
     announcer.advance(1.5);
     assert.equal(announcer.title,'ACE!');
     assert.deepEqual(audio,[result,'ace']);
@@ -160,7 +160,7 @@ test('Round text and audio wait for a completed defuse or explosion after the th
 });
 
 test('Fifth kill waits for round resolution and the global ACE before the agent speaks',async t=>{
-  const {createAbilityVoices}=await import('../ability-voices.js');
+  const {createAbilityVoices}=await import('../src/audio/ability-voices.js');
   const previous=globalThis.document;
   t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
   globalThis.document={createElement:()=>({dataset:{},append(){},setAttribute(){}})};
@@ -231,7 +231,7 @@ function fixture(t,localTeam=0) {
 test('Standing notifications follow the local side, queue in a 1v1 and reset on switch',t=>{
   const {announcer,heard,death,roster,start}=fixture(t);
   for(const name of ['last-player-standing','last-enemy-standing','clutch']) {
-    assert(readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url)).length>5000);
+    assert(readFileSync(new URL('../assets/sounds/'+name+'.mp3',import.meta.url)).length>5000);
   }
   death(3);death(0);
   assert.equal(announcer.title,'');
@@ -286,7 +286,7 @@ test('No Clutch for a loss or an ACE and no stale standing call after a fast tra
 
 test('Each killed carrier triggers a call, even on recovery, before the standing call',t=>{
   const {announcer,heard,death,roster,objective}=fixture(t);
-  assert(readFileSync(new URL('../audio/bomb-carrier-killed.mp3',import.meta.url)).length>5000);
+  assert(readFileSync(new URL('../assets/sounds/bomb-carrier-killed.mp3',import.meta.url)).length>5000);
   for(const i of [0,1]) {
     const carrier=Object.assign(roster[i],{x:0,z:0});
     assert.equal(objective.pickup([carrier]),carrier);

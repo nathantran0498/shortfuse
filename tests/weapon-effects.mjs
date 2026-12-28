@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
-import {bladePath,indexSurfaces,projectMark,meleeCuts,cutDirection} from '../surface-marks.js';
-import {cues,synthesize} from '../weapon-audio.js';
-import {audibility,noiseKind} from '../acoustics.js';
+import {bladePath,indexSurfaces,projectMark,meleeCuts,cutDirection} from '../src/effects/surface-marks.js';
+import {cues,synthesize} from '../src/audio/weapon-audio.js';
+import {audibility,noiseKind} from '../src/audio/acoustics.js';
 import test from 'node:test';
-import {heroes} from '../agents.js';
+import {heroes} from '../src/agents/agents.js';
 
 test('Smoke audio has two distinct samples and the same 23 m falloff at both cues',()=>{
   const listener={x:0,z:0};
@@ -22,7 +22,7 @@ test('Smoke audio has two distinct samples and the same 23 m falloff at both cue
   assert.notEqual(synthesize('smokeDrop').length,synthesize('smokeWarning').length);
 });
 
-const bytes=readFileSync(new URL('../models/Hands.glb',import.meta.url));
+const bytes=readFileSync(new URL('../assets/models/Hands.glb',import.meta.url));
 const end=20+bytes.readUInt32LE(12);
 const model=JSON.parse(bytes.toString('utf8',20,end));
 const clip=name=>model.animations.find(a=>a.name===name);
@@ -145,13 +145,13 @@ test('Selection, lock and countdown use distinct cues and all results have audio
   const clips=heroes.map(hero=>'lock/'+hero.toLowerCase());
   for(const screen of ['victory','defeat','draw','mvp','standings']) clips.push('results-'+screen);
   for(const name of clips) {
-    const bytes=readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url));
+    const bytes=readFileSync(new URL('../assets/'+(name.includes('/')?'voices/':'sounds/')+name+'.mp3',import.meta.url));
     assert(bytes.length>10000,name);
   }
 });
 
 test('Nearsight cuts off overlapping radio static without muting other cues',async t=>{
-  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const played=[],stopped=[];
   const input={valueAsNumber:65},label={querySelector:()=>input};
   const oldDoc=globalThis.document,oldAudio=globalThis.AudioContext;
@@ -189,9 +189,9 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
 });
 
 test('Cyclone isolates positioned sound, cuts lingering shots and releases its wind loop',async t=>{
-  const {createWeaponAudio}=await import('../weapon-audio.js');
-  const {storm,stormDistance}=await import('../bruma.js');
-  const {weatherClips,weatherURL}=await import('../bruma-audio.js');
+  const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
+  const {storm,stormDistance}=await import('../src/agents/bruma/bruma.js');
+  const {weatherClips,weatherURL}=await import('../src/audio/bruma-audio.js');
   const input={valueAsNumber:65},menu={querySelector:()=>({before(){}})};
   const original={document:globalThis.document,AudioContext:globalThis.AudioContext,fetch:globalThis.fetch};
   t.after(()=>Object.assign(globalThis,original));
@@ -233,7 +233,7 @@ test('Cyclone isolates positioned sound, cuts lingering shots and releases its w
 });
 
 test('Both defuse cues cut through existing gunfire without disclosing inaudible taps',async t=>{
-  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const old=globalThis.AudioContext,played=[];
   t.after(()=>{globalThis.AudioContext=old;});
   const connect=function(node){this.next=node;return node;};
@@ -281,7 +281,7 @@ test('Both defuse cues cut through existing gunfire without disclosing inaudible
 });
 
 test('Side switch clears static, shot ducking and old announcements while preserving mix levels',async t=>{
-  const {createWeaponAudio}=await import('../weapon-audio.js');
+  const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const original={AudioContext:globalThis.AudioContext,Audio:globalThis.Audio};
   t.after(()=>Object.assign(globalThis,original));
   const gains=[],sounds=[];

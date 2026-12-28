@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as module from 'node:module';
 import {readFileSync} from 'node:fs';
-import {jadestoneP228 as item,newWallet,readWallet,walletKey,buyGoldsmith,selectGoldsmith} from '../skin-choice.js';
-import {freshGun} from '../loadout.js';
+import {jadestoneP228 as item,newWallet,readWallet,walletKey,buyGoldsmith,selectGoldsmith} from '../src/weapons/skin-choice.js';
+import {freshGun} from '../src/weapons/loadout.js';
 import {gripSurface} from './grip-surface.js';
 
 test('Jadestone costs 3500 coins once and equips beside other weapon finishes',t=>{
@@ -37,20 +37,20 @@ test('Jadestone uses a slimmer polished slide, preserves glove contacts and rest
   globalThis.createImageBitmap=async()=>({width:1,height:1});
   t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
   const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-  const {goldsmithLibrary}=await import('../goldsmith.js');
-  const {bindArsenal,restWeapon}=await import('../armory-models.js');
-  const {createHandMotion}=await import('../hand-motion.js');
-  const {sleeves}=await import('../uniforms.js');
-  const {heroes}=await import('../agents.js');
+  const {goldsmithLibrary}=await import('../src/weapons/goldsmith.js');
+  const {bindArsenal,restWeapon}=await import('../src/weapons/armory-models.js');
+  const {createHandMotion}=await import('../src/agents/hand-motion.js');
+  const {sleeves}=await import('../src/agents/uniforms.js');
+  const {heroes}=await import('../src/agents/agents.js');
   const {Box3,Vector3}=await import('three');
   const loader=new GLTFLoader();
   function load(name){
-    const data=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+    const data=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
     return loader.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'');
   }
   const [hands,driver,arsenal]=await Promise.all(['Hands','WeaponDriver','Arsenal'].map(load));
   const stock=arsenal.scene,parts=await goldsmithLibrary({loadAsync:url=>{
-    assert.equal(url.split('?')[0],'./models/'+item.model+'.glb');
+    assert.equal(url.split('?')[0],'./assets/models/'+item.model+'.glb');
     return load(item.model);
   }},stock,true,item.weapon);
   const skin=parts.skins.p228;

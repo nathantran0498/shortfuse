@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {Quaternion,Vector3} from '../vendor/three.module.min.js';
-import {Recoil,handling} from '../recoil.js';
-import {guns} from '../loadout.js';
-import {synthesize} from '../weapon-audio.js';
+import {Recoil,handling} from '../src/weapons/recoil.js';
+import {guns} from '../src/weapons/loadout.js';
+import {synthesize} from '../src/audio/weapon-audio.js';
 
 const forward=new Vector3(0,0,-1);
 function shoot(r,id,scope=false) {

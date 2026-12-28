@@ -1,0 +1,77 @@
+import {Vector3,Quaternion,MathUtils} from '../../vendor/three.module.min.js';
+
+// Fitted for the width of the cassette door, in the slide's local frame.
+// Offset (mm), rotation vector (rad), then thumb through little finger
+// spread (rad). These are rotations at existing joints, with no scaling.
+const poses={
+  Amore:[29.65,49.24,1.0,-0.1348,-0.1756,0.3022,-0.4984,-0.124,-0.3146,-0.2762,-0.0142,-0.054],
+  Bastion:[18.73,38.88,1.0,-0.2058,-0.29,-0.106,-0.2982,0.2826,0.095,0.0774,0.0888,-0.49],
+  Bruma:[21.72,43.59,1.0,-0.1638,-0.1088,0.1522,-0.3492,0.1638,-0.023,0.1964,0.3006,0.124],
+  Coda:[25.27,42.43,1.0,-0.2656,-0.1314,0.0884,-0.222,0.1416,-0.0322,0.0562,0.3044],
+  Dune:[19.67,36.31,1.0,-0.4,-0.3126,0.0958,-0.25,0.2536,0.015,0.0398,0.118],
+  Miro:[21.15,37.4,1.0,-0.1198,-0.2704,0.1572,-0.48,-0.0056,0.0794,0.26,0.3598,0.256],
+  Myth:[7.1,40.84,1.0,-0.4,-0.1152,0.0882,-0.3458,0.2116,0.0258,0.1654,0.7798,-0.45],
+  Scout:[15.61,27.54,1.0,-0.1802,-0.3456,0.2544,-0.0024,-0.0772,0.1722,0.26,-0.3416],
+  Speare:[29.34,37.57,1.0,-0.3044,-0.222,0.1478,-0.2806,0.173,-0.0576,-0.0264,0.1982],
+  Suture:[23.64,39.55,1.0,-0.2782,-0.1402,0.1154,-0.2298,0.1004,-0.077,-0.0124,0.2698],
+  Vitra:[29.63,42.69,1.0,-0.1092,-0.2298,0.158,-0.2728,0.052,-0.1446,-0.085,0.1672],
+  Warden:[36.72,38.03,1.0,-0.3558,-0.0772,0.2576,-0.6132,-0.2084,-0.354,0.26,-0.2816,-0.192]
+};
+
+export function rewindRack(hero,pistol,forearm,palm,limit) {
+  const fit=poses[hero];
+  if(!fit || !pistol) return;
+  const slide=pistol.getObjectByName('SlideAssembly'),spare=pistol.getObjectByName('FreshMagazine');
+  const knuckles=['thumb','index','middle','ring','little'].map(name=>palm.getObjectByName('Glove_'+name+'01L'));
+  const thumb=palm.getObjectByName('Glove_thumb02L');
+  const frame=new Quaternion(),undo=new Quaternion(),turn=new Quaternion(),joint=new Quaternion();
+  const pitch=new Vector3().fromArray(fit,3),angle=pitch.length();
+  pitch.normalize();
+  const offset=new Vector3(),pivot=new Vector3(),axis=new Vector3();
+  const local=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.1);
+  const ease=MathUtils.smoothstep;
+  return ()=>{
+    const t=pistol.userData.magTime;
+    if(!pistol.userData.rewind || !pistol.visible || !t) return;
+    if((hero==='Myth'||hero==='Bastion') && t>.41 && t<1.43) {
+      // These two original glove rigs use the short-magazine hand path.
+      const weight=ease(t,.41,.57)-ease(t,1.34,1.43);
+      offset.set(hero==='Myth'?-.01125:-.0076,-.052+.022*ease(t,1.14,1.34),-.0018).multiplyScalar(weight);
+      offset.applyQuaternion(spare.quaternion).applyQuaternion(pistol.quaternion);
+      forearm.position.add(offset);
+    }
+    if(!(t>1.33 && t<1.951)) return;
+    const take=ease(t,1.45,1.54)-ease(t,1.705,1.795);
+    // Clear the trigger guard on the way up, lift off before the slide
+    // returns, then pass around the grip to meet the firing hand again.
+    const out=ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.746,1.815)-ease(t,1.846,1.951);
+    const up=ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.788,1.85);
+    frame.copy(pistol.quaternion).multiply(local);
+    offset.fromArray(fit).multiplyScalar(.001*take);
+    offset.x-=.091*out;
+    offset.z-=.008*out;
+    offset.y+=.102*up;
+    offset.applyQuaternion(frame);
+    if(take>0) {
+      undo.copy(frame).invert();
+      for(const [i,bone] of knuckles.entries()) {
+        joint.copy(forearm.quaternion).multiply(palm.quaternion);
+        if(bone.parent!==palm) joint.multiply(bone.parent.quaternion);
+        axis.set(0,0,1).applyQuaternion(frame).applyQuaternion(joint.invert());
+        bone.quaternion.premultiply(turn.setFromAxisAngle(axis,fit[6+i]*take));
+        limit(bone);
+        if(i===0 && fit[11]) {
+          axis.applyQuaternion(joint.copy(bone.quaternion).invert());
+          thumb.quaternion.premultiply(turn.setFromAxisAngle(axis,fit[11]*take));
+          limit(thumb);
+        }
+      }
+      turn.setFromAxisAngle(pitch,angle*take).premultiply(frame).multiply(undo);
+      pivot.set(.132,-.060,-.46).add(slide.position).applyQuaternion(pistol.quaternion).add(pistol.position);
+      pivot.addScaledVector(axis.set(0,0,-1).applyQuaternion(frame),.057);
+      forearm.position.sub(pivot).applyQuaternion(turn).add(pivot);
+      forearm.quaternion.premultiply(turn);
+    }
+    forearm.position.add(offset);
+  };
+}

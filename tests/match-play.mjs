@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cleanName,botNames,nextBots} from '../profile.js';
-import {jump,advanceJump} from '../movement.js';
-import {createArena} from '../arena.js';
-import {gates,roundCall,roundSeconds} from '../rounds.js';
-import {refillInventory} from '../inventory.js';
-import {guns,freshGun,pickup} from '../loadout.js';
-import {plantSounds,taps} from '../case-motion.js';
-import {synthesize} from '../weapon-audio.js';
+import {cleanName,botNames,nextBots} from '../src/ui/profile.js';
+import {jump,advanceJump} from '../src/core/movement.js';
+import {createArena} from '../src/maps/arena.js';
+import {gates,roundCall,roundSeconds} from '../src/modes/pvp/rounds.js';
+import {refillInventory} from '../src/weapons/inventory.js';
+import {guns,freshGun,pickup} from '../src/weapons/loadout.js';
+import {plantSounds,taps} from '../src/modes/pvp/case-motion.js';
+import {synthesize} from '../src/audio/weapon-audio.js';
 
 test('Vietnamese names and the cross-match bot pool',()=>{
   assert.equal(cleanName('  Nhâ\u0323t   Nam '),'Nhật Nam');
@@ -26,7 +26,7 @@ test('Vietnamese names and the cross-match bot pool',()=>{
 
 test('Jump does not double, leave either map or cross buy barriers',()=>{
   for(const name of ['Quay','Port']) {
-    const glb=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+    const glb=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
     const layout=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12))).nodes.find(n=>n.name===name).extras;
     const arena=createArena(layout);
     for(const axis of ['x','z']) for(const sign of [1,-1]) {
@@ -83,5 +83,5 @@ test('Round clock, deciding round priority and plant audio cues',()=>{
     assert.deepEqual(sounds,[...taps.map(()=> 'tap'),'confirm']);
   }
   for(const name of ['tap','confirm','deploy']) assert(synthesize(name).some(x=>x>.06));
-  for(const name of ['sudden-death','match-point']) assert(readFileSync(new URL('../audio/'+name+'.mp3',import.meta.url)).length>5000);
+  for(const name of ['sudden-death','match-point']) assert(readFileSync(new URL('../assets/sounds/'+name+'.mp3',import.meta.url)).length>5000);
 });

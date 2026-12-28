@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {scenario,stages,types} from '../scenario-rules.js';
-import {tracks,attacks} from '../scenario-stages.js';
-import {synthesize} from '../weapon-audio.js';
-import {effectFraction} from '../status-effects.js';
+import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
+import {tracks,attacks} from '../src/modes/campaign/scenario-stages.js';
+import {synthesize} from '../src/audio/weapon-audio.js';
+import {effectFraction} from '../src/effects/status-effects.js';
 
 const [port,station]=stages;
 const simulate=(hero='Warden',event,stage=station)=>scenario(hero,event,()=>.43,null,stage);
@@ -95,7 +95,7 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
 });
 test('Every new special has a matching animation, duration and authored impact',()=>{
   for(const [type,names] of Object.entries({hive:['HiveCall','Charge','Quake'],leap:['Leap'],stalker:['Ambush'],bloater:['Rupture'],screamer:['Shriek'],butcher:['Cleave','Roar']})){
-    const b=readFileSync(new URL('../models/outbreak/'+type+'.glb',import.meta.url));
+    const b=readFileSync(new URL('../assets/models/outbreak/'+type+'.glb',import.meta.url));
     const gltf=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
     for(const name of names){
       const clip=gltf.animations.find(c=>c.name===name);

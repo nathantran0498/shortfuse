@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {field,drill,trial} from '../tools/arena/coordination.mjs';
-import {missionFor} from '../bot-turn.js';
-import {prepareBuy,releaseBuy,guardPost} from '../buy-phase.js';
-import {planRound} from '../tactics.js';
-import {signalFor} from '../radio-strategy.js';
-import {coordinate} from '../squad.js';
-import {distance} from '../arena.js';
-import {gates} from '../rounds.js';
+import {missionFor} from '../src/bots/bot-turn.js';
+import {prepareBuy,releaseBuy,guardPost} from '../src/modes/pvp/buy-phase.js';
+import {planRound} from '../src/bots/tactics.js';
+import {signalFor} from '../src/bots/radio-strategy.js';
+import {coordinate} from '../src/bots/squad.js';
+import {distance} from '../src/maps/arena.js';
+import {gates} from '../src/modes/pvp/rounds.js';
 
 const lab=field('lab');
 const keys=d=>d.calls.map(c=>c.key);

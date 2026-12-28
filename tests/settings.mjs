@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actionCode,controls,cleanOptions,keyLabel,rebind,resetKeys} from '../controls.js';
-import {skillSlot} from '../skill-icons.js';
-import {captureGameShortcuts} from '../game-keyboard.js';
-import {gait,crouchSpeed} from '../movement.js';
+import {actionCode,controls,cleanOptions,keyLabel,rebind,resetKeys} from '../src/core/controls.js';
+import {skillSlot} from '../src/ui/skill-icons.js';
+import {captureGameShortcuts} from '../src/core/game-keyboard.js';
+import {gait,crouchSpeed} from '../src/core/movement.js';
 
 test('Key swaps are reversible, aliases follow the action and Escape is reserved',t=>{
   t.after(resetKeys);

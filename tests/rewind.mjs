@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as module from 'node:module';
 import {readFileSync} from 'node:fs';
-import {rewindBM93R,rewindMP5} from '../skin-choice.js';
-import {bindWeaponCues,synthesize} from '../weapon-audio.js';
+import {rewindBM93R,rewindMP5} from '../src/weapons/skin-choice.js';
+import {bindWeaponCues,synthesize} from '../src/audio/weapon-audio.js';
 import {gripSurface} from './grip-surface.js';
-import {createHandMotion} from '../hand-motion.js';
-import {rewindInspect,inspectDuration} from '../rewind-inspect.js';
-import {rewindMeter} from '../rewind-meter.js';
+import {createHandMotion} from '../src/agents/hand-motion.js';
+import {rewindInspect,inspectDuration} from '../src/weapons/rewind-inspect.js';
+import {rewindMeter} from '../src/weapons/rewind-meter.js';
 
 test('Only Rewind flashes on shots and each cassette contact, with no idle pulses',t=>{
   let now=0;
@@ -83,10 +83,10 @@ test('The two Rewind views share one meter and both magazine pivots retain the c
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {bindArsenal,restWeapon}=await import('../armory-models.js');
+    const {bindArsenal,restWeapon}=await import('../src/weapons/armory-models.js');
     const loader=new GLTFLoader();
     async function load(name) {
-      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
     }
     assert.equal(rewindBM93R.price,4900);
@@ -108,8 +108,8 @@ test('The two Rewind views share one meter and both magazine pivots retain the c
         assert(rig.getObjectByName(pivot).getObjectByName('bm93rExtension'));
     }
     await t.test('Rewind clears each glove and Vitra retains contact through inspect and reload',async()=>{
-      const {sleeves}=await import('../uniforms.js');
-      const {heroes}=await import('../agents.js');
+      const {sleeves}=await import('../src/agents/uniforms.js');
+      const {heroes}=await import('../src/agents/agents.js');
       const pistol=hands.getObjectByName('USP');
       for(const hero of heroes) {
         sleeves(hands,hero,await load(hero+'Arms'));
@@ -166,8 +166,8 @@ test('The two Rewind views share one meter and both magazine pivots retain the c
     for(const rig of [hands,body]) assert(!rig.getObjectByName('Signal'));
 
     await t.test('MP5 keeps its moving parts and supports two-handed inspect on Y',async()=>{
-      const {sleeves}=await import('../uniforms.js');
-      const {heroes}=await import('../agents.js');
+      const {sleeves}=await import('../src/agents/uniforms.js');
+      const {heroes}=await import('../src/agents/agents.js');
       assert.equal(rewindMP5.price,4900);
       const finish=(await load(rewindMP5.model)).scene.getObjectByName('AK47');
       const library={skins:{mp5:finish},getObjectByName:n=>stock.getObjectByName(n)};

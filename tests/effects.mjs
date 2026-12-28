@@ -1,10 +1,10 @@
-import {sand} from '../sand.js';
+import {sand} from '../src/effects/sand.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startKit,tickKit,heroes,keys,agents} from '../agents.js';
-import {effectFraction,duration} from '../status-effects.js';
-import {kindOf} from '../skills.js';
-import {abilityBar,skillSlot,skillIcon} from '../skill-icons.js';
+import {startKit,tickKit,heroes,keys,agents} from '../src/agents/agents.js';
+import {effectFraction,duration} from '../src/effects/status-effects.js';
+import {kindOf} from '../src/agents/skills.js';
+import {abilityBar,skillSlot,skillIcon} from '../src/ui/skill-icons.js';
 
 test('Temporary effects expire, but Myth keeps a complete ring during the healing delay',()=>{
   const p={hero:'Myth',hp:70};

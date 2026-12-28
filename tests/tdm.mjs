@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {TeamDeathmatch} from '../tdm.js';
-import {agents,heroes,useSkill,tickKit,pointFor,full} from '../agents.js';
-import {guns,newAccount} from '../loadout.js';
-import {createArena} from '../arena.js';
-import {createBarriers} from '../barriers.js';
-import {startDash,advanceDash} from '../speare.js';
+import {TeamDeathmatch} from '../src/modes/pvp/tdm.js';
+import {agents,heroes,useSkill,tickKit,pointFor,full} from '../src/agents/agents.js';
+import {guns,newAccount} from '../src/weapons/loadout.js';
+import {createArena} from '../src/maps/arena.js';
+import {createBarriers} from '../src/maps/barriers.js';
+import {startDash,advanceDash} from '../src/agents/speare/speare.js';
 import {Group,Ray,Vector3} from '../vendor/three.module.min.js';
-import {intersectCover} from '../wall-box.js';
+import {intersectCover} from '../src/maps/wall-box.js';
 
-const bytes=readFileSync(new URL('../models/Port.glb',import.meta.url));
+const bytes=readFileSync(new URL('../assets/models/Port.glb',import.meta.url));
 const layout=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).nodes.find(n=>n.name==='Port').extras;
 
 function finish(game,winner,other) {

@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
-import {createHandMotion,strikes,actionRate} from '../hand-motion.js';
-import {cues,bindWeaponCues} from '../weapon-audio.js';
-import {fireGun,advanceWeapon,reload} from '../inventory.js';
-import {freshGun,guns} from '../loadout.js';
-import {prepareWeapon} from '../bot-combat.js';
-import {createArena} from '../arena.js';
-import {createCasings} from '../casings.js';
+import {createHandMotion,strikes,actionRate} from '../src/agents/hand-motion.js';
+import {cues,bindWeaponCues} from '../src/audio/weapon-audio.js';
+import {fireGun,advanceWeapon,reload} from '../src/weapons/inventory.js';
+import {freshGun,guns} from '../src/weapons/loadout.js';
+import {prepareWeapon} from '../src/bots/bot-combat.js';
+import {createArena} from '../src/maps/arena.js';
+import {createCasings} from '../src/weapons/casings.js';
 
 // Load the skin hierarchy and weapon clips without the mesh buffers or WebGL.
 function rig(model) {
-  const file=readFileSync(new URL('../models/'+model+'.glb',import.meta.url));
+  const file=readFileSync(new URL('../assets/models/'+model+'.glb',import.meta.url));
   const end=20+file.readUInt32LE(12);
   const g=JSON.parse(file.toString('utf8',20,end));
   function values(id) {

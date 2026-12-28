@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAbilityVoices} from '../ability-voices.js';
-import {openingOptions,roundLines} from '../round-voices.js';
-import {heroes} from '../agents.js';
-import {metre} from '../sand.js';
+import {createAbilityVoices} from '../src/audio/ability-voices.js';
+import {openingOptions,roundLines} from '../src/audio/round-voices.js';
+import {heroes} from '../src/agents/agents.js';
+import {metre} from '../src/effects/sand.js';
 
 const agent=(hero,team=0)=>({hero,team,hp:100,kills:0,x:0,z:0});
 const speakers=['Bastion','Miro','Myth','Scout','Suture'];

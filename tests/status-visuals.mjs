@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,Vector3} from '../vendor/three.module.min.js';
-import {projection,mapRadius,tacticalMap} from '../tactical-map.js';
-import {metre} from '../sand.js';
-import {bodyEffects} from '../status-vfx.js';
-import {faceMask} from '../face-effects.js';
-import {applyFlash,glare} from '../flash.js';
-import {viewKit} from '../remote-effects.js';
-import {knifeDamage,strikes} from '../hand-motion.js';
+import {projection,mapRadius,tacticalMap} from '../src/ui/tactical-map.js';
+import {metre} from '../src/effects/sand.js';
+import {bodyEffects} from '../src/effects/status-vfx.js';
+import {faceMask} from '../src/effects/face-effects.js';
+import {applyFlash,glare} from '../src/effects/flash.js';
+import {viewKit} from '../src/effects/remote-effects.js';
+import {knifeDamage,strikes} from '../src/agents/hand-motion.js';
 
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7);
 test('Knife uses victim orientation at impact, including side hits',()=>{

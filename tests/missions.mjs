@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceMission,newMissions,validateMissions,missions} from '../missions.js';
-import {currentMissions,trackMissions} from '../mission-account.js';
-import {walletKey,readWallet,selectGoldsmith,buyGoldsmith} from '../skin-choice.js';
-import {recordMatch,exportSave,parseSave,restoreSave,recentMatches} from '../player-save.js';
-import {newAccount,purchase,refundItem} from '../loadout.js';
-import {startKit,purchaseSkill,refundSkill} from '../agents.js';
-import {beginRound} from '../scoreboard.js';
+import {advanceMission,newMissions,validateMissions,missions} from '../src/core/missions.js';
+import {currentMissions,trackMissions} from '../src/core/mission-account.js';
+import {walletKey,readWallet,selectGoldsmith,buyGoldsmith} from '../src/weapons/skin-choice.js';
+import {recordMatch,exportSave,parseSave,restoreSave,recentMatches} from '../src/core/player-save.js';
+import {newAccount,purchase,refundItem} from '../src/weapons/loadout.js';
+import {startKit,purchaseSkill,refundSkill} from '../src/agents/agents.js';
+import {beginRound} from '../src/ui/scoreboard.js';
 
 function storage(t,list) {
   const values=new Map([['shortfuse.name','Hạ Vy'],[walletKey,JSON.stringify({

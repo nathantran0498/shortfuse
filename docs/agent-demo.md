@@ -29,7 +29,7 @@ Mặc định quay tại **DOCK**, ở làn có vạch vàng, container và tư�
 | 376–442 | 12,53 s | E / Bẫy Ảnh | Ném ở 404, thấy bẫy trên sàn và chuyển sang trạng thái sẵn sàng. |
 | 443–539 | 14,77 s | X / Laser Bộc Phá | Nâng súng, bắn ở 477, thấy đường tia và thời điểm phát nổ. |
 
-**Khi đổi đặc vụ**, lấy tên và phím Q, C, E, X từ [dữ liệu kỹ năng](../agents.js). Giữ thứ tự, thay nội dung và mốc kích hoạt bằng cơ chế thực của từng chiêu. Ví dụ, Bastion bắt đầu Q, C, E, X ở các khung 242, 270, 327, 401 để dành thời gian cho bản đồ và pháo kích. Dùng cùng bộ mốc mới cho 1P và 3P.
+**Khi đổi đặc vụ**, lấy tên và phím Q, C, E, X từ [dữ liệu kỹ năng](../src/agents/agents.js). Giữ thứ tự, thay nội dung và mốc kích hoạt bằng cơ chế thực của từng chiêu. Ví dụ, Bastion bắt đầu Q, C, E, X ở các khung 242, 270, 327, 401 để dành thời gian cho bản đồ và pháo kích. Dùng cùng bộ mốc mới cho 1P và 3P.
 
 ## Góc máy và hiệu ứng
 

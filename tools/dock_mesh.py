@@ -121,5 +121,5 @@ def save(name,layout):
     meta=json.dumps(gltf,separators=(',',':')).encode()
     meta+=b' '*(-len(meta)%4)
     glb=struct.pack('<4sIII4s',b'glTF',2,28+len(meta)+len(data),len(meta),b'JSON')+meta+struct.pack('<I4s',len(data),b'BIN\0')+data
-    (root/'models'/(name+'.glb')).write_bytes(glb)
+    (root/'assets'/'models'/(name+'.glb')).write_bytes(glb)
     print(len(layout['walls']),'colliders,',len(indices)//3,'triangles,',len(glb),'bytes')

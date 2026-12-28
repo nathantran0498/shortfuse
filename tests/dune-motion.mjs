@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {Object3D} from '../vendor/three.module.min.js';
-import {createSkills} from '../skills.js';
-import {startKit} from '../agents.js';
-import {createArena} from '../arena.js';
-import {casting} from '../casting.js';
-import {castMotion,gripTransition} from '../cast-motion.js';
+import {createSkills} from '../src/agents/skills.js';
+import {startKit} from '../src/agents/agents.js';
+import {createArena} from '../src/maps/arena.js';
+import {casting} from '../src/agents/casting.js';
+import {castMotion,gripTransition} from '../src/agents/cast-motion.js';
 
 // Keep the actual model hierarchy and bind poses without a WebGL context.
 function rig(name) {
-  const file=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  const file=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
   const {nodes}=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
   const scene=new Object3D();
   const parts=nodes.map(n=>{

@@ -1,12 +1,12 @@
 import {gripSurface} from './grip-surface.js';
-import {createHitZones} from '../hit-zones.js';
+import {createHitZones} from '../src/agents/hit-zones.js';
 import {checkArmIsolation} from './garment-check.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
 import * as T from '../vendor/three.module.min.js';
-import {enemyFor,enemyMask} from '../enemy-outline.js';
+import {enemyFor,enemyMask} from '../src/effects/enemy-outline.js';
 
 test('Only live opponents are marked, including the observer’s paranoia and side swaps',()=>{
   const eye={hp:100,team:1,kit:{}},ally={hp:100,team:1},foe={hp:100,team:0};
@@ -46,12 +46,12 @@ for(const hero of ['Warden','Bruma','Vitra','Scout','Coda','Amore','Speare','Myt
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {createScout}=await import('../scout.js');
-    const {dress}=await import('../uniforms.js');
-    const {castMotion}=await import('../cast-motion.js');
+    const {createScout}=await import('../src/agents/scout.js');
+    const {dress}=await import('../src/agents/uniforms.js');
+    const {castMotion}=await import('../src/agents/cast-motion.js');
     const loader=new GLTFLoader();
     const load=name=>{
-      const b=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const b=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
     };
     const [control,asset]=await Promise.all(['WeaponDriver',hero].map(load));
@@ -409,8 +409,8 @@ for(const hero of ['Warden','Bruma','Vitra','Scout','Coda','Amore','Speare','Myt
       d.reset();
     }
     if(hero==='Speare') {
-      const {createDashView}=await import('../speare-dash.js');
-      const {startDash,advanceDash}=await import('../speare.js');
+      const {createDashView}=await import('../src/agents/speare/speare-dash.js');
+      const {startDash,advanceDash}=await import('../src/agents/speare/speare.js');
       const fp=createDashView((await load('Hands')).scene);
       const p={model:actors[0],motion,kit:{},x:0,z:0,hp:100};
       startDash(p,0,new Set(['KeyA','KeyW']));

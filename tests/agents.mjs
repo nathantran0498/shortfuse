@@ -1,17 +1,17 @@
-import {jump,advanceJump} from '../movement.js';
-import {gates} from '../rounds.js';
-import {projection,mapRadius} from '../tactical-map.js';
+import {jump,advanceJump} from '../src/core/movement.js';
+import {gates} from '../src/modes/pvp/rounds.js';
+import {projection,mapRadius} from '../src/ui/tactical-map.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Ray,Box3,PerspectiveCamera} from '../vendor/three.module.min.js';
-import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,refundSkill,full,pace,rate} from '../agents.js';
-import {createSkills,metre,pruneTargets,canUseDuringBuy,kindOf,effectWindow} from '../skills.js';
-import {createArena} from '../arena.js';
-import {grenadeField} from '../grenade-view.js';
-import {smokeOpacity} from '../smoke.js';
-import {ultimateVoice} from '../weapon-audio.js';
-import {botCast} from '../casting.js';
+import {agents,heroes,keys,available,startKit,pointFor,purchaseSkill,refundSkill,full,pace,rate} from '../src/agents/agents.js';
+import {createSkills,metre,pruneTargets,canUseDuringBuy,kindOf,effectWindow} from '../src/agents/skills.js';
+import {createArena} from '../src/maps/arena.js';
+import {grenadeField} from '../src/effects/grenade-view.js';
+import {smokeOpacity} from '../src/effects/smoke.js';
+import {ultimateVoice} from '../src/audio/weapon-audio.js';
+import {botCast} from '../src/agents/casting.js';
 
 function match(hero='Scout',walls=[],sound=()=>{},onDetect,fx=()=>{}) {
   const layout={bounds:[40,40],walls,spawns:[]};
@@ -304,7 +304,7 @@ test('21 m placement, 2.75 m smoke sight boundary and unchanged 5.25 m barrage',
 });
 test('The base, FPS and full body retain finger joints, sculpted vertex colours and the shared weapon skeleton',()=>{
   function model(name) {
-    const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+    const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
     return JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   }
   const joints=m=>m.skins[0].joints.map(j=>m.nodes[j].name);
@@ -388,7 +388,7 @@ test('Each V2 ultimate has distinct allied and enemy voices, relative to the lis
     const ally=ultimateVoice(a,a),enemy=ultimateVoice(a,b);
     assert.equal(ally,'ultimate-v2/'+hero.toLowerCase()+'-ally');
     assert.equal(enemy,'ultimate-v2/'+hero.toLowerCase()+'-enemy');
-    const mp3=id=>readFileSync(new URL('../audio/'+id+'.mp3',import.meta.url));
+    const mp3=id=>readFileSync(new URL('../assets/voices/'+id+'.mp3',import.meta.url));
     assert(mp3(ally).length>5000 && mp3(enemy).length>5000);
     assert(!mp3(ally).equals(mp3(enemy)));
     for(const p of [a,b,c]) p.team=1-p.team;
@@ -567,7 +567,7 @@ test('Suppression prevents early recall until expiry. A dead ally leaves no acti
 });
 
 test('Miro and Scout can set up and recall at both Quay sites before barriers drop',()=>{
-  const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+  const data=readFileSync(new URL('../assets/models/Quay.glb',import.meta.url));
   const layout=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
   assert.equal(gates[1],-23);
   for(const site of layout.sites) {
@@ -1038,7 +1038,7 @@ test('Alloy break is one spatial sound and one effect, on expiry or death only',
 });
 
 test('Bastion lowers the current weapon for 340 ms without spending ammo or starting a reload',async()=>{
-  const {fireGun,reload,advanceWeapon}=await import('../inventory.js');
+  const {fireGun,reload,advanceWeapon}=await import('../src/weapons/inventory.js');
   const {a,cast,step}=match('Bastion');
   const calls=[];
   a.motion={slot:1,play:clip=>calls.push(clip),advance:()=>calls.push('advance')};
@@ -1056,7 +1056,7 @@ test('Bastion lowers the current weapon for 340 ms without spending ammo or star
 });
 
 test('Finishing a round during the Alloy gesture never freezes the player’s weapon',async()=>{
-  const {handsBusy}=await import('../hand-actions.js');
+  const {handsBusy}=await import('../src/agents/hand-actions.js');
   const cues=[];
   const {a,cast,s}=match('Bastion',[],kind=>cues.push(kind));
   purchaseSkill(a,'Q');cast('Q');s.endRound();
@@ -1069,7 +1069,7 @@ test('Finishing a round during the Alloy gesture never freezes the player’s we
 });
 
 test('Myth holsters the gun through each gesture while the ability takes effect',async()=>{
-  const {fireGun,reload,advanceWeapon}=await import('../inventory.js');
+  const {fireGun,reload,advanceWeapon}=await import('../src/weapons/inventory.js');
   for(const [key,duration] of [['Q',.45],['E',.5],['X',.75]]) {
     const {a,k,cast,step}=match('Myth');
     const calls=[];

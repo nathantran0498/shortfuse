@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createArena,distance} from '../arena.js';
-import {startDash,advanceDash} from '../speare.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {startDash,advanceDash} from '../src/agents/speare/speare.js';
 
 function actors(team=0) {
   const actor=(x,z,team)=>({x,z,team,height:0,ground:0,hp:100,kit:{}});

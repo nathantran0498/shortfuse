@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena,distance} from '../arena.js';
-import {labLayout} from '../lab-layout.js';
-import {bankLayout} from '../bank-layout.js';
-import {templeLayout} from '../temple-layout.js';
-import {gates} from '../rounds.js';
-import {doorways,readPressure,deployDefense,stationDefense,placeAtDoor} from '../defense.js';
-import {coverWithSmoke} from '../tactics.js';
-import {createBrain,findTarget} from '../bot-ai.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {labLayout} from '../src/maps/lab-layout.js';
+import {bankLayout} from '../src/maps/bank-layout.js';
+import {templeLayout} from '../src/maps/temple-layout.js';
+import {gates} from '../src/modes/pvp/rounds.js';
+import {doorways,readPressure,deployDefense,stationDefense,placeAtDoor} from '../src/bots/defense.js';
+import {coverWithSmoke} from '../src/bots/tactics.js';
+import {createBrain,findTarget} from '../src/bots/bot-ai.js';
 
-const file=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+const file=readFileSync(new URL('../assets/models/Quay.glb',import.meta.url));
 const quay=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
 const layout=labLayout(),arena=createArena(layout);
 const [a,b]=layout.sites;

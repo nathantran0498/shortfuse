@@ -16,8 +16,8 @@ Xuất thêm bản WebP cho hai ảnh dùng trong game theo bảng quy cách bê
 
 | Dune | Bastion | Myth | Miro | Scout | Suture |
 |:--:|:--:|:--:|:--:|:--:|:--:|
-| ![Dune](../models/agents/Dune-card.webp) | ![Bastion](../models/agents/Bastion-card.webp) | ![Myth](../models/agents/Myth-card.webp) | ![Miro](../models/agents/Miro-card.webp) | ![Scout](../models/agents/Scout-card.webp) | ![Suture](../models/agents/Suture-card.webp) |
-| ![Dune](../models/agents/Dune.webp) | ![Bastion](../models/agents/Bastion.webp) | ![Myth](../models/agents/Myth.webp) | ![Miro](../models/agents/Miro.webp) | ![Scout](../models/agents/Scout.webp) | ![Suture](../models/agents/Suture.webp) |
+| ![Dune](../assets/textures/agents/Dune-card.webp) | ![Bastion](../assets/textures/agents/Bastion-card.webp) | ![Myth](../assets/textures/agents/Myth-card.webp) | ![Miro](../assets/textures/agents/Miro-card.webp) | ![Scout](../assets/textures/agents/Scout-card.webp) | ![Suture](../assets/textures/agents/Suture-card.webp) |
+| ![Dune](../assets/textures/agents/Dune.webp) | ![Bastion](../assets/textures/agents/Bastion.webp) | ![Myth](../assets/textures/agents/Myth.webp) | ![Miro](../assets/textures/agents/Miro.webp) | ![Scout](../assets/textures/agents/Scout.webp) | ![Suture](../assets/textures/agents/Suture.webp) |
 
 - Vẽ bán thân theo phong cách minh họa game chiến thuật. Dựng khối bằng mảng sáng tối dứt khoát, giữ những vệt cọ nhỏ ở rìa. Tập trung chi tiết vào mắt, tóc hoặc mặt nạ. Chọn góc ba phần tư hướng sang phải, cằm hơi nâng, máy nhìn hơi từ dưới lên.
 - Giữ trọn đỉnh đầu và phụ kiện quan trọng. Đặt đường mắt gần một phần ba phía trên, hai vai chạm mép dưới. Thử cả khung dọc lớn và ô chọn bị cắt ở hai bên.
@@ -25,12 +25,12 @@ Xuất thêm bản WebP cho hai ảnh dùng trong game theo bảng quy cách bê
 - Nền có vệt cọ chéo, sáng hơn phía sau vai. Dùng ánh viền để tách nhân vật, tránh chữ, logo hoặc khung in sẵn. Đặt tên và vai trò bằng giao diện Be Vietnam.
 - Tạo icon từ chân dung đã duyệt. Giữ cùng hướng nhìn, nét mặt, màu sắc và phụ kiện. Cắt sát đầu đến cổ, kết thúc bằng cạnh vát dưới cằm, bỏ vai và nền. Kiểm tra viền trên cả nền sáng lẫn tối.
 
-| Tệp trong `models/agents/` | Quy cách | Vị trí dùng |
+| Tệp trong `assets/textures/agents/` | Quy cách | Vị trí dùng |
 | --- | --- | --- |
 | `Tên-card.webp` | Thẻ dọc cao khoảng 720 px, rộng 430–480 px, có nền | Màn chọn đặc vụ và màn hình tải trận |
 | `Tên.webp` | Cao 224 px, giữ tỷ lệ tự nhiên, nền trong suốt có kênh alpha | Đội hình, bảng điểm, thông báo hạ gục, báo cáo sát thương |
 
-Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [agents.js](../agents.js). Dùng [avatars.js](../avatars.js) để lấy ảnh. Giữ nguyên màu trang phục, găng và tay áo của đặc vụ khi đổi phe. Ở góc nhìn người chơi và khi xem đồng đội, chỉ đối thủ có viền đỏ và ánh đỏ nhẹ trên phần cơ thể đang nhìn thấy. Vật cản và khói phải che viền. Khi bị Hoang Tưởng, áp dụng dấu hiệu đối thủ cho cả đồng đội trong thời gian hiệu ứng. Giữ lại rig tay, khớp ngón và vị trí cầm vũ khí. Kiểm tra cả tay người chơi lẫn model toàn thân.
+Tên tệp phải khớp chữ hoa và chữ thường với khóa trong [src/agents/agents.js](../src/agents/agents.js). Dùng [src/ui/avatars.js](../src/ui/avatars.js) để lấy ảnh. Giữ nguyên màu trang phục, găng và tay áo của đặc vụ khi đổi phe. Ở góc nhìn người chơi và khi xem đồng đội, chỉ đối thủ có viền đỏ và ánh đỏ nhẹ trên phần cơ thể đang nhìn thấy. Vật cản và khói phải che viền. Khi bị Hoang Tưởng, áp dụng dấu hiệu đối thủ cho cả đồng đội trong thời gian hiệu ứng. Giữ lại rig tay, khớp ngón và vị trí cầm vũ khí. Kiểm tra cả tay người chơi lẫn model toàn thân.
 
 ### Chân dung khi tải trận
 
@@ -51,19 +51,19 @@ Mọi kỹ năng gây Cận Thị, kể cả kỹ năng mới, dùng chung trạ
 
 ### Hologram đặt kỹ năng
 
-Khi trang bị kỹ năng cần chọn vị trí, hiển thị hình chiếu riêng cho người đặt. Dùng xanh ngọc ở vị trí hợp lệ và đỏ ở vị trí bị chặn. Dùng chung phép tính va chạm với lần thi triển thật. Với vùng lấy người chơi làm tâm, vẽ đường biên trên sàn và cập nhật theo chuyển động. Giữ thoáng tâm ngắm, ẩn hình chiếu khi hủy hoặc thi triển. Xem `placement-view.js` và `skills.preview`.
+Khi trang bị kỹ năng cần chọn vị trí, hiển thị hình chiếu riêng cho người đặt. Dùng xanh ngọc ở vị trí hợp lệ và đỏ ở vị trí bị chặn. Dùng chung phép tính va chạm với lần thi triển thật. Với vùng lấy người chơi làm tâm, vẽ đường biên trên sàn và cập nhật theo chuyển động. Giữ thoáng tâm ngắm, ẩn hình chiếu khi hủy hoặc thi triển. Xem `src/effects/placement-view.js` và `skills.preview`.
 
 ### Mô tả kỹ năng
 
 - Viết ngắn gọn bằng tiếng Việt, tập trung vào cơ chế chính và hiệu ứng. Nêu rõ ai bị ảnh hưởng khi chiêu có thể tác động đến đồng đội. Giữ lại thao tác đặc biệt nếu cần để hiểu cơ chế, chẳng hạn kích nổ sớm hoặc tái kích hoạt.
 - Không đưa số sát thương, bán kính, tầm ném, thời lượng, hồi chiêu, phần trăm hay thông số kỹ thuật khác vào mô tả. Giá, số lượt và điểm chiêu cuối được hiển thị riêng ở cửa hàng hoặc HUD.
-- Dùng chung trường `text` trong [agents.js](../agents.js) cho phần xem trước, thẻ đã khóa và chú giải ở cửa hàng. Giữ các thông số cân bằng trong dữ liệu và logic trò chơi.
+- Dùng chung trường `text` trong [src/agents/agents.js](../src/agents/agents.js) cho phần xem trước, thẻ đã khóa và chú giải ở cửa hàng. Giữ các thông số cân bằng trong dữ liệu và logic trò chơi.
 
 **Tường Cát** · Đẩy màn cát về phía trước để che tầm nhìn. Kích hoạt lại để dừng màn cát.
 
 ## 3. Bong bóng hướng dẫn thao tác
 
-Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùng `.skillHint` trong [agents.css](../agents.css). Bong bóng nằm chính giữa phía trên kỹ năng đang trang bị. Đuôi tam giác trỏ xuống đúng icon. Dùng nền xanh đen, viền tím nhạt và chuột trắng tô sáng đúng nửa nút. Chỉ dùng hình trong bong bóng. Mô tả tiếng Việt nằm trong nhãn hỗ trợ đọc màn hình.
+Dùng `skillSlot` và `mouseHint` trong [src/ui/skill-icons.js](../src/ui/skill-icons.js) cùng `.skillHint` trong [styles/agents.css](../styles/agents.css). Bong bóng nằm chính giữa phía trên kỹ năng đang trang bị. Đuôi tam giác trỏ xuống đúng icon. Dùng nền xanh đen, viền tím nhạt và chuột trắng tô sáng đúng nửa nút. Chỉ dùng hình trong bong bóng. Mô tả tiếng Việt nằm trong nhãn hỗ trợ đọc màn hình.
 
 | Tình huống | Chuột trái | Chuột phải |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 
 - Tô xanh ngọc cho thao tác chính, tím nhạt cho thao tác phụ và đỏ cho hủy. Khi vị trí sai, chuyển viền cùng biểu tượng chính sang đỏ.
 - Chỉ hiện thao tác có thể dùng. Ẩn khi kích hoạt tức thì, hết lượt, đã thả kỹ năng, đang xem camera hoặc drone, hoặc khi hủy trang bị. Tái kích hoạt bằng phím dùng dấu ↻.
-- Với thao tác mới, bổ sung vào `actions` và `clicks`. Kiểm tra nút đã tô sáng thực hiện đúng hành động trong [casting.js](../casting.js).
+- Với thao tác mới, bổ sung vào `actions` và `clicks`. Kiểm tra nút đã tô sáng thực hiện đúng hành động trong [src/agents/casting.js](../src/agents/casting.js).
 
 ## 4. Kiểm tra trước khi tích hợp
 
@@ -116,12 +116,12 @@ Dùng `skillSlot` và `mouseHint` trong [skill-icons.js](../skill-icons.js) cùn
 
 ### Dùng chung chuyển động tay góc nhìn thứ nhất
 
-- Giữ nhịp rút súng, bắn, thay đạn và dùng dao của `Hands.glb` và `hand-motion.js`. Kỹ năng lấy nhịp từ `cast-motion.js` và tư thế từ `case-motion.js`. [Bộ chuyển động tay](../arm-retarget.js) lấy vị trí cổ tay và góc xoay từng khớp từ bộ điều khiển này.
+- Giữ nhịp rút súng, bắn, thay đạn và dùng dao của `Hands.glb` và `src/agents/hand-motion.js`. Kỹ năng lấy nhịp từ `src/agents/cast-motion.js` và tư thế từ `src/modes/pvp/case-motion.js`. [Bộ chuyển động tay](../src/agents/arm-retarget.js) lấy vị trí cổ tay và góc xoay từng khớp từ bộ điều khiển này.
 - Lấy file tay gốc của từng đặc vụ làm chuẩn. Đo riêng hai bên từ nếp cổ tay tới khớp bàn, bề dày lòng và mu bàn tay, chiều dài đốt, độ xòe ngón, gốc ngón cái và độ dày găng. Giữ các đặc điểm riêng khi chuyển động. Dùng chung nhịp và hướng di chuyển, tránh ép lưới theo hình dáng găng của đặc vụ mẫu.
 - Đặt tâm khớp theo từng ngón của mẫu gốc. Mỗi tay có 21 xương cơ bản, dùng tên khớp như Scout. Tách trọng số theo bề mặt từng ngón để không kéo theo ngón bên cạnh. Giữ chiều dài xương, chỉ dịch gốc cẳng tay và xoay khớp. Mỗi khớp ngón gập tối đa 80° kể cả trong các khung chuyển tiếp. Nếu tay mất tiếp xúc sau khi giới hạn góc, căn lại tư thế cầm theo từng vũ khí, băng đạn hoặc thiết bị.
-- Khi giữ UV và cấu trúc lưới, chạy [đối chiếu hình dáng](../tools/check_arm_shape.py) trên file gốc và GLB đã rig. Ví dụ với Warden, chạy `python3 tools/check_arm_shape.py Arm_Warden.glb models/WardenArms.glb` với NumPy. Công cụ đo sai lệch ở tư thế nghỉ sau khi căn trục và tỉ lệ chung. Kiểm tra thêm tư thế động trên lưới đã biến dạng, vì hình dáng lúc nghỉ chưa thể hiện cách các khớp xoay.
+- Khi giữ UV và cấu trúc lưới, chạy [đối chiếu hình dáng](../tools/check_arm_shape.py) trên file gốc và GLB đã rig. Ví dụ với Warden, chạy `python3 tools/check_arm_shape.py Arm_Warden.glb assets/models/WardenArms.glb` với NumPy. Công cụ đo sai lệch ở tư thế nghỉ sau khi căn trục và tỉ lệ chung. Kiểm tra thêm tư thế động trên lưới đã biến dạng, vì hình dáng lúc nghỉ chưa thể hiện cách các khớp xoay.
 - Nếu mẫu kết thúc ở cẳng tay, thêm bo tay `CuffR/L` và ống tay `SleeveR/L` gắn vào xương cẳng tay. Mép bo phủ kín chỗ cắt, phần ống tay xoay về vai quanh điểm nối và kết thúc ngoài khung hình. Giữ nguyên chiều dài từng phần khi vươn tay.
-- Đăng ký mẫu trong `armFits` của `uniforms.js` và `armModel` của `game-assets.js`. Với phụ kiện cứng như đồng hồ Bastion, gắn vào xương cẳng tay, lấy tâm mặt kính làm gốc cho cả hình chiếu và thao tác chạm. Nạp GLB cho người chơi, người xem đồng đội và trang xem đặc vụ. Khi đổi mẫu, kiểm tra chỉ có một đôi tay hiện ra. Xuất lại các clip trong GLB từ tư thế đã chỉnh để bản tải về khớp với game.
+- Đăng ký mẫu trong `armFits` của `src/agents/uniforms.js` và `armModel` của `src/core/game-assets.js`. Với phụ kiện cứng như đồng hồ Bastion, gắn vào xương cẳng tay, lấy tâm mặt kính làm gốc cho cả hình chiếu và thao tác chạm. Nạp GLB cho người chơi, người xem đồng đội và trang xem đặc vụ. Khi đổi mẫu, kiểm tra chỉ có một đôi tay hiện ra. Xuất lại các clip trong GLB từ tư thế đã chỉnh để bản tải về khớp với game.
 - Chạy `node --test tests/scout-arms.mjs tests/viewer.mjs` và bài kiểm tra kỹ năng riêng của đặc vụ. So với mẫu gốc từ phía lòng, mu và cạnh bàn tay. Xem chậm lúc rút, chém, đâm, bóp cò, thay băng ngắn và dài, kéo thanh nạp, trang bị và buông thiết bị. Kiểm tra ngón cái, khoảng hở giữa các ngón, điểm tì từng bàn tay, mép găng và hai mép dưới màn hình.
 
 ## 6. Demo chuyển động và kỹ năng

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3, Box3} from '../vendor/three.module.min.js';
-import {metre} from '../sand.js';
-import {fireSensor,throwInterrupter} from '../coda-motion.js';
-import {wallBox} from '../wall-box.js';
+import {metre} from '../src/effects/sand.js';
+import {fireSensor,throwInterrupter} from '../src/agents/coda/coda-motion.js';
+import {wallBox} from '../src/maps/wall-box.js';
 
 const start=new Vector3(0,1.63,0),ahead=new Vector3(0,0,-1);
 const near=(x,y,d=1e-6)=>assert(Math.abs(x-y)<d,x+' vs '+y);

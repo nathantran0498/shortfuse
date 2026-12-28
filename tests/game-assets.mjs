@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {heroes} from '../agents.js';
-import {agentCard,agentIcon} from '../avatars.js';
+import {heroes} from '../src/agents/agents.js';
+import {agentCard,agentIcon} from '../src/ui/avatars.js';
 import {readFileSync} from 'node:fs';
-import {loadModel,modelURL} from '../game-assets.js';
+import {loadModel,modelURL} from '../src/core/game-assets.js';
 
-const bytes=readFileSync(new URL('../models/Hands.glb',import.meta.url));
+const bytes=readFileSync(new URL('../assets/models/Hands.glb',import.meta.url));
 const current=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 // Grip and support hand are skinned. The rigid weapon still uses its own bounds.
 const meshes=current.nodes.filter(n=>n.mesh!==undefined).map(n=>({
@@ -62,7 +62,7 @@ test('Every agent has a full portrait, a transparent head icon and a rigged body
 });
 
 for(const hero of heroes) test(hero+' uses embedded textures and skinned UV charts on the character model',()=>{
-  const bytes=readFileSync(new URL('../models/'+hero+'.glb',import.meta.url));
+  const bytes=readFileSync(new URL('../assets/models/'+hero+'.glb',import.meta.url));
   const gltf=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
   const body=gltf.nodes.find(n=>n.name===hero);
   assert.equal(gltf.skins[body.skin].joints.length,['Dune','Miro'].includes(hero)?84:hero==='Amore'?85:78);
@@ -79,7 +79,7 @@ for(const hero of heroes) test(hero+' uses embedded textures and skinned UV char
 });
 
 test('Speare facial and hair triangles have non-collapsed UVs',()=>{
-  const data=readFileSync(new URL('../models/Speare.glb',import.meta.url));
+  const data=readFileSync(new URL('../assets/models/Speare.glb',import.meta.url));
   const end=20+data.readUInt32LE(12);
   const doc=JSON.parse(data.toString('utf8',20,end));
   const mesh=doc.meshes[doc.nodes.find(n=>n.name==='Speare').mesh];

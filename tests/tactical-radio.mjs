@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRadio} from '../tactical-radio.js';
-import {createAbilityVoices} from '../ability-voices.js';
-import {heroes} from '../agents.js';
+import {createRadio} from '../src/ui/tactical-radio.js';
+import {createAbilityVoices} from '../src/audio/ability-voices.js';
+import {heroes} from '../src/agents/agents.js';
 
 function fixture(team=1) {
   const actor=(hero,team)=>({hero,team,hp:100,brain:{vx:0,vz:0}});

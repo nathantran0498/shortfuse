@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rollBotLoadouts} from '../match-skins.js';
+import {rollBotLoadouts} from '../src/weapons/match-skins.js';
 
 test('New skins participate in separate rolls for each weapon at match start',()=>{
   const items=[{weapon:'deagle',id:'goldsmith'},{weapon:'deagle',id:'jade'},{weapon:'ak',id:'ice'}];

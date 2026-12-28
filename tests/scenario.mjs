@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {kindOf} from '../skills.js';
-import {agents,keys} from '../agents.js';
+import {kindOf} from '../src/agents/skills.js';
+import {agents,keys} from '../src/agents/agents.js';
 import {readFileSync,existsSync} from 'node:fs';
-import {scenario,waves,gates,types,stages} from '../scenario-rules.js';
-import {distance} from '../arena.js';
-import {teamBanter} from '../scenario-voices.js';
-import {createAbilityVoices} from '../ability-voices.js';
-import {advanceWeapon,fireGun} from '../inventory.js';
-import {guns} from '../loadout.js';
-import {cleanOptions} from '../controls.js';
+import {scenario,waves,gates,types,stages} from '../src/modes/campaign/scenario-rules.js';
+import {distance} from '../src/maps/arena.js';
+import {teamBanter} from '../src/modes/campaign/scenario-voices.js';
+import {createAbilityVoices} from '../src/audio/ability-voices.js';
+import {advanceWeapon,fireGun} from '../src/weapons/inventory.js';
+import {guns} from '../src/weapons/loadout.js';
+import {cleanOptions} from '../src/core/controls.js';
 const sim=(hero,notify=()=>{},stage)=>{
   let seed=115;
   return scenario(hero,notify,()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),null,stage);
@@ -56,7 +56,7 @@ test('Bot support, player interaction, invulnerability and loss',()=>{
 test('Mob attacks use the impact times from the rig and cannot hurt through cover',()=>{
   const tracks={};
   for(const type of new Set(stages.flatMap(s=>s.models))){
-    const b=readFileSync(new URL('../models/outbreak/'+type+'.glb',import.meta.url));
+    const b=readFileSync(new URL('../assets/models/outbreak/'+type+'.glb',import.meta.url));
     const gltf=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
     tracks[type]=Object.fromEntries(gltf.animations.map(c=>[c.name,c.extras]));
   }
@@ -139,7 +139,7 @@ test('All 495 squads play only available ally interactions about a living teamma
   }
   visit([],0);assert.equal(count,495);
   assert.deepEqual(silent,[['Dune','Miro','Speare','Suture']]);
-  for(const name of clips)assert(existsSync(new URL('../audio/'+name+'.mp3',import.meta.url)),name);
+  for(const name of clips)assert(existsSync(new URL('../assets/voices/'+name+'.mp3',import.meta.url)),name);
   const s=sim('Bruma');
   for(const bot of s.bots)bot.hp=0;
   assert.equal(teamBanter(s.party)(),undefined);
@@ -281,7 +281,7 @@ test('PvE preloads recorded ability lines, allied ultimates and only local inval
     voices.preload([...s.party,{hero,team:1}],{skillsOnly:true});
     for(const name of loaded){
       assert.match(name,/^(abilities\/|ultimate-v2\/.*-ally$)/);
-      assert(existsSync(new URL('../audio/'+name+'.mp3',import.meta.url)),name);
+      assert(existsSync(new URL('../assets/voices/'+name+'.mp3',import.meta.url)),name);
       if(name.includes('-invalid-'))assert(name.startsWith('abilities/'+hero.toLowerCase()+'-'));
     }
     for(const player of s.party)for(const key of keys){

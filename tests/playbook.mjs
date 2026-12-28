@@ -1,17 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {sequence,noteRelease,shapeFight} from '../teamplay.js';
-import {reactions,personality,recognition,styles,composure,adjustConfidence,clearMatchAI} from '../bot-profile.js';
-import {botSees,createBrain,hear,bestClue} from '../bot-ai.js';
-import {safeCast,teamCast,restockBot} from '../bot-utility.js';
-import {peekCorner} from '../bot-movement.js';
-import {createArena,distance} from '../arena.js';
-import {labLayout} from '../lab-layout.js';
-import {createStaff,callRound,directTeam,finishCalls,reportCast,tacticalGoal,workDecision} from '../playbook.js';
-import {Objective,checkpoint} from '../objective.js';
-import {DefuseMatch} from '../rounds.js';
-import {newAccount,freshGun} from '../loadout.js';
-import {startKit} from '../agents.js';
+import {sequence,noteRelease,shapeFight} from '../src/bots/teamplay.js';
+import {reactions,personality,recognition,styles,composure,adjustConfidence,clearMatchAI} from '../src/bots/bot-profile.js';
+import {botSees,createBrain,hear,bestClue} from '../src/bots/bot-ai.js';
+import {safeCast,teamCast,restockBot} from '../src/bots/bot-utility.js';
+import {peekCorner} from '../src/bots/bot-movement.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {labLayout} from '../src/maps/lab-layout.js';
+import {createStaff,callRound,directTeam,finishCalls,reportCast,tacticalGoal,workDecision} from '../src/bots/playbook.js';
+import {Objective,checkpoint} from '../src/modes/pvp/objective.js';
+import {DefuseMatch} from '../src/modes/pvp/rounds.js';
+import {newAccount,freshGun} from '../src/weapons/loadout.js';
+import {startKit} from '../src/agents/agents.js';
 
 const layout=labLayout(),arena=createArena(layout),[a,b]=layout.sites;
 function teamOf(team) {

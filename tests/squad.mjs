@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
-import {createBrain,turnToward,turnError,moveBot,laneVelocity,findTarget,bestClue,noticeDevice} from '../bot-ai.js';
-import {visibleDevice,inspectDevice,detourGoal,navigationMap} from '../bot-perception.js';
-import {reportLoss,coordinate} from '../squad.js';
-import {planRound,prepareDefense,botMission} from '../tactics.js';
-import {labLayout} from '../lab-layout.js';
-import {createArena} from '../arena.js';
-import {createSkills} from '../skills.js';
-import {startKit,heroes} from '../agents.js';
-import {cameraSees} from '../spotting.js';
+import {createBrain,turnToward,turnError,moveBot,laneVelocity,findTarget,bestClue,noticeDevice} from '../src/bots/bot-ai.js';
+import {visibleDevice,inspectDevice,detourGoal,navigationMap} from '../src/bots/bot-perception.js';
+import {reportLoss,coordinate} from '../src/bots/squad.js';
+import {planRound,prepareDefense,botMission} from '../src/bots/tactics.js';
+import {labLayout} from '../src/maps/lab-layout.js';
+import {createArena} from '../src/maps/arena.js';
+import {createSkills} from '../src/agents/skills.js';
+import {startKit,heroes} from '../src/agents/agents.js';
+import {cameraSees} from '../src/bots/spotting.js';
 
 const open=createArena({bounds:[50,50],walls:[],spawns:[]});
 function bot(team,slot=0) {

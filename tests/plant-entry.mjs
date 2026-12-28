@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createArena,distance} from '../arena.js';
-import {createBrain,laneVelocity,moveBot} from '../bot-ai.js';
-import {missionFor,shouldWork} from '../bot-turn.js';
-import {Objective} from '../objective.js';
-import {coordinate,updateApproach,rethinkEntry} from '../squad.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {createBrain,laneVelocity,moveBot} from '../src/bots/bot-ai.js';
+import {missionFor,shouldWork} from '../src/bots/bot-turn.js';
+import {Objective} from '../src/modes/pvp/objective.js';
+import {coordinate,updateApproach,rethinkEntry} from '../src/bots/squad.js';
 
 const bot=(slot,x,z)=>({team:1,slot,hp:100,x,z,ground:0,height:0,brain:createBrain(),kit:{},mastery:.9});
 function setup() {
@@ -59,7 +59,7 @@ for(const dt of [.02,.1]) test('Opposite directions at a narrow door, carrier pa
 
 test('A revised entry supersedes the bot’s previous call and is announced only once',async()=>{
   const {field,drill}=await import('../tools/arena/coordination.mjs');
-  const {reviseCall}=await import('../squad.js');
+  const {reviseCall}=await import('../src/bots/squad.js');
   const d=drill(field('lab'),8);
   d.tick(8,8);
   assert.equal(d.calls.length,1);

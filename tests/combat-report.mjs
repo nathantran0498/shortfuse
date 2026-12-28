@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatDamage} from '../scoreboard.js';
-import {CombatReport} from '../combat-report.js';
-import {freshGun,newAccount,applyDamage} from '../loadout.js';
+import {formatDamage} from '../src/ui/scoreboard.js';
+import {CombatReport} from '../src/ui/combat-report.js';
+import {freshGun,newAccount,applyDamage} from '../src/weapons/loadout.js';
 
 const actor=(name,team)=>({...newAccount(),hero:'Scout',name,team,hp:100,motion:{slot:2}});
 

@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createBrain,hear} from '../bot-ai.js';
-import {guardPlant,smokeResponse,suppress} from '../bot-concealment.js';
-import {chooseAction} from '../bot-turn.js';
-import {navigate} from '../bot-movement.js';
-import {fireGun} from '../inventory.js';
-import {freshGun} from '../loadout.js';
-import {createArena} from '../arena.js';
-import {createSkills} from '../skills.js';
-import {startKit,full} from '../agents.js';
-import {checkpoint,defuseTime} from '../objective.js';
-import {segments} from '../amore.js';
+import {createBrain,hear} from '../src/bots/bot-ai.js';
+import {guardPlant,smokeResponse,suppress} from '../src/bots/bot-concealment.js';
+import {chooseAction} from '../src/bots/bot-turn.js';
+import {navigate} from '../src/bots/bot-movement.js';
+import {fireGun} from '../src/weapons/inventory.js';
+import {freshGun} from '../src/weapons/loadout.js';
+import {createArena} from '../src/maps/arena.js';
+import {createSkills} from '../src/agents/skills.js';
+import {startKit,full} from '../src/agents/agents.js';
+import {checkpoint,defuseTime} from '../src/modes/pvp/objective.js';
+import {segments} from '../src/agents/amore/amore.js';
 
 function scenario(field={},walls=[]) {
   const layout={bounds:[30,30],walls},roster=[];

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages} from '../scenario-rules.js';
-import {attacks,hivePhases,uv} from '../scenario-stages.js';
-import {threatened} from '../scenario-hunters.js';
-import {jump,advanceJump} from '../movement.js';
+import {scenario,stages} from '../src/modes/campaign/scenario-rules.js';
+import {attacks,hivePhases,uv} from '../src/modes/campaign/scenario-stages.js';
+import {threatened} from '../src/modes/campaign/scenario-hunters.js';
+import {jump,advanceJump} from '../src/core/movement.js';
 
 const core=stages[3],broods=hivePhases.map(p=>p.guards);
 const sim=event=>scenario('Warden',event,()=>.46,null,core);

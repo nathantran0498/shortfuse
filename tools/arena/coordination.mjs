@@ -1,16 +1,16 @@
 // Controlled radio and buy-phase drills. No weapons fire or audio playback.
 import {pathToFileURL} from 'node:url';
 import {builders} from './match.mjs';
-import {ranks} from '../../ranked.js';
-import {createArena,distance} from '../../arena.js';
-import {gates,buySeconds} from '../../rounds.js';
-import {Objective} from '../../objective.js';
-import {createBrain} from '../../bot-ai.js';
-import {createStaff,callRound} from '../../playbook.js';
-import {createRadio} from '../../tactical-radio.js';
-import {prepareBuy,stageAttacker,releaseBuy,caseRunner} from '../../buy-phase.js';
-import {newAccount} from '../../loadout.js';
-import {missionFor} from '../../bot-turn.js';
+import {ranks} from '../../src/modes/pvp/ranked.js';
+import {createArena,distance} from '../../src/maps/arena.js';
+import {gates,buySeconds} from '../../src/modes/pvp/rounds.js';
+import {Objective} from '../../src/modes/pvp/objective.js';
+import {createBrain} from '../../src/bots/bot-ai.js';
+import {createStaff,callRound} from '../../src/bots/playbook.js';
+import {createRadio} from '../../src/ui/tactical-radio.js';
+import {prepareBuy,stageAttacker,releaseBuy,caseRunner} from '../../src/modes/pvp/buy-phase.js';
+import {newAccount} from '../../src/weapons/loadout.js';
+import {missionFor} from '../../src/bots/bot-turn.js';
 
 export function field(map) {
   const roster=[],layout=builders[map](),arena=createArena(layout,roster);

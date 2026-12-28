@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages,types} from '../scenario-rules.js';
-import {demolition} from '../scenario-ammo.js';
-import {demolitionModel} from '../scenario-grenade.js';
-import {distance} from '../arena.js';
-import {actionCode,keyLabel} from '../controls.js';
-import {upgrades,shopItems,equipBots} from '../scenario-kit.js';
+import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
+import {demolition} from '../src/modes/campaign/scenario-ammo.js';
+import {demolitionModel} from '../src/modes/campaign/scenario-grenade.js';
+import {distance} from '../src/maps/arena.js';
+import {actionCode,keyLabel} from '../src/core/controls.js';
+import {upgrades,shopItems,equipBots} from '../src/modes/campaign/scenario-kit.js';
 
 function squad(event,stage=stages[0]){
   const s=scenario('Warden',event,()=>.48,null,stage);

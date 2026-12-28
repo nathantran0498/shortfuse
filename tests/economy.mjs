@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {applyDamage,damageAt,newAccount,freshGun,guns,rewardKill,settleRound,purchase,takeGun,pickup} from '../loadout.js';
-import {fireGun,reload,advanceWeapon} from '../inventory.js';
+import {applyDamage,damageAt,newAccount,freshGun,guns,rewardKill,settleRound,purchase,takeGun,pickup} from '../src/weapons/loadout.js';
+import {fireGun,reload,advanceWeapon} from '../src/weapons/inventory.js';
 
 const account=newAccount();
 assert.equal(account.cash,800);

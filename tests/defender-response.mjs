@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {field,drill} from '../tools/arena/coordination.mjs';
-import {directTeam,reportAttack} from '../playbook.js';
-import {navigate} from '../bot-movement.js';
-import {missionFor} from '../bot-turn.js';
-import {distance} from '../arena.js';
-import {cameraSeesPoint} from '../spotting.js';
+import {directTeam,reportAttack} from '../src/bots/playbook.js';
+import {navigate} from '../src/bots/bot-movement.js';
+import {missionFor} from '../src/bots/bot-turn.js';
+import {distance} from '../src/maps/arena.js';
+import {cameraSeesPoint} from '../src/bots/spotting.js';
 import {Box3,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
 
 function setup(map,rank=8) {

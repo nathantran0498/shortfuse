@@ -26,13 +26,13 @@ for(const [hero,offset,skills,kinds] of [
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {Vector3,AnimationMixer,Triangle,Quaternion}=await import('three');
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {sleeves}=await import('../uniforms.js');
-    const {cloneRig}=await import('../scout.js');
-    const {holdDevice}=await import('../skill-view.js');
-    const {castMotion}=await import('../cast-motion.js');
+    const {sleeves}=await import('../src/agents/uniforms.js');
+    const {cloneRig}=await import('../src/agents/scout.js');
+    const {holdDevice}=await import('../src/effects/skill-view.js');
+    const {castMotion}=await import('../src/agents/cast-motion.js');
     const loader=new GLTFLoader();
     async function load(name) {
-      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
     }
     const calibrated=!['Myth','Bastion'].includes(hero);
@@ -120,7 +120,7 @@ for(const [hero,offset,skills,kinds] of [
       }
     }
     if(hero==='Speare') {
-      const {createDashView}=await import('../speare-dash.js');
+      const {createDashView}=await import('../src/agents/speare/speare-dash.js');
       const dash=createDashView((await load('Hands')).scene,arms);
       for(let i=0;i<8;i++) for(let j=0;j<=22;j++) {
         const angle=i*Math.PI/4;
@@ -144,8 +144,8 @@ for(const [hero,offset,skills,kinds] of [
       box.computeBoundingBox();
       const size=box.boundingBox.getSize(new Vector3());
       assert(Math.abs(size.x-.094)<1e-6 && Math.abs(size.y-.083)<1e-6);
-      const {showAlloyHands}=await import('../case-motion.js');
-      const {alloyCoat}=await import('../alloy-view.js');
+      const {showAlloyHands}=await import('../src/modes/pvp/case-motion.js');
+      const {alloyCoat}=await import('../src/effects/alloy-view.js');
       for(let i=0;i<=21;i++) {
         const restore=showAlloyHands(rig,i*.34/21);
         alloyCoat(rig,6-i*.34/21,true);
@@ -157,7 +157,7 @@ for(const [hero,offset,skills,kinds] of [
       alloyCoat(rig,0,true);
     }
     if(hero==='Vitra') {
-      const {showVitraHands}=await import('../case-motion.js');
+      const {showVitraHands}=await import('../src/modes/pvp/case-motion.js');
       const right=rig.getObjectByName('wristR'),grip=right.quaternion.clone();
       for(const [kind,end,recall] of [['reflect',.34,false],['anchor',.62,false],['anchor',.62,true]]) {
         for(let i=0;i<end*60;i++) {
@@ -181,7 +181,7 @@ for(const [hero,offset,skills,kinds] of [
       }
     }
     if(hero==='Amore') {
-      const {showCalm}=await import('../amore-motion.js');
+      const {showCalm}=await import('../src/agents/amore/amore-motion.js');
       const weaponMixer=new AnimationMixer(rig);
       for(const name of [null,'KnifeHold','AKHold']) {
         if(name) weaponMixer.clipAction(hands.animations.find(c=>c.name===name)).play();
@@ -209,8 +209,8 @@ for(const [hero,offset,skills,kinds] of [
       }
     }
     if(hero==='Myth') {
-      const {showMythHands}=await import('../case-motion.js');
-      const {updateGloves}=await import('../myth-motion.js');
+      const {showMythHands}=await import('../src/modes/pvp/case-motion.js');
+      const {updateGloves}=await import('../src/agents/myth/myth-motion.js');
       const mist=rig.getObjectsByProperty('name','OverdriveMist');
       assert.equal(mist.length,2);
       const linings=gloves.map(({glove})=>{
@@ -220,7 +220,7 @@ for(const [hero,offset,skills,kinds] of [
         assert(cloth.geometry.index.count>0);
         return cloth;
       });
-      const {mythTimes}=await import('../hand-actions.js');
+      const {mythTimes}=await import('../src/agents/hand-actions.js');
       const finger=name=>gloves[0].glove.skeleton.getBoneByName('Glove_'+name+'03R');
       assert.equal(rig.userData.power.length,4);
       assert.equal(rig.getObjectByName('MythGauntletR').parent.parent,gloves[0].glove.skeleton.bones[0]);
@@ -257,8 +257,8 @@ for(const [hero,offset,skills,kinds] of [
     }
     // Check contact on the actual replacement skeleton, including the
     // short and long scans. All positions below are in weapon space.
-    const {createHandMotion}=await import('../hand-motion.js');
-    const {fitWeapon}=await import('../armory-models.js');
+    const {createHandMotion}=await import('../src/agents/hand-motion.js');
+    const {fitWeapon}=await import('../src/weapons/armory-models.js');
     const arsenal=(await load('Arsenal')).scene;
     const motion=createHandMotion(hands);
     // Measure from the pad centre to the actual rendered magazine triangles,
@@ -535,7 +535,7 @@ for(const [hero,offset,skills,kinds] of [
       }
       hold(null);
     }
-    const {bindCase}=await import('../case-motion.js');
+    const {bindCase}=await import('../src/modes/pvp/case-motion.js');
     const device=bindCase(rig,(await load('Case')).scene);
     device.show(true);
     for(let i=-30;i<=240;i++) {

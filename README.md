@@ -89,9 +89,18 @@ Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,
 - MVP là người đứng đầu đội theo ACS. Khi bằng điểm, ưu tiên số mạng hạ gục cao hơn, rồi số hỗ trợ cao hơn, rồi số lần chết ít hơn.
 - HS% là số viên trúng đầu chia cho số viên trúng người địch. Không tính đạn trượt, dao hoặc kỹ năng. Di chuột lên ô HS% để xem hai số này. Dấu gạch ngang nghĩa là chưa có viên nào trúng địch.
 
+## Cấu trúc và phát hành
+
+- `src/core` quản lý tài nguyên, điều khiển và dữ liệu người chơi. `src/modes` chứa logic đối kháng, trường tập và chiến dịch.
+- `src/agents`, `src/weapons`, `src/bots`, `src/maps`, `src/effects`, `src/audio` và `src/ui` chứa phần dùng chung. CSS nằm trong `styles/`.
+- Giữ từng GLB ở `assets/models/`, ảnh WebP ở `assets/textures/`, thoại ở `assets/voices/` và âm thanh chung ở `assets/sounds/`. Thay file gốc khi cập nhật nội dung. Các trang HTML ở thư mục gốc vẫn chạy trực tiếp qua HTTP.
+- Dùng Node.js 24, chạy `npm ci --ignore-scripts`, `npm test` và `npm run build`. Mở bản phát hành bằng `python3 -m http.server 3000 --directory dist`. Thư mục `dist/` được tạo lại mỗi lần build nên chỉ lưu mã nguồn và tài nguyên gốc trong Git.
+- Bản build dùng chung các module JavaScript giữa các trang, ghép CSS theo thứ tự trên từng trang và gắn mã nội dung vào tên file. Cập nhật thẻ stylesheet hoặc module trong HTML khi thêm trang.
+- `tools/pack-voices.mjs` gom thoại kỹ năng và chiêu cuối đồng minh vào một gói mỗi đặc vụ. Gói cá nhân chứa lời thoại giao tranh, radio và báo đặt sai. Game tải riêng thoại khóa đặc vụ, tương tác, mở màn và chiêu cuối địch. Chỉ mục trong JavaScript trỏ đến đúng các byte MP3 gốc. Khi kết thúc trận, game hủy tải còn chờ và giải phóng URL tạm.
+
 ## Chơi trên trình duyệt
 
-Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `models/`.
+Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `assets/models/`.
 
 Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Tên bot được rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
@@ -185,7 +194,7 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. C và E
 - **E** của Myth bật cao 3 m sau 0,33 giây và hồi sau hai mạng hạ gục. Nếu bị hạ trên không, Myth rơi xuống mặt sàn hoặc bệ bên dưới. **X** kéo dài đến hết ván. Sau khi trúng đạn, Myth phải tránh sát thương trong 2 giây để hồi máu tiếp.
 - Qua tai nghe, bạn có thể xác định hướng giọng nói theo góc nhìn, cả khi nghe qua bộ đàm. Ngay trên cụm máu và trạng thái, chân dung và phổ âm hiển thị tối đa 5 người đang nói, ưu tiên bạn và đồng đội. Khi một đặc vụ bị hạ, lời thoại dừng ngay và chân dung biến mất.
 - Trong Đặt Bom và TDM, mỗi đặc vụ luân phiên hai câu thoại riêng cho từng phím **Q**, **C**, **E** khi kích hoạt thành công. Trong phạm vi 8 m, bạn nghe giọng đồng đội trực tiếp. Xa hơn 8 m, giọng chuyển sang bộ đàm, kể cả khi đang nói. Khoảng cách tính cả chênh lệch độ cao và lấy vị trí đặc vụ đang xem khi theo dõi đồng đội. Trang bị, huỷ, thu hồi, chuyển sang góc nhìn camera và thử khi chưa hồi chiêu đều không phát thoại. Bastion xác nhận hai điểm khói cùng lúc chỉ nói một câu.
-- Khi Bẫy Ảnh của Scout làm lộ ít nhất một đối thủ, Scout luân phiên [câu phát hiện thứ nhất](audio/abilities/scout-e-detect-a.mp3) và [câu thứ hai](audio/abilities/scout-e-detect-b.mp3). Mỗi lần quét chỉ phát một câu, độc lập với thoại đặt bẫy.
+- Khi Bẫy Ảnh của Scout làm lộ ít nhất một đối thủ, Scout luân phiên [câu phát hiện thứ nhất](assets/voices/abilities/scout-e-detect-a.mp3) và [câu thứ hai](assets/voices/abilities/scout-e-detect-b.mp3). Mỗi lần quét chỉ phát một câu, độc lập với thoại đặt bẫy.
 - Amoré lên tiếng khi tia từ Máy Xịt Tinh Dầu trúng địch. Nhiều tia trúng cùng loạt chỉ phát một câu. Coda lên tiếng khi mỗi cảm biến Dò Âm ghi nhận tiếng địch đầu tiên. Hai đặc vụ đều có hai câu phát hiện luân phiên độc lập với thoại đặt thiết bị.
 - Suture báo khi địch kích hoạt Bức Tường Vô Định và khi cô hoặc đồng đội dùng F để kéo về neo. Mỗi tình huống có hai câu luân phiên. Sau khi bản sao phát hiện địch rồi tự tan, đội của Suture nghe lần lượt “Not so sneaky.” và “They fell for my trick!”
 - Trong Đặt Bom, sau thông báo đầu ván, đội mình nghe một câu ngẫu nhiên. Ván đầu ưu tiên câu về bản đồ hiện tại. Nếu không ai trong đội có câu về bản đồ đó, game chọn một câu tương tác phù hợp với đội hình và không lặp lại ở các ván sau. Từ ván hai, người nói nhắc tới một đồng đội hoặc đối thủ thực sự có mặt. Mỗi bản thu chỉ phát một lần trong trận, kể cả sau đổi phe và ở ván quyết định. Nếu hết câu phù hợp, đội sẽ im lặng. Cả 10 đặc vụ có tổng cộng 24 câu về bản đồ, 42 câu về đồng đội và 50 câu về đối phương.
@@ -193,7 +202,7 @@ Khi Dune nâng tay, cát tụ thành hình riêng cho từng kỹ năng. C và E
 - [84 câu thoại giao tranh thông thường](docs/combat-voices.md) gồm 3 câu hạ địch thông thường cho mỗi đặc vụ (Scout có 4), 3 câu headshot (Vitra có 4) và 1–2 câu ACE. Miro có 2 câu riêng khi hạ địch bằng C. Khi hạ địch bằng X, Bastion có 2 câu riêng và Scout có 1 câu. Dune có hai câu riêng khi hạ đối thủ đang bị Cận Thị do chính Cát Càn Quét của mình. Chỉ đội mình nghe được, với cùng quy tắc bộ đàm 8 m. Headshot thay thế câu hạ địch thông thường. Khi hạ cả đội địch trong Đặt Bom, đặc vụ chờ đến hết ván và đáp lời sau tiếng “ACE!” của hệ thống. TDM có hồi sinh nên không tính ACE.
 - Khi chọn vị trí không hợp lệ, chỉ người thao tác nghe câu báo lỗi. Amoré, Bastion, Myth, Speare, Suture và Vitra dùng một câu báo lỗi riêng. Dune không có thoại đặt sai trong bộ giọng mới. Các đặc vụ còn lại luân phiên hai câu. Các lần báo lỗi cách nhau ít nhất 1,6 giây.
 - Trong cả hai chế độ, người dùng chiêu cuối và đồng đội nghe câu thoại đồng minh, còn đội kia nghe câu đối phương. Thoại chiêu cuối có tiếng vang riêng, bỏ qua bộ đàm và phát toàn bản đồ. Thoại V2 phát một lần khi Scout bắn laser, Bastion xác nhận pháo kích, Myth kích hoạt găng tay, Miro hay Suture đặt thiết bị thành công hoặc Dune dựng màn bão cát.
-- Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](audio/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](audio/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
+- Khi Dune dùng **X**, Dune và đồng đội nghe [“No one is getting past!”](assets/voices/ultimate-v2/dune-ally.mp3). Đối thủ nghe [“Come find me, I dare you!”](assets/voices/ultimate-v2/dune-enemy.mp3). Nhấn **Q** lần nữa để dừng Tường Cát không phát lại thoại.
 - Mỗi lần hạ địch, bị hạ, đặt hoặc gỡ bom thành công được 1 điểm chiêu cuối. TDM khởi đầu với 0 điểm và giữ số điểm chưa dùng qua các lần hồi sinh và chuyển phase. Đặt Bom thường khởi đầu với 3 điểm và giữ lại lượt kỹ năng đã mua chưa dùng. Khi đổi phe ở ván 5, điểm trở về 3 và các lượt đã mua bị xoá.
 
 ## Thiết kế bản đồ
@@ -230,7 +239,7 @@ Myth có thể dùng Phi Bộ để lên 10 bệ đá cao 2,52–2,70 m, trong �
 
 [DOCK](./defuse.html) có đường biên bất đối xứng trong khung 58 × 80 m. Main A luồn qua bãi container đến cầu trục vàng. Main B đi dưới mái thép khu hải quan, vòng qua kho hàng để vào B. Từ Mid, rẽ trước trạm điều hành để sang một trong hai site. Đội thủ có đường xoay phía sau trạm. Mười kiện hàng màu vàng trên minimap cao 2,55–2,70 m, có thể nhảy lên bằng Phi Bộ của Myth.
 
-Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy và Pillow. Hình học sân, đường biên, vật cản và các điểm cao dùng chung dữ liệu trong file này.
+Dựng lại `assets/models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy và Pillow. Hình học sân, đường biên, vật cản và các điểm cao dùng chung dữ liệu trong file này.
 
 - Thắng 5 ván trước để thắng trận. Trong 5 giây giữa các ván, người còn sống vẫn có thể di chuyển, nhảy, bắn, nạp, đổi hoặc nhặt súng. Kết quả đã chốt và đòn đánh không gây sát thương. Súng mang sang ván mới được nạp đầy băng và đạn dự trữ.
 - Mỗi ván có 30 giây chuẩn bị. Bảng dưới đồng hồ hiển thị số ván và phe của bạn đến khi rào mở. Các ván đặc biệt có tiêu đề **LAST ROUND BEFORE SWITCH**, **MATCH POINT** hoặc **SUDDEN DEATH**. Bạn sẽ nghe ba tiếng báo khi còn 3, 2 và 1 giây trước lúc rào mở. Nhấn **B** để mua đồ, đồng hồ vẫn chạy khi mở cửa hàng. Đội công có thể nhặt bom tại khu xuất phát. Rào đội thủ nằm trước mép site A và B khoảng 2 m về phía đường dài. Khi rào còn đóng, bạn có thể đặt Bẫy Ảnh của Scout, Robot Báo Động và Máy Quay Trộm của Miro, Bức Tường Vô Định của Suture, hai máy xịt của Amoré và Dò Âm (E) của Coda trong phần sân đội mình. Cảm biến Dò Âm cần 1,25 giây để khởi động sau khi bám vào bề mặt. Các thiết bị đã đặt không tự hết hạn khi chờ kích hoạt. Dò Âm chỉ bắt đầu nghe sau khi rào mở và tiếp tục cho đến khi bị phá, Coda bị hạ hoặc ván đấu kết thúc. Ngắm vào thiết bị trong 8 m và nhấn **F** để thu hồi. Rào chặn lối ra, ẩn đối phương và tự biến mất khi hết giờ mua.
@@ -240,7 +249,7 @@ Dựng lại `models/Quay.glb` bằng `python3 tools/build_quay.py` với NumPy 
 - Khi một đội có 4 điểm, ván kế tiếp bắt đầu với thông báo “Match point!”. Khi hai đội hòa 4–4, bạn sẽ nghe “Sudden Death!”. Mỗi người bắt đầu ván quyết định với đúng 5.000$ và 5 điểm chiêu cuối trước khi mua đồ, bất kể tiền dư và thưởng của ván trước.
 - Đội đỏ có 1 phút 30 giây sau khi rào mở để đặt bom. Người đầu tiên bên đỏ chạy qua bom ở khu xuất phát sẽ nhặt vào ô **4**. Nhấn **4** để cầm, **G** để thả về phía trước cho đồng đội. Khi đang đặt bom, **G** sẽ hủy đặt và thả bom. Bom cũng rơi khi người cầm bị hạ. Giữ **4** trong ô A hoặc B đủ 4 giây để đặt. Nhân vật tự ngồi xuống và bấm phím kích hoạt. Thả phím sớm sẽ hủy thao tác. Sau đó bảo vệ bom trong 40 giây.
 - Khi bom được đặt, hai đội nghe “Bomb has been planted!”. Ban đầu bom kêu mỗi giây. Từ mốc 20, 10 và 5 giây còn lại, khoảng cách giữa các tiếng tít lần lượt là 0,5 giây, 0,25 giây và 0,125 giây.
-- Cả hai đội thấy và nghe [“Bomb Defused”](audio/bomb-defused.mp3) khi gỡ bom thành công hoặc [“Bomb Detonated”](audio/bomb-detonated.mp3) khi bom nổ.
+- Cả hai đội thấy và nghe [“Bomb Defused”](assets/sounds/bomb-defused.mp3) khi gỡ bom thành công hoặc [“Bomb Detonated”](assets/sounds/bomb-detonated.mp3) khi bom nổ.
 - Đội xanh xuất phát gần hai điểm hơn. Đứng cách bom tối đa 1,7 m và giữ **4** trong 7 giây. Nhân vật tự ngồi khi gỡ. Khi bắt đầu gỡ, bom phát một tiếng báo. Nếu ngắt giữa chừng sau mốc 3,5 giây, bạn hoặc đồng đội có thể gỡ tiếp từ mốc đó và nghe tiếng báo cao hơn hai bán âm.
 - Hạ hết đội kia để thắng. Nếu đã đặt bom, đội xanh vẫn cần gỡ trước khi bom nổ.
 - Trong [chế độ tập một mình](./defuse.html#solo), bạn tự chuyển sang đội xanh sau khi đặt bom. Thả rồi giữ **4** lần nữa để tập gỡ.
@@ -265,7 +274,7 @@ Trên mọi bản đồ, mỗi viên đạn đi theo một tia từ camera. Khi 
 
 Trong TDM và Đặt Bom, đạn chạm trực tiếp vào hình thể của từng đặc vụ theo tư thế hiện tại. Đầu, thân và chân nhận sát thương riêng. Vai, tay và bàn tay tính vào thân. Đạn có thể đi qua khe giữa hai chân hoặc sát mép vai mà không gây sát thương. Súng đang cầm không thuộc vùng trúng đạn.
 
-Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc lệch tối đa của tia đạn khỏi tâm ngắm. Khi di chuyển, góc này tăng theo tốc độ thực tế sau khi tính va chạm. Giữ Shift để đi chậm sẽ ít tản hơn chạy. Bot vẫn dùng xác suất trúng theo khoảng cách.
+Các thông số trong `src/weapons/recoil.js` dùng độ và giây. Độ tản là góc lệch tối đa của tia đạn khỏi tâm ngắm. Khi di chuyển, góc này tăng theo tốc độ thực tế sau khi tính va chạm. Giữ Shift để đi chậm sẽ ít tản hơn chạy. Bot vẫn dùng xác suất trúng theo khoảng cách.
 
 ## Âm thanh và cách bot phản ứng
 
@@ -280,7 +289,7 @@ Các thông số trong `recoil.js` dùng độ và giây. Độ tản là góc l
 
 AK-47 để lại lỗ lớn có mép sứt, USP có vết nhỏ hơn. Khi đứng sát tường hoặc cúi nhìn sàn, chém nhẹ tạo vết xước theo đường mũi dao, đâm mạnh tạo vết ngắn. Mỗi sân giữ tối đa 96 vết gần nhất và xóa khi bắt đầu lượt mới.
 
-Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Hiệu ứng được tổng hợp trong trình duyệt. Giọng thông báo dùng bản thu tổng hợp bằng Piper (en_US-lessac-medium) trong `audio/planted.mp3`. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Tiếng bot thay đổi theo hướng và khoảng cách. Trong Đặt Bom, vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
+Nhấn **Esc** để chỉnh âm lượng. Các chế độ dùng chung mức âm lượng. Hiệu ứng được tổng hợp trong trình duyệt. Giọng thông báo dùng bản thu tổng hợp bằng Piper (en_US-lessac-medium) trong `assets/sounds/planted.mp3`. Tiếng tháo băng, lắp băng và kéo khóa nòng đi theo hoạt ảnh. Tiếng bot thay đổi theo hướng và khoảng cách. Trong Đặt Bom, vứt súng về phía tường để nghe hai tiếng va vào tường rồi chạm đất.
 
 ## Sinh tử đội trên web
 
@@ -339,24 +348,24 @@ Mở [Phòng trưng bày](./scout.html) từ **Đặc vụ → Xem mô hình 3D*
 Trong [Thoại](./scout.html?hero=Suture#voices), chọn số cạnh mỗi tình huống để nghe từng bản thu hoặc bật **Phát liên tiếp**. Danh sách lấy từ cùng nguồn với trận đấu, có cả lời khóa đặc vụ, hai phiên bản chiêu cuối, lời mở bản đồ, tương tác theo đội hình và thoại hạ đối thủ cùng đặc vụ. Chuyển đặc vụ hoặc quay lại Động tác sẽ dừng âm thanh.
 
 - Đặc vụ giữ trang phục gốc ở cả hai phe. Đối thủ đang sống có viền đỏ với ánh sáng nhẹ ở phần nhìn thấy được. Khi xem đồng đội, góc nhìn của đồng đội quyết định ai là đối thủ.
-- `models/Miro.glb` có 78 xương gốc và 6 xương điều khiển áo choàng trong 46 hoạt ảnh. Váy đi theo hông và đùi. Hai vạt áo có chuyển động riêng, tách khỏi xương bàn tay và các ngón. Trong lúc xem camera E, Miro áp ngón trỏ và ngón giữa tay trái lên tai, tay phải cầm điện thoại.
-- `models/Dune.glb` giữ 78 xương gốc, thêm 6 xương cho hai bên áo choàng và chứa 46 hoạt ảnh. Xem [quy trình kiểm tra trang phục](docs/agent-design.md#kiểm-tra-trang-phục-khi-đổi-khung-xương).
-- `models/Bastion.glb` dùng 78 xương riêng và 46 hoạt ảnh. Giáp Hợp Kim giữ vũ khí trên tay. Kiên Cố dùng hộp dựng tường. Hạ Khói và Vùng Chiến Tranh có động tác chạm đồng hồ trái bằng ngón trỏ phải.
-- `models/Suture.glb` dùng 78 xương riêng và 46 hoạt ảnh. Khi dùng Sợi Dây Thực Tại, tay trái giữ cuộn dây còn tay phải kéo sợi. Bản sao của Thực Tế Ảo dùng cùng khung xương và tư thế cầm súng với Suture.
-- `models/Myth.glb` dùng 78 xương riêng và 47 hoạt ảnh. Phi Bộ có bản đầy đủ `E_SkyStep` để xem trong GLB và bản `E_InPlace` để game tính độ cao và thời điểm chạm đất. Myth cất súng khi búng tay phải với Q (0,45 giây), quạt hai tay úp xuống với E (0,5 giây) và vươn tay phải để găng tay ghép dần với X (0,75 giây). Phi Bộ vẫn bật lên sau 0,33 giây.
-- `models/Speare.glb` dùng 78 xương riêng và 46 hoạt ảnh. Cầu Choáng, Nhiễu Loạn và chiêu cuối có chuyển động cầm riêng. Tụ Hành dùng cùng thời gian lướt ở hai góc nhìn và cất vũ khí cho tới khi dừng.
-- `models/Amore.glb` giữ 79 xương gốc, thêm 6 xương điều khiển hai tà áo và 46 hoạt ảnh. Q kích hoạt tức thì. Động tác xịt nước hoa nhường ưu tiên cho súng và bom.
-- `models/Coda.glb` có 78 xương và 46 hoạt ảnh, gồm 39 chuyển động chính và 7 chuyển động bổ sung cho MP5, ACR, M700 và bom. `native-rig.js` đồng bộ rig này với vũ khí và thiết bị của trận đấu. Góc nhìn thứ nhất dùng tay chuyên dụng với chuyển động theo bước chân Coda.
-- Mỗi đặc vụ dùng model riêng với trang phục và khung xương tích hợp. Khi vào trận, game chỉ tải model của những đặc vụ đã chọn. `uniforms.js` gắn găng và phụ kiện vào tay.
-- `models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `bm93r.js` dựng B.M93R trên khung tay cầm P228. `armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
-- `models/Scout.glb` là model Scout trong trận và phòng xem nhân vật. 78 xương điều khiển 46 hoạt ảnh, gồm Túi Mù, Drone Do Thám, Bẫy Ảnh và súng Laser Bộc Phá.
-- `models/WeaponDriver.glb` là bộ điều khiển vũ khí dùng chung (`WeaponDriver`), có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
-- Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `reactions.js`.
+- `assets/models/Miro.glb` có 78 xương gốc và 6 xương điều khiển áo choàng trong 46 hoạt ảnh. Váy đi theo hông và đùi. Hai vạt áo có chuyển động riêng, tách khỏi xương bàn tay và các ngón. Trong lúc xem camera E, Miro áp ngón trỏ và ngón giữa tay trái lên tai, tay phải cầm điện thoại.
+- `assets/models/Dune.glb` giữ 78 xương gốc, thêm 6 xương cho hai bên áo choàng và chứa 46 hoạt ảnh. Xem [quy trình kiểm tra trang phục](docs/agent-design.md#kiểm-tra-trang-phục-khi-đổi-khung-xương).
+- `assets/models/Bastion.glb` dùng 78 xương riêng và 46 hoạt ảnh. Giáp Hợp Kim giữ vũ khí trên tay. Kiên Cố dùng hộp dựng tường. Hạ Khói và Vùng Chiến Tranh có động tác chạm đồng hồ trái bằng ngón trỏ phải.
+- `assets/models/Suture.glb` dùng 78 xương riêng và 46 hoạt ảnh. Khi dùng Sợi Dây Thực Tại, tay trái giữ cuộn dây còn tay phải kéo sợi. Bản sao của Thực Tế Ảo dùng cùng khung xương và tư thế cầm súng với Suture.
+- `assets/models/Myth.glb` dùng 78 xương riêng và 47 hoạt ảnh. Phi Bộ có bản đầy đủ `E_SkyStep` để xem trong GLB và bản `E_InPlace` để game tính độ cao và thời điểm chạm đất. Myth cất súng khi búng tay phải với Q (0,45 giây), quạt hai tay úp xuống với E (0,5 giây) và vươn tay phải để găng tay ghép dần với X (0,75 giây). Phi Bộ vẫn bật lên sau 0,33 giây.
+- `assets/models/Speare.glb` dùng 78 xương riêng và 46 hoạt ảnh. Cầu Choáng, Nhiễu Loạn và chiêu cuối có chuyển động cầm riêng. Tụ Hành dùng cùng thời gian lướt ở hai góc nhìn và cất vũ khí cho tới khi dừng.
+- `assets/models/Amore.glb` giữ 79 xương gốc, thêm 6 xương điều khiển hai tà áo và 46 hoạt ảnh. Q kích hoạt tức thì. Động tác xịt nước hoa nhường ưu tiên cho súng và bom.
+- `assets/models/Coda.glb` có 78 xương và 46 hoạt ảnh, gồm 39 chuyển động chính và 7 chuyển động bổ sung cho MP5, ACR, M700 và bom. `src/agents/native-rig.js` đồng bộ rig này với vũ khí và thiết bị của trận đấu. Góc nhìn thứ nhất dùng tay chuyên dụng với chuyển động theo bước chân Coda.
+- Mỗi đặc vụ dùng model riêng với trang phục và khung xương tích hợp. Khi vào trận, game chỉ tải model của những đặc vụ đã chọn. `src/agents/uniforms.js` gắn găng và phụ kiện vào tay.
+- `assets/models/Arsenal.glb` chứa sáu mẫu súng bổ sung. `src/weapons/bm93r.js` dựng B.M93R trên khung tay cầm P228. `src/weapons/armory-models.js` gắn các chi tiết vào cụm vũ khí, băng đạn và thanh trượt trên rig có sẵn ở cả hai góc nhìn. Các mẫu dùng chung hoạt ảnh cơ bản theo ô trang bị.
+- `assets/models/Scout.glb` là model Scout trong trận và phòng xem nhân vật. 78 xương điều khiển 46 hoạt ảnh, gồm Túi Mù, Drone Do Thám, Bẫy Ảnh và súng Laser Bộc Phá.
+- `assets/models/WeaponDriver.glb` là bộ điều khiển vũ khí dùng chung (`WeaponDriver`), có 61 xương, gồm thân, đầu, vai, cánh tay, cổ tay, ngón tay, hông, chân, bàn chân và mũi chân. Trục Y hướng lên, nhân vật nhìn về −Z. Xương gốc là `Root`. Cụm vũ khí gắn vào `Chest` qua `WeaponMount`.
+- Mở [Trúng đạn](./scout.html#impact) để xem ở tốc độ thường hoặc chậm 4 lần. Các đoạn `HitHead`, `HitBody`, `HitLegL`, `HitLegR` tác động lên tư thế hiện tại trong 0,42 giây. Hiệu ứng tia trắng được dựng trong `src/core/reactions.js`.
 - `DeathFront`, `DeathBack`, `DeathLeft`, `DeathRight` đặt tên theo hướng đạn đến so với hướng nhìn của Scout. Ví dụ, `DeathFront` là trúng đạn từ phía trước và ngã ngửa. Mỗi đoạn dài 1,23 giây, giữ tư thế cuối cho đến khi hồi sinh.
 - `Hold` tạo chuyển động thở, `Walk` điều khiển hông và chân. Có thể phát hai lớp này cùng chuyển động tay. Tư thế mặc định cầm USP. Phát `KnifeHold` lặp lại khi cầm dao.
 - Hai góc nhìn dùng chung tên và thời lượng hoạt ảnh vũ khí. AK-47 có `AKHold`, `AKDraw`, `AKFire`, `AKReload`. USP có `Draw`, `Fire`, `Reload`. Dao có `KnifeDraw`, `KnifeHold`, `Slash`, `Stab`. Giữ cả cây đối tượng khi nhập để chuyển động tay, vũ khí và băng đạn khớp nhau.
-- `models/Port.glb` có dữ liệu va chạm trên nút `Port`. Trong `extras`, mỗi phần tử `walls` gồm tọa độ tâm X, Z, chiều rộng, chiều sâu và chiều cao tính bằng mét. `bounds` chứa nửa kích thước sân. `spawns` chứa ba điểm xuất phát. Xoay 180° quanh tâm để có vị trí đội đối diện. `baseLine` là khoảng cách từ tâm sân đến rào hai nhà. `patrol` chứa các điểm tuần tra của bot. Dựng lại sân bằng `python tools/build_port.py` với NumPy và Pillow.
-- Chạy `node --test tests/*.mjs` với Node 22.7 trở lên để kiểm tra các sân, luật ván đấu, âm thanh, độ giật, khung xương và hoạt ảnh.
+- `assets/models/Port.glb` có dữ liệu va chạm trên nút `Port`. Trong `extras`, mỗi phần tử `walls` gồm tọa độ tâm X, Z, chiều rộng, chiều sâu và chiều cao tính bằng mét. `bounds` chứa nửa kích thước sân. `spawns` chứa ba điểm xuất phát. Xoay 180° quanh tâm để có vị trí đội đối diện. `baseLine` là khoảng cách từ tâm sân đến rào hai nhà. `patrol` chứa các điểm tuần tra của bot. Dựng lại sân bằng `python tools/build_port.py` với NumPy và Pillow.
+- Chạy `node --test tests/*.mjs` với Node.js 24 để kiểm tra các sân, luật ván đấu, âm thanh, độ giật, khung xương và hoạt ảnh.
 - Phông chữ Be Vietnam được lưu cùng giấy phép SIL OFL trong `vendor/be-vietnam/`.
 
 ## Dự án Godot
@@ -367,6 +376,6 @@ Bản Godot hiện chỉ có Trường Tập Bắn. Mở `godot/project.godot` b
 
 Mở [trang xem tay](./hands.html) qua máy chủ web để thử từng ngón, cổ tay và khung xương. Chọn **Xem tay cầm USP** để phát từng động tác ở tốc độ thực hoặc chậm 4 lần.
 
-- `models/Hands-Base.glb` chứa hai tay mở, mỗi bên có 21 xương đã gắn trọng số. Dùng mẫu này để thiết kế tay mới.
-- `models/Hands.glb` chứa rig góc nhìn thứ nhất với USP, dao và các hoạt ảnh tương ứng.
+- `assets/models/Hands-Base.glb` chứa hai tay mở, mỗi bên có 21 xương đã gắn trọng số. Dùng mẫu này để thiết kế tay mới.
+- `assets/models/Hands.glb` chứa rig góc nhìn thứ nhất với USP, dao và các hoạt ảnh tương ứng.
 - Hai mẫu dùng cùng tên xương và có tư thế gốc khác nhau. Khi đổi mẫu, căn lại tư thế cầm trước khi chuyển hoạt ảnh.

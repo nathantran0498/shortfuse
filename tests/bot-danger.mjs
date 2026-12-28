@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../vendor/three.module.min.js';
-import {distance} from '../arena.js';
-import {initBeam,hitsAgent} from '../beams.js';
-import {createBrain} from '../bot-ai.js';
-import {avoidDanger} from '../bot-danger.js';
-import {chooseAction} from '../bot-turn.js';
-import {newAccount,freshGun} from '../loadout.js';
-import {startKit} from '../agents.js';
+import {distance} from '../src/maps/arena.js';
+import {initBeam,hitsAgent} from '../src/effects/beams.js';
+import {createBrain} from '../src/bots/bot-ai.js';
+import {avoidDanger} from '../src/bots/bot-danger.js';
+import {chooseAction} from '../src/bots/bot-turn.js';
+import {newAccount,freshGun} from '../src/weapons/loadout.js';
+import {startKit} from '../src/agents/agents.js';
 
 const open={clear:()=>true,open:()=>true,inBase:()=>false,ground:()=>0};
 const owner={team:1,hp:100};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three.module.min.js';
-import {createReaction,createSparks,incoming} from '../reactions.js';
+import {createReaction,createSparks,incoming} from '../src/core/reactions.js';
 
 const target={x:3,z:-5};
 const directions={Front:[0,-1],Back:[0,1],Left:[-1,0],Right:[1,0]};
@@ -14,7 +14,7 @@ for(const yaw of [0,.68,-Math.PI/2,Math.PI]) {
 }
 
 // Read just the animation channels from the shipped GLB, without a WebGL context.
-const bytes=readFileSync(new URL('../models/WeaponDriver.glb',import.meta.url));
+const bytes=readFileSync(new URL('../assets/models/WeaponDriver.glb',import.meta.url));
 const end=20+bytes.readUInt32LE(12);
 const gltf=JSON.parse(bytes.toString('utf8',20,end));
 function floats(index) {

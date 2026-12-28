@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,PerspectiveCamera,Vector3,Ray} from '../vendor/three.module.min.js';
-import {cameraSees,createSpotting} from '../spotting.js';
-import {botSees} from '../bot-ai.js';
+import {cameraSees,createSpotting} from '../src/bots/spotting.js';
+import {botSees} from '../src/bots/bot-ai.js';
 
 const actor=(team,slot,x=0,z=0)=>({team,slot,x,z,hp:100,height:0,duck:0,group:{rotation:{y:0}}});
 

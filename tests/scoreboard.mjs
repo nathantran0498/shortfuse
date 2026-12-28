@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {killMedal} from '../hud.js';
-import {beginRound,visibleCash,recordHit,rankMatch} from '../scoreboard.js';
-import {rewardKill,purchase,newAccount} from '../loadout.js';
+import {killMedal} from '../src/ui/hud.js';
+import {beginRound,visibleCash,recordHit,rankMatch} from '../src/ui/scoreboard.js';
+import {rewardKill,purchase,newAccount} from '../src/weapons/loadout.js';
 
 function actor(team) {
   const p={...newAccount(),team,hp:100,contributors:new Set()};

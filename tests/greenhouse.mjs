@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages,types} from '../scenario-rules.js';
-import {uv} from '../scenario-stages.js';
-import {concealed,threatened} from '../scenario-hunters.js';
+import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
+import {uv} from '../src/modes/campaign/scenario-stages.js';
+import {concealed,threatened} from '../src/modes/campaign/scenario-hunters.js';
 
 const garden=stages[2];
 const simulate=event=>scenario('Warden',event,()=>.43,null,garden);

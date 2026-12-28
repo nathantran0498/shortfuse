@@ -1,4 +1,4 @@
-import {ranks} from '../../ranked.js';
+import {ranks} from '../../src/modes/pvp/ranked.js';
 
 // Equal ratings count the squad starting on defense. Otherwise count the stronger squad.
 export function report(tasks) {

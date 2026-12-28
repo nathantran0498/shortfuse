@@ -1,17 +1,17 @@
-import {handsBusy} from '../hand-actions.js';
-import {fireGun,reload} from '../inventory.js';
+import {handsBusy} from '../src/agents/hand-actions.js';
+import {fireGun,reload} from '../src/weapons/inventory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Vector3,Quaternion,Group} from '../vendor/three.module.min.js';
-import {startKit,purchaseSkill,full} from '../agents.js';
-import {createSkills,metre} from '../skills.js';
-import {createArena} from '../arena.js';
-import {Recoil} from '../recoil.js';
-import {createDevice} from '../skill-view.js';
-import {faceMask,faceEffects} from '../face-effects.js';
-import {inWild} from '../amore.js';
-import {limitedSight,viewKit} from '../remote-effects.js';
-import {effectFraction} from '../status-effects.js';
+import {startKit,purchaseSkill,full} from '../src/agents/agents.js';
+import {createSkills,metre} from '../src/agents/skills.js';
+import {createArena} from '../src/maps/arena.js';
+import {Recoil} from '../src/weapons/recoil.js';
+import {createDevice} from '../src/effects/skill-view.js';
+import {faceMask,faceEffects} from '../src/effects/face-effects.js';
+import {inWild} from '../src/agents/amore/amore.js';
+import {limitedSight,viewKit} from '../src/effects/remote-effects.js';
+import {effectFraction} from '../src/effects/status-effects.js';
 
 function demo(onDetect) {
   const layout={walls:[[0,12,10,.2,4]],bounds:[40,40],spawns:[]};
@@ -213,7 +213,7 @@ test('Amoré reports confirmed enemies once per volley, not a lock or an interce
 });
 
 test('Smoke compositor selects the red rim by observer and preserves the fade clock',async()=>{
-  const {createSmokePass,smokeOpacity}=await import('../smoke.js');
+  const {createSmokePass,smokeOpacity}=await import('../src/effects/smoke.js');
   let timing;
   const renderer={capabilities:{isWebGL2:true},setRenderTarget(){},clear(){},getDrawingBufferSize:v=>v.set(128,96),
     render(scene){if(scene.children) timing=scene.children[0].material.uniforms.timing.value;}};
@@ -254,7 +254,7 @@ test('Spectating an ally skips the fallen local player and keeps other face effe
 });
 
 test('Diffuser blooms from the nozzle during its fuse, with no early debuff, and joins the usual smoke fade',async()=>{
-  const {smokeOpacity,perfumeDelay,perfumeDuration,centreHeight}=await import('../smoke.js');
+  const {smokeOpacity,perfumeDelay,perfumeDuration,centreHeight}=await import('../src/effects/smoke.js');
   const {a,b,s,cast,step}=demo();
   assert(cast('E',false,-.8));
   const o=s.owned(a,'perfume'),device=createDevice(o);

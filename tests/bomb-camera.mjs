@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PerspectiveCamera,Vector3} from '../vendor/three.module.min.js';
-import {createArena} from '../arena.js';
-import {createBombCamera,spectateTarget} from '../bomb-camera.js';
+import {createArena} from '../src/maps/arena.js';
+import {createBombCamera,spectateTarget} from '../src/modes/pvp/bomb-camera.js';
 
-const glb=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+const glb=readFileSync(new URL('../assets/models/Quay.glb',import.meta.url));
 const layout=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
 const arena=createArena(layout);
 

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as module from 'node:module';
-import {voiceLibrary,createAbilityVoices} from '../ability-voices.js';
-import {openingOptions} from '../round-voices.js';
-import {heroes,keys} from '../agents.js';
+import {voiceLibrary,createAbilityVoices} from '../src/audio/ability-voices.js';
+import {openingOptions} from '../src/audio/round-voices.js';
+import {heroes,keys} from '../src/agents/agents.js';
 
 test('The gallery lists each active voice take exactly once, including both ultimate calls',()=>{
   const all=[],speakers=heroes;
@@ -21,7 +21,7 @@ test('The gallery lists each active voice take exactly once, including both ulti
     assert.deepEqual(clips.sort(),live.sort());
     all.push(...clips.map(name=>name+'.mp3'));
   }
-  const files=readdirSync(new URL('../audio/',import.meta.url),{recursive:true})
+  const files=readdirSync(new URL('../assets/voices/',import.meta.url),{recursive:true})
     .map(name=>name.replaceAll('\\','/')).filter(name=>name.includes('/') && name.endsWith('.mp3'));
   assert.deepEqual(all.sort(),files.sort());
 });
@@ -35,16 +35,16 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {Scene}=await import('three');
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {skillStage,rehearsal}=await import('../viewer-motion.js');
-    const {dress,sleeves}=await import('../uniforms.js');
-    const {showMythHands}=await import('../case-motion.js');
+    const {skillStage,rehearsal}=await import('../src/ui/viewer/viewer-motion.js');
+    const {dress,sleeves}=await import('../src/agents/uniforms.js');
+    const {showMythHands}=await import('../src/modes/pvp/case-motion.js');
     const loader=new GLTFLoader();
     const load=name=>{
-      const b=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const b=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
     };
     const body=(await load('WeaponDriver')).scene,grip=await load('Hands'),hands=grip.scene;
-    const {armModel}=await import('../game-assets.js');
+    const {armModel}=await import('../src/core/game-assets.js');
     const scene=new Scene();
     scene.add(body,hands);
     const studio=skillStage(scene,body,hands,grip.animations);

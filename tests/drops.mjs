@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
 import * as T from '../vendor/three.module.min.js';
-import {guns,freshGun} from '../loadout.js';
+import {guns,freshGun} from '../src/weapons/loadout.js';
 
 test('Match setup builds dropped weapons from the shipped GLBs, including interleaved vertices',
   {skip:!module.registerHooks && 'Node 22.15+ required for the Three.js import map'},async t=>{
@@ -20,10 +20,10 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       delete globalThis.createImageBitmap;
     });
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {createDrops}=await import('../drops.js');
+    const {createDrops}=await import('../src/weapons/drops.js');
     const loader=new GLTFLoader();
     async function load(name) {
-      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return (await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
     }
     const [hands,arsenal]=await Promise.all([load('Hands'),load('Arsenal')]);
@@ -47,7 +47,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     assert.equal(scene.children.length,0);
 
     await t.test('Both Oriental Pottery finishes glaze the porcelain and artwork only',async()=>{
-      const {loadGoldsmith}=await import('../goldsmith.js');
+      const {loadGoldsmith}=await import('../src/weapons/goldsmith.js');
       const assets={loadAsync:async url=>({scene:await load(url.split('/').pop().split('.glb')[0])})};
       for(const weapon of ['usp','acr']) {
         const model=await loadGoldsmith(assets,weapon);
@@ -67,9 +67,9 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     });
 
     await t.test('Bot rolls survive swaps, drops and spectating independently of player ownership',async t=>{
-      const {prepareMatchSkins,matchSkins}=await import('../match-skins.js');
-      const {bindArsenal,followArsenal}=await import('../armory-models.js');
-      const {newWallet,walletKey,hasGoldsmith}=await import('../skin-choice.js');
+      const {prepareMatchSkins,matchSkins}=await import('../src/weapons/match-skins.js');
+      const {bindArsenal,followArsenal}=await import('../src/weapons/armory-models.js');
+      const {newWallet,walletKey,hasGoldsmith}=await import('../src/weapons/skin-choice.js');
       const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
       let wallet=newWallet();
       Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
@@ -162,7 +162,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       assert.equal(opponent.skinLoadout.ak,'goldsmith-ak');
       assert.equal(bot.skinLoadout.ak,null);
       const rifle=library.variants.get('goldsmith-ak');
-      const {fitWeapon,restWeapon}=await import('../armory-models.js');
+      const {fitWeapon,restWeapon}=await import('../src/weapons/armory-models.js');
       for(const rig of [hands.clone(),driver.clone()]) {
         for(const [id,parts] of [['ak',rifle],['acr',arsenal],['ak',rifle],['m1a',arsenal],['ak',arsenal]]) {
           fitWeapon(rig,id,parts);
@@ -260,8 +260,8 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
     });
 
     await t.test('Goldsmith coats both magazines, preserves animation nodes and restores shared pistol finishes',async()=>{
-      const {goldsmithLibrary}=await import('../goldsmith.js');
-      const {fitWeapon}=await import('../armory-models.js');
+      const {goldsmithLibrary}=await import('../src/weapons/goldsmith.js');
+      const {fitWeapon}=await import('../src/weapons/armory-models.js');
       const local=await goldsmithLibrary({loadAsync:async()=>({scene:await load('Goldsmith-Desert-Eagle')})},arsenal,true);
       assert.equal(await goldsmithLibrary({loadAsync:async()=>{throw Error('offline');}},arsenal,true),arsenal);
       for(const rig of [hands,await load('WeaponDriver')]) {

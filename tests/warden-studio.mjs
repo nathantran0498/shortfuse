@@ -13,13 +13,13 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
   globalThis.createImageBitmap=async()=>({width:1,height:1});
   t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
   const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-  const {dress,sleeves}=await import('../uniforms.js');
-  const {wardenStage}=await import('../warden-stage.js');
-  const {wardenTake,intercepts,recast,crossing}=await import('../warden-motion.js');
-  const {wardenCues,wardenSound}=await import('../warden-audio.js');
+  const {dress,sleeves}=await import('../src/agents/uniforms.js');
+  const {wardenStage}=await import('../src/ui/viewer/warden-stage.js');
+  const {wardenTake,intercepts,recast,crossing}=await import('../src/agents/warden/warden-motion.js');
+  const {wardenCues,wardenSound}=await import('../src/audio/warden-audio.js');
   const loader=new GLTFLoader();
   const [driver,gloves,model,arms]=await Promise.all(['WeaponDriver','Hands','Warden','WardenArms'].map(name=>{
-    const buf=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+    const buf=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
     return loader.parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
   }));
   const scene=new T.Scene(),body=driver.scene,hands=gloves.scene;
@@ -40,9 +40,9 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
     }
   }
   // Exercise the live cast clock separately from the scripted studio take.
-  const {castMotion}=await import('../cast-motion.js');
-  const {holdDevice}=await import('../skill-view.js');
-  const {wardenKeys}=await import('../warden.js');
+  const {castMotion}=await import('../src/agents/cast-motion.js');
+  const {holdDevice}=await import('../src/effects/skill-view.js');
+  const {wardenKeys}=await import('../src/agents/warden/warden.js');
   const hold=holdDevice(hands,gloves.animations),motion={slot:2};
   body.position.set(4,1,-8);body.rotation.y=.6;
   for(const [kind,key] of Object.entries(wardenKeys)) {
@@ -162,8 +162,8 @@ test('Warden audio uses a continuous clock on slow frames, resumes at the right 
  {skip:!module.registerHooks&&'Three import map requires Node 22.15+'},async t=>{
   const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
   const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
-  const {wardenPlayer}=await import('../warden-audio.js');
-  const {wardenTake}=await import('../warden-motion.js');
+  const {wardenPlayer}=await import('../src/audio/warden-audio.js');
+  const {wardenTake}=await import('../src/agents/warden/warden-motion.js');
   const sources=[],clock={currentTime:0,state:'running',
     createBuffer:(n,s,r)=>({duration:s/r,copyToChannel(){}}),
     createBufferSource(){

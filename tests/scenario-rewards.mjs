@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages} from '../scenario-rules.js';
-import {settleScenario,rankSquad} from '../scenario-rewards.js';
-import {walletKey,readWallet} from '../skin-choice.js';
-import {newMissions} from '../missions.js';
-import {exportSave,parseSave} from '../player-save.js';
+import {scenario,stages} from '../src/modes/campaign/scenario-rules.js';
+import {settleScenario,rankSquad} from '../src/modes/campaign/scenario-rewards.js';
+import {walletKey,readWallet} from '../src/weapons/skin-choice.js';
+import {newMissions} from '../src/core/missions.js';
+import {exportSave,parseSave} from '../src/core/player-save.js';
 
 function account(t){
   const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');

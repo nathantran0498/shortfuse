@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
-import {releaseGraphics} from '../match-cleanup.js';
+import {releaseGraphics} from '../src/core/match-cleanup.js';
 
 test('Match teardown releases the shared model and textures exactly once before losing the WebGL context',()=>{
   const seen=[],image={close(){seen.push('bitmap');}};

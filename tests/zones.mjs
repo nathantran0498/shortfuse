@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {zoneState,isZone,zoneLabel,lockWarning} from '../zones.js';
-import {createSkills,metre,radii} from '../skills.js';
-import {startKit,full} from '../agents.js';
+import {zoneState,isZone,zoneLabel,lockWarning} from '../src/effects/zones.js';
+import {createSkills,metre,radii} from '../src/agents/skills.js';
+import {startKit,full} from '../src/agents/agents.js';
 
 function demo(hero) {
   const owner={team:0,x:0,z:0,hero,hp:100,height:0,duck:0};

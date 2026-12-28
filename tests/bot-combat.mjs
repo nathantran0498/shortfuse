@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createArena,distance} from '../arena.js';
-import {findCover,prepareWeapon,sheltered} from '../bot-combat.js';
-import {freshGun} from '../loadout.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {findCover,prepareWeapon,sheltered} from '../src/bots/bot-combat.js';
+import {freshGun} from '../src/weapons/loadout.js';
 
 const arena=(...walls)=>createArena({bounds:[15,15],walls,spawns:[]});
 const enemy={x:0,z:-6,y:1.63,height:0,duck:0};

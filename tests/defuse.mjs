@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena,distance} from '../arena.js';
-import {Objective} from '../objective.js';
-import {gait,footsteps} from '../movement.js';
-import {synthesize} from '../weapon-audio.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {Objective} from '../src/modes/pvp/objective.js';
+import {gait,footsteps} from '../src/core/movement.js';
+import {synthesize} from '../src/audio/weapon-audio.js';
 
 function model(name) {
-  const data=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  const data=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
   return JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
 }
 const layout=model('Quay').nodes.find(n=>n.name==='Quay').extras;

@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as module from 'node:module';
 import {readFileSync} from 'node:fs';
-import {orreryM700,orreryM1A,buyGoldsmith,hasGoldsmith,newWallet,readWallet} from '../skin-choice.js';
-import {freshGun} from '../loadout.js';
-import {fireGun,advanceWeapon,reload,boltEjection} from '../inventory.js';
-import {bindWeaponCues,synthesize} from '../weapon-audio.js';
-import {createHandMotion} from '../hand-motion.js';
-import {rewindInspect} from '../rewind-inspect.js';
-import {orreryDial} from '../orrery.js';
+import {orreryM700,orreryM1A,buyGoldsmith,hasGoldsmith,newWallet,readWallet} from '../src/weapons/skin-choice.js';
+import {freshGun} from '../src/weapons/loadout.js';
+import {fireGun,advanceWeapon,reload,boltEjection} from '../src/weapons/inventory.js';
+import {bindWeaponCues,synthesize} from '../src/audio/weapon-audio.js';
+import {createHandMotion} from '../src/agents/hand-motion.js';
+import {rewindInspect} from '../src/weapons/rewind-inspect.js';
+import {orreryDial} from '../src/weapons/orrery.js';
 import {gripSurface} from './grip-surface.js';
 
 test('Luna costs 5500 once and equips in the M700 slot',t=>{
@@ -86,10 +86,10 @@ for(const item of [orreryM700,orreryM1A]) {
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {bindArsenal}=await import('../armory-models.js');
+    const {bindArsenal}=await import('../src/weapons/armory-models.js');
     const loader=new GLTFLoader();
     async function load(name) {
-      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
     }
     const assets=await Promise.all(['Hands','WeaponDriver','Arsenal',item.model].map(load));
@@ -142,8 +142,8 @@ for(const item of [orreryM700,orreryM1A]) {
     checkAmmo(capacity-1);
     assert.equal(gun.reserve,0);
     await t.test('Each glove fits the stock, handguard and action',async()=>{
-      const {sleeves}=await import('../uniforms.js');
-      const {heroes}=await import('../agents.js');
+      const {sleeves}=await import('../src/agents/uniforms.js');
+      const {heroes}=await import('../src/agents/agents.js');
       const primary=hands.getObjectByName('AK47');
       for(const hero of heroes) {
         sleeves(hands,hero,await load(hero+'Arms'));

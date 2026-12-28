@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTeamPortraits,ultimateState} from '../hud.js';
-import {full,startKit} from '../agents.js';
+import {createTeamPortraits,ultimateState} from '../src/ui/hud.js';
+import {full,startKit} from '../src/agents/agents.js';
 
 test('The score strip keeps each portrait in place through deaths, simultaneous respawns and side swaps',t=>{
   globalThis.Image=class {

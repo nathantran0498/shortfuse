@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Vector3} from '../vendor/three.module.min.js';
-import {createBrain} from '../bot-ai.js';
-import {createArena,distance} from '../arena.js';
-import {startKit} from '../agents.js';
-import {createSkills} from '../skills.js';
-import {createSpotting} from '../spotting.js';
-import {teamCast,keepWeapon,safeCast,checkedCasts} from '../bot-utility.js';
+import {createBrain} from '../src/bots/bot-ai.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {startKit} from '../src/agents/agents.js';
+import {createSkills} from '../src/agents/skills.js';
+import {createSpotting} from '../src/bots/spotting.js';
+import {teamCast,keepWeapon,safeCast,checkedCasts} from '../src/bots/bot-utility.js';
 
 const bend=[[0,5,5,1,3]];
 function scenario(hero='Scout',walls=[],mastery=1) {

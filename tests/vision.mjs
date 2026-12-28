@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
-import {thermalPass} from '../vision.js';
+import {thermalPass} from '../src/core/vision.js';
 
 function setup() {
   const world=new T.Scene(),camera=new T.PerspectiveCamera();

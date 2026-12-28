@@ -1,22 +1,22 @@
-import {labLayout} from '../lab-layout.js';
+import {labLayout} from '../src/maps/lab-layout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena,distance,feet} from '../arena.js';
-import {advanceJump,jump} from '../movement.js';
-import {heroes,startKit,tickKit} from '../agents.js';
-import {bankLayout} from '../bank-layout.js';
-import {Objective} from '../objective.js';
-import {bridgeOccludes,peakDistance,templeLayout} from '../temple-layout.js';
-import {planRound,plans,coverWithSmoke} from '../tactics.js';
-import {teamSize} from '../draft.js';
-import {nextBots} from '../profile.js';
-import {gates} from '../rounds.js';
-import {roundHonors} from '../announcer.js';
-import {metre} from '../skills.js';
+import {createArena,distance,feet} from '../src/maps/arena.js';
+import {advanceJump,jump} from '../src/core/movement.js';
+import {heroes,startKit,tickKit} from '../src/agents/agents.js';
+import {bankLayout} from '../src/maps/bank-layout.js';
+import {Objective} from '../src/modes/pvp/objective.js';
+import {bridgeOccludes,peakDistance,templeLayout} from '../src/maps/temple-layout.js';
+import {planRound,plans,coverWithSmoke} from '../src/bots/tactics.js';
+import {teamSize} from '../src/ui/draft.js';
+import {nextBots} from '../src/ui/profile.js';
+import {gates} from '../src/modes/pvp/rounds.js';
+import {roundHonors} from '../src/audio/announcer.js';
+import {metre} from '../src/agents/skills.js';
 
 function modelLayout(name) {
-  const data=readFileSync(new URL(`../models/${name}.glb`,import.meta.url));
+  const data=readFileSync(new URL(`../assets/models/${name}.glb`,import.meta.url));
   const {nodes}=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
   return nodes.find(n=>n.name===name).extras;
 }

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createArena} from '../arena.js';
-import {newAccount} from '../loadout.js';
-import {DefuseMatch,gates,barrierCue} from '../rounds.js';
-import {fusePulse} from '../objective.js';
+import {createArena} from '../src/maps/arena.js';
+import {newAccount} from '../src/weapons/loadout.js';
+import {DefuseMatch,gates,barrierCue} from '../src/modes/pvp/rounds.js';
+import {fusePulse} from '../src/modes/pvp/objective.js';
 
-const data=readFileSync(new URL('../models/Quay.glb',import.meta.url));
+const data=readFileSync(new URL('../assets/models/Quay.glb',import.meta.url));
 const layout=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))).nodes.find(n=>n.name==='Quay').extras;
 const arena=createArena(layout);
 assert(layout.outline.length>12 && layout.walls.length>=66);

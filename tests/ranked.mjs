@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DefuseMatch} from '../rounds.js';
-import {openingCalls} from '../announcer.js';
-import {newAccount} from '../loadout.js';
-import {Objective} from '../objective.js';
-import {season,freshRank,ranks,division,seedLobby,settleRank} from '../ranked.js';
-import {crest} from '../crests.js';
-import {blindMap,maps} from '../player-save.js';
-import {botShot,findTarget,createBrain} from '../bot-ai.js';
-import {attackStyle} from '../tactics.js';
+import {DefuseMatch} from '../src/modes/pvp/rounds.js';
+import {openingCalls} from '../src/audio/announcer.js';
+import {newAccount} from '../src/weapons/loadout.js';
+import {Objective} from '../src/modes/pvp/objective.js';
+import {season,freshRank,ranks,division,seedLobby,settleRank} from '../src/modes/pvp/ranked.js';
+import {crest} from '../src/ui/crests.js';
+import {blindMap,maps} from '../src/core/player-save.js';
+import {botShot,findTarget,createBrain} from '../src/bots/bot-ai.js';
+import {attackStyle} from '../src/bots/tactics.js';
 
 test('First to 9, two clear, reversal at 7 and on every overtime buy including 9–9 and 10–10',()=>{
   for(const series of [Array(9).fill(0),[...Array(14)].map((_,i)=>i%2).concat(1,1),
@@ -46,7 +46,7 @@ test('First to 9, two clear, reversal at 7 and on every overtime buy including 9
     assert.equal(m.phase,'over');
     assert.equal(m.winner,roster[series.at(-1)].team);
   }
-  assert.ok(readFileSync(new URL('../audio/overtime.mp3',import.meta.url)).length>5000);
+  assert.ok(readFileSync(new URL('../assets/sounds/overtime.mp3',import.meta.url)).length>5000);
 });
 
 test('Regular defuse still ends at 5 with a single sudden death buy and 5 ultimate points',()=>{
@@ -136,7 +136,7 @@ test('Promotion and demotion preserve the excess or shortfall, even at Challenge
   }
 });
 test('A high-tier bot leads a seen target with thrown utility and reassesses sooner',async()=>{
-  const {botCast}=await import('../casting.js');
+  const {botCast}=await import('../src/agents/casting.js');
   function cast(mastery,z) {
     const p={team:0,hero:'Speare',x:0,z:0,kit:{Q:1},brain:createBrain(),mastery};
     const target={team:1,slot:3,x:0,z};

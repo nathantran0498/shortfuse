@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {equipPractice,measureHit,targetDrill} from '../range-rules.js';
-import {agents,heroes,keys,tickKit,useSkill,startKit} from '../agents.js';
-import {createSkills} from '../skills.js';
-import {createArena} from '../arena.js';
-import {damageAt,guns} from '../loadout.js';
+import {equipPractice,measureHit,targetDrill} from '../src/modes/range/range-rules.js';
+import {agents,heroes,keys,tickKit,useSkill,startKit} from '../src/agents/agents.js';
+import {createSkills} from '../src/agents/skills.js';
+import {createArena} from '../src/maps/arena.js';
+import {damageAt,guns} from '../src/weapons/loadout.js';
 
 test('Practice fully equips every agent and restores each spent charge or ultimate after one second',()=>{
   const p={hp:100};

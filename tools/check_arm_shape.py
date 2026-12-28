@@ -1,6 +1,6 @@
 """Compare an arm scan to its skinned GLB in bind space. Requires NumPy.
 
-Run with python3 tools/check_arm_shape.py Arm_Warden.glb models/WardenArms.glb
+Run with python3 tools/check_arm_shape.py Arm_Warden.glb assets/models/WardenArms.glb
 for a scan that keeps the original UVs and topology. Each arm can have its
 own rigid transform. Both hands should use the same uniform scale.
 """

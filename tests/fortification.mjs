@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../vendor/three.module.min.js';
-import {createArena} from '../arena.js';
-import {createSkills,kindOf,canUseDuringBuy} from '../skills.js';
-import {keys,heroes} from '../agents.js';
-import {cameraSees} from '../spotting.js';
-import {wallBreak} from '../fortification.js';
-import {createDevice} from '../skill-view.js';
-import {hitsDevice,initBeam} from '../beams.js';
+import {createArena} from '../src/maps/arena.js';
+import {createSkills,kindOf,canUseDuringBuy} from '../src/agents/skills.js';
+import {keys,heroes} from '../src/agents/agents.js';
+import {cameraSees} from '../src/bots/spotting.js';
+import {wallBreak} from '../src/effects/fortification.js';
+import {createDevice} from '../src/effects/skill-view.js';
+import {hitsDevice,initBeam} from '../src/effects/beams.js';
 
 function setup(){
   const layout={walls:[],spawns:[],bounds:[20,20]},arena=createArena(layout);

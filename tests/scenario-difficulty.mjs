@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,stages,types} from '../scenario-rules.js';
-import {attacks,difficulties,findDifficulty} from '../scenario-stages.js';
-import {settleScenario} from '../scenario-rewards.js';
+import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
+import {attacks,difficulties,findDifficulty} from '../src/modes/campaign/scenario-stages.js';
+import {settleScenario} from '../src/modes/campaign/scenario-rewards.js';
 
 function step(s,frames){
   for(let i=0;i<frames;i++)s.tick(1/60);

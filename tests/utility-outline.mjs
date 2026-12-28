@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
-import {enemyMask} from '../enemy-outline.js';
-import {createDevice} from '../skill-view.js';
+import {enemyMask} from '../src/effects/enemy-outline.js';
+import {createDevice} from '../src/effects/skill-view.js';
 
 test('Only visible opposing devices get a red tint, restored before rendering hands and allies',()=>{
   for(const screen of [true,false]) {

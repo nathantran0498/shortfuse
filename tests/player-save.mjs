@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {maps,recordMatch,recentMatches,exportSave,parseSave,restoreSave} from '../player-save.js';
-import {summarize} from '../history.js';
-import {rankMatch} from '../scoreboard.js';
-import {walletKey,newWallet,readWallet,buyGoldsmith,selectGoldsmith,hasGoldsmith} from '../skin-choice.js';
+import {maps,recordMatch,recentMatches,exportSave,parseSave,restoreSave} from '../src/core/player-save.js';
+import {summarize} from '../src/ui/history.js';
+import {rankMatch} from '../src/ui/scoreboard.js';
+import {walletKey,newWallet,readWallet,buyGoldsmith,selectGoldsmith,hasGoldsmith} from '../src/weapons/skin-choice.js';
 
 function storage(t) {
   const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -238,7 +238,7 @@ test('Failed writes cannot spend coins or save a match without crediting the pla
 
 test('Custom key bindings, crosshair and volume mix survive a save transfer',async t=>{
   const values=storage(t);
-  const {optionsKey,cleanOptions}=await import('../controls.js');
+  const {optionsKey,cleanOptions}=await import('../src/core/controls.js');
   const prefs=cleanOptions({voices:60,effects:24,musicLevel:31,sight:{dot:false,offset:8}});
   prefs.bindings.KeyR='KeyT';
   values.set(optionsKey,JSON.stringify(prefs));
@@ -250,8 +250,8 @@ test('Custom key bindings, crosshair and volume mix survive a save transfer',asy
 
 test('Ranked matches including placements add 20 for a loss to rounded personal ACS',async t=>{
   storage(t);
-  const {currentRank}=await import('../player-save.js');
-  const {seedLobby,settleRank}=await import('../ranked.js');
+  const {currentRank}=await import('../src/core/player-save.js');
+  const {seedLobby,settleRank}=await import('../src/modes/pvp/ranked.js');
   const roster=squad(),me=roster[0];
   me.stats.kills=me.stats.assists=me.combat.bonus=0;
   roster[1].combat.damage=4000; // Keep the viewer below team MVP for these rounding cases.
@@ -266,8 +266,8 @@ test('Ranked matches including placements add 20 for a loss to rounded personal 
 
 test('Ranked placement, overtime and later RR persist independently of archived standings',async t=>{
   const values=storage(t);
-  const {currentRank}=await import('../player-save.js');
-  const {seedLobby,settleRank}=await import('../ranked.js');
+  const {currentRank}=await import('../src/core/player-save.js');
+  const {seedLobby,settleRank}=await import('../src/modes/pvp/ranked.js');
   const roster=squad(),viewer=roster[0],old=exportSave();
   for(const scores of [[9,7],[5,9],[12,10],[8,10]]) {
     const initial=seedLobby(currentRank(),roster,viewer,()=>.52);
@@ -303,7 +303,7 @@ test('Ranked placement, overtime and later RR persist independently of archived 
 });
 
 test('Both Goldsmith weapons can be bought, transferred and equipped independently',async t=>{
-  const {goldsmithAK}=await import('../skin-choice.js');
+  const {goldsmithAK}=await import('../src/weapons/skin-choice.js');
   const values=storage(t);
   values.set(walletKey,JSON.stringify({...newWallet(),coins:9800}));
   assert(!selectGoldsmith(true,goldsmithAK));
@@ -328,7 +328,7 @@ test('Both Goldsmith weapons can be bought, transferred and equipped independent
 });
 
 test('Oriental Pottery costs 3500 and equips independently alongside both Goldsmith skins',async t=>{
-  const {orientalPottery,finishes}=await import('../skin-choice.js');
+  const {orientalPottery,finishes}=await import('../src/weapons/skin-choice.js');
   const values=storage(t);
   const other=finishes.filter(item=>item!==orientalPottery).map(item=>item.id);
   const balance=coins=>values.set(walletKey,JSON.stringify({coins,owned:other,equipped:other}));
@@ -348,7 +348,7 @@ test('Oriental Pottery costs 3500 and equips independently alongside both Goldsm
 });
 
 test('Oriental Pottery ACR keeps USP.S equipped across purchases and save transfer',async t=>{
-  const {orientalPottery,orientalPotteryACR:acr}=await import('../skin-choice.js');
+  const {orientalPottery,orientalPotteryACR:acr}=await import('../src/weapons/skin-choice.js');
   const values=storage(t);
   const progress=[{id:'bomb',progress:3},{id:'kills',progress:31},{id:'wins',progress:5}];
   values.set(walletKey,JSON.stringify({...newWallet(),coins:7000,missions:progress}));

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {gripSurface} from './grip-surface.js';
 import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
-import {buyGoldsmith,goldsmithHatchet,selectGoldsmith,readWallet} from '../skin-choice.js';
-import {hatchetPose} from '../hatchet-motion.js';
-import {createHandMotion,strikes} from '../hand-motion.js';
-import {bodyGrips,viewGrips} from '../hatchet-grips.js';
+import {buyGoldsmith,goldsmithHatchet,selectGoldsmith,readWallet} from '../src/weapons/skin-choice.js';
+import {hatchetPose} from '../src/weapons/hatchet-motion.js';
+import {createHandMotion,strikes} from '../src/agents/hand-motion.js';
+import {bodyGrips,viewGrips} from '../src/weapons/hatchet-grips.js';
 import {Vector3,Quaternion} from '../vendor/three.module.min.js';
 
 test('Hatchet is a 4900 coin knife finish independent of the rifle',t=>{
@@ -53,13 +53,13 @@ test('Both rigs keep the grip through each swing and share the stock hit clock',
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {sleeves,dress}=await import('../uniforms.js');
-    const {fitWeapon}=await import('../armory-models.js');
-    const {createScout}=await import('../scout.js');
-    const {heroes}=await import('../agents.js');
+    const {sleeves,dress}=await import('../src/agents/uniforms.js');
+    const {fitWeapon}=await import('../src/weapons/armory-models.js');
+    const {createScout}=await import('../src/agents/scout.js');
+    const {heroes}=await import('../src/agents/agents.js');
     const loader=new GLTFLoader();
     async function load(name) {
-      const bytes=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+      const bytes=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
     }
     const hands=await load('Hands'),driver=await load('WeaponDriver');

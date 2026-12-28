@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,BoxGeometry,Mesh,Vector3} from '../vendor/three.module.min.js';
-import {createArena,distance} from '../arena.js';
-import {startKit,pace,tickKit} from '../agents.js';
-import {hasPlacement} from '../placement-view.js';
-import {equipPractice} from '../range-rules.js';
-import {TeamDeathmatch} from '../tdm.js';
-import {createSkills,metre} from '../skills.js';
-import {interceptPoint} from '../warden.js';
-import {wardenSetup} from '../warden-bot.js';
-import {prepareDefense} from '../tactics.js';
-import {teamCast,keepWeapon} from '../bot-utility.js';
-import {sequence} from '../teamplay.js';
-import {ranks} from '../ranked.js';
-import {fieldDevice} from '../warden-live.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {startKit,pace,tickKit} from '../src/agents/agents.js';
+import {hasPlacement} from '../src/effects/placement-view.js';
+import {equipPractice} from '../src/modes/range/range-rules.js';
+import {TeamDeathmatch} from '../src/modes/pvp/tdm.js';
+import {createSkills,metre} from '../src/agents/skills.js';
+import {interceptPoint} from '../src/agents/warden/warden.js';
+import {wardenSetup} from '../src/bots/warden-bot.js';
+import {prepareDefense} from '../src/bots/tactics.js';
+import {teamCast,keepWeapon} from '../src/bots/bot-utility.js';
+import {sequence} from '../src/bots/teamplay.js';
+import {ranks} from '../src/modes/pvp/ranked.js';
+import {fieldDevice} from '../src/agents/warden/warden-live.js';
 
 const lane=[[-2,18,.2,14,4],[2,18,.2,14,4]];
 function match(walls=[],mastery=.7,{architecture,...options}={}) {

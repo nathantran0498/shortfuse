@@ -1,19 +1,19 @@
-import {lensY,viewKit,limitedSight} from '../remote-effects.js';
-import {remoteView} from '../casting.js';
+import {lensY,viewKit,limitedSight} from '../src/effects/remote-effects.js';
+import {remoteView} from '../src/agents/casting.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Box3,Group,Mesh,PlaneGeometry,Vector3,PerspectiveCamera} from '../vendor/three.module.min.js';
-import {createArena} from '../arena.js';
-import {startKit,pointFor,purchaseSkill} from '../agents.js';
-import {createSkills,metre,kindOf,throwRanges} from '../skills.js';
-import {interference} from '../speare.js';
-import {labLayout} from '../lab-layout.js';
-import {bankLayout,bankCeiling,bankGround} from '../bank-layout.js';
-import {templeLayout} from '../temple-layout.js';
-import {wallBox} from '../wall-box.js';
-import {createDevice} from '../skill-view.js';
-import {tumble} from '../throw-motion.js';
+import {createArena} from '../src/maps/arena.js';
+import {startKit,pointFor,purchaseSkill} from '../src/agents/agents.js';
+import {createSkills,metre,kindOf,throwRanges} from '../src/agents/skills.js';
+import {interference} from '../src/agents/speare/speare.js';
+import {labLayout} from '../src/maps/lab-layout.js';
+import {bankLayout,bankCeiling,bankGround} from '../src/maps/bank-layout.js';
+import {templeLayout} from '../src/maps/temple-layout.js';
+import {wallBox} from '../src/maps/wall-box.js';
+import {createDevice} from '../src/effects/skill-view.js';
+import {tumble} from '../src/agents/throw-motion.js';
 
 const tick=1/120,near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<e,a+' ≠ '+b);
 function setup(hero,walls=[],options={},architecture) {
@@ -107,7 +107,7 @@ test('All throws meet the bank ceiling and both Temple roofs from below without 
   }
 });
 function dock(name) {
-  const file=readFileSync(new URL('../models/'+name+'.glb',import.meta.url));
+  const file=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
   return JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12))).nodes.find(n=>n.name===name).extras;
 }
 test('Warden mounts on the underside seen by the throw solver even when the render batch skips raycasts',()=>{
@@ -391,7 +391,7 @@ test('A dash in quicksand loses distance, and a round reset cannot strand an una
 });
 
 test('Scout and Speare burst from their impact position in all three dimensions',async()=>{
-  const {sphericalBlast}=await import('../blast-view.js');
+  const {sphericalBlast}=await import('../src/effects/blast-view.js');
   for(const [hero,r] of [['Scout',4.5],['Speare',4.25]]) {
     const {a,b,c,k,s}=setup(hero);
     k.Q=1;assert(s.cast(a,'Q',0,0));
@@ -480,7 +480,7 @@ test('Dune X rises, gives one audible warning, descends and leaves only residual
   assert.equal(sounds.filter(n=>n==='stormWarning').length,1);
   g.userData.sample(.1);assert(!g.children[0].visible);
   g.userData.dispose();
-  const {synthesize}=await import('../weapon-audio.js');
+  const {synthesize}=await import('../src/audio/weapon-audio.js');
   const clip=synthesize('stormWarning');
   assert(clip.every(Number.isFinite) && clip.some(x=>Math.abs(x)>.01));
 });
@@ -557,8 +557,8 @@ test('Dune C conforms to slopes and slows feet on both sides without spilling of
 });
 
 test('Local setup holograms show mount, floor, path and centred casts without spending charges',async()=>{
-  const {placementProjector}=await import('../skill-view.js');
-  const {hasPlacement}=await import('../placement-view.js');
+  const {placementProjector}=await import('../src/effects/skill-view.js');
+  const {hasPlacement}=await import('../src/effects/placement-view.js');
   const world=new Group(),show=placementProjector(world,()=>0);
   for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CEX',Dune:'QX',Bastion:'C'})) {
     for(const key of keys) {
@@ -596,9 +596,9 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
 });
 
 test('Ultimate previews follow the cast volume and disappear without changing charges or targets',async()=>{
-  const {placementProjector}=await import('../skill-view.js');
-  const {hasPlacement}=await import('../placement-view.js');
-  const {drawCastRanges}=await import('../skill-radar.js');
+  const {placementProjector}=await import('../src/effects/skill-view.js');
+  const {hasPlacement}=await import('../src/effects/placement-view.js');
+  const {drawCastRanges}=await import('../src/ui/skill-radar.js');
   const world=new Group(),show=placementProjector(world,()=>0);
   for(const hero of ['Scout','Speare','Vitra','Dune','Amore']) {
     const {a,k,s,sounds}=setup(hero,[[0,-6,20,.2,4]]);

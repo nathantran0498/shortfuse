@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Box3,Scene} from '../vendor/three.module.min.js';
-import {skillIcon} from '../agent-symbols.js';
-import {wardenDevice} from '../warden-devices.js';
-import {wardenView} from '../warden-view.js';
-import {metre} from '../sand.js';
+import {skillIcon} from '../src/ui/agent-symbols.js';
+import {wardenDevice} from '../src/agents/warden/warden-devices.js';
+import {wardenView} from '../src/agents/warden/warden-view.js';
+import {metre} from '../src/effects/sand.js';
 
 test('Warden assets use four distinct HUD glyphs and independent, disposable device instances',()=>{
   const unique=new Set();

@@ -1,0 +1,631 @@
+// The campaign simulation deliberately has no renderer, profile or ranked-economy state.
+import {createArena,distance} from '../../maps/arena.js';
+import {cardDraft} from './scenario-cards.js';
+import {wavePerks} from './scenario-perks.js';
+import {squadSkills,equipWave} from './scenario-skills.js';
+import {reflected} from '../../agents/vitra/vitra.js';
+import {handsBusy} from '../../agents/hand-actions.js';
+import {agents,startKit,pointFor,full,pace,rate} from '../../agents/agents.js';
+import {guns,freshGun,purchase,applyDamage} from '../../weapons/loadout.js';
+
+import {jump} from '../../core/movement.js';
+import {hunter,concealed,scan,threatened,huntMotion} from './scenario-hunters.js';
+import {stages,types,codes,attacks,tracks,uv,hivePhases,findDifficulty} from './scenario-stages.js';
+export {stages,layout,gates,waves,types} from './scenario-stages.js';
+import {shopItems,levels,upgrade,equipBots} from './scenario-kit.js';
+import {ammunition} from './scenario-ammo.js';
+export {shopItems};
+const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
+const angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+const decay=(v,dt)=>Math.max(0,v-dt);
+const spawn=(hero,slot,layout)=>({
+  hero,slot,team:0,upgrades:levels(),planStep:0,med:1,grenade:0,cash:900,armorTier:null,spent:0,hp:100,maxHP:100,armor:0,kills:0,regularKills:0,damage:0,saves:0,duck:0,duckTime:0,height:0,rise:0,ground:0,
+  x:layout.spawns[slot][0],z:layout.spawns[slot][1],yaw:Math.PI,kit:{},cooldown:0,bolt:0,
+  guns:{1:freshGun('mp5'),2:freshGun('usp')},revive:0,guard:0,fireIn:.4,burst:0,loading:0,life:0,travel:0
+});
+export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=null,stage=stages[0],difficultyId='normal'){
+  const difficulty=findDifficulty(difficultyId)??findDifficulty('normal');
+  let {layout,gates,waves}=stage;
+  const base=['Scout','Bastion','Myth','Miro'];
+  const party=(lineup??[hero,...base.filter(k=>agents[k].role!==agents[hero].role)]).map((id,i)=>spawn(id,i,layout));
+  const me=party[0],bots=party.slice(1),units=[...party];
+  let arena=createArena(layout,units);
+  const s={me,party,bots,stage,arena,difficulty,campaignStart:stage.id,get destination(){return stages[stage.id];},rail:null,uv:null,collapse:0,mobs:[],pools:[],phase:'shop',wave:0,time:0,clock:0,get cash(){return me.cash;},
+    get damage(){return me.upgrades.damage;},get health(){return me.upgrades.health;},get med(){return me.med;},get grenade(){return me.grenade;},receipts:{},cleared:0,remaining:0,kills:0,railKills:0,interact:false};
+  for(const p of party)equipWave(p);
+  // Standalone practice supplies a modest loadout in lieu of the port's rewards.
+  if(stage.id>1){
+    for(const p of party){
+      p.cash=5000+2000*(stage.id-2);
+      upgrade(p,'health',stage.id-1);upgrade(p,'damage',stage.id-1);
+    }
+  }
+  const draft=cardDraft(s,stages,random);
+  s.offerCards=draft.offer;
+  const perks=s.perks=wavePerks(s,hit,event);
+  let skills=s.skills=squadSkills(s,units,layout,event,hit);
+  const ammo=ammunition(s,event,hit);
+  function nextStage(choice){
+    const next=s.destination;
+    if(s.phase!=='won'||!next||!draft.commit(choice))return false;
+    stage=s.stage=next;
+    ({layout,gates,waves}=stage);
+    arena=s.arena=createArena(layout,units);
+    skills=s.skills=squadSkills(s,units,layout,event,hit);
+    Object.assign(s,{phase:'shop',cleared:0,wave:0,clock:0});
+    for(const p of party){
+      p.cash+=stage.waveBonus;
+      const [x,z]=layout.spawns[p.slot];
+      Object.assign(p,{x,z,revive:0,guard:0,reviver:null,goal:null,via:null,focus:null});
+      p.kit.X=Math.min(full(p),p.kit.X+2);
+      equipWave(p);
+    }
+    resetShop();return true;
+  }
+  let queue=[],serial=0,nextSurge=0;
+  const limit=id=>shopItems[id]?.prices?.length??shopItems[id]?.capacity??0;
+  // Purchases are limited by carried inventory. Only refunds use this shop's receipts.
+  const count=id=>shopItems[id]?.prices?me.upgrades[id]:me[id];
+  function price(id,level=count(id)){
+    if(level>=limit(id))return 0;
+    const item=shopItems[id];
+    return item?.prices?.[level]??item?.price??0;
+  }
+  function refundPrice(id){
+    return s.phase==='shop'&&s.receipts[id]?price(id,count(id)-1):0;
+  }
+  function buy(id){
+    if(s.phase!=='shop')return false;
+    const item=shopItems[id];
+    if(!item){
+      const slot=guns[id]?.slot,prior=me.guns[slot];
+      if(!purchase(me,id))return false;
+      if(slot)carried[slot]=prior;
+    }else{
+      const cost=price(id);
+      if(!cost||cost>me.cash)return false;
+      if(item.prices)upgrade(me,id);else me[id]++;
+      s.receipts[id]=(s.receipts[id]||0)+1;
+      me.cash-=cost;
+    }
+    return true;
+  }
+  const carried={};
+  function refund(id){
+    const paid=refundPrice(id);
+    if(!paid)return false;
+    s.receipts[id]--;me.cash+=paid;
+    if(shopItems[id].prices)upgrade(me,id,-1);else me[id]--;
+    return true;
+  }
+  function restoreGun(slot){
+    if(slot)me.guns[slot]=carried[slot];
+  }
+  function resetShop(){
+    me.gunReceipts={};me.vestReceipt=null;me.armorBought=false;
+    Object.assign(carried,me.guns);
+    // Survivors keep their actual HP, including during transfers. Only downed
+    // squadmates return, with the same HP as an in-wave revive.
+    for(const p of party)if(!p.hp)p.hp=Math.ceil(p.maxHP/2);
+    s.receipts={};equipBots(s);
+  }
+  resetShop();
+  function start(){
+    if(s.phase!=='shop')return false;
+    const w=waves[s.wave];s.phase='wave';s.clock=0;s.interact=false;
+    s.remaining=w.total;nextSurge=6;
+    if(w.uv)s.uv={index:s.wave%2,progress:0,cooldown:0,active:0,helper:null};
+    queue=w.groups.flatMap((batch,i)=>Array.from(batch,(letter,j)=>({
+      type:codes[letter],at:1.6+i*w.interval*difficulty.interval+j*.38*difficulty.interval,
+      gate:types[codes[letter]].boss||(i===0&&!s.wave&&stage===stages[0])?0:(i*2+j+s.wave)%w.doors
+    })));
+    for(const p of party){
+      equipWave(p);
+      const [x,z]=layout.spawns[p.slot];
+      Object.assign(p,{x,z,guard:0,revive:0,loading:0,fireIn:.55,burst:0,cooldown:0,bolt:0,
+        yaw:Math.PI,height:0,rise:0,duck:0,duckTime:0,travel:0,focus:null,strafe:null});
+      if(p.slot){
+        p.guns[1]=freshGun(stage!==stages[0]||s.wave>=2?(p.slot===2?'ak':'acr'):'mp5');
+        if(stage.id>=2)p.armor=Math.max(stage.id>=3?50:25,p.armor);
+      }
+      for(const item of Object.values(p.guns))Object.assign(item,freshGun(item.id),{reserve:Infinity});
+    }
+    perks.reset();
+    event('start',s);return true;
+  }
+  function finish(win){
+    if(win)s.cleared++;
+    s.phase=!win?'lost':s.cleared===waves.length?'won':'shop';
+    for(const b of bots)skills.cancelBot(b);
+    skills.clear();perks.reset();
+    ammo.grenades.length=0;s.pools.length=0;s.rail=null;s.uv=null;s.collapse=0;queue=[];s.interact=false;
+    s.mobs.length=0;units.length=party.length;
+    for(const p of party){p.goal=p.via=p.focus=p.reviver=p.strafe=null;}
+    if(s.phase==='shop'){
+      s.wave++;
+      for(const p of party){
+        p.cash+=stage.waveBonus;
+        p.revive=0;p.kit.X=Math.min(full(p),p.kit.X+2);
+      }
+      resetShop();
+    }
+    event('end',s);
+  }
+  function add({type,gate}){
+    // Don't materialise on a camper or inside another zombie.
+    const ids=[gate,...gates.slice(0,waves[s.wave].doors).map((_,i)=>i).filter(i=>i!==gate)];
+    const door=ids.find(i=>party.every(p=>!p.hp||distance(p,{x:gates[i][0],z:gates[i][1]})>5))??gate;
+    const [x,z]=gates[door],d=types[type];
+    const hp=Math.round(d.hp*difficulty.hp);
+    const mob={type,team:1,id:++serial,x,z,hp,maxHP:hp,height:0,yaw:Math.atan2(-x,-z),
+      rage:0,exposed:0,speed:d.speed*difficulty.speed*(.93+random()*.14),action:null,dead:0,special:0,stun:0,recover:.22,flinch:0,travel:0,life:0};
+    Object.assign(mob,{slot:mob.id+3,confused:false,lookPitch:0,ground:0,rise:0,duck:0});
+    startKit(mob,true,false);
+    units.push(mob);s.mobs.push(mob);arena.separate(mob);
+    if(type==='hive'){
+      mob.phase=0;mob.coreOpen=0;
+      mob.action={name:'Rise',age:0,duration:1.66,impact:Infinity,fired:false};
+    }
+    event('spawn',mob);
+  }
+  function hit(z,source,value,zone='body',secondary=null,extra=0){
+    if(s.phase!=='wave'||s.collapse||!z.hp||(!secondary&&source&&!source.hp))return;
+    if(zone==='core'&&z.type==='hive')value*=z.coreOpen?2.5:1.65;
+    // Secondary hits have fixed values and can finish after their owner falls.
+    const scale=secondary?1:(1+.2*(source?.upgrades?.damage||0))*(z.kit.weak?2:1);
+    const amount=Math.min(z.hp,Math.round(value*scale+extra));
+    if(hunter(z))z.exposed=.9;
+    z.hp-=amount;if(source)source.damage+=amount;
+    if(!z.hp){
+      perks.killed(z);
+      if(source){
+        source.kills++;
+        // Boss kills award a point without consuming an unfinished group of five.
+        if(types[z.type].boss || ++source.regularKills%5===0)pointFor(source,'kill');
+      }else s.railKills++;
+      s.kills++;s.remaining--;z.dead=1.8;z.action=null;z.height=0;
+      for(const p of party)p.cash+=types[z.type].bounty;
+      if(z.type==='hive'){
+        // No bounties or kill credit for the brood collapsing with the queen.
+        s.collapse=1.78;queue=[];s.remaining=0;s.pools.length=0;
+        for(const add of s.mobs)if(add.hp){add.hp=0;add.action=null;add.dead=1.8;add.height=0;}
+        event('collapse',z);
+      }
+    }else if(zone==='head'&&!types[z.type].boss&&!z.action&&z.flinch===0){
+      z.flinch=1.25;z.recover=Math.max(.21,z.recover);event('flinch',z);
+    }
+    event('hit',z,source,amount,secondary||zone);
+  }
+  function hurt(p,amount,from){
+    if(!p.hp||p.guard>0||s.collapse)return;
+    if(from?.r&&reflected(p,'acid'))return;
+    p.kit.regen=2.25;
+    // Electric rails are environmental. Acid and attacks scale together.
+    if(from!==s.rail)amount*=difficulty.damage;
+    applyDamage(p,perks.incoming(p,amount*(p.kit.armor?.5:1),from));
+    if(!p.hp){
+      skills.cancelBot(p);skills.onDeath(p);
+      p.remote=null;p.kit.boost=false;
+      p.height=p.rise=p.revive=0;p.downAt=s.time;p.focus=null;
+    }
+    event('hurt',p,from);
+  }
+  function useSupply(p,id,yaw,pitch,aim){
+    if(s.phase!=='wave'||s.collapse||!p.hp||!shopItems[id]?.key||!p[id])return false;
+    if(id==='med'){
+      if(p.hp>=p.maxHP)return false;
+      p.hp=Math.min(p.maxHP,p.hp+60);
+    }else{
+      if(p.remote||p.kit.channel||p.kit.stun||p.kit.dash||handsBusy(p))return false;
+      ammo.launch(p,yaw,pitch,aim);
+    }
+    p[id]--;event('used',id,p);return true;
+  }
+  function use(id,yaw=me.lookYaw??0,pitch=me.lookPitch??0){
+    return useSupply(me,id,yaw,pitch);
+  }
+  function nearestDown(p){
+    return party.filter(q=>!q.hp&&distance(p,q)<2.25&&arena.open(p,q)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+  }
+  function move(p,dest,step){
+    const dx=dest.x-p.x,dz=dest.z-p.z,d=Math.hypot(dx,dz);
+    if(d<.01)return;
+    if(!p.team)step*=pace(p)*(1+perks.value(p,'speed'));
+    else if(p.hinderedUntil>s.time)step*=1-p.hindered;
+    const f=Math.min(1,step/d),x=p.x,z=p.z;
+    arena.move(p,dx*f,dz*f);
+    // Split a queue instead of continually walking into a blocked corner.
+    if(distance(p,{x,z})<step*.2){
+      const dir=(p.id||p.slot)%2?1:-1;
+      arena.move(p,-dir*dz*f,dir*dx*f);
+    }
+  }
+  function route(p,dest,speed,dt){
+    if(!p.via||distance(p,p.via)<.11||p.navAt<s.time||dest!==p.goal){
+      p.goal=dest;p.via=arena.next(p,dest);p.navAt=s.time+.26;
+    }
+    if(p.via)move(p,p.via,speed*dt);
+  }
+  function restore(p,q,dt){
+    if(!q.revive)q.fastRescue=!!perks.value(p,'revive');
+    p.yaw=angle(p,q);q.reviver=p;q.revive+=dt*(q.fastRescue?2/1.25:1);
+    if(q.revive>=2){
+      skills.onRespawn(q);
+      q.hp=Math.ceil(q.maxHP*.5);q.guard=2.5;q.revive=0;p.saves++;arena.separate(q);event('save',q,p);
+    }
+  }
+  function onRail(p,pad=0){
+    return s.rail&&Math.abs(p.x-s.rail.x)<tracks.half+pad&&Math.abs(p.z)<tracks.length;
+  }
+  function power(dt){
+    if(!waves[s.wave].liveRails)return;
+    if(s.clock>=nextSurge){
+      const side=((nextSurge-6)/12+s.wave)%2?1:-1;
+      s.rail={x:side*tracks.x,age:0,next:tracks.delay,live:false};
+      nextSurge+=12;event('warning',s.rail);
+    }
+    const r=s.rail;if(!r)return;
+    r.age+=dt;
+    if(r.age>=tracks.delay+tracks.duration){s.rail=null;return;}
+    if(r.age<r.next)return;
+    if(!r.live){r.live=true;event('power',r);}
+    r.next+=.5;
+    for(const p of party)if(onRail(p)&&p.height<.24)hurt(p,12,r);
+    for(const z of s.mobs)if(z.hp&&onRail(z)&&z.height<.24)hit(z,null,100);
+  }
+  function inBurst(z,p,pad=0){
+    const a=z.action,spec=attacks[a.name];
+    return distance(z,p)<=spec.radius+pad&&
+      (!spec.halfAngle||Math.cos(angle(z,p)-z.yaw)>=Math.cos(spec.halfAngle))&&arena.open(z,p);
+  }
+  // Pick a short, clear lane. Keep facing the target and avoid stepping
+  // into cover, a teammate, a second pack, acid or a live track.
+  function strafe(p,target,dt){
+    if(!p.strafe||p.strafe.until<=s.time||p.strafe.target!==target||(!p.strafe.wait&&distance(p,p.strafe)<.14)){
+      const d=distance(p,target),heading=angle(p,target);
+      const side=p.strafe?-p.strafe.side:p.slot===2?-1:1;
+      const retreat=p.loading||d<6;
+      const turn=retreat?2.21:d>13?1.03:1.57;
+      let best=null,score=-Infinity;
+      for(const offset of [side*turn,-side*turn,side*2.66,-side*2.66]){
+        const a=heading+offset;
+        const to={x:p.x+2.55*Math.sin(a),z:p.z+2.55*Math.cos(a)};
+        if(!arena.clear(to.x,to.z)||!arena.open(p,to,.34)||!arena.open(to,target)||onRail(to,.45)||
+           s.pools.some(q=>distance(to,q)<q.r+.65)||party.some(q=>q!==p&&q.hp&&distance(to,q)<1.25))continue;
+        const gap=Math.min(6,...s.mobs.filter(z=>z.hp).map(z=>distance(z,to)));
+        const value=gap-Math.abs(Math.abs(offset)-turn)+(Math.sign(offset)===side?.35:0);
+        if(value>score){score=value;best={...to,side:Math.sign(offset)};}
+      }
+      p.strafe={...(best||{side,wait:true}),target,until:s.time+(best?.9+.12*p.slot:.28)};
+    }
+    if(!p.strafe.wait)move(p,p.strafe,(p.loading?3.25:2.45)*dt);
+  }
+  function bot(p,dt,rescue){
+    const item=p.guns[1],gun=guns[item.id];
+    p.fireIn=decay(p.fireIn,dt*rate(p)*(1+.1*p.upgrades.rapid)*(1+perks.value(p,'haste')));
+    if(p.loading){
+      p.loading=decay(p.loading,dt);
+      if(!p.loading)item.ammo=gun.capacity;
+    }
+    const ready=!p.action&&!p.remote&&!p.kit.stun&&!p.kit.channel&&!handsBusy(p);
+    if(ready&&p.med&&p.hp<=p.maxHP*.62&&p.maxHP-p.hp>=Math.min(60,p.maxHP*.5)&&s.time>=(p.healAt||0)){
+      if(useSupply(p,'med'))p.healAt=s.time+3;
+    }
+    const visible=ready&&p.grenade&&!p.kit.wait&&!p.loading&&!p.casting&&!rescue?[]:null;
+    let threat=null,cost=Infinity;
+    for(const z of s.mobs)if(z.hp&&!concealed(z,p)&&!p.kit.flash&&arena.open(p,z)&&!skills.separated(p,z)&&(!skills.blocked(p,z)||z.kit.reveal||distance(p,z)<2.1)){
+      visible?.push(z);
+      const d=distance(p,z);
+      const priority=d-({spitter:4,runner:2,screamer:5,bloater:3,leap:4,stalker:4}[z.type]||0)-(z.target===me?2:0)-(z.action?2:0);
+      if(priority<cost){threat=z;cost=priority;}
+    }
+    const quake=s.mobs.find(z=>z.action?.name==='Quake'&&!z.action.fired&&inBurst(z,p,.25));
+    if(quake&&quake.action.impact-quake.action.age<.32&&!p.kit.stun&&!p.remote)jump(p);
+    const unsafe=onRail(p,.38);
+    const incoming=s.mobs.find(z=>z.action&&!z.action.fired&&threatened(z.action,p,.45));
+    const danger=s.pools.find(a=>distance(a,p)<a.r+.55);
+    const safe=!rescue&&!unsafe&&!incoming&&!quake&&!danger;
+    if(safe&&visible?.length>=2&&!p.kit.suppressed&&!p.kit.dash&&!p.kit.pulling&&s.uv?.helper!==p){
+      const plan=ammo.aim(p,visible);
+      if(plan)skills.equipGrenade(p,plan,()=>useSupply(p,'grenade',plan.yaw,plan.pitch,plan.at));
+    }
+    if(!safe&&p.remote?.kind==='camera')p.remote=null;
+    if(safe||p.remote)skills.useBot(p,threat,dt);
+    if(p.action||p.remote||p.kit.channel||p.kit.dash||p.kit.pulling||handsBusy(p))return;
+    if(!threat?.hp)threat=null;
+    const evade=s.mobs.find(z=>z.action&&!z.action.fired&&
+      ['Cleave','GroundSlam','Rupture'].includes(z.action.name)&&inBurst(z,p,.4))||danger;
+    if(unsafe){
+      const dir=Math.sign(p.x-s.rail.x)||-Math.sign(p.x);
+      move(p,{x:p.x+dir,z:p.z},4.65*dt);
+    }else if(incoming){
+      const a=incoming.action;
+      let dir=angle(a,p);
+      if(a.name==='Ambush'||a.name==='Charge'){
+        const side=(p.x-a.sx)*Math.cos(a.yaw)-(p.z-a.sz)*Math.sin(a.yaw);
+        dir=a.yaw+(side<0?-1:1)*Math.PI/2;
+      }
+      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},4.95*dt);
+    }else if(quake){
+      const dir=angle(quake,p);
+      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},4.5*dt);
+    }else if(evade){
+      let a=angle(evade,p);
+      if(evade.action?.name==='Cleave'&&distance(evade,p)<3.2){
+        // The boss cannot turn mid-swing. Sidestep the closer edge of the fan.
+        a=evade.yaw+Math.sign(Math.sin(a-evade.yaw)||1)*Math.PI/2;
+      }
+      move(p,{x:p.x+Math.sin(a),z:p.z+Math.cos(a)},4.65*dt);
+    }else if(rescue&&!rescue.hp&&distance(p,rescue)<2.1&&arena.open(p,rescue)&&(!threat||distance(p,threat)>2)){
+      restore(p,rescue,dt);return;
+    }else if(rescue&&!rescue.hp)route(p,rescue,4.3,dt);
+    else if(threat&&distance(p,threat)<3.4){
+      const a=angle(threat,p);
+      move(p,{x:p.x+Math.sin(a+.36),z:p.z+Math.cos(a+.36)},2.45*dt);
+    }else if(s.uv?.helper===p){
+      route(p,uv.pads[s.uv.index],4.45,dt);
+    }else if(s.uv?.progress&&distance(p,uv.pads[s.uv.index])<=uv.radius){
+      // Stay on the switch until it fires, but keep the weapon active.
+    }else{
+      const leader=me.hp?me:party.find(q=>q.hp);
+      const follow=leader&&distance(leader,p)>7.2;
+      if(follow)route(p,leader,4.4,dt);
+      else if(threat)strafe(p,threat,dt);
+      else{
+        const find=s.mobs.find(z=>z.hp&&!concealed(z,p));
+        if(find)route(p,find,3.3,dt);
+        else if(me.hp){
+          const [dx,dz]=layout.spawns[p.slot],post={x:me.x+dx,z:me.z+dz-layout.spawns[0][1]};
+          if(arena.clear(post.x,post.z)&&distance(p,post)>.45)route(p,post,2.9,dt);
+        }
+      }
+    }
+    if(!item.ammo||(!threat&&item.ammo<gun.capacity*.5)){
+      if(!p.loading){p.loading=(item.id==='mp5'?2.4:2.5)*perks.reloadTime(p);event('reload',p);}
+      return;
+    }
+    if(!threat){p.focus=null;return;}
+    if(p.focus!==threat){p.focus=threat;p.fireIn=Math.max(p.fireIn,.25+random()*.28);}
+    const diff=angle(p,threat)-p.yaw;
+    p.yaw+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-5.5*dt,5.5*dt);
+    if(p.fireIn||p.loading||p.casting||Math.cos(angle(p,threat)-p.yaw)<.975)return;
+    item.ammo--;
+    if(--p.burst<=0){p.burst=4+Math.floor(random()*4);p.fireIn=.45+random()*.38;}
+    else p.fireIn=gun.delay;
+    event('shot',p,threat);
+    const d=distance(p,threat);
+    const hitChance=clamp(.65-d*.021+(p.kit.calm?.15:0),.22,.74)+.18*perks.value(p,'kick')+.15*perks.value(p,'spread');
+    if(random()<hitChance){
+      const core=threat.coreOpen&&random()<.48;
+      const head=!core&&threat.precision?.p===p&&threat.precision.until>s.time&&random()<.35;
+      ammo.bullet(threat,p,head?gun.damage.head:gun.damage.body,core?'core':head?'head':'body');
+    }
+  }
+  function act(z,name,target,duration,impact){
+    z.action={name,target,duration,impact,age:0,fired:false,x:target.x,z:target.z};
+    z.yaw=angle(z,target);
+    if(name==='Leap'||name==='Ambush'||name==='Charge'){
+      Object.assign(z.action,{yaw:z.yaw,sx:z.x,sz:z.z,length:distance(z,target),launch:name==='Leap'?.34:name==='Charge'?.43:.32});
+    }
+    event('act',z);
+  }
+  function special(z,name,p,cooldown){
+    // Preserve the warning duration and the authored impact frame.
+    z.special=cooldown*difficulty.interval;
+    const {duration,impact}=attacks[name];
+    act(z,name,p,duration,impact);
+  }
+  function resolve(z,a){
+    const tgt=a.target,info=types[z.type];
+    if(z.kit.disarmed||tgt.kind&&!skills.objects.has(tgt))return;
+    if(a.name==='HiveCall'){
+      // Consume a call only once, at the animation's release frame. A stun
+      // during the wind-up can therefore deny this particular reinforcement.
+      const group=hivePhases[z.phase-1].guards;
+      for(let i=0;i<group.length;i++){
+        queue.push({type:codes[group[i]],gate:1+(i+z.phase*2)%(gates.length-1),at:s.clock+.3+i*.42*difficulty.interval});
+      }
+      s.remaining+=group.length;
+      queue.sort((a,b)=>a.at-b.at);event('brood',z);return;
+    }
+    if(a.name==='Quake'){
+      for(const p of party)if(p.hp&&p.height<.62&&inBurst(z,p))hurt(p,58,z);
+      z.coreOpen=2.65;event('quake',z);return;
+    }
+    if(tgt.kind){
+      if(tgt.hp&&distance(tgt,z)<info.reach+(tgt.kind==='wall'?1.75:.45))skills.hitObject(tgt,info.damage,1);
+      return;
+    }
+    if(tgt.team===1){
+      if(tgt.hp&&distance(tgt,z)<info.reach+.45)hit(tgt,z.confuser||me,info.damage*2);
+      return;
+    }
+    if(a.name==='Leap'||a.name==='Ambush'||a.name==='Charge'){
+      const leap=a.name==='Leap';
+      const impact=leap?a:z;
+      // Newly built walls can interrupt a planned jump or a charge.
+      if(leap&&distance(z,a)>1.25)return;
+      if(!leap)a.length=Math.min(a.length,distance(z,{x:a.sx,z:a.sz})+.65);
+      for(const p of party)if(p.hp&&p.height<(leap?.79:1.32)&&threatened(a,p)&&arena.open(impact,p)&&
+        (leap||arena.open({x:a.sx,z:a.sz},p))){
+        hurt(p,leap?29:a.name==='Charge'?55:z.type==='alpha'?46:26,z);
+      }
+      if(a.name==='Charge'){z.coreOpen=2.35;event('crash',z);}
+      else event(leap?'landed':'slice',z);
+    }else if(a.name==='Rupture'){
+      event('rupture',z);
+      for(const p of party)if(p.hp&&inBurst(z,p)&&!reflected(p,'chill')){
+        hurt(p,32,z);p.kit.chillDuration=p.kit.chill=Math.max(p.kit.chill,1.5);
+      }
+    }else if(a.name==='Shriek'||a.name==='Roar'){
+      const howl=a.name==='Roar';
+      if(howl)z.enraged=true;
+      for(const q of s.mobs)if(q.hp&&inBurst(z,q)&&!skills.separated(z,q))q.rage=howl?6:4;
+      if(!howl)for(const p of party)for(const q of [p,p.remote]){
+        if(!p.hp||!q?.kit||!inBurst(z,q)||skills.separated(z,q)||reflected(q,'deaf'))continue;
+        q.kit.deafDuration=q.kit.deaf=Math.max(q.kit.deaf||0,2.6);
+        q.kit.chillDuration=q.kit.chill=Math.max(q.kit.chill||0,1.25);
+      }
+      event('howl',z);
+    }else if(a.name==='GroundSlam'||a.name==='Cleave'){
+      const chop=a.name==='Cleave';
+      event('slam',z);
+      for(const p of party)if(p.height<(chop?1.55:.9)&&inBurst(z,p))hurt(p,chop?58:40,z);
+    }else if(a.name==='AcidSpit'){
+      if(arena.open(z,a))s.pools.push({x:a.x,z:a.z,sx:z.x,sz:z.z,r:2.5,age:0,tick:.78});
+    }else if(tgt.hp&&tgt.height<1.5&&distance(z,tgt)<=info.reach+.4&&arena.open(z,tgt)&&Math.cos(angle(z,tgt)-z.yaw)>.05){
+      hurt(tgt,info.damage+(a.name==='Pounce'?5:0),z);
+    }
+  }
+  function hunt(z,dt){
+    z.special=decay(z.special,dt);z.recover=decay(z.recover,dt);z.flinch=decay(z.flinch,dt);z.stun=decay(z.stun,dt);
+    const k=z.kit;z.rage=decay(z.rage,dt);z.exposed=decay(z.exposed,dt);
+    if(z.type==='hive'){
+      z.coreOpen=decay(z.coreOpen,dt);
+      if(z.action?.name==='Rise'){
+        z.action.age+=dt;
+        if(z.action.age>=z.action.duration){z.action=null;z.recover=.12;}
+        return;
+      }
+    }
+    if(z.type==='alpha'&&!z.enraged&&z.hp<=z.maxHP/2){
+      z.enraged=true;z.exposed=2;z.special=Math.min(z.special,.6);event('enrage',z);
+    }
+    if(k.disarmed||k.flash||k.stun||k.suppressed&&z.action&&attacks[z.action.name]){
+      if(z.action?.name==='Leap'){z.height=0;z.rise=0;arena.separate(z);}
+      if(z.action?.name==='HiveCall'&&!z.action.fired)event('silenced',z);
+      z.action=null;z.combo=false;
+      if(k.flash||k.stun||k.disarmed)return;
+    }
+    if(z.action){
+      const a=z.action;a.age+=dt*(k.slow||k.intoxicated?.5:1);
+      if((a.name==='Leap'||a.name==='Ambush'||a.name==='Charge')&&!a.fired)huntMotion(z,a,arena);
+      if(a.name==='Pounce'&&a.age>.19&&a.age<.61)move(z,a,dt*7.6);
+      if(!a.fired&&a.age>=a.impact){a.fired=true;resolve(z,a);}
+      if(a.age>=a.duration){
+        if(hunter(z))z.exposed=1.35;
+        if(a.name==='Ambush'&&z.enraged){
+          z.combo=!z.combo;
+          if(z.combo)z.special=0;
+        }
+        z.action=null;z.recover=.16;
+      }
+      return;
+    }
+    if(z.recover)return;
+    const nextCall=z.type==='hive'&&hivePhases[z.phase];
+    if(nextCall&&z.hp/z.maxHP<=nextCall.threshold&&!k.suppressed&&!k.jammed){
+      z.phase++;z.enraged=z.phase===hivePhases.length;
+      return special(z,'HiveCall',party.find(p=>p.hp)||me,2.15);
+    }
+    if(!z.target||!z.target.kind&&!z.target.hp||z.target.kind&&!skills.objects.has(z.target)||z.rethink<s.time||z.confused!==!!k.paranoia){
+      z.confused=!!k.paranoia;
+      const cost=p=>distance(z,p)+(arena.open(z,p)?0:4)-(p===z.target?1.6:0);
+      const nearest=list=>list.sort((a,b)=>cost(a)-cost(b))[0];
+      const devices=[...skills.objects].filter(o=>o.owner.hp&&!o.disabled);
+      const lure=devices.find(o=>['footdisc','echo'].includes(o.kind)&&distance(z,o)<10&&!k.deaf);
+      if(k.paranoia)z.confuser=party.find(p=>p.hero==='Amore');
+      const bait=nearest(devices.filter(o=>o.hp&&distance(z,o)<2.4&&['wall','disarm','lock','drone','alarm'].includes(o.kind)));
+      const victim=k.paranoia&&nearest(s.mobs.filter(q=>q.hp&&q!==z&&distance(q,z)<12));
+      z.target=victim||lure||bait||nearest(party.filter(p=>p.hp&&!skills.blocked(z,p)))||nearest(party.filter(p=>p.hp));
+      if(lure&&z.target===lure)perks.signal('lure',lure,z);
+      z.rethink=s.time+.36;
+    }
+    const p=z.target;if(!p)return;
+    const d=distance(z,p),info=types[z.type];
+    const screened=!p.kind&&skills.blocked(z,p);
+    if(arena.open(z,p)||p.kind==='wall'&&d<info.reach+1.4){
+      const roar=z.type==='butcher'&&!z.enraged&&z.hp<=z.maxHP/2;
+      if((!z.special||roar)&&!screened&&!p.kind&&p.team===0&&!k.suppressed&&!k.quicksand&&!k.jammed){
+        if(z.type==='hive'){
+          if(d<=6.3)return special(z,'Quake',p,z.enraged?3.9:5.1);
+          if(d<=16&&arena.open(z,p,.66))return special(z,'Charge',p,z.enraged?3.35:4.3);
+        }
+        if(z.type==='leap'&&d>3.25&&d<10.6&&arena.open(z,p,.32))return special(z,'Leap',p,4.8);
+        if(hunter(z)&&d<(info.boss?8.4:6.2)&&arena.open(z,p,.32)){
+          return special(z,'Ambush',p,info.boss?3.4:4.25);
+        }
+        if(z.type==='spitter'&&d>3&&d<17)return special(z,'AcidSpit',p,4.2);
+        if(z.type==='runner'&&d>2.1&&d<4.35)return special(z,'Pounce',p,4);
+        if(z.type==='brute'&&d<3.4)return special(z,'GroundSlam',p,5);
+        if(z.type==='bloater'&&d<2.9)return special(z,'Rupture',p,4.5);
+        if(z.type==='screamer'&&d<9.7)return special(z,'Shriek',p,6);
+        if(z.type==='butcher'){
+          if(roar)return special(z,'Roar',p,2.1);
+          if(d<4.15)return special(z,'Cleave',p,z.enraged?2.9:4);
+        }
+      }
+      if(d<info.reach+(p.kind==='wall'?1.3:0)){
+        if(p.kind==='echo'||p.kind==='footdisc'){z.recover=.4;return;}
+        const right=z.type!=='butcher'&&random()<.5;
+        const t=({runner:.72,leap:.72,stalker:.72,alpha:.72,brute:1.24,bloater:1.24,butcher:1.24,hive:1.24}[z.type]||.87)*(right?.94:1);
+        act(z,right?'AttackR':'AttackL',p,t,t*.49);return;
+      }
+    }
+    route(z,p,z.speed*pace(z)*(z.rage?1.45:z.enraged?1.2:1)*(screened?(k.deaf?.28:.53):1),dt);
+    if(z.via)z.yaw=angle(z,z.via);
+  }
+  // Only the fire interval and shot animation run faster. A bolt-action rifle
+  // must finish cycling in the same shortened interval, even on the last shot.
+  function weaponStep(dt){
+    const elapsed=dt*(1+.1*me.upgrades.rapid)*rate(me)*(1+perks.value(me,'haste'));
+    me.cooldown=Math.max(0,me.cooldown)-elapsed;
+    if(me.motion.reloading){
+      me.perk.reloadScale??=perks.reloadTime(me);
+      return dt/me.perk.reloadScale;
+    }
+    me.perk.reloadScale=null;
+    return me.bolt||['Fire','AKFire'].includes(me.motion.active)?elapsed:dt;
+  }
+  function tick(dt){
+    if(s.phase!=='wave')return;
+    s.time+=dt;s.clock+=dt;
+    if(s.collapse){
+      s.collapse=decay(s.collapse,dt);
+      for(const z of s.mobs)z.dead-=dt;
+      if(!s.collapse)finish(true);
+      return;
+    }
+    skills.advance(dt);if(s.collapse)return;
+    perks.advance(dt);if(s.collapse)return;
+    ammo.advance(dt);if(s.collapse)return;
+    power(dt);if(s.collapse)return;
+    if(queue.length&&queue[0].at<=s.clock&&s.mobs.filter(z=>z.hp).length<12)add(queue.shift());
+    scan(s,dt,event);
+    for(const p of party){
+      p.guard=decay(p.guard,dt);
+      p.reviver=null;
+    }
+    const helping=s.interact&&me.hp&&nearestDown(me);
+    if(helping)restore(me,helping,dt);
+    const down=party.find(p=>!p.hp&&!p.reviver&&s.time-p.downAt>.7);
+    const rescuer=down&&bots.filter(b=>b.hp).sort((a,b)=>distance(a,down)-distance(b,down))[0];
+    for(const p of bots)if(p.hp&&!s.collapse){
+      const {x,z}=p;
+      bot(p,dt,p===rescuer?down:null);p.travel=distance(p,{x,z});
+    }
+    for(const p of party)if(!p.reviver)p.revive=0;
+    for(const mob of s.mobs){
+      if(mob.hp){
+        const {x,z}=mob;mob.life+=dt;hunt(mob,dt);mob.travel=distance(mob,{x,z});
+        if(dt>0){mob.vx=(mob.x-x)/dt;mob.vz=(mob.z-z)/dt;}
+      }else mob.dead-=dt;
+    }
+    for(const a of s.pools){
+      if(skills.intercept(a)){a.age=4;continue;}
+      a.age+=dt;
+      if(a.age>=a.tick){
+        a.tick+=.5;
+        for(const p of party)if(distance(p,a)<=a.r&&arena.open(p,a))hurt(p,9,a);
+      }
+    }
+    s.pools=s.pools.filter(a=>a.age<3.2);
+    for(let i=s.mobs.length-1;i>=0;i--){
+      const z=s.mobs[i];
+      if(!z.hp&&z.dead<=0){s.mobs.splice(i,1);units.splice(units.indexOf(z),1);event('remove',z);}
+    }
+    if(!party.some(p=>p.hp))finish(false);
+    else if(!s.remaining&&!s.collapse)finish(true);
+  }
+  return Object.assign(s,{nextStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,weaponStep,tick,nearestDown});
+}

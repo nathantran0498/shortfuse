@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DefuseMatch} from '../rounds.js';
-import {applyDamage,clearArmor,freshGun,newAccount,offer,purchase,pickup,takeGun,refundPrice,refundItem} from '../loadout.js';
-import {beginRound} from '../scoreboard.js';
-import {buyForBot} from '../bot-ai.js';
+import {DefuseMatch} from '../src/modes/pvp/rounds.js';
+import {applyDamage,clearArmor,freshGun,newAccount,offer,purchase,pickup,takeGun,refundPrice,refundItem} from '../src/weapons/loadout.js';
+import {beginRound} from '../src/ui/scoreboard.js';
+import {buyForBot} from '../src/bots/bot-ai.js';
 
 function account(cash) {
   const p={...newAccount(),cash,hp:100};
