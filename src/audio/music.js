@@ -1,3 +1,4 @@
+import {playerStorage} from '../cloud/storage.js';
 import {readOptions} from '../core/controls.js';
 // The lobby and draft are separate pages. Only the preference crosses navigation.
 const preference='shortfuse.music';
@@ -20,8 +21,8 @@ export function menuMusic(parent,name) {
   const options={signal:events.signal};
   function settings() {
     try {
-      enabled=localStorage.getItem(preference)!=='off';
-      level=Math.min(1,Math.max(0,Number(localStorage.getItem('shortfuse.volume')??65)/100))*readOptions().musicLevel/100;
+      enabled=playerStorage.getItem(preference)!=='off';
+      level=Math.min(1,Math.max(0,Number(playerStorage.getItem('shortfuse.volume')??65)/100))*readOptions().musicLevel/100;
     } catch {}
     sync();
   }
@@ -55,7 +56,7 @@ export function menuMusic(parent,name) {
   }
   button.onclick=()=>{
     enabled=!enabled;
-    try {localStorage.setItem(preference,enabled?'on':'off');} catch {}
+    try {playerStorage.setItem(preference,enabled?'on':'off');} catch {}
     sync();
   };
   for(const event of ['pointerdown','keydown']) window.addEventListener(event,resume,options);

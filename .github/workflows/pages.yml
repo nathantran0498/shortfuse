@@ -30,6 +30,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+        env:
+          SHORTFUSE_CLOUD: ${{ vars.SHORTFUSE_CLOUD }}
       - id: digest
         run: echo "homepage=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3

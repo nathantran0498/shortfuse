@@ -1,3 +1,5 @@
+import {campaignKey,cleanProgress,progress} from './campaign-progress.js';
+import {playerStorage,commit,uid} from '../cloud/storage.js';
 import {optionsKey,cleanOptions,readOptions} from './controls.js';
 import {walletKey,readWallet,newWallet,validateWallet} from '../weapons/skin-choice.js';
 import {rankMatch} from '../ui/scoreboard.js';
@@ -38,7 +40,7 @@ function validateRank(profile) {
 }
 export function currentRank() {
   try {
-    const profile=validateRank(JSON.parse(localStorage.getItem(rankKey)));
+    const profile=validateRank(JSON.parse(playerStorage.getItem(rankKey)));
     if(profile.season===season()) return profile;
   } catch {}
   return freshRank();
@@ -57,7 +59,7 @@ function playerRow({hero,name,team,stats,combat}) {
   };
 }
 
-function matchRecord({time,map,rounds,scores,viewer,roster,ranked}) {
+export function matchRecord({time,map,rounds,scores,viewer,roster,ranked}) {
   check(typeof map==='string' && Object.hasOwn(maps,map));
   const tdm=map==='port',size=tdm?3:5;
   check(Array.isArray(roster) && roster.length===size*2);
@@ -87,7 +89,7 @@ function validateHistory(list) {
   return matches.sort((a,b)=>b.time-a.time);
 }
 export function recentMatches() {
-  return validateHistory(JSON.parse(localStorage.getItem(historyKey)??'[]'));
+  return validateHistory(JSON.parse(playerStorage.getItem(historyKey)??'[]'));
 }
 
 export function baseCoins(map,ranked,scores,team) {
@@ -102,6 +104,13 @@ export function mvpCoins(viewer,standings,scores) {
   return scores[team]>scores[1-team]?25:10;
 }
 
+export function matchCoins(match) {
+  const me=match.roster[match.viewer],standings=rankMatch(match.roster,match.rounds);
+  const {acs}=standings.find(row=>row.p===me);
+  const combatCoins=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
+  return combatCoins+baseCoins(match.map,match.ranked,match.scores,me.team)+mvpCoins(me,standings,match.scores);
+}
+
 // Called once on entry to the final results, never while browsing archived boards.
 export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const history=recentMatches();
@@ -110,62 +119,44 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const match=matchRecord({time,map,rounds,scores,viewer:roster.indexOf(viewer),roster,ranked});
   history.unshift(match);
   const wallet=readWallet();
-  const me=match.roster[match.viewer],standings=rankMatch(match.roster,match.rounds);
-  const {acs}=standings.find(row=>row.p===me);
-  const combatCoins=Math.max(1,Math.round(acs*(match.ranked ? .125 : .05)));
-  const reward=combatCoins+baseCoins(map,match.ranked,scores,me.team)+mvpCoins(me,standings,scores);
+  const reward=matchCoins(match);
   wallet.coins+=reward;
-  writeEntries([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
+  commit([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],
-    [walletKey,JSON.stringify(validateWallet(wallet))]]);
+    [walletKey,JSON.stringify(validateWallet(wallet))]],{type:'match',match});
   return reward;
 }
 
 export function exportSave() {
   const settings={
-    volume:Number(localStorage.getItem('shortfuse.volume')??65),
-    mouse:Number(localStorage.getItem('shortfuse.mouse')??100),
-    music:localStorage.getItem('shortfuse.music')!=='off'
+    volume:Number(playerStorage.getItem('shortfuse.volume')??65),
+    mouse:Number(playerStorage.getItem('shortfuse.mouse')??100),
+    music:playerStorage.getItem('shortfuse.music')!=='off'
   };
-  if(localStorage.getItem(optionsKey)) settings.controls=readOptions();
-  const ranked=currentRank();
-  return JSON.stringify({game:'Shortfuse',version:2,...(ranked.games?{ranked}:{}),wallet:readWallet(),name:nameOf(savedName()),settings,history:recentMatches()});
+  if(playerStorage.getItem(optionsKey)) settings.controls=readOptions();
+  const ranked=currentRank(),outbreak=progress();
+  return JSON.stringify({game:'Shortfuse',version:2,...(Object.keys(outbreak).length?{outbreak}:{}),...(ranked.games?{ranked}:{}),wallet:readWallet(),name:nameOf(savedName()),settings,history:recentMatches()});
 }
 export function parseSave(text) {
   const data=JSON.parse(text);
   check(data?.game==='Shortfuse' && [1,2].includes(data.version));
   const {mouse,volume,music}=data.settings;
   check(typeof music==='boolean' && mouse%5===0);
-  return {...(data.ranked!==undefined?{ranked:validateRank(data.ranked)}:{}),wallet:data.version===1?newWallet():validateWallet(data.wallet),name:nameOf(data.name),history:validateHistory(data.history),
+  return {...(data.outbreak?{outbreak:cleanProgress(data.outbreak)}:{}),...(data.ranked!==undefined?{ranked:validateRank(data.ranked)}:{}),wallet:data.version===1?newWallet():validateWallet(data.wallet),name:nameOf(data.name),history:validateHistory(data.history),
     settings:{mouse:integer(mouse,10,300),volume:integer(volume,0,100),music,
       ...(data.settings.controls?{controls:cleanOptions(data.settings.controls)}:{})}};
 }
-export function restoreSave({name,history,settings,wallet,ranked}) {
-  writeEntries([
+export function saveEntries({name,history,settings,wallet,ranked,outbreak}) {
+  return [
     [rankKey,JSON.stringify(validateRank(ranked??freshRank()))],
     [walletKey,JSON.stringify(validateWallet(wallet))],
     [historyKey,JSON.stringify(history)],['shortfuse.mouse',String(settings.mouse)],
     ['shortfuse.volume',String(settings.volume)],['shortfuse.music',settings.music?'on':'off'],
     ...(settings.controls?[[optionsKey,JSON.stringify(cleanOptions(settings.controls))]]:[]),
-    ['shortfuse.name',name]
-  ]);
+    [campaignKey,JSON.stringify(outbreak??{})],['shortfuse.name',name]
+  ];
 }
-
-function writeEntries(entries) {
-  const old=entries.map(([key])=>localStorage.getItem(key));
-  let written=0;
-  try {
-    for(const [key,value] of entries) {
-      localStorage.setItem(key,value);
-      written++;
-    }
-  } catch(error) {
-    // Keep history, rewards and restored profiles consistent on quota errors.
-    while(written>0) {
-      const i=--written,key=entries[i][0];
-      if(old[i]===null) localStorage.removeItem(key);
-      else localStorage.setItem(key,old[i]);
-    }
-    throw error;
-  }
+export function restoreSave(save) {
+  if(uid)throw Error('Chỉ nhập tệp save vào hồ sơ khách.');
+  commit(saveEntries(save));
 }

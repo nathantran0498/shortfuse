@@ -1,3 +1,4 @@
+import {recordWave} from '../../core/campaign-progress.js';
 import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
 import {loadModel,armModel} from '../../core/game-assets.js';
@@ -269,6 +270,7 @@ function respond(kind,p,q,amount,zone){
       previous=performance.now();
       // Bank a completed campaign even if the player exits during the countdown.
       if(game.wavePlan.final)settleScenario(game);
+      else try{recordWave(game);}catch{hud.notify('Chưa lưu được tiến trình chiến dịch.');}
       hud.announce('');
       $('waveResult').textContent='Wave '+game.cleared+' completed!';
       $('waveNext').textContent=game.cleared===game.stage.waves.length?'Xem tổng kết':'Mở cửa hàng';

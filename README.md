@@ -390,3 +390,7 @@ Mở [trang xem tay](./hands.html) qua máy chủ web để thử từng ngón, 
 - `assets/models/Hands-Base.glb` chứa hai tay mở, mỗi bên có 21 xương đã gắn trọng số. Dùng mẫu này để thiết kế tay mới.
 - `assets/models/Hands.glb` chứa rig góc nhìn thứ nhất với USP, dao và các hoạt ảnh tương ứng.
 - Hai mẫu dùng cùng tên xương và có tư thế gốc khác nhau. Khi đổi mẫu, căn lại tư thế cầm trước khi chuyển hoạt ảnh.
+
+## Shortfuse ID
+
+Đăng nhập email hoặc Google, đồng bộ hồ sơ bằng Firebase Authentication và Cloudflare Workers + D1. Game giữ chế độ khách khi chưa cấu hình. Xem [hướng dẫn kết nối và kiểm tra](docs/online.md). Chạy `npm run cloud:package` để tạo gói cài đặt trong `dist-cloud/`.

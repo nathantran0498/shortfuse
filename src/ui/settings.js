@@ -1,9 +1,10 @@
+import {playerStorage} from '../cloud/storage.js';
 import {campaignName} from '../core/game-labels.js';
 import {fullscreenControls} from '../core/game-keyboard.js';
 import {groups,controls,limits,optionsKey,readOptions,keyLabel,rebind,resetKeys,defaultSight} from '../core/controls.js';
 
 function read(key,initial) {
-  try {return localStorage.getItem('shortfuse.'+key)??initial;} catch {return initial;}
+  try {return playerStorage.getItem('shortfuse.'+key)??initial;} catch {return initial;}
 }
 function preferences() {
   const number=(key,initial,max,min=0)=>Math.max(min,Math.min(max,Number(read(key,initial))));
@@ -88,8 +89,8 @@ export function createSettings({menu,reticle,audio,onMusic}={}) {
   }
   function save() {
     try {
-      localStorage.setItem(optionsKey,JSON.stringify(controls));
-      for(const key of ['volume','mouse','music']) localStorage.setItem('shortfuse.'+key,key==='music'?prefs.music?'on':'off':prefs[key]);
+      playerStorage.setItem(optionsKey,JSON.stringify(controls));
+      for(const key of ['volume','mouse','music']) playerStorage.setItem('shortfuse.'+key,key==='music'?prefs.music?'on':'off':prefs[key]);
       status.textContent='Đã lưu';
     } catch {status.textContent='Chỉ áp dụng lần này';}
     sync();mix();

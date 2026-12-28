@@ -1,0 +1,139 @@
+import {uid,accountKey,cacheKey,activeUser,writeCache,readCache} from './storage.js';
+import {workerURL} from './config.js';
+import {parseSave,saveEntries} from '../core/player-save.js';
+
+export const firebase=()=>import('./firebase.js');
+export async function request(user,method='GET',data){
+  if(!user?.emailVerified)throw Error('auth');
+  const token=await user.getIdToken();
+  const response=await fetch(workerURL+'/v1/save',{
+    method,cache:'no-store',redirect:'error',credentials:'omit',
+    headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},
+    body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)
+  });
+  if(!response.ok)throw Error(({401:'auth',403:'forbidden',409:'conflict',422:'invalid'})[response.status]||'offline');
+  const result=await response.json();
+  if(!Number.isSafeInteger(result.revision)||result.revision<0)throw Error('invalid');
+  if(result.revision)result.save=parseSave(JSON.stringify(result.save));
+  return result;
+}
+function cache(result){
+  return {revision:result.revision,updatedAt:result.updatedAt,queue:[],values:Object.fromEntries(saveEntries(result.save))};
+}
+export function activate(user,result){
+  if(!result.save)throw Error('invalid');
+  // Pending actions survive interrupted logout and can only be retried by the same UID.
+  const before=readCache(user.uid);
+  if(!before?.queue.length)writeCache(user.uid,cache(result));
+  localStorage.setItem(accountKey,user.uid);
+}
+export async function disconnect(){
+  const client=await firebase();
+  await client.logout();
+  if(uid && activeUser()===uid){
+    if(!readCache()?.queue.length)localStorage.removeItem(cacheKey(uid));
+    localStorage.removeItem(accountKey);
+  }
+}
+async function owner(){
+  const user=await (await firebase()).current();
+  if(!uid||activeUser()!==uid||user?.uid!==uid)throw Error('auth');
+  return user;
+}
+export async function takeRemote(){
+  const user=await owner(),result=await request(user);
+  if(!result.save || activeUser()!==uid)throw Error('invalid');
+  writeCache(uid,cache(result));
+}
+export function nextPacket(state){
+  if(!state.queue.length)return;
+  if(!state.flight){
+    let count=0,bytes=0;
+    const encoder=new TextEncoder();
+    for(const cmd of state.queue){
+      bytes+=encoder.encode(JSON.stringify(cmd)).length+1;
+      if(count>=128||bytes>220000)break;
+      count++;
+    }
+    if(!count)throw Error('invalid');
+    state.flight={batch:crypto.randomUUID(),count};
+  }
+  return {batch:state.flight.batch,revision:state.revision,commands:state.queue.slice(0,state.flight.count)};
+}
+export function acknowledge(state,packet,result){
+  if(state.flight?.batch!==packet.batch || state.revision!==packet.revision)return state;
+  if(result.revision!==state.revision+1)throw Error('conflict');
+  const queue=state.queue.slice(state.flight.count);
+  return queue.length?{revision:result.revision,updatedAt:result.updatedAt,values:state.values,queue}:cache(result);
+}
+
+let timer,running,locked=false;
+export let status=uid?'loading':'guest';
+function report(value){
+  status=value;
+  window.dispatchEvent(new CustomEvent('shortfuse:status',{detail:value}));
+}
+async function perform(pull){
+  const user=await owner();
+  if(pull&&!readCache().queue.length){
+    const remote=await request(user);
+    const local=readCache();
+    if(activeUser()!==uid)return;
+    if(!remote.save||remote.revision<local.revision)throw Error('conflict');
+    if(remote.revision>local.revision&&!local.queue.length){
+      writeCache(uid,cache(remote));
+      window.dispatchEvent(new Event('shortfuse:refresh'));
+    }
+  }
+  while(activeUser()===uid){
+    const state=readCache(),packet=nextPacket(state);
+    if(!packet)return;
+    writeCache(uid,state);
+    const result=await request(user,'PATCH',packet);
+    if(activeUser()!==uid)return;
+    const latest=readCache(),next=acknowledge(latest,packet,result);
+    writeCache(uid,next);
+    if(next.values!==latest.values && Object.entries(next.values).some(([key,value])=>latest.values[key]!==value))
+      window.dispatchEvent(new Event('shortfuse:refresh'));
+  }
+}
+export function sync(pull=false){
+  if(!uid||locked)return Promise.resolve(false);
+  if(running)return running;
+  clearTimeout(timer);
+  report('saving');
+  const run=()=>perform(pull);
+  running=(navigator.locks?navigator.locks.request(cacheKey(uid),run):run()).then(()=>{
+    if(activeUser()!==uid)return false;
+    report('saved');
+    return true;
+  }).catch(error=>{
+    const reason=error.message;
+    locked=['conflict','invalid'].includes(reason);
+    report(locked||['auth','forbidden'].includes(reason)?reason:'offline');
+    if(!locked && status==='offline'){
+      clearTimeout(timer);
+      timer=setTimeout(()=>sync(pull),30000);
+    }
+    return false;
+  }).finally(()=>{running=null;});
+  return running;
+}
+export function startSync(){
+  if(!uid)return;
+  window.addEventListener('shortfuse:pending',event=>{
+    if(locked)return;
+    report('pending');
+    clearTimeout(timer);
+    // Batch mission counters, but send a final result or purchase immediately.
+    const wait=['match','campaign','buy','wave'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
+    timer=setTimeout(()=>sync(),wait);
+  });
+  window.addEventListener('online',()=>sync(true));
+  window.addEventListener('pageshow',e=>{if(e.persisted)sync(true);});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(readCache()?.queue.length)sync();}
+    else if(document.getElementById('welcome'))sync(true);
+  });
+  sync(true);
+}

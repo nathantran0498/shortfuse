@@ -1,3 +1,4 @@
+import {playerStorage} from '../cloud/storage.js';
 import {campaignName} from './game-labels.js';
 
 // Action IDs match the original input codes so movement, abilities and the
@@ -41,7 +42,7 @@ export function cleanOptions(data) {
   return result;
 }
 export function readOptions() {
-  try {return cleanOptions(JSON.parse(localStorage.getItem(optionsKey)));} catch {return cleanOptions();}
+  try {return cleanOptions(JSON.parse(playerStorage.getItem(optionsKey)));} catch {return cleanOptions();}
 }
 export const controls=readOptions();
 export const keyLabel=action=>displayKey(controls.bindings[action]||action);

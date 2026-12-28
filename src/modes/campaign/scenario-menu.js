@@ -1,3 +1,4 @@
+import '../../cloud/start.js';
 import {difficulties,stages} from './scenario-stages.js';
 import {campaignRoute,outbreakURL} from './scenario-route.js';
 

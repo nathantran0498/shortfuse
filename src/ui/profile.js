@@ -1,10 +1,11 @@
+import {playerStorage} from '../cloud/storage.js';
 const profileKey='shortfuse.name', poolKey='shortfuse.bots';
 const memory=new Map();
 function read(key) {
-  try {return localStorage.getItem(key);} catch {return memory.get(key);}
+  try {return playerStorage.getItem(key);} catch {return memory.get(key);}
 }
 function save(key,value) {
-  try {localStorage.setItem(key,value);} catch {memory.set(key,value);}
+  try {playerStorage.setItem(key,value);} catch {memory.set(key,value);}
 }
 
 export function cleanName(value) {

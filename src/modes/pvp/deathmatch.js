@@ -1,3 +1,4 @@
+import '../../cloud/start.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {noteRelease} from '../../bots/teamplay.js';
 import {personality,adjustConfidence,clearMatchAI} from '../../bots/bot-profile.js';

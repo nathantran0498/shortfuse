@@ -1,3 +1,4 @@
+import {playerStorage,commit} from '../cloud/storage.js';
 import {validateMissions} from '../core/missions.js';
 
 // Account cosmetics use a separate balance from the buy phase. Keep the
@@ -50,18 +51,21 @@ export function validateWallet(wallet) {
     ...(wallet.missions===undefined?{}:{missions:validateMissions(wallet.missions)})};
 }
 export function readWallet() {
-  const data=localStorage.getItem(walletKey);
+  const data=playerStorage.getItem(walletKey);
   return data===null?newWallet():validateWallet(JSON.parse(data));
 }
 export function hasGoldsmith(item=goldsmith) {
   try {return equippedIds(readWallet()).includes(item.id);}
   catch {return false;}
 }
-function equip(wallet,item,active) {
+export function equipSkin(wallet,item,active) {
   const ids=equippedIds(wallet).filter(id=>itemFor(id).weapon!==item.weapon);
   if(active) ids.push(item.id);
   wallet.equipped=ids.length>1?ids:ids[0]??null;
-  localStorage.setItem(walletKey,JSON.stringify(wallet));
+}
+function equip(wallet,item,active,type='equip') {
+  equipSkin(wallet,item,active);
+  commit([[walletKey,JSON.stringify(wallet)]],{type,id:item.id,active});
   return true;
 }
 export function selectGoldsmith(active,item=goldsmith) {
@@ -76,5 +80,5 @@ export function buyGoldsmith(item=goldsmith) {
   if(!finishes.includes(item) || wallet.owned.includes(item.id) || wallet.coins<item.price) return false;
   wallet.coins-=item.price;
   wallet.owned.push(item.id);
-  return equip(wallet,item,true);
+  return equip(wallet,item,true,'buy');
 }

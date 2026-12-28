@@ -1,17 +1,18 @@
+import {commit} from '../cloud/storage.js';
 import {readWallet,walletKey,validateWallet} from '../weapons/skin-choice.js';
 import {advanceMission,newMissions,missions} from './missions.js';
 
 // A single storage write credits the reward and replaces the completed card.
 // Re-read at each event so purchases and other wallet updates are preserved.
-function save(wallet) {
-  localStorage.setItem(walletKey,JSON.stringify(validateWallet(wallet)));
+function save(wallet,event) {
+  commit([[walletKey,JSON.stringify(validateWallet(wallet))]],event);
 }
 
 export function currentMissions() {
   const wallet=readWallet();
   if(!wallet.missions) {
     wallet.missions=newMissions();
-    save(wallet);
+    save(wallet,{type:'initMissions'});
   }
   return wallet.missions;
 }
@@ -26,9 +27,10 @@ export function trackMissions(notify) {
       const fresh=!wallet.missions;
       wallet.missions??=newMissions();
       if(!fresh && !wallet.missions.some(task=>task.id===id)) return;
-      const reward=advanceMission(wallet.missions,id,amount);
+      const roll=Math.random();
+      const reward=advanceMission(wallet.missions,id,amount,()=>roll);
       wallet.coins+=reward;
-      save(wallet);
+      save(wallet,{type:'mission',id,amount,roll});
       if(reward) {
         completed.push(id);
         notify(missions[id].label+' hoàn thành · +'+reward+' xu');

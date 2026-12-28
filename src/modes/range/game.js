@@ -1,3 +1,4 @@
+import '../../cloud/start.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';

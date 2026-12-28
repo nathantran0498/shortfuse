@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Shortfuse ID · Kết nối</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07141d;color:#f6f3df;font:16px/1.55 system-ui,sans-serif}
+main{width:min(780px,92%);margin:48px auto 80px}section{padding:clamp(16px,4vw,30px);margin:16px 0;background:#102430;border:1px solid #28404f;border-radius:12px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15;letter-spacing:-.04em;font-style:italic;margin:.25em 0}h2{font-size:1.24rem;margin:0 0 10px}b,a{color:#ffa665}a{font-weight:650}p{margin:8px 0 16px;color:#c4d6df}
+code,pre{color:#8febdf}input,textarea,pre{display:block;padding:12px;width:100%;background:#06131d;border-radius:6px;border:1px solid #395364;color:#ddf9f3;font:14px/1.5 monospace;margin:6px 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+button{border:none;border-radius:6px;padding:12px 16px;color:#101c22;background:#ff994f;font:700 14px system-ui;cursor:pointer;margin:4px 6px 4px 0}button:hover{background:#ffc397}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #72ddd1}label{font-weight:650;font-size:14px}#message{color:#ffbb84;font-size:14px}details{margin-bottom:10px}summary{cursor:pointer;color:#9ce2dc}small{font-size:14px;color:#bbd0da}
+</style>
+<main>
+<b>SHORTFUSE &nbsp; / &nbsp; TÀI KHOẢN</b><h1>Kết nối hồ sơ online</h1>
+<p>Trang này hoạt động trên máy của bạn. Chỉ dán cấu hình Web công khai. Giữ kín mật khẩu, token, khóa riêng và tệp service account.</p>
+<section><h2>01 &nbsp; Tạo ứng dụng Web</h2>
+<p>Trong <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>, tạo dự án Spark và thêm Web app. Bật Email/Password cùng Google trong Authentication. Thêm <code>nathantran0498.github.io</code> vào Authorized domains.</p>
+<label>Cấu hình firebaseConfig của Web app<textarea id="fb" rows="6" autocomplete="off" spellcheck="false" placeholder="Dán đoạn const firebaseConfig = { ... } ở đây"></textarea></label>
+<small id="project"></small></section>
+<section><h2>02 &nbsp; Tạo bảng và triển khai Worker</h2>
+<p>Ở <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, tạo D1 tên <code>shortfuse</code>. Vào Console và chạy SQL. Sau đó tạo Worker <code>shortfuse-save</code>, chọn Edit code, thay mã mẫu bằng mã Worker và Deploy.</p>
+<button data-copy="sql">Sao chép SQL</button><button data-copy="worker">Sao chép mã Worker</button>
+<details><summary>Xem SQL và mã Worker</summary><textarea id="sql" readonly rows="7"></textarea><textarea id="worker" readonly rows="4"></textarea></details>
+<p>Thêm binding D1 tên <code>DB</code> trỏ tới <code>shortfuse</code>. Tạo ba biến Text trong Settings → Variables and Secrets rồi triển khai lại.</p>
+<pre id="vars"></pre>
+<small>Đổi true thành false để chặn nhập tiến trình khách tự chỉnh sửa. Chỉ có thể nhập khi tạo hồ sơ lần đầu.</small>
+<p>Mở địa chỉ Worker kèm <code>/health</code> để kiểm tra kết quả ok và projectId. Dán địa chỉ gốc vào ô sau.</p>
+<label>Địa chỉ Worker<input id="url" type="url" placeholder="https://shortfuse-save.ten-cua-ban.workers.dev" autocomplete="off"></label></section>
+<section><h2>03 &nbsp; Bật tính năng trên GitHub</h2>
+<p>Vào <a href="https://github.com/nathantran0498/shortfuse/settings/variables/actions" target="_blank" rel="noreferrer">Actions → Variables</a>, chọn New repository variable. Đặt tên <code>SHORTFUSE_CLOUD</code> và dùng giá trị JSON bên dưới.</p>
+<textarea id="output" rows="7" readonly placeholder="Cấu hình xuất hiện khi nhập đủ thông tin"></textarea>
+<p role="status" id="message"></p>
+<button data-copy="output">Sao chép JSON</button>
+<p>Khi main đã có mã Shortfuse ID, chạy lại <a href="https://github.com/nathantran0498/shortfuse/actions/workflows/pages.yml" target="_blank" rel="noreferrer">Shortfuse Pages</a> bằng Run workflow. Đăng nhập trên hai trình duyệt để kiểm tra đồng bộ.</p>
+</section>
+<small>Chi tiết, xử lý lỗi và cách giữ lại hồ sơ khách có trong KET-NOI.md đi kèm.</small>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+el('sql').value=__SCHEMA__;
+el('worker').value=__WORKER__;
+function render(){
+  const raw=el('fb').value,config={};
+  const secret=/private_key|service_account|BEGIN PRIVATE KEY/i.test(raw);
+  if(!secret)for(const key of ['apiKey','authDomain','projectId','appId']){
+    config[key]=raw.match(new RegExp('["\x27]?'+key+'["\x27]?\\s*:\\s*["\x27]([^"\x27]+)["\x27]'))?.[1]||'';
+  }
+  config.workerURL=el('url').value.trim().replace(/\/health\/?$/,'');
+  el('vars').textContent='FIREBASE_PROJECT_ID = '+(config.projectId||'projectId của Web app')+'\nALLOWED_ORIGINS = https://nathantran0498.github.io\nALLOW_GUEST_IMPORT = true';
+  el('output').value='';
+  el('project').textContent=secret?'Hãy xóa khóa riêng. Chỉ cần firebaseConfig của ứng dụng Web.':config.projectId?'Đã đọc dự án '+config.projectId:'';
+  el('message').textContent='';
+  if(!raw||!config.workerURL||secret)return;
+  try{
+    __CHECK__;
+    el('output').value=JSON.stringify(config,null,2);
+  }catch{el('message').textContent='Kiểm tra bốn giá trị Firebase và URL gốc của Worker.';}
+}
+el('fb').oninput=el('url').oninput=render;
+render();
+for(const button of document.querySelectorAll('[data-copy]')){
+  button.onclick=async()=>{
+    const field=el(button.dataset.copy),label=button.textContent;
+    if(!field.value){el('message').textContent='Hãy nhập đủ thông tin ở bước 1 và 2.';return;}
+    try{await navigator.clipboard.writeText(field.value);button.textContent='Đã sao chép';}
+    catch{if(field.closest('details'))field.closest('details').open=true;field.select();button.textContent='Nhấn Ctrl+C hoặc ⌘C';}
+    setTimeout(()=>button.textContent=label,2200);
+  };
+}
+</script></html>

@@ -41,11 +41,12 @@ test('PvE places 1–4 use individual damage rounded once, with no duplicate pay
     assert.equal(settleScenario(s),reward);
     assert.deepEqual(s.party,before);
     assert.deepEqual(readWallet(),{...wallet,coins});
-    assert.deepEqual(writes,Array(place).fill(walletKey));
+    assert.deepEqual(writes,Array(place).fill([walletKey,'shortfuse.outbreak']).flat());
   }
   const save=parseSave(exportSave());
   assert.deepEqual(save.wallet,{...wallet,coins});
   assert.deepEqual(save.history,[]);
+  assert.deepEqual(save.outbreak.normal,{wave:16,wins:4});
 });
 
 test('Damage ties use kills, saves then original slot',t=>{
@@ -92,7 +93,7 @@ test('Pay only on the last clear after all 16 waves, never at the boss hit or in
       assert.equal(settleScenario(s),reward);
     }
     assert(rewards.every(r=>r===null));
-    assert.equal(writes.length,start===1?1:0);
+    assert.equal(writes.length,start===1?2:0);
   }
 });
 
@@ -118,5 +119,5 @@ test('Failed saves preserve the wallet and can be retried once storage recovers'
   storage.setItem=write;
   assert.equal(settleScenario(s).balance,wallet.coins+75);
   assert.equal(settleScenario(s).balance,wallet.coins+75);
-  assert.deepEqual(writes,[walletKey]);
+  assert.deepEqual(writes,[walletKey,'shortfuse.outbreak']);
 });

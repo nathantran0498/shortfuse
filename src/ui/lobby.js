@@ -1,3 +1,7 @@
+import '../cloud/start.js';
+import {configured} from '../cloud/config.js';
+import {uid,cacheKey} from '../cloud/storage.js';
+import {setupAccount} from './account.js';
 import {showCollection} from './collection.js';
 import {updateWallet} from './storefront.js';
 import {missionPanel} from './mission-panel.js';
@@ -26,10 +30,16 @@ function welcome(edit=false) {
   el('welcome').hidden=false;
   el('editor').hidden=returning;
   input.disabled=returning;
+  if(configured){
+    el('uploadSave').hidden=!!uid;
+    el('online').hidden=edit;
+    el('editor').querySelector('p').textContent=uid?'Tên này sẽ được đồng bộ với tài khoản.':'Chơi khách · Tên và tiến trình được lưu trên trình duyệt này.';
+  }
   el('edit').hidden=!returning;
   el('greeting').textContent=returning?'Chào mừng trở lại':'Hồ sơ người chơi';
   el('headline').textContent=returning?name:edit?'Đổi tên':'Bạn tên gì?';
   el('enter').textContent=returning?'Tiếp tục':edit?'Lưu tên':'Vào sảnh';
+  if(configured && !uid && !edit)el('enter').textContent=returning?'Tiếp tục chơi khách':'Chơi khách';
   if(returning) el('enter').focus();
   else {input.value=name;input.select();}
 }
@@ -39,7 +49,7 @@ function enter(name) {
     nav.append(el('downloadSave'));
   }
   el('profile').textContent=name;
-  el('profile').setAttribute('aria-label','Đổi tên '+name);
+  el('profile').setAttribute('aria-label',(configured?'Tài khoản ':'Đổi tên ')+name);
   nav.hidden=false;
   el('welcome').hidden=true;
   selectMode();
@@ -51,7 +61,15 @@ setupSaves(name=>{
   history.replaceState(null,'','#modes');
   enter(name);
 });
-el('edit').onclick=el('profile').onclick=()=>welcome(true);
+el('edit').onclick=()=>welcome(true);
+el('profile').onclick=configured?setupAccount(()=>welcome(true)):el('edit').onclick;
+function refreshProfile(){
+  music?.settings();
+  if(nav.hidden && !el('editor').hidden)return;
+  if(nav.hidden)welcome();
+  else enter(savedName());
+}
+window.addEventListener('shortfuse:refresh',refreshProfile);
 el('welcome').onsubmit=event=>{
   event.preventDefault();
   const name=input.disabled?savedName():confirm();
@@ -127,7 +145,8 @@ el('collection').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',selectMode);
 window.addEventListener('storage',event=>{
-  if(event.key===walletKey || event.key===null) selectMode();
+  if(uid && event.key===cacheKey(uid))refreshProfile();
+  else if(!uid && (event.key===walletKey || event.key===null)) selectMode();
 });
 window.addEventListener('pageshow',event=>{if(event.persisted) selectMode();});
 if(location.hash && savedName()) enter(savedName());

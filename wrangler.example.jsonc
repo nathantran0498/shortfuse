@@ -1,0 +1,19 @@
+{
+  "name": "shortfuse-save",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "replace-with-project-id",
+    "ALLOWED_ORIGINS": "https://nathantran0498.github.io",
+    "ALLOW_GUEST_IMPORT": "true"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shortfuse",
+      "database_id": "replace-with-d1-id",
+      "migrations_dir": "worker/migrations"
+    }
+  ]
+}

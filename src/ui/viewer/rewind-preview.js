@@ -1,3 +1,4 @@
+import {playerStorage} from '../../cloud/storage.js';
 import {bindWeaponCues,synthesize} from '../../audio/weapon-audio.js';
 import {orreryDial} from '../../weapons/orrery.js';
 import {rewindMeter} from '../../weapons/rewind-meter.js';
@@ -11,7 +12,7 @@ export function rewindPreview(id='bm93r') {
   };
   const samples=new Map();
   let context,volume=.65;
-  try { volume=Math.min(1,Math.max(0,Number(localStorage.getItem('shortfuse.volume')??65)/100)); } catch {}
+  try { volume=Math.min(1,Math.max(0,Number(playerStorage.getItem('shortfuse.volume')??65)/100)); } catch {}
   function unlock() {
     if(!window.AudioContext || !volume || !controls.effects) return;
     context??=new AudioContext();

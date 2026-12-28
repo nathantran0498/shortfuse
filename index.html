@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./styles/storefront.css">
   <link rel="stylesheet" href="./styles/play.css">
   <link rel="stylesheet" href="./styles/missions.css">
+  <link rel="stylesheet" href="./styles/account.css">
   <link rel="preload" href="assets/textures/squad.webp" as="image">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -44,6 +45,43 @@
       </button>
     </nav>
   </header>
+  <button type="button" id="syncNotice" role="status" hidden></button>
+  <dialog id="account" aria-labelledby="accountTitle">
+    <button type="button" id="accountClose" aria-label="Đóng">×</button>
+    <div class="eyebrow">Shortfuse ID</div>
+    <h2 id="accountTitle">Đăng nhập</h2>
+    <p id="accountNote"></p>
+    <form id="credentials">
+      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label id="passwordLabel">Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">Đăng nhập</button>
+      <button type="button" id="googleLogin"><svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="#4285f4" d="M12 12h9a9 9 0 0 1-3 6.7"/><path stroke="#34a853" d="M18 18.7A9 9 0 0 1 4 16"/><path stroke="#fbbc05" d="M4 16a9 9 0 0 1 0-8"/><path stroke="#ea4335" d="M4 8a9 9 0 0 1 14-2.7"/></svg>Tiếp tục với Google</button>
+      <div class="authLinks"><button id="toggleLogin" type="button">Tạo tài khoản</button><button id="forgot" type="button">Quên mật khẩu?</button></div>
+    </form>
+    <button type="button" id="guestRename" hidden>Đổi tên hồ sơ khách</button>
+    <section id="verifyEmail" hidden>
+      <button id="verified" class="primary">Đã xác minh · Tiếp tục</button>
+      <button id="sendAgain">Gửi lại email xác minh</button>
+      <button id="switchEmail">Dùng email khác</button>
+    </section>
+    <form id="createProfile" hidden>
+      <label>Tên trong game<input name="alias" autocomplete="nickname" maxlength="16" required></label>
+      <button type="submit" class="primary">Tạo hồ sơ mới</button>
+      <button type="button" id="linkGuest" hidden></button>
+    </form>
+    <section id="myAccount" hidden>
+      <div id="cloudProgress"></div>
+      <button id="syncNow" class="primary">Đồng bộ ngay</button>
+      <button id="cloudRename">Đổi tên trong game</button>
+      <button id="signOut">Đăng xuất</button>
+    </section>
+    <section id="resolveSave" hidden>
+      <button id="exportLocal">Tải bản sao trên máy</button>
+      <button id="useRemote" class="primary">Dùng bản trên máy chủ</button>
+      <button id="cancelResolve">Quay lại</button>
+    </section>
+    <p id="accountFeedback" role="status" aria-live="polite"></p>
+  </dialog>
   <main>
     <form id="welcome">
       <div class="eyebrow" id="greeting">Hồ sơ người chơi</div>
@@ -56,6 +94,10 @@
         <button id="enter" type="submit">Vào sảnh</button>
         <button id="edit" type="button" hidden>Đổi tên</button>
       </div>
+      <button type="button" id="online" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1-10 6.5 6.5 0 0 1 12.6.6A4.8 4.8 0 0 1 18 19H7Z"/><path d="M9 13.5l2 2 4-4"/></svg>
+        <span>Đăng nhập</span>
+      </button>
       <input id="saveFile" type="file" accept=".json,application/json" hidden>
       <button type="button" id="uploadSave">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>

@@ -1,3 +1,4 @@
+import {options} from './cloud-options.mjs';
 import {build,transform} from 'esbuild';
 import {cpSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {basename,join,relative,resolve} from 'node:path';
@@ -5,6 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {digest,packVoices} from './pack-voices.mjs';
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const cloud=options(process.env.SHORTFUSE_CLOUD);
+console.log(cloud?'Online accounts enabled':'Local profiles only');
 const out='dist';
 rmSync(out,{recursive:true,force:true});
 mkdirSync(join(out,'styles'),{recursive:true});
@@ -28,7 +31,7 @@ for(const file of readdirSync('.').filter(f=>f.endsWith('.html')).sort()) {
 const result=await build({
   entryPoints:[...entries],outdir:join(out,'js'),bundle:true,format:'esm',splitting:true,
   entryNames:'[name]-[hash]',chunkNames:'chunks/[name]-[hash]',target:'es2022',
-  alias:{three:resolve('vendor/three.module.min.js')},define:{__VOICE_PACKS__:JSON.stringify(voices)},
+  alias:{three:resolve('vendor/three.module.min.js')},define:{__SHORTFUSE_CLOUD__:JSON.stringify(cloud),__VOICE_PACKS__:JSON.stringify(voices)},
   minify:true,legalComments:'inline',metafile:true
 });
 const bundles=new Map();

@@ -1,0 +1,28 @@
+#online{display:inline-flex;align-items:center;gap:9px;margin:20px 10px 0 0;padding:10px 14px;border-radius:7px;border:1px solid #7cbdbd88;background:#081c27dd;color:#a0f2e4;font-size:15px}
+#online:hover{background:#15424b}
+#profile[data-sync]:after{content:'';display:inline-block;transform:none;border:0;width:8px;height:8px;border-radius:50%;background:#ffb06a;margin:0 0 2px 8px}
+#profile[data-sync=saved]:after{background:#7cecdc}
+#profile[data-sync=guest]:after{background:#9eb3c1}
+#account{width:min(420px,92vw);max-height:92dvh;overflow:auto;padding:clamp(20px,4vw,32px);border:1px solid #73929e70;border-radius:12px;border-top:3px solid var(--accent);background:linear-gradient(145deg,#193545,#06131f 85%);color:var(--cream);box-shadow:0 20px 80px #02080dcc}
+#account::backdrop{background:#030c19b8;backdrop-filter:blur(5px)}
+#account .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em}
+#account h2{margin-top:9px;font-size:32px}
+#account p{font-size:14px;min-height:0;margin:12px 0 20px;overflow-wrap:anywhere}
+#account button{font-size:14px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border:1px solid #91adbb55;background:#112736;border-radius:6px}
+#account button:hover{border-color:#ffae6b;color:#ffbc85}
+#account button:disabled{opacity:.58;cursor:wait}
+#account .primary{margin-top:18px;background:#ff954d;color:#091a26;font-size:16px;font-weight:800}
+#account .primary:hover{background:#ffb37d}
+#account #accountClose{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;width:40px;padding:0;margin:0}
+#account label{display:block;margin:14px 0;color:#b9ced9;font-size:13px;font-weight:700}
+#account input{width:100%;margin-top:6px;display:block;background:#061825b3;border:1px solid #789aaa88;border-radius:6px;color:var(--cream);padding:11px 12px;font:500 16px var(--ui);user-select:text}
+#account input:focus{outline:2px solid #ff9757;outline-offset:1px}
+#account .authLinks{display:flex;gap:10px;justify-content:space-between}
+#account .authLinks button{width:auto;padding:0;margin:5px 0 0;background:none;border:0;color:#a9ece2;font-size:13px}
+#account #googleLogin svg{stroke-width:4}
+#account #accountFeedback{color:#a1efe3;margin:14px 0 0}
+#account #accountFeedback:empty,#cloudProgress:empty{display:none}
+#account #accountFeedback[data-error]{color:#ffb09b}
+#cloudProgress{border:1px solid #809fab44;background:#0717227a;padding:12px;font-size:13px;line-height:1.7;border-radius:6px;white-space:pre-line}
+#syncNotice{position:fixed;z-index:20;bottom:18px;right:18px;max-width:min(420px,90vw);text-align:left;border:1px solid #efa06187;background:#081825f7;border-radius:7px;font-size:13px;line-height:1.5;color:#ffd8b8;padding:11px 16px;box-shadow:0 5px 22px #0006}
+#account #guestRename{margin:2px 0 0;color:#b2c6ce;background:none}

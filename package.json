@@ -7,9 +7,15 @@
   },
   "scripts": {
     "test": "node --test tests/*.mjs",
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "cloud:package": "node tools/cloud-package.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "wrangler": "4.177.0"
+  },
+  "dependencies": {
+    "firebase": "13.5.1",
+    "jose": "6.3.1"
   }
 }

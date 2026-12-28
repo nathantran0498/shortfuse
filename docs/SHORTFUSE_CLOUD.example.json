@@ -1,0 +1,7 @@
+{
+  "apiKey": "AIza_REPLACE_WITH_FIREBASE_WEB_API_KEY",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "appId": "1:123456789:web:replace",
+  "workerURL": "https://shortfuse-save.your-subdomain.workers.dev"
+}
