@@ -6,7 +6,7 @@ import {wardenTake,wardenSkills} from '../../agents/warden/warden-motion.js';
 import {wardenStage} from './warden-stage.js';
 import {makeDefuser} from '../../modes/pvp/defuser.js';
 import {defuseTime} from '../../modes/pvp/objective.js';
-import {viewHatchet} from '../../weapons/hatchet-motion.js';
+import {viewMelee} from '../../weapons/keris-motion.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {weatherMap} from './bruma-preview.js';
 import {weatherPlayer} from '../../audio/bruma-audio.js';
@@ -106,11 +106,12 @@ try {
   }));
   const effects=finishes.size?rewindPreview():null;
   const inspect=effects && rewindInspect(hands.scene);
-  const axe=!!localLibrary.skins?.dagger;
+  const customBlade=localLibrary.skins?.dagger;
+  const axe=customBlade?.name==='Hatchet';
   const blade=hands.scene.getObjectByName('Dagger');
-  if(axe) {
+  if(customBlade) {
     for(const rig of [body.scene,hands.scene]) fitWeapon(rig,'dagger',localLibrary);
-    $('#knife').textContent='3 Rìu';
+    $('#knife').textContent=axe?'3 Rìu':'3 Keris';
   }
   const model=body.scene,step=createLocomotion(model);
   let duck=0;
@@ -275,7 +276,7 @@ try {
   }
   let slashSide=-1;
   function select(name,replay=false) {
-    if(axe && name==='Slash' && replay) slashSide*=-1;
+    if(customBlade && name==='Slash' && replay) slashSide*=-1;
     for(const binding of service) binding.show(false);
     terminal.hide();bomb.visible=false;
     if(current==='Defuse' && name!=='Defuse') resetView();
@@ -332,9 +333,9 @@ try {
       }
       active.timeScale=actionRate(pose,id);
       active.reset().play();
-      if(first && axe && useSlot===3) {
+      if(first && customBlade && useSlot===3) {
         mixer.update(0);
-        viewHatchet(blade,pose,0,slashSide);
+        viewMelee(blade,pose,0,slashSide);
       }
     }
     for(const b of document.querySelectorAll('[data-clip]')) pressed(b,b.dataset.clip===name);
@@ -506,7 +507,7 @@ try {
             if(before<at && active.time>=at) brass.emit(first?hands.scene:model,id);
           }
           if(active&&!active.isRunning() && (rest+=seconds)>.6) {
-            if(axe && current==='Slash') slashSide*=-1;
+            if(customBlade && current==='Slash') slashSide*=-1;
             active.reset().play();rest=0;
           }
         }
@@ -519,7 +520,7 @@ try {
         const native=model.userData.deform;
         native.travel(seconds,speed,duck,dir);
         const held=impact?1:slot;
-        if(first && axe && held===3) viewHatchet(blade,movement?'KnifeHold':current,active?.time??0,slashSide);
+        if(first && customBlade && held===3) viewMelee(blade,movement?'KnifeHold':current,active?.time??0,slashSide);
         native.pose(seconds,{slot:held,slashSide,active:impact||movement||current==='Inspect'?null:current,
           weaponId:equipped[held],time:active?.time??0},duck,height);
         if(first && movement) {

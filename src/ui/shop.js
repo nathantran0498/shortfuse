@@ -224,7 +224,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       'Bạn sẽ bỏ lại '+guns[previous.id].name+' khi đổi súng.':''):'');
     el('.equipped').innerHTML=[1,2,3].map(slot=>{
       const held=player.guns[slot];
-      return `<span><kbd>${keyLabel('Digit'+slot)}</kbd>${slot===3?(player.motion?.hatchet?'Hatchet':'Dao găm'):held?guns[held.id].name:'Trống'}</span>`;
+      return `<span><kbd>${keyLabel('Digit'+slot)}</kbd>${slot===3?(player.motion?.hatchet?'Hatchet':player.motion?.keris?'Keris':'Dao găm'):held?guns[held.id].name:'Trống'}</span>`;
     }).join('')+(practice?'':'<span>'+icon('shield')+'Giáp '+armorStatus+'</span>');
   }
   function buySelected() {

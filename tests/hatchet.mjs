@@ -66,8 +66,9 @@ test('Both rigs keep the grip through each swing and share the stock hit clock',
     const {scene:body,motion}=createScout(driver);
     const arms=hands.scene,first=createHandMotion(hands,motion);
     const skin=(await load(goldsmithHatchet.model)).scene.getObjectByName('Hatchet');
-    for(const mounted of [false,true]) {
-      for(const rig of [arms,body]) fitWeapon(rig,'dagger',mounted?{skins:{dagger:skin}}:{});
+    const keris=(await load('The-Hive-Keris')).scene.getObjectByName('Keris');
+    for(const mounted of [null,keris,skin]) {
+      for(const rig of [arms,body]) fitWeapon(rig,'dagger',mounted?{skins:{dagger:mounted}}:{});
       first.reset();
       first.play('KnifeHold');
       for(const [heavy,side] of [[false,1],[false,-1],[true,-1],[false,1]]) {
@@ -77,7 +78,8 @@ test('Both rigs keep the grip through each swing and share the stock hit clock',
         assert.equal(motion.slashSide,side);
         const strike=heavy?strikes.Stab:strikes.Slash;
         for(const m of [first,motion]) {
-          assert.equal(m.hatchet,mounted);
+          assert.equal(m.hatchet,mounted===skin);
+          assert.equal(m.keris,mounted===keris);
           assert.equal(m.advance(heavy?.299:.139),undefined);
           assert.deepEqual(m.advance(.002),strike);
           assert.equal(m.advance(.07),undefined);
@@ -92,6 +94,23 @@ test('Both rigs keep the grip through each swing and share the stock hit clock',
       dress(body,await load(hero),hero);
       sleeves(arms,hero,await load(hero+'Arms'));
       const native=body.userData.deform;
+      // The hooked pommel swings back toward the right sleeve on recovery.
+      for(const rig of [arms,body])fitWeapon(rig,'dagger',{skins:{dagger:keris}});
+      for(const [name,time] of [['KnifeHold',0],['Slash',.29],['Stab',.3]]){
+        motion.play(name,time,1);
+        observer.mirror(motion);
+        native.pose(.25,motion);
+        for(const root of [arms,body]){
+          root.updateMatrixWorld(true);
+          const surface=gripSurface(root.getObjectByName('Dagger'),'rear');
+          const mesh=root===arms?root.getObjectByName(hero+'GloveR'):
+            body.userData.outfit.getObjectByName(hero==='Amore'?'AmorePart10':hero);
+          const {collisions,gap}=surface(mesh,'R');
+          assert.deepEqual(collisions,{},[hero,'Keris',name,time]);
+          assert(Object.keys(gap).length>=6);
+        }
+      }
+      for(const rig of [arms,body])fitWeapon(rig,'dagger',{skins:{dagger:skin}});
       for(const [name,time,dir] of [['KnifeHold',0],['Slash',.14,1],['Slash',.14,-1],['Slash',.29,1],
         ['Stab',.11],['Stab',.21],['Stab',.30],['Stab',.39],['Stab',.56],['Stab',.62]]) {
         motion.play(name,time,dir);

@@ -1,4 +1,5 @@
-import {hasGoldsmith,finishes} from './skin-choice.js';
+import {readCareer} from '../core/career-account.js';
+import {equippedSkin,readWallet,finishes,outbreakPreviews} from './skin-choice.js';
 import * as T from '../../vendor/three.module.min.js';
 
 // Softboxes in linear HDR. Three prefilters the map once for each renderer.
@@ -51,10 +52,19 @@ export async function loadGoldsmith(loader,weapon='deagle') {
 // The range and character viewer can equip several skins at once.
 // Match libraries request a single variant for each rolled finish.
 export async function goldsmithLibrary(loader,stock,active,weapon='deagle') {
-  const selected=active===undefined?finishes.filter(item=>hasGoldsmith(item)).map(item=>item.weapon):active?[weapon]:[];
+  let selected;
+  if(active===undefined){
+    try{
+      const career=readCareer(),wallet=readWallet();
+      selected=finishes.map(item=>equippedSkin(item.weapon,career,wallet)).filter(Boolean);
+    }catch{return stock;}
+  }else selected=active?[finishes.find(item=>item.weapon===weapon)]:[];
   const skins={};
-  await Promise.all(selected.map(async id=>{
-    try {skins[id]=await loadGoldsmith(loader,id);}
+  await Promise.all(selected.map(async item=>{
+    try {
+      skins[item.weapon]=outbreakPreviews.includes(item)
+        ?await (await import('./hive.js')).loadHive(loader,item):await loadGoldsmith(loader,item.weapon);
+    }
     catch {} // A missing finish should not disable the other weapon.
   }));
   return Object.keys(skins).length?{skins,getObjectByName:name=>stock.getObjectByName(name)}:stock;

@@ -56,6 +56,8 @@ if(route.screen==='draft'){
     $('failure').querySelector('a').href=location.href;
   }
 }else{
+  const {mountGifts}=await import('./gift-account.js');
+  mountGifts($('giftLocker'));
   if(route.screen==='difficulty')showDifficulties(route);
   else showCampaigns();
   $('campaignMenu').hidden=false;

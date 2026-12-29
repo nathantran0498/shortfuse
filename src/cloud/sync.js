@@ -133,7 +133,7 @@ export function startSync(){
     report('pending');
     clearTimeout(timer);
     // Batch mission counters, but send a final result or purchase immediately.
-    const wait=['match','campaign','campaignLoss','campaignStart','buy','wave'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
+    const wait=['match','campaign','campaignLoss','campaignStart','buy','wave','openGift','giftEquip'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
     timer=setTimeout(()=>sync(),wait);
   });
   window.addEventListener('online',()=>sync(true));

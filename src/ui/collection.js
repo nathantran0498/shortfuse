@@ -1,5 +1,7 @@
 import {showStore,lockIcon} from './storefront.js';
-import {finishes,hasGoldsmith,selectGoldsmith,readWallet} from '../weapons/skin-choice.js';
+import {expiresLabel,hasGift,expiryDate} from '../core/outbreak-gifts.js';
+import {readCareer} from '../core/career-account.js';
+import {finishes,outbreakPreviews,equippedSkin,selectExclusive,selectGoldsmith,readWallet} from '../weapons/skin-choice.js';
 import {agents,heroes,keys} from '../agents/agents.js';
 import {agentCard,agentIcon} from './avatars.js';
 import {rolePaths,skillIcon} from './agent-symbols.js';
@@ -11,8 +13,7 @@ const weapons={...guns,dagger:{id:'dagger',name:'Dao găm',zone:'Melee'}};
 const categories={Pistol:'Súng lục',SMG:'Tiểu liên',Rifle:'Súng trường','Sniper Rifle':'Bắn tỉa',Melee:'Cận chiến'};
 const finishFor=id=>finishes.find(item=>item.weapon===id);
 function equippedImage(id) {
-  const item=finishFor(id);
-  return item && hasGoldsmith(item)?item.image:image(id);
+  try{return equippedSkin(id)?.image??image(id);}catch{return image(id);}
 }
 const image=id=>'assets/textures/'+id+'.webp?v=black1';
 const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
@@ -117,18 +118,22 @@ function showSkins(root,id) {
       <div class="skinError" role="status"></div>
     </div>`;
   const choices=root.querySelector('.finishes'),container=root.querySelector('.weaponView');
-  const gold=finishFor(id);
-  let unlocked=false;
-  if(gold) {
-    try {unlocked=readWallet().owned.includes(gold.id);} catch {}
-  }
-  for(const active of gold?[false,true]:[false]) {
-    const locked=active && !unlocked;
-    const button=document.createElement(gold?'button':'div');
+  const sale=finishFor(id),exclusive=outbreakPreviews.find(item=>item.weapon===id);
+  const options=[null,...[sale,exclusive].filter(Boolean)];
+  let unlocked=false,current,equipped,until;
+  try {
+    const wallet=readWallet(),career=readCareer();
+    unlocked=sale && wallet.owned.includes(sale.id);
+    until=career?.gifts?.skins?.[exclusive?.id];
+    equipped=equippedSkin(id,career,wallet);
+  } catch {}
+  for(const item of options) {
+    const locked=item && (item===exclusive?!hasGift(until):!unlocked);
+    const button=document.createElement(options.length>1?'button':'div');
     button.className='skinChoice';
-    const label=active?gold.name:name+' mặc định';
+    const label=item?.name??name+' mặc định';
     const img=new Image();
-    img.src=active?gold.image:image(id);
+    img.src=item?.image??image(id);
     img.alt=label;
     button.append(img);
     if(locked) {
@@ -136,32 +141,44 @@ function showSkins(root,id) {
       button.setAttribute('aria-label',label+' bị khóa · Xem trước');
       button.insertAdjacentHTML('beforeend',lockIcon);
     }
-    if(gold) button.onclick=()=>{
-      if(button.getAttribute('aria-pressed')==='true') return;
-      // A locked preview and its return to the default never write to the wallet.
-      if(!unlocked || selectGoldsmith(active,gold)) display(active);
-      else root.querySelector('.skinError').textContent='Không lưu được lựa chọn skin.';
+    if(options.length>1) button.onclick=()=>{
+      if(item===current) return;
+      if(locked || (item===exclusive && !hasGift(until)))return display(item);
+      if((equipped??null)!==item){
+        const change=item??equipped;
+        const saved=change===exclusive?selectExclusive(change,!!item):selectGoldsmith(!!item,change);
+        if(!saved){
+          root.querySelector('.skinError').textContent='Không lưu được lựa chọn skin.';
+          return;
+        }
+        equipped=item;
+      }
+      display(item);
     };
     choices.append(button);
   }
-  function display(active) {
+  function display(item) {
+    current=item;
+    const campaign=!!item && item===exclusive;
     for(const [i,choice] of [...choices.children].entries()) {
-      const selected=active===(i===1);
-      if(gold) choice.setAttribute('aria-pressed',String(selected));
+      if(options.length>1) choice.setAttribute('aria-pressed',String(item===options[i]));
     }
-    root.querySelector('.skinError').textContent=active && !unlocked?'Xem trước · Chưa sở hữu':'';
-    const title=active?gold.name:name;
+    const note=root.querySelector('.skinError');
+    note.textContent=campaign?(hasGift(until)?'Đã trang bị · '+expiresLabel(until):'Xem trước · Độc quyền OUTBREAK'):
+      item && !unlocked?'Xem trước · Chưa sở hữu':'';
+    note.title=campaign && hasGift(until)?expiryDate(until):'';
+    const title=item?.name??name;
     root.querySelector('h1').textContent=title;
     document.title='Shortfuse · '+title;
     const img=container.querySelector('img');
-    img.src=active?gold.image:image(id);
+    img.src=item?.image??image(id);
     img.alt=title;
     img.hidden=false;
     container.querySelector('canvas')?.remove();
     root.querySelector('.rotationTip').hidden=true;
-    preview(container,id,active);
+    preview(container,id,item);
   }
-  display(!!gold && hasGoldsmith(gold));
+  display(equipped??null);
 }
 
 export function showCollection(root,page,id) {

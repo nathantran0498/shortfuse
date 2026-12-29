@@ -65,6 +65,10 @@ function tangent(a,b,c,i) {
 const angles=new Euler(0,0,0,'YXZ');
 export function hatchetPose(action,time,sign,first,position,rotation) {
   const frames=action==='Slash'?(sign<0?rightCut:leftCut):action==='Stab'?chop:action==='KnifeDraw'?draw:null;
+  sampleGrip(ready,frames,time,first,position,rotation);
+}
+
+export function sampleGrip(ready,frames,time,first,position,rotation) {
   const start=first?1:4;
   if(!frames) {
     position.fromArray(ready,start-1);

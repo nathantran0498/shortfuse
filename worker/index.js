@@ -34,7 +34,7 @@ async function handle(req,env,verify){
   const path=new URL(req.url).pathname;
   if(path==='/health' && req.method==='GET'){
     await env.DB.prepare('SELECT revision FROM players LIMIT 1').first();
-    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID,careerVersion:1});
+    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID,careerVersion:1,outbreakGifts:1});
   }
   if(path!=='/v1/save')return error('not_found',404);
   if(!['GET','POST','PATCH'].includes(req.method))return error('method',405);

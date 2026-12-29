@@ -96,14 +96,15 @@ export function createWeaponPanel(panel) {
     if(panel.hidden!==(p.hp===0)) panel.hidden=p.hp===0;
     if(panel.hidden) return;
     const slot=p.motion.slot, gun=currentGun(p), item=p.guns[slot];
-    const axe=slot===3 && p.motion.hatchet;
-    const id=gun?.id || (slot===4?'bomb':axe?'hatchet':'knife');
+    const axe=slot===3 && p.motion.hatchet,keris=slot===3 && p.motion.keris;
+    const id=gun?.id || (slot===4?'bomb':axe?'hatchet':keris?'keris':'knife');
     write(el('slot'),keyLabel('Digit'+slot));
     if(panel.dataset.id!==id) {
       panel.dataset.id=id;
-      write(el('weapon'),gun?.name || (slot===4?'BOM':axe?'Goldsmith - Hatchet':'Dao găm'));
-      image.hidden=!gun && !axe;
-      if(axe) image.src='assets/textures/Goldsmith-Hatchet.webp';
+      write(el('weapon'),gun?.name || (slot===4?'BOM':axe?'Goldsmith - Hatchet':keris?'The Hive - Keris':'Dao găm'));
+      image.hidden=!gun && !axe && !keris;
+      if(keris) image.src='assets/textures/The-Hive-Keris.webp';
+      else if(axe) image.src='assets/textures/Goldsmith-Hatchet.webp';
       else if(gun) image.src='assets/textures/'+id+'.webp?v=black1';
     }
     const size=gun?magazineSize(p,gun):1;

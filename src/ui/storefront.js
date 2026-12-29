@@ -165,5 +165,5 @@ function showProduct(root,preview,item,path,backLabel) {
     catch {note.textContent=error;}
   };
   render();
-  preview(find('.weaponView'),weapon,true);
+  preview(find('.weaponView'),weapon,item);
 }

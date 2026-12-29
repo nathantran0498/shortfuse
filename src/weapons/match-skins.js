@@ -1,5 +1,7 @@
 import {goldsmithLibrary} from './goldsmith.js';
-import {finishes,equippedIds,readWallet} from './skin-choice.js';
+import {loadHive} from './hive.js';
+import {readCareer} from '../core/career-account.js';
+import {finishes,equippedSkin,readWallet,outbreakPreviews} from './skin-choice.js';
 
 // Register one entry per skin. A loader returns an arsenal compatible with
 // fitWeapon for that weapon. Bot ownership is independent of the local save.
@@ -31,14 +33,19 @@ export async function prepareMatchSkins(loader,stock,player,bots,random=Math.ran
   bots.forEach((bot,i)=>{bot.skinLoadout=sets[i];});
   player.skinLoadout={};
   try {
-    const equipped=equippedIds(readWallet());
-    for(const skin of matchSkins) if(equipped.includes(skin.id)) player.skinLoadout[skin.weapon]=skin.id;
+    const career=readCareer(),wallet=readWallet();
+    for(const {weapon} of matchSkins){
+      const skin=equippedSkin(weapon,career,wallet);
+      if(skin)player.skinLoadout[weapon]=skin.id;
+    }
   } catch {} // Storage may be disabled. Bots still have their own loadouts.
   const used=new Set([...sets,player.skinLoadout].flatMap(set=>Object.values(set)));
   const variants=new Map();
-  await Promise.all(matchSkins.filter(item=>used.has(item.id)).map(async item=>{
+  await Promise.all([...matchSkins,...outbreakPreviews].filter(item=>used.has(item.id)).map(async item=>{
     try {
-      const parts=await item.load(loader,stock);
+      const parts=item.load?await item.load(loader,stock):{
+        skins:{[item.weapon]:await loadHive(loader,item)},getObjectByName:name=>stock.getObjectByName(name)
+      };
       if(parts!==stock) variants.set(item.id,parts);
     } catch {} // A missing cosmetic must not prevent the match from starting.
   }));

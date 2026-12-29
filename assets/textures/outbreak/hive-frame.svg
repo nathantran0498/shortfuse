@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+ <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#ffffd7"/><stop offset=".26" stop-color="#ef9a37"/><stop offset=".5" stop-color="#84411d"/><stop offset=".83" stop-color="#ffd27a"/><stop offset="1" stop-color="#9e5728"/></linearGradient>
+ <linearGradient id="iron" x2="0" y2="1"><stop stop-color="#55657b"/><stop offset=".55" stop-color="#151b2b"/><stop offset="1" stop-color="#332834"/></linearGradient>
+ <g id="half" stroke-linejoin="round">
+  <path d="M118 20L87 9 60 24 80 26 41 39 23 67 38 58 17 96 4 91 20 134 8 127 26 165 24 176 74 211 94 200A90 90 0 0 1 118 31Z" fill="url(#iron)" stroke="url(#gold)" stroke-width="3"/>
+  <path fill="url(#gold)" d="M43 57L66 37 43 48 23 86ZM18 104L35 143 26 115ZM28 143L41 163 66 193 35 172Z"/>
+  <path d="M41 49L57 43 45 56ZM18 87L24 98 32 76ZM34 159L49 175 40 172Z" fill="#ffc141"/>
+ </g>
+ <g id="gem" stroke="#ffcf70" stroke-width="2"><path d="M120 5L132 12V26L120 34 108 26V12Z" fill="#34262a"/><path d="M120 10L127 15V23L120 29 113 23V15Z" fill="#f58419"/><path fill="#fff3ae" stroke="none" d="M120 10L127 15 120 21 113 15Z"/></g>
+</defs>
+<circle cx="120" cy="120" r="101" fill="none" stroke="#111721" stroke-width="15"/>
+<g fill="none" stroke="url(#gold)"><circle cx="120" cy="120" r="94" stroke-width="3"/><circle cx="120" cy="120" r="108" stroke-width="2"/></g>
+<use href="#half"/><use href="#half" transform="translate(240 0) scale(-1 1)"/>
+<use href="#gem"/><use href="#gem" transform="rotate(180 120 120)"/>
+<path d="M109 216L69 195 96 214 77 210 100 223 111 224M131 216L171 195 144 214 163 210 140 223 129 224" fill="#30303c" stroke="url(#gold)" stroke-width="2"/>
+</svg>

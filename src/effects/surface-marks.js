@@ -1,3 +1,4 @@
+import {kerisPose} from '../weapons/keris-motion.js';
 import {hatchetPose,meleeImpact} from '../weapons/hatchet-motion.js';
 import * as T from '../../vendor/three.module.min.js';
 
@@ -19,11 +20,11 @@ export function bladePath(animations) {
     .applyQuaternion(q.fromArray(rotation.evaluate(t))).add(p.fromArray(position.evaluate(t))));
 }
 
-function hatchetPath(kind,side) {
+function meleePath(kind,side,pose=hatchetPose) {
   const p=new T.Vector3(),q=new T.Quaternion();
   return sweep(kind,kind==='Stab'?.032:.031,t=>{
-    hatchetPose(kind,t,side,true,p,q);
-    return new T.Vector3(0,.198,-.155).applyQuaternion(q).add(p);
+    pose(kind,t,side,true,p,q);
+    return (pose===kerisPose?new T.Vector3(0,.284,0):new T.Vector3(0,.198,-.155)).applyQuaternion(q).add(p);
   });
 }
 
@@ -51,9 +52,11 @@ export function meleeCuts(animations) {
   return {
     Slash:cut(bladePath(animations).slice(4,-4),.46,.006,.046),
     Stab:cut([slit.clone().negate(),new T.Vector2(),slit],.056,.009,0),
-    Left:cut(hatchetPath('Slash',1),.335,.014,.041),
-    Right:cut(hatchetPath('Slash',-1),.335,.014,.041),
-    Chop:cut(hatchetPath('Stab',1),.255,.023,.053)
+    KerisLeft:cut(meleePath('Slash',1,kerisPose),.46,.006,.046),
+    KerisRight:cut(meleePath('Slash',-1,kerisPose),.46,.006,.046),
+    Left:cut(meleePath('Slash',1),.335,.014,.041),
+    Right:cut(meleePath('Slash',-1),.335,.014,.041),
+    Chop:cut(meleePath('Stab',1),.255,.023,.053)
   };
 }
 
@@ -291,7 +294,8 @@ export function createMarks(world,animations,architecture) {
   }
   function place(hit,kind,camera,motion) {
     const cut=kind==='Slash'||kind==='Stab';
-    const key=cut && motion?.hatchet
+    const key=kind==='Slash' && motion?.keris ? (motion.slashSide<0?'KerisRight':'KerisLeft')
+      : cut && motion?.hatchet
       ? kind==='Stab'?'Chop':motion.slashSide<0?'Right':'Left'
       : kind;
     const profile=cut?cuts[key]:bullets[key];

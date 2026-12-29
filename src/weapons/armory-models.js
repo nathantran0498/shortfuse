@@ -1,3 +1,4 @@
+import {hiveEffects} from './hive.js';
 import {orreryDial,connectOrrery} from './orrery.js';
 import {connectRewind,rewindMeter} from './rewind-meter.js';
 import {machinePistol} from './bm93r.js';
@@ -43,8 +44,15 @@ export function fitWeapon(root,id,library,meter) {
   const find=name=>root.getObjectByName(name);
   if(id==='dagger') {
     const blade=find('Dagger'),skin=library.skins?.dagger;
-    replace(blade,skin?'Hatchet':null,skin);
-    blade.userData.hatchet=!!skin;
+    const keris=skin?.name==='Keris';
+    const mounted=replace(blade,keris?'Keris':skin?'Hatchet':null,skin);
+    if(keris) {
+      mounted.position.set(0,0,0);
+      mounted.quaternion.identity();
+      mounted.scale.setScalar(1);
+    }
+    blade.userData.keris=keris;
+    blade.userData.hatchet=!!skin && !keris;
     return;
   }
   if(guns[id].slot===2) {
@@ -112,8 +120,11 @@ export function bindArsenal(actor,library,...rigs) {
     if(installed[slot]?.id===id && installed[slot].parts===parts) return;
     const meter=parts.skins?.[id]?.getObjectByName('Signal') ? rewindMeter() : null;
     const orrery=(id==='m700'||id==='m1a') && parts.skins?.[id]?orreryDial(id,()=>actor.guns[slot]):null;
+    installed[slot]?.effects?.forEach(effect=>effect.dispose());
     for(const rig of rigs) fitWeapon(rig,id,parts,orrery??meter);
-    installed[slot]={id,parts,meter,orrery};
+    const hive=(id==='ak'||id==='p228') && parts.skins?.[id]?.userData.skin?.startsWith('The Hive - ');
+    const effects=hive?rigs.map(rig=>hiveEffects(rig,id)):null;
+    installed[slot]={id,parts,meter,orrery,effects};
   }
   // The buy panel can open before the first draw of the melee weapon.
   if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
@@ -123,6 +134,8 @@ export function bindArsenal(actor,library,...rigs) {
     const gun=slot===3?melee:actor.guns[slot];
     actor.motion.weaponId=actor.guns[slot]?.id;
     if(gun?.id) install(slot,gun);
+    actor.motion.skinEffects?.forEach(effect=>effect.sample(null,0));
+    actor.motion.skinEffects=gun?.id?installed[slot].effects:null;
     actor.motion.rewind=gun?.id?installed[slot].meter:null;
     actor.motion.orrery=gun?.id?installed[slot].orrery:null;
   };

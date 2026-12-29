@@ -1,4 +1,5 @@
-import {catalog,starterLook,equipCosmetic} from '../core/cosmetics.js';
+import {expiresLabel,expiryDate} from '../core/outbreak-gifts.js';
+import {catalog,starterLook,equipCosmetic,refreshLook} from '../core/cosmetics.js';
 import {commit} from '../cloud/storage.js';
 import {careerEntries} from '../core/career-account.js';
 
@@ -8,14 +9,17 @@ function art(kind,id){
   img.src=item.image;
   img.alt=item.name;
   img.className='portraitArt '+kind;
+  img.dataset.cosmetic=id;
   return img;
 }
 export function mountPortrait(root,look=starterLook()){
+  refreshLook(look);
   const disk=root.querySelector('.avatarDisk'),edge=root.querySelector('.avatarFrame');
   disk.append(art('avatar',look.avatar));
   if(look.frame)edge.append(art('frame',look.frame));
   const dialog=el('cosmetics');
   function open(kind){
+    refreshLook(look);
     const avatar=kind==='avatar';
     el('cosmeticTitle').textContent=avatar?'Chọn avatar':'Chọn khung avatar';
     const choices=el('cosmeticChoices'),note=el('cosmeticNote');
@@ -34,6 +38,10 @@ export function mountPortrait(root,look=starterLook()){
       button.setAttribute('aria-pressed',String(selected));
       const state=document.createElement('small');
       state.textContent=selected?'Đang dùng':'Chọn';
+      if(id==='outbreak'){
+        state.textContent+=' · '+expiresLabel(look.expires[kind]);
+        button.title=expiryDate(look.expires[kind]);
+      }
       button.append(icon,id?catalog[kind][id].name:'Không dùng khung',state);
       button.onclick=()=>{
         if(!selected){

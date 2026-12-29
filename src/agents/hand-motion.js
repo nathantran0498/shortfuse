@@ -1,4 +1,5 @@
-import {meleeImpact,viewHatchet} from '../weapons/hatchet-motion.js';
+import {viewMelee} from '../weapons/keris-motion.js';
+import {meleeImpact} from '../weapons/hatchet-motion.js';
 import {guns} from '../weapons/loadout.js';
 import {magazines,magazineClip} from '../weapons/magazine-motion.js';
 import {refineReload} from '../weapons/reload-motion.js';
@@ -145,6 +146,7 @@ export function createHandMotion({scene, animations}, companion) {
     stopLowering();
     mixer.stopAllAction();
     companion?.reset();
+    motion.skinEffects?.forEach(effect=>effect.sample(null,0));
     current = queued = action = undefined;
     slot = 2;
     slashSide=-1;
@@ -163,7 +165,8 @@ export function createHandMotion({scene, animations}, companion) {
     current.play();
     current.time=offset;
     mixer.update(0);
-    if(slot===3) viewHatchet(viewBlade,clip,offset,slashSide);
+    if(slot===3) viewMelee(viewBlade,clip,offset,slashSide);
+    motion.skinEffects?.forEach(effect=>effect.sample(clip,offset));
     motion.onInterval?.(clip,-1,offset);
   }
   function equip(number,force=false) {
@@ -223,7 +226,8 @@ export function createHandMotion({scene, animations}, companion) {
     const contact = strike && current.time < strike.impact && current.time + seconds >= strike.impact;
     motion.onInterval?.(name(),current.time,current.time+seconds);
     mixer.update(seconds);
-    if(slot===3) viewHatchet(viewBlade,action,current.time,slashSide);
+    motion.skinEffects?.forEach(effect=>effect.sample(action,current.time));
+    if(slot===3) viewMelee(viewBlade,action,current.time,slashSide);
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
       else if (hold[slot]) play(hold[slot]);
@@ -253,7 +257,8 @@ export function createHandMotion({scene, animations}, companion) {
     if(name()!==source.active) play(source.active,0,slashSide);
     current.time=source.time;
     mixer.update(0);
-    if(slot===3) viewHatchet(viewBlade,source.active,source.time,slashSide);
+    motion.skinEffects?.forEach(effect=>effect.sample(source.active,source.time));
+    if(slot===3) viewMelee(viewBlade,source.active,source.time,slashSide);
   }
   const motion={
     play, reset, advance, equip, attack, mirror, holster, boltRate:1,
@@ -268,6 +273,7 @@ export function createHandMotion({scene, animations}, companion) {
     get lowering() { return !!lowering; },
     get slot() { return slot; },
     get slashSide() {return slashSide;},
+    get keris() {return !!blade?.userData.keris;},
     get hatchet() {return !!blade?.userData.hatchet;},
     get active() { return name(); },
     get reloading() { return reloading(); },

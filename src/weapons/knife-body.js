@@ -1,6 +1,7 @@
 import {Vector3,Quaternion,Matrix4,MathUtils} from '../../vendor/three.module.min.js';
 import {reachArm,palm} from '../agents/hand-poses.js';
 import {hatchetGrip,hatchetPose,supportingHand,withdrawHand} from './hatchet-motion.js';
+import {kerisPose} from './keris-motion.js';
 import {knifeGrips} from './knife-grips.js';
 
 const v=(...p)=>new Vector3(...p),q=()=>new Quaternion();
@@ -40,15 +41,15 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     mount.matrixWorldNeedsUpdate=true;
   }
   const center=v(),haft=v(),delta=v(),face=q();
-  function swingAxe(action,t,side,factor,pump) {
-    const grasp=supportingHand(action,t),weight=arms[0].axe.reach(grasp);
+  function swingMelee(action,t,side,factor,pump,keris) {
+    const grasp=keris?0:supportingHand(action,t),weight=arms[0].axe.reach(grasp);
     for(const a of arms) {
       a.upper.getWorldPosition(a.shoulder);
       a.fore.getWorldPosition(elbow);
       a.reach=a.shoulder.distanceTo(elbow)+elbow.distanceTo(a.hand.getWorldPosition(target));
     }
     center.lerpVectors(arms[0].shoulder,arms[1].shoulder,.5);
-    hatchetPose(action,t,side,false,haft,face);
+    (keris?kerisPose:hatchetPose)(action,t,side,false,haft,face);
     haft.y+=pump*.085;haft.z-=pump*.095;
     haft.multiplyScalar(arms[1].reach).applyQuaternion(aim).add(center);
     face.premultiply(aim);
@@ -97,15 +98,16 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     const follow=slash?pulse(t,.11,.213,.45):heavy?pulse(t,.30,.473,.875):0;
     const cut=slash?follow:0,drive=heavy?strike:0;
     const brace=slash?pulse(t,0,.158,.43):heavy?pulse(t,0,.29,.78):0;
-    const axe=blade.userData.hatchet;
-    const twist=axe && heavy?.035*wind:.114*swing*(1-brace)+(axe?side:1)*(-.23*wind+.285*strike+.234*cut);
+    const {hatchet:axe,keris}=blade.userData;
+    const direction=(axe||keris)&&slash?side:1;
+    const twist=axe && heavy?.035*wind:.114*swing*(1-brace)+direction*(-.23*wind+.285*strike+.234*cut);
     const bend=axe && heavy?.145*wind-.235*strike-.18*follow:-.088*strike;
-    rotate(waist,bend,twist,-.047*cut*(axe?side:1));
+    rotate(waist,bend,twist,-.047*cut*direction);
     rotate(neck,.069*strike,-twist,0);
     rig.getWorldQuaternion(actor);
     aim.setFromAxisAngle(pitchAxis,pitch).premultiply(actor);
     const factor=rig.getWorldScale(scale).x;
-    if(axe) return swingAxe(action,t,side,factor,swing*(1-brace)*(1-.47*low));
+    if(axe||keris) return swingMelee(action,t,side,factor,swing*(1-brace)*(1-.47*low),keris);
     for(const {s,upper,fore,hand,inverse} of arms) {
       const right=s>0;
       upper.getWorldPosition(origin);fore.getWorldPosition(elbow);

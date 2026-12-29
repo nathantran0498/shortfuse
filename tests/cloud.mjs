@@ -186,3 +186,35 @@ test('Account keeps agent totals, rank and XP when a new season starts at midnig
   assert.equal(first.career.agents.Bruma.games,2);
   assert.deepEqual(first.career.ranked.map(x=>x.season),['2','1']);
 });
+
+test('D1 grants one draw on clear, protects the roll and persists a lost response',async t=>{
+  const api=backend(t);
+  const level='nightmare';
+  const start={type:'campaignStart',level};
+  const fake={type:'openGift',level,ticket:1,slot:4,amount:999999,id:'fake',days:0};
+  const initial=await api('POST',{guest:{...guest,career:{gifts:{nightmare:{issued:500,opened:0}}}}});
+  assert.equal(initial.career.gifts,undefined);
+  assert.equal((await api('PATCH',packet(1,fake))).status,422);
+  const loss=await api('PATCH',packet(1,start,{type:'campaignLoss',level,wave:0,place:1,damage:500}));
+  assert.equal(loss.career.gifts,undefined);
+  const victory=packet(2,start,...Array.from({length:15},(_,i)=>({type:'wave',level,wave:i+1})),
+    {type:'campaign',level,place:1,damage:9000});
+  const clear=await api('PATCH',victory);
+  assert.deepEqual(clear.career.gifts[level],{issued:1,opened:0});
+  assert.deepEqual((await api('PATCH',victory)).career.gifts,clear.career.gifts);
+  assert.equal((await api('PATCH',packet(3,{...fake,level:'normal'}))).status,422);
+  assert.equal((await api('PATCH',packet(3,fake,fake))).status,422);
+  const pick=packet(3,fake),result=await api('PATCH',pick);
+  assert.equal(result.status,200);
+  assert.equal(result.career.gifts.last.slot,4);
+  assert.equal(result.career.gifts[level].opened,1);
+  assert.notEqual(result.career.gifts.last.id,'fake');
+  assert(result.save.wallet.coins-clear.save.wallet.coins<=500);
+  const retry=await api('PATCH',pick);
+  assert.equal(retry.revision,result.revision);
+  assert.deepEqual(retry.career,result.career);
+  assert.deepEqual(retry.save,result.save);
+  assert.equal((await api('PATCH',packet(3,{...fake,slot:2}))).status,409);
+  assert.equal((await api('PATCH',packet(4,{...fake,slot:2}))).status,422);
+  assert.deepEqual((await api()).career.gifts,result.career.gifts);
+});

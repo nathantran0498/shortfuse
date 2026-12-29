@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./styles/settings.css"><link rel="stylesheet" href="./styles/shop.css">
 <link rel="stylesheet" href="./styles/hud.css"><link rel="stylesheet" href="./styles/agents.css">
 <link rel="stylesheet" href="./styles/music.css"><link rel="stylesheet" href="./styles/draft.css">
-<link rel="stylesheet" href="./styles/scenario.css">
+<link rel="stylesheet" href="./styles/scenario.css"><link rel="stylesheet" href="./styles/gifts.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body inert data-map="DOCK 07" data-mode="scenario">
@@ -15,6 +15,7 @@
 <main id="campaignMenu" hidden>
   <header>
     <a id="campaignBack" href="./#modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Chọn chế độ</span></a>
+    <button type="button" class="giftEntry" id="giftLocker">Hòm quà OUTBREAK</button>
     <img src="shortfuse.png" alt="Shortfuse">
   </header>
   <section id="campaigns" aria-labelledby="campaignTitle" hidden>
@@ -97,7 +98,7 @@
       <div id="rewardBalance"></div>
     </section>
     <button id="retryReward" hidden>Thử lưu lại</button>
-    <footer><a href="./#modes">← &nbsp; Chọn chế độ</a><button id="again" class="primary">Chơi lại</button>
+    <footer><a href="./#modes">← &nbsp; Chọn chế độ</a><button class="giftEntry" id="giftResult" hidden>Mở hòm quà</button><button id="again" class="primary">Chơi lại</button>
       <button id="nextStage" class="primary" hidden></button></footer>
   </main>
 </section>

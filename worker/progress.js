@@ -1,4 +1,5 @@
-import {starterLook,equipCosmetic} from '../src/core/cosmetics.js';
+import {hiveSkins,issueGift,openGift,selectGiftSkin,hasGift} from '../src/core/outbreak-gifts.js';
+import {starterLook,equipCosmetic,refreshLook} from '../src/core/cosmetics.js';
 import {careerFromSave,recordBoard,campaignXP,missionXP} from '../src/core/career.js';
 import {parseSave,matchRecord,matchCoins} from '../src/core/player-save.js';
 import {advanceMission,missions,newMissions} from '../src/core/missions.js';
@@ -59,10 +60,27 @@ export function applyCommands(state,commands){
   check(Array.isArray(commands)&&commands.length>0&&commands.length<=128);
   const {save}=state,{wallet}=save;
   const career=state.career??=careerFromSave(save);
+  refreshLook(career.look??=starterLook());
   for(const cmd of commands){
     const {type,id,level}=cmd;
     switch(type){
+      case 'openGift':{
+        // The five slots have identical, independent odds. Only the chosen roll is recorded.
+        const rolls=crypto.getRandomValues(new Uint32Array(5));
+        openGift(career,wallet,cmd,rolls[cmd.slot-1]/4294967296);
+        break;
+      }
+      case 'giftEquip':{
+        const item=hiveSkins.find(s=>s.id===id);
+        check(item && typeof cmd.active==='boolean' && career.gifts?.skins?.[id]!==undefined);
+        // A queued equip can arrive after a lease ended. Let other saves through.
+        if(!hasGift(career.gifts.skins[id]))break;
+        selectGiftSkin(career,item,cmd.active);
+        equipSkin(wallet,item,false);
+        break;
+      }
       case 'cosmetic':
+        if(id==='outbreak' && career.look.expires?.[cmd.kind] && !hasGift(career.look.expires[cmd.kind]))break;
         equipCosmetic(career.look??=starterLook(),cmd.kind,id);
         break;
       case 'prefs':preferences(save,cmd.prefs);break;
@@ -77,6 +95,7 @@ export function applyCommands(state,commands){
         }
         check(!cmd.active||wallet.owned.includes(id));
         equipSkin(wallet,item,cmd.active);
+        if(career.gifts?.equipped)delete career.gifts.equipped[item.weapon];
         break;
       }
       case 'initMissions':wallet.missions??=newMissions();break;
@@ -106,6 +125,7 @@ export function applyCommands(state,commands){
           Number.isFinite(cmd.damage) && cmd.damage>=0 && cmd.damage<=2000000);
         if(won){
           advanceProgress(save.outbreak??={},level,16,true);
+          issueGift(career,level);
           wallet.coins+=campaignReward(cmd.damage,cmd.place).total;
         }
         career.xp+=campaignXP(cmd.damage,cmd.place,won?4:Math.floor(state.run.wave/4));

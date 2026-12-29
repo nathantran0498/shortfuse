@@ -1,3 +1,5 @@
+import {loadHive} from '../../weapons/hive.js';
+import {outbreakPreviews} from '../../weapons/skin-choice.js';
 import {connectOrrery,orreryDial} from '../../weapons/orrery.js';
 import {loadGoldsmith} from '../../weapons/goldsmith.js';
 import * as T from 'three';
@@ -81,7 +83,7 @@ export async function createStudio() {
     draw();
   };
   canvas.tabIndex=0;
-  const gold={};
+  const models=new Map();
   let request=0,animation;
   function shimmer(now) {
     if(!canvas.isConnected || context.isContextLost()) return;
@@ -92,14 +94,19 @@ export async function createStudio() {
     animation=requestAnimationFrame(shimmer);
   }
   let lastDraw=0;
-  return {async show(container,id,active=false) {
+  return {async show(container,id,active=null) {
     const ticket=++request;
     cancelAnimationFrame(animation);
     let model;
     if(active) {
       // The skin GLB is self-contained. Its preview doesn't need the full rig.
-      const skin=await (gold[id]??=loadGoldsmith(loader,id).catch(()=>null));
-      if(!skin) {delete gold[id];return;}
+      if(!models.has(active.id)) {
+        const asset=outbreakPreviews.includes(active)?loadHive(loader,active):loadGoldsmith(loader,id);
+        models.set(active.id,asset.catch(()=>null));
+      }
+      const skin=await models.get(active.id);
+      if(!skin) {models.delete(active.id);return;}
+      if(ticket!==request || !container.isConnected) return;
       model=skin.clone();
       if(id!=='dagger') model.getObjectByName(guns[id].slot===1?'AKFreshMagazine':'FreshMagazine').removeFromParent();
     } else {
@@ -115,7 +122,8 @@ export async function createStudio() {
     if(guns[id]?.slot===2) model.rotation.y=-Math.PI/30;
     model.rotateOnWorldAxis(new T.Vector3(0,1,0),Math.PI/2);
     if(id==='dagger') {
-      if(active) model.rotateOnWorldAxis(new T.Vector3(0,0,1),1.1);
+      if(model.name==='Keris')model.rotation.set(0,-Math.PI/2,-1.36,'ZXY');
+      else if(active) model.rotateOnWorldAxis(new T.Vector3(0,0,1),1.1);
       else model.rotateOnWorldAxis(new T.Vector3(1,0,0),Math.PI*.42);
     }
     const bounds=new T.Box3().setFromObject(model,true);
@@ -127,7 +135,7 @@ export async function createStudio() {
       animation=requestAnimationFrame(shimmer);
     }
     pivot.clear().add(model);
-    canvas.setAttribute('aria-label',(guns[id]?.name||(active?'Goldsmith - Hatchet':'Dao găm'))+' · Dùng phím mũi tên để xoay, Enter để đặt lại');
+    canvas.setAttribute('aria-label',(active?.name||guns[id]?.name||'Dao găm')+' · Dùng phím mũi tên để xoay, Enter để đặt lại');
     reset();
     container.append(canvas);
     display3D(!context.isContextLost());

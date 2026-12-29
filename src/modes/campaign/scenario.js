@@ -1,3 +1,4 @@
+import {mountGifts} from './gift-account.js';
 import {recordWave} from '../../core/campaign-progress.js';
 import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
@@ -189,7 +190,14 @@ function openShop(){
   game.opening=call;
 }
 $('again').onclick=()=>location.reload();
-$('retryReward').onclick=()=>hud.end(settleScenario(game));
+const gifts=mountGifts($('giftResult'),cue=>audio.play(cue==='open'?'confirm':'countdownLast'));
+function finishCampaign(){
+  const reward=settleScenario(game);
+  hud.end(reward);
+  $('over').hidden=false;
+  gifts.finish(reward,game.difficulty.id);
+}
+$('retryReward').onclick=finishCampaign;
 $('nextStage').onclick=()=>{
   if(state==='won'&&game.destination)showCards();
 };
@@ -288,7 +296,7 @@ function respond(kind,p,q,amount,zone){
       release();$('hud').hidden=true;voices.reset();audio.resetRound();
       if(state==='shop')openShop();
       else{
-        hud.end(settleScenario(game));$('over').hidden=false;
+        finishCampaign();
         if(state==='lost')audio.play('stormWarning');
       }
       break;

@@ -78,6 +78,9 @@
 .portraitButtons .avatarDisk,.avatarSample{background:radial-gradient(ellipse at top,#263d4b,#030b12 90%);overflow:hidden}
 .portraitButtons .avatarDisk{inset:9%;width:82%;height:82%}
 .portraitArt.avatar{padding:9%}
+.portraitArt.avatar[data-cosmetic="outbreak"]{padding:0;object-fit:cover}
+.avatarSample:has(.frame) .portraitArt.avatar[data-cosmetic="outbreak"]{inset:9%;width:82%;height:82%}
+.portraitArt.frame{z-index:1;pointer-events:none}
 .portraitButtons button:hover{outline:2px solid #ffb078;outline-offset:1px}
 .pickFrame{color:#98e5da;padding:4px 0;font-size:12px}
 .pickFrame:hover{color:white;text-decoration:underline}

@@ -129,7 +129,8 @@ class ArmPose extends Group {
       // forearm before limiting wrist bend. Never scale or move a finger joint.
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
-      const axe=mode==='knife' && knife.userData.hatchet;
+      const axe=mode==='knife' && (knife.userData.hatchet||knife.userData.keris);
+      const keris=mode==='knife' && side==='R' && knife.userData.keris;
       const grasp=axe?(side==='R'?1:knife.userData.support||0):0;
       const braced=axe?0:fitGrip(mode,center,aim);
       // Keep the elbow on its own side while the wrist rolls the pistol outward.
@@ -173,18 +174,26 @@ class ArmPose extends Group {
         // a primary. Blend back to the authored elbow on release. The
         // counter-rotation preserves every contact in weapon space.
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
+        if(keris)target.x+=.155;
         // At full knife extension the elbow should drop toward the ribs.
         // Keep the end of a long sleeve below the near edge of the view.
         if(upper && side==='L' && mode==='gun' && hero==='Miro')
           target.y-=.09*MathUtils.smoothstep(-center.z,.29,.46);
-        if(upper && mode==='knife' && (side==='R'||grasp))
+        if(upper && mode==='knife' && !keris && (side==='R'||grasp))
           target.y-=.46*MathUtils.smoothstep(-center.z,.44,.63);
         elbow.copy(root.position).applyMatrix4(presentation.matrix);
         const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);
-        const swing=Math.max(braced||0,inspect||0,upper ? .64*lift*lift*(3-2*lift) : 0);
+        const swing=keris?1:Math.max(braced||0,inspect||0,upper ? .64*lift*lift*(3-2*lift) : 0);
         if(swing>0) {
           point.copy(palm.position).applyQuaternion(root.quaternion).normalize();
           direction.copy(center).sub(target).normalize();
+          if(keris) {
+            // The hooked end needs clearance on the return from a diagonal cut.
+            direction.applyQuaternion(inverse.copy(knife.quaternion).invert());
+            direction.x=Math.min(direction.x,-.12);
+            direction.z=Math.min(direction.z,.06);
+            direction.normalize().applyQuaternion(knife.quaternion);
+          }
           turn.setFromUnitVectors(point,direction).slerp(identity,1-swing);
           aim.multiplyQuaternions(root.quaternion,palm.quaternion);
           root.quaternion.premultiply(turn);

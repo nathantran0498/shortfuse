@@ -1,3 +1,5 @@
+import {hiveSkins,giftSkin,selectGiftSkin} from '../core/outbreak-gifts.js';
+import {readCareer,careerEntries} from '../core/career-account.js';
 import {playerStorage,commit} from '../cloud/storage.js';
 import {validateMissions} from '../core/missions.js';
 
@@ -35,6 +37,9 @@ export const jadestoneP228={
   id:'jadestone-p228',weapon:'p228',name:'Jadestone - P228',price:3500,model:'Jadestone-P228',image:'assets/textures/Jadestone-P228.webp'
 };
 export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228];
+// Campaign previews are deliberately separate from the wallet and bot catalogue.
+export const outbreakPreviews=hiveSkins;
+
 export const newWallet=()=>({coins:0,owned:[],equipped:null});
 export const formatCoins=n=>n.toLocaleString('vi-VN');
 // Original saves store a single skin ID or null. Keep that representation
@@ -65,8 +70,25 @@ export function equipSkin(wallet,item,active) {
 }
 function equip(wallet,item,active,type='equip') {
   equipSkin(wallet,item,active);
-  commit([[walletKey,JSON.stringify(wallet)]],{type,id:item.id,active});
+  const entries=careerEntries(career=>{
+    if(career.gifts?.equipped)delete career.gifts.equipped[item.weapon];
+  });
+  commit([...entries,[walletKey,JSON.stringify(wallet)]],{type,id:item.id,active});
   return true;
+}
+export function equippedSkin(weapon,career=readCareer(),wallet=readWallet()){
+  const chosen=equippedIds(wallet);
+  return giftSkin(career,weapon)??finishes.find(s=>s.weapon===weapon && chosen.includes(s.id));
+}
+export function selectExclusive(item,active){
+  try{
+    const wallet=readWallet();
+    const entries=careerEntries(career=>selectGiftSkin(career,item,active));
+    if(!entries.length)return false;
+    equipSkin(wallet,item,false);
+    commit([...entries,[walletKey,JSON.stringify(wallet)]],{type:'giftEquip',id:item.id,active});
+    return true;
+  }catch{return false;}
 }
 export function selectGoldsmith(active,item=goldsmith) {
   try {
