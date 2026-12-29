@@ -25,7 +25,9 @@ import {skillIcon,rolePaths} from '../agent-symbols.js';
 import {origins} from '../../agents/origins.js';
 import {agentCard,agentIcon} from '../avatars.js';
 import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js';
-import {agents,heroes,keys} from '../../agents/agents.js';
+import {agents,keys} from '../../agents/agents.js';
+import {agentRoster} from '../../core/agent-access.js';
+import {readCareer} from '../../core/career-account.js';
 import {dress,sleeves} from '../../agents/uniforms.js';
 import {fitWeapon} from '../../weapons/armory-models.js';
 import {guns} from '../../weapons/loadout.js';
@@ -40,6 +42,7 @@ const $=selector=>document.querySelector(selector);
 const canvas=$('#stage');
 const previewDefuse=location.hash==='#defuse';
 const initial=new URLSearchParams(location.search).get('hero');
+const {order:heroes}=agentRoster(readCareer());
 // Warden's extended stage has a longer camera range and its own audio clock.
 const wardenPreview=initial==='Warden';
 let hero=heroes.includes(initial)?initial:heroes[0];

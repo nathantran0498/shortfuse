@@ -1,0 +1,27 @@
+dialog.agentUnlock{
+  position:fixed;inset:0;margin:auto;width:min(390px,92vw);height:fit-content;max-height:92dvh;
+  overflow:auto;padding:1.5em;box-sizing:border-box;color:#f5f6ee;line-height:1.4;
+  background:linear-gradient(145deg,#172d40,#091723);border:1px solid #8eadbd50;border-top:3px solid var(--tint);
+  border-radius:7px;box-shadow:0 25px 60px #020913a8;font:600 clamp(14px,1.05vw,18px)/1.5 var(--ui)
+}
+.agentUnlock::backdrop{background:#020a15bf;backdrop-filter:blur(5px)}
+.agentUnlock img{margin:0}
+.unlockHead,.unlockLine,.unlockLine b,.unlockActions{display:flex;align-items:center}
+.unlockHead{gap:1em;padding-bottom:1em;margin-bottom:1em;border-bottom:1px solid #cceafa30}
+.unlockHead img{height:4.5em;width:4.5em;object-fit:contain;border-radius:5px;background:linear-gradient(140deg,#0c1a27,color-mix(in srgb,var(--tint) 38%,#102434))}
+.unlockHead small{display:block;color:var(--tint);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.unlockHead strong{font:italic 800 1.45em/1.3 var(--ui)}
+.unlockLine{justify-content:space-between;color:#cbdae2;margin:.5em 0}
+.unlockLine b{gap:.4em;color:#fff7e5}
+.unlockLine img,.unlockHero img{width:1.22em;height:1.22em}
+.unlockMessage{font-size:.92em;color:#ffbe82;margin-top:1em}
+.unlockActions{margin-top:1.3em;gap:.7em}
+.unlockActions button,.artwork .unlockHero{
+  flex:1;border:1px solid #b4d4ec42;border-radius:5px;padding:.78em;color:#fff;background:#14283b;
+  font:800 1em var(--ui);cursor:pointer
+}
+.unlockActions button:last-child,.artwork .unlockHero{background:#ffac66;color:#111d29;border-color:transparent}
+.unlockActions button:enabled:hover,.artwork .unlockHero:hover{filter:brightness(1.15)}
+.unlockActions button:disabled{cursor:default;opacity:.5}
+.unlockActions button:focus-visible,.artwork .unlockHero:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.artwork .unlockHero{flex:none;display:flex;align-items:center;justify-content:center;gap:.5em;padding:.75em 1.4em;font-size:var(--copy)}

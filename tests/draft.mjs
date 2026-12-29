@@ -1,7 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {draftSlot,teamSize} from '../src/ui/draft.js';
+import {draftSlot,teamSize,autoPickPool} from '../src/ui/draft.js';
+import {agentRoster,unlockAgent} from '../src/core/agent-access.js';
 import {agents,heroes,keys} from '../src/agents/agents.js';
+
+test('Default and returning players get five starters, with two alphabetized sections',()=>{
+  const first=['Bastion','Miro','Myth','Scout','Suture'];
+  const rest=['Amore','Bruma','Coda','Dune','Speare','Vitra','Warden'];
+  const career={agents:{Warden:{games:24}}};
+  for(const profile of [undefined,null,career]){
+    const {order,owned}=agentRoster(profile);
+    assert.deepEqual(order,[...first,...rest]);
+    assert.deepEqual([...owned],first);
+  }
+  const wallet={coins:6000};
+  unlockAgent(career,wallet,'Warden');
+  unlockAgent(career,wallet,'Amore');
+  assert.deepEqual(agentRoster(career).order,['Amore',...first,'Warden',...rest.slice(1,-1)]);
+  assert.equal(wallet.coins,0);
+  assert.deepEqual(career.agents.Warden,{games:24});
+});
+
+test('Timeout picks only an owned agent not already taken by the team, even if all four bots take starters',()=>{
+  const {owned}=agentRoster();
+  for(const last of owned){
+    const allies=[null,...[...owned].filter(h=>h!==last)];
+    const picks=[allies,[last]];
+    assert.deepEqual(autoPickPool(picks,owned),[last]);
+    assert.deepEqual(autoPickPool(picks,agentRoster({unlockedAgents:['Coda']}).owned).sort(),[last,'Coda'].sort());
+  }
+});
 
 test('All skill descriptions omit numeric stats and control instructions',()=>{
   for(const hero of heroes) for(const key of keys) {

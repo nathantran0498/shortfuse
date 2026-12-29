@@ -21,7 +21,9 @@ import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
 import {createHandMotion,knifeDamage} from '../../agents/hand-motion.js';
 import {createArena,distance,feet} from '../../maps/arena.js';
-import {agents,heroes,keys as skillKeys,startKit,pace,rate} from '../../agents/agents.js';
+import {agents,keys as skillKeys,startKit,pace,rate} from '../../agents/agents.js';
+import {agentRoster} from '../../core/agent-access.js';
+import {readCareer} from '../../core/career-account.js';
 import {agentIcon} from '../../ui/avatars.js';
 import {dress,sleeves} from '../../agents/uniforms.js';
 import {createScout} from '../../agents/scout.js';
@@ -285,7 +287,8 @@ async function choose(hero) {
     $('pickStatus').textContent='Chưa tải được '+hero+'. Chọn lại để thử lần nữa.';
   }
 }
-for(const hero of heroes) {
+// Every agent can be tested here before unlocking them for matches.
+for(const hero of agentRoster(readCareer()).order) {
   const item=document.createElement('button'),a=agents[hero];
   item.style.setProperty('--accent',a.color);
   item.dataset.hero=hero;

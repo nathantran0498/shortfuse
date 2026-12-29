@@ -1,4 +1,6 @@
-import {showStore,lockIcon} from './storefront.js';
+import {showStore,lockIcon,updateWallet} from './storefront.js';
+import {agentRoster} from '../core/agent-access.js';
+import {confirmUnlock,unlockCost} from './agent-unlock.js';
 import {expiresLabel,hasGift,expiryDate} from '../core/outbreak-gifts.js';
 import {readCareer} from '../core/career-account.js';
 import {finishes,outbreakPreviews,equippedSkin,selectExclusive,selectGoldsmith,readWallet} from '../weapons/skin-choice.js';
@@ -17,19 +19,23 @@ function equippedImage(id) {
 }
 const image=id=>'assets/textures/'+id+'.webp?v=black1';
 const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
-let selectedHero=heroes[0];
+let selectedHero;
 let category='';
 
 function showAgent(root,hero) {
+  const {order,owned}=agentRoster(readCareer());
+  hero??=order[0];
   selectedHero=hero;
   const agent=agents[hero],bio=origins[hero];
   document.title='Shortfuse · '+label(hero);
-  if(!root.querySelector('.roster')) {
+  const rosterKey=[...owned].join(',');
+  if(root.querySelector('.roster')?.dataset.owned!==rosterKey) {
     root.innerHTML=`<div class="dossier">
-      <div class="roster">
-        <h2>Đặc vụ <small>${String(heroes.length).padStart(2,'0')}</small></h2>
-        <div class="faces">${heroes.map(id=>`<a href="#agents/${id}" data-hero="${id}" style="--tint:${agents[id].color}">
-          <img src="${agentIcon(id)}" alt=""><span>${label(id)}</span></a>`).join('')}</div>
+      <div class="roster" data-owned="${rosterKey}">
+        <h2>Đặc vụ <small>${owned.size} / ${order.length}</small></h2>
+        <div class="faces">${order.map(id=>`<a href="#agents/${id}" data-hero="${id}" style="--tint:${agents[id].color}"
+            aria-label="${label(id)}${owned.has(id)?'':' · Chưa mở khóa'}">
+          <img src="${agentIcon(id)}" alt="">${owned.has(id)?'':`<i>${lockIcon}</i>`}<span>${label(id)}</span></a>`).join('')}</div>
       </div>
       <article class="biography"></article></div>`;
   }
@@ -42,6 +48,7 @@ function showAgent(root,hero) {
   info.innerHTML=`<div class="artwork">
       <img src="${agentCard(hero)}" alt="${label(hero)}">
       <a href="scout.html?hero=${hero}"><svg viewBox="0 0 24 24"><path d="M12 2 2.8 7v10l9.2 5 9.2-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Xem mô hình 3D</a>
+      ${owned.has(hero)?'':`<button type="button" class="unlockHero">Mở khóa ${unlockCost}</button>`}
     </div>
     <div class="fileCopy">
       <div class="identity"><svg viewBox="0 0 24 24"><path stroke="none" fill="currentColor" fill-rule="evenodd" d="${rolePaths[agent.role]}"/></svg>${agent.role}<span>${bio.country}</span></div>
@@ -53,6 +60,12 @@ function showAgent(root,hero) {
       <div class="abilities" role="group" aria-label="Kỹ năng">${keys.map(k=>`<button data-key="${k}" aria-label="${k} · ${agent[k].name}" title="${agent[k].name}">${skillIcon(hero,k)}<b>${k}</b></button>`).join('')}</div>
       <div class="skillInfo" aria-live="polite"><strong></strong><p></p></div>
     </div>`;
+  const unlock=info.querySelector('.unlockHero');
+  if(unlock)unlock.onclick=()=>confirmUnlock(hero,()=>{
+    updateWallet();
+    showAgent(root,hero);
+    root.querySelector('.faces [aria-current]').scrollIntoView({block:'nearest',inline:'nearest'});
+  });
   const buttons=info.querySelectorAll('[data-key]');
   function select(key) {
     for(const btn of buttons) btn.setAttribute('aria-pressed',String(btn.dataset.key===key));

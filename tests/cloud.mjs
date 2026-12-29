@@ -80,6 +80,30 @@ test('Server prices purchases and replays lost responses once without accepting 
   const [a,b]=await Promise.all(['A','B'].map(name=>api('PATCH',packet(2,{type:'prefs',prefs:{'shortfuse.name':name}}))));
   assert.deepEqual([a.status,b.status].sort(),[200,409]);
 });
+test('D1 charges exactly 3000 per agent, ignores injected ownership and retries a purchase only once',async t=>{
+  const api=backend(t);
+  const command=id=>({type:'unlockAgent',id,price:0});
+  const initial=await api('POST',{guest:{...guest,career:{unlockedAgents:['Warden']},unlockedAgents:['Coda']}});
+  assert.equal(initial.career.unlockedAgents,undefined);
+  for(const id of ['Bastion','Scout','Miro','Suture','Myth','__proto__','fake',null]){
+    assert.equal((await api('PATCH',packet(1,command(id)))).status,422);
+  }
+  const purchase=packet(1,command('Warden'));
+  const paid=await api('PATCH',purchase);
+  assert.equal(paid.status,200);
+  assert.equal(paid.save.wallet.coins,2000);
+  assert.deepEqual(paid.career.unlockedAgents,['Warden']);
+  assert.deepEqual((await api('PATCH',purchase)).career,paid.career);
+  assert.equal((await api('PATCH',packet(2,command('Bruma')))).status,422);
+  assert.equal((await api()).save.wallet.coins,2000);
+  const rich={...guest,wallet:{...guest.wallet,coins:6000}};
+  await api('POST',{guest:rich},'two');
+  assert.equal((await api('PATCH',packet(1,command('Vitra')),'two')).status,200);
+  assert.equal((await api('PATCH',packet(2,command('Vitra')),'two')).status,422);
+  assert.equal((await api('PATCH',packet(2,command('Coda')),'two')).save.wallet.coins,0);
+  assert.deepEqual((await api('GET',null,'two')).career.unlockedAgents,['Vitra','Coda']);
+  assert.deepEqual((await api()).career.unlockedAgents,['Warden']);
+});
 test('Campaign pays for all sixteen waves, stores a personal best and rejects repeating the final wave',async t=>{
   const api=backend(t);
   await api('POST',{name:'Alice'});

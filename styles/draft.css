@@ -81,6 +81,12 @@
 #draft [data-hero]:disabled{opacity:.7}
 #draft [data-hero]:disabled img{filter:grayscale(1) brightness(.52)}
 #draft [data-hero]:disabled i:not(:empty){background:#ced9e1}
+#draft [data-hero].unowned:enabled>img{filter:saturate(.4) brightness(.73)}
+#draft.pointerMoved [data-hero].unowned:enabled:hover>img{filter:none}
+#draft [data-hero].unowned:enabled i{background:#091a2be8;color:var(--gold)}
+#draft .heroPrice:not([hidden]){display:flex;align-items:center;position:absolute;left:0;top:0;gap:.32em;
+  padding:.35em .6em;color:#ffe5c4;background:#061522e8;border-radius:0 0 5px 0;font-weight:800;font-size:.92em}
+#draft [data-hero] .heroPrice img{width:1.15em;height:1.15em;filter:none;transform:none}
 .pickDock{display:flex;align-items:center;justify-content:space-between;gap:1em;position:relative;padding:var(--space) 4px 0;border-top:1px solid var(--line)}
 .choice{flex:1;min-width:0}
 .choice b{font:italic 800 1.84em/1.25 var(--ui);letter-spacing:-.04em;text-transform:uppercase;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

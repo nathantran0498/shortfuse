@@ -1,5 +1,6 @@
 import {hiveSkins,issueGift,openGift,selectGiftSkin,hasGift} from '../src/core/outbreak-gifts.js';
 import {starterLook,equipCosmetic,refreshLook} from '../src/core/cosmetics.js';
+import {unlockAgent} from '../src/core/agent-access.js';
 import {careerFromSave,recordBoard,campaignXP,missionXP} from '../src/core/career.js';
 import {parseSave,matchRecord,matchCoins} from '../src/core/player-save.js';
 import {advanceMission,missions,newMissions} from '../src/core/missions.js';
@@ -64,6 +65,7 @@ export function applyCommands(state,commands){
   for(const cmd of commands){
     const {type,id,level}=cmd;
     switch(type){
+      case 'unlockAgent':unlockAgent(career,wallet,id);break;
       case 'openGift':{
         // The five slots have identical, independent odds. Only the chosen roll is recorded.
         const rolls=crypto.getRandomValues(new Uint32Array(5));

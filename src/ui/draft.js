@@ -4,6 +4,9 @@ import {rolePaths} from './agent-symbols.js';
 import {menuMusic} from '../audio/music.js';
 import {agentCard,agentIcon,avatar} from './avatars.js';
 import {agents,heroes,available,keys} from '../agents/agents.js';
+import {agentRoster} from '../core/agent-access.js';
+import {readCareer} from '../core/career-account.js';
+import {confirmUnlock,unlockCost} from './agent-unlock.js';
 import {skillIcon} from './skill-icons.js';
 import {nextBots} from './profile.js';
 
@@ -31,6 +34,7 @@ function skill(hero,key,defuse) {
   return `<div class="skillCopy"><b>${a.name}</b><p>${text}</p></div>`;
 }
 export const teamSize=defuse=>defuse?5:3;
+export const autoPickPool=(picks,owned)=>available(picks,0).filter(h=>owned.has(h));
 
 // Do not put an opponent's identity, portrait or role in draft markup.
 export function draftSlot(picks,side,slot,selected) {
@@ -105,6 +109,8 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
   const names=[name,...(solo?[]:nextBots(name,(oneSide?size:2*size)-1))];
   const picks=[[],[]];
   let selected=null,locked=false;
+  let {order,owned}=agentRoster(readCareer());
+  let purchase;
   const start=performance.now();
   const times=names.map((_,i)=>i?2+i*1.2+Math.random()*3:60);
   const roles=['',...new Set(heroes.map(h=>agents[h].role))];
@@ -125,9 +131,9 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
           ${roles.map(r=>`<button data-role="${r}" aria-pressed="${!r}">${icon(r||'grid')}${r||'Tất cả'}</button>`).join('')}
         </div>
         <div class="cards" aria-label="Danh sách đặc vụ">
-          ${heroes.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}" aria-label="${label(h)} · ${agents[h].role}">
+          ${order.map(h=>`<button data-hero="${h}" style="--color:${agents[h].color}">
             <img loading="lazy" src="${agentCard(h)}" alt=""><span>${label(h)}${icon(agents[h].role)}</span>
-            <i></i></button>`).join('')}
+            <i></i><small class="heroPrice">${unlockCost}</small></button>`).join('')}
         </div>
         <div class="pickDock">
           <div class="choice"><b>Chưa chọn</b><span></span></div>
@@ -152,6 +158,24 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
     return row;
   });
   const buttons=view.querySelectorAll('[data-hero]');
+  const events=new AbortController();
+  function refreshAccess(){
+    if(locked)return;
+    const next=agentRoster(readCareer());
+    if(next.owned.size===owned.size && next.order.every((id,i)=>id===order[i]))return;
+    ({order,owned}=next);
+    for(const hero of order)el('.cards').append(el('[data-hero="'+hero+'"]'));
+    if(selected && !owned.has(selected)){
+      selected=null;
+      el('.choice b').textContent='Chưa chọn';
+      el('.choice span').textContent='';
+      el('.skillKeys').replaceChildren();
+      el('#lock').disabled=true;
+      el('#lock span').textContent='Khóa';
+    }
+    updateTeams();
+  }
+  for(const event of ['storage','shortfuse:refresh'])window.addEventListener(event,refreshAccess,{signal:events.signal});
   function updateTeams() {
     sides.forEach((side,t)=>side.querySelector('.teamLabel span').textContent=picks[t].filter(Boolean).length+' / '+(solo?1:size));
     rows.forEach((row,i)=>{
@@ -164,13 +188,17 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
     });
     if(locked) return;
     for(const button of buttons) {
-      const h=button.dataset.hero;
+      const h=button.dataset.hero,requiresUnlock=!owned.has(h);
       button.disabled=picks[0].includes(h);
+      button.classList.toggle('unowned',requiresUnlock);
+      button.querySelector('.heroPrice').hidden=button.disabled||!requiresUnlock;
+      button.setAttribute('aria-label',label(h)+' · '+agents[h].role+(button.disabled?' · Đồng đội đã chọn':requiresUnlock?' · Mở khóa '+button.querySelector('.heroPrice').textContent+' xu':''));
       button.setAttribute('aria-pressed',h===selected);
-      button.querySelector('i').innerHTML=button.disabled?icon('lock'):h===selected?icon('check'):'';
+      button.querySelector('i').innerHTML=button.disabled?icon('check'):requiresUnlock?icon('lock'):h===selected?icon('check'):'';
     }
   }
   function choose(hero) {
+    if(locked||!owned.has(hero)||picks[0].includes(hero))return;
     selected=hero;
     const info=agents[hero];
     view.style.setProperty('--accent',info.color);
@@ -180,10 +208,14 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
       ${skillIcon(hero,key)}<kbd>${keyLabel('Key'+key)}</kbd>${copy(hero,key)}</button>`).join('');
     el('#lock').disabled=false;
     el('#lock span').textContent='Khóa '+label(hero);
+    audio.preloadAnnouncement('lock/'+hero.toLowerCase());
     updateTeams();
   }
   function lockPlayer() {
-    if(locked || !selected) return;
+    refreshAccess();
+    if(locked || !selected || !owned.has(selected) || picks[0].includes(selected)) return;
+    purchase?.close();
+    events.abort();
     locked=true;
     picks[0][0]=selected;
     audio.start();
@@ -201,10 +233,19 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
   }
   for(const b of buttons) b.onclick=()=>{
     if(b.disabled||locked) return;
+    const hero=b.dataset.hero;
+    if(!owned.has(hero)){
+      purchase=confirmUnlock(hero,()=>{
+        refreshAccess();
+        choose(hero);
+        b.scrollIntoView({block:'nearest'});
+      });
+      purchase.dataset.hero=hero;
+      return;
+    }
     audio.start();
     audio.play('pick');
-    choose(b.dataset.hero);
-    audio.preloadAnnouncement('lock/'+selected.toLowerCase());
+    choose(hero);
   };
   const filters=view.querySelectorAll('[data-role]');
   for(const filter of filters) filter.onclick=()=>{
@@ -225,13 +266,15 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
           if(i) {
-            const pool=available(picks,t).filter(h=>t || h!==selected);
+            const reserved=purchase?.open?purchase.dataset.hero:null;
+            const pool=available(picks,t).filter(h=>t || (h!==selected && h!==reserved));
             const filled=coop?[...picks[t],selected].filter(Boolean).map(h=>agents[h].role):[];
             const missing=pool.filter(h=>!filled.includes(agents[h].role));
             picks[t][slot]=random(missing.length?missing:pool);
           }
           else {
-            selected??=random(available(picks,0));
+            refreshAccess();
+            selected??=random(autoPickPool(picks,owned));
             lockPlayer();
           }
           changed=true;
