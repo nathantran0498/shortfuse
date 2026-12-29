@@ -1,24 +1,7 @@
-/* Profile transfer */
-#uploadSave,#downloadSave,.returnHistory,.emptyMatches a{display:inline-flex;align-items:center;justify-content:center;gap:10px}
-#uploadSave{margin-top:22px;padding:10px 14px;border:1px solid #9fbece69;border-radius:7px;
-  background:#061421b8;color:#e5f0f2;font-size:15px}
-#uploadSave small{font-size:10px;letter-spacing:.08em;color:#aec5cf;border-left:1px solid #bed8ee52;padding-left:10px}
-#downloadSave{flex:none;padding:0;width:40px;aspect-ratio:1;border:1px solid #dae7e742;border-radius:6px;
-  background:#0a1926b8;color:#d4e3e7}
-#downloadSave svg{display:block}
-#uploadSave:hover,#downloadSave:hover,.returnHistory:hover{border-color:#ffab74;color:#ffab74}
-#restore{width:min(430px,92vw);background:linear-gradient(130deg,#192f3c,#06141f);color:var(--cream);
-  border:1px solid #769cb066;border-top:3px solid var(--accent);border-radius:8px;padding:28px}
-#restore::backdrop{background:#030d16bf;backdrop-filter:blur(5px)}
-#restore h2{margin-top:8px;overflow-wrap:anywhere}
-#restore p{font-size:14px;min-height:0;margin-bottom:0}
-#restore .actions{margin-top:23px;gap:14px}
-#restore .actions button{font-size:15px}
-#backup{color:#ffb477;font-size:14px;padding:0;margin-top:8px;text-decoration:underline}
-#useSave,.emptyMatches a{padding:12px 18px;border-radius:6px;background:#ff9855;color:#081823;font-weight:800}
-#useSave:hover,.emptyMatches a:hover{background:#ffb076}
-#restore #restoreError,#welcome #importError,#saveMessage{color:#ffb3a7}
-#saveMessage{position:fixed;right:3vw;top:100px;background:#151c29;padding:14px;max-width:94vw}
+.returnHistory,.emptyMatches a{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.returnHistory:hover{border-color:#ffab74;color:#ffab74}
+.emptyMatches a{padding:12px 18px;border-radius:6px;background:#ff9855;color:#081823;font-weight:800}
+.emptyMatches a:hover{background:#ffb076}
 @media(max-width:1350px){
   .sections a{padding-inline:1.2vw}
   .sections{gap:0}
@@ -34,11 +17,9 @@
 }
 @media(max-width:520px){
   [data-page] header img{width:27vw}
-  [data-page] .musicToggle,#downloadSave,.rangeLink{width:32px;height:32px;padding:0;justify-content:center}
-  #downloadSave svg,.rangeLink svg{width:17px}
+  [data-page] .musicToggle,.rangeLink{width:32px;height:32px;padding:0;justify-content:center}
+  .rangeLink svg{width:17px}
   .sections a{padding-inline:3px;font-size:clamp(11px,3.3vw,14px)}
-  #welcome .actions{gap:10px;flex-wrap:wrap}
-  #enter{gap:20px}
 }
 
 /* Recent matches */

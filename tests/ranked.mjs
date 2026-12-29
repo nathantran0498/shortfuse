@@ -62,9 +62,13 @@ test('Blind draw covers the entire bomb pool and never draws TDM',()=>{
   const pool=Object.keys(maps).filter(k=>k!=='port');
   assert.deepEqual(pool.map((_,i)=>blindMap(()=>i/pool.length)),pool);
 });
-test('Quarterly calibration and 28 divisions, with uncapped Challenger',()=>{
-  assert.equal(season(new Date('2027-03-31T23:59:59Z')),'2027-Q1');
-  assert.equal(season(new Date('2027-04-01T00:00:00Z')),'2027-Q2');
+test('Season 1 includes the last minute of January 14 in Vietnam, including after the UTC quarter changes',()=>{
+  assert.equal(season(new Date('2026-12-31T23:59:59Z')),'1');
+  assert.equal(season(new Date('2027-01-01T00:00:00Z')),'1');
+  assert.equal(season(new Date('2027-01-14T16:59:59.999Z')),'1');
+  assert.equal(season(new Date('2027-01-14T17:00:00Z')),'2');
+});
+test('28 divisions, with uncapped Challenger',()=>{
   const marks=new Set();
   for(let i=0;i<27;i++) {
     const {label,rr}=division(i*100+99);

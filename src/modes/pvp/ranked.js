@@ -2,9 +2,12 @@ export const ranks=['Iron','Bronze','Silver','Gold','Platinum','Diamond','Emeral
 const tiers=['I','II','III'];
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 export const placements=3;
-export function season(date=new Date()) {
-  return date.getUTCFullYear()+'-Q'+(1+Math.floor(date.getUTCMonth()/3));
-}
+// The final minute of 14 January belongs to season 1 in Vietnam.
+export const seasonTwoStart=Date.parse('2027-01-15T00:00:00+07:00');
+export const season=(date=new Date())=>date.getTime()<seasonTwoStart?'1':'2';
+export const seasonNote=id=>id==='1'?'Kết thúc lúc 23:59 ngày 14/01/2027 (GMT+7)':'';
+// Preserve standings already earned under the old quarterly identifier.
+export const seasonId=id=>id==='2026-Q4'?'1':id;
 export function freshRank() {
   return {season:season(),games:0,elo:1350,points:null};
 }

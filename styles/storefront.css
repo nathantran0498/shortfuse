@@ -21,7 +21,7 @@
   [data-page] header{align-items:center;flex-wrap:nowrap}
   [data-page] header>img{width:22vw}
   [data-page] .sections a{font-size:clamp(10px,2.94vw,14px);padding:0 2px}
-  [data-page] .rangeLink,[data-page] .musicToggle,#downloadSave{width:30px;height:32px}
+  [data-page] .rangeLink,[data-page] .musicToggle{width:30px;height:32px}
   [data-page] #profile{max-width:17vw;font-size:13px}
   #profile:after{display:none}
   #wallet{font-size:12px;padding:0 5px;gap:3px;height:32px}

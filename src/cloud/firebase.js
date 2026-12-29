@@ -1,10 +1,11 @@
 import {initializeApp} from 'firebase/app';
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,
-  GoogleAuthProvider,sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'firebase/auth';
+  GoogleAuthProvider,sendEmailVerification,sendPasswordResetEmail,signOut,reload,onAuthStateChanged} from 'firebase/auth';
 import {firebaseConfig} from './config.js';
 
 const auth=getAuth(initializeApp(firebaseConfig,'Shortfuse'));
 auth.languageCode='vi';
+export const watch=callback=>onAuthStateChanged(auth,callback);
 export async function current(){
   await auth.authStateReady();
   return auth.currentUser;

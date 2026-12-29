@@ -1,0 +1,96 @@
+[data-page=profile] .art img{display:none}
+[data-page=profile] .art:after{background:linear-gradient(123deg,#04121bf7,#10283be8 64%,#06141ffa)}
+[data-page=profile] main{width:min(100%,1530px);margin:0 auto;padding:clamp(20px,4vh,56px) var(--gutter) 50px}
+#career{--thin:1px solid #adccdc35;--mint:#85ead6;font-variant-numeric:tabular-nums}
+.careerBanner,.masteryRow,.seasonRow,.rankLine{display:grid;align-items:center;gap:1em;background:#0c1f2ee8;border:var(--thin);border-radius:8px}
+.careerBanner{
+  --pad:clamp(18px,2.2vw,38px);
+  grid-template-columns:1.35fr 1fr 1.17fr;
+  background:linear-gradient(109deg,#112935fa 18%,#0b2332dd 46%,#071626fa),url(../assets/textures/quay.webp) center 45%/cover;
+  padding:var(--pad);border-top:3px solid var(--orange);overflow:hidden
+}
+.careerIdentity,.heroName,.rankLine>div,.careerTabs,.xpText{display:flex;align-items:center}
+.careerIdentity{gap:1.2em;min-width:0}
+.careerName{flex:1;min-width:0}
+#career .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em}
+#career h1{font-size:clamp(26px,2.6vw,46px);margin:6px 0 15px;overflow-wrap:anywhere}
+.xpText{color:#d8e6e9;justify-content:space-between;font-size:clamp(11px,.94vw,15px);gap:6px;flex-wrap:wrap}
+.xpText b{color:var(--mint);font-size:1.1em}
+#career progress{display:block;width:100%;height:7px;margin-top:8px;appearance:none;background:#375362;border:0;color:var(--mint);overflow:hidden;border-radius:3px}
+#career progress::-webkit-progress-bar{background:#375362}
+#career progress::-webkit-progress-value{background:var(--mint)}
+#career progress::-moz-progress-bar{background:var(--mint)}
+.careerRank,.careerRates{border-left:var(--thin);padding-left:var(--pad)}
+#career small:not(.rankBadge small),.careerCaption{display:block;font-size:clamp(11px,.9vw,14px);font-weight:650;color:#b1c9d6;margin-bottom:5px}
+.careerRank .rankBadge{margin:7px 0;font-size:clamp(15px,1.23vw,20px)}
+.careerRates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 6px;text-align:center}
+.careerRates strong{font:italic 800 clamp(21px,2vw,34px)/1.3 var(--ui)}
+.careerRates>div:nth-child(2) strong,#career .victory{color:var(--mint)}
+.careerRates span,.careerRank>span{font-size:clamp(10px,.83vw,13px);color:#adc6d3;grid-column:1/-1}
+.careerTabs{border-bottom:var(--thin);margin:20px 0}
+.careerTabs a{padding:15px clamp(12px,2vw,34px);font-size:clamp(14px,1.15vw,18px);font-weight:750;color:#c0d1dc}
+.careerTabs [aria-current],.careerTabs a:hover{color:#ffad77;background:linear-gradient(transparent,#ff995419);box-shadow:inset 0 -3px #ff9857}
+.masteryRow,.seasonRow,.rankLine{padding:12px clamp(14px,2vw,36px);margin-bottom:9px;font-size:clamp(14px,1.1vw,18px)}
+.masteryRow{grid-template-columns:1.65fr .75fr 1fr 1fr .7fr 1.2fr;border-left:3px solid var(--tone);background:linear-gradient(103deg,color-mix(in srgb,var(--tone) 16%,#081827),#0b1b29 40%)}
+.heroName{gap:14px}
+.heroName img{width:58px;height:60px;object-fit:contain}
+#career .heroName small{margin:3px 0 0}
+.masteryRow b,.seasonRow b,.heroName strong,.seasonRow strong{font-size:1.14em}
+.masteryRow>div:nth-child(3) b{color:var(--mint)}
+#career .careerCaption{margin:0 0 14px}
+.seasonRow{grid-template-columns:1fr 1.6fr 1.4fr .65fr;padding-block:20px;border-left:3px solid #efbe74}
+.seasonRow strong{color:#ffca7d}
+#career h2{font-size:24px;margin:28px 0 16px}
+.rankLine{grid-template-columns:1fr 1fr 1.2fr 1fr 2fr}
+.rankLine img{width:40px;height:44px;object-fit:contain;margin-right:9px}
+.rankLine time{color:#b4c7d5}
+#career .defeat{color:#ff929b}
+@media(max-width:1040px){
+  .careerBanner{grid-template-columns:1fr 1fr}
+  .careerRates{grid-column:1/-1;border:0;border-top:var(--thin);padding:14px 0 0}
+  .careerRates span{display:none}
+  .heroName img{width:40px;height:46px}
+  .heroName{gap:8px}
+}
+@media(max-width:760px){
+  .masteryRow{grid-template-columns:repeat(3,1fr);gap:14px 6px;text-align:center}
+  .heroName{justify-content:center;flex-direction:column;gap:1px}
+  #career .heroName small{display:none}
+  .seasonRow{grid-template-columns:1fr 1.2fr;padding-block:14px}
+  .rankLine{grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+  .rankLine>.rankBadge{grid-column:2/4}
+  .rankLine img{width:26px;height:30px}
+  .careerTabs{margin:13px 0}
+  .careerTabs a{flex:1;text-align:center;font-size:13px;padding:13px 4px}
+  .careerRates span{display:block}
+}
+@media(max-width:590px){
+  [data-page=profile] main{padding-inline:4vw}
+  .careerBanner{grid-template-columns:1fr;gap:14px}
+  .careerRank{border:0;border-top:var(--thin);padding:12px 0 0}
+  .careerRank .rankBadge{margin:3px 0}
+  .rankLine,.masteryRow,.seasonRow{font-size:12px}
+  .careerTabs a:last-child{flex:1.35}
+}
+.playerPortrait{flex:none;width:clamp(84px,8.7vw,132px);text-align:center}
+.portraitButtons,.avatarSample{position:relative;aspect-ratio:1}
+.portraitButtons button,.portraitArt{position:absolute;inset:0;border-radius:50%;padding:0;width:100%;height:100%;object-fit:contain}
+.portraitButtons .avatarDisk,.avatarSample{background:radial-gradient(ellipse at top,#263d4b,#030b12 90%);overflow:hidden}
+.portraitButtons .avatarDisk{inset:9%;width:82%;height:82%}
+.portraitArt.avatar{padding:9%}
+.portraitButtons button:hover{outline:2px solid #ffb078;outline-offset:1px}
+.pickFrame{color:#98e5da;padding:4px 0;font-size:12px}
+.pickFrame:hover{color:white;text-decoration:underline}
+#cosmetics{width:min(440px,93vw);max-height:90dvh;border:1px solid #3c576c;border-top:3px solid var(--accent);padding:26px;border-radius:10px;color:var(--cream);background:linear-gradient(130deg,#132e41,#06141e)}
+#cosmetics::backdrop{background:#04101ad6;backdrop-filter:blur(5px)}
+#closeCosmetics{position:absolute;right:12px;top:10px;font-size:24px}
+#cosmetics h2{font-size:28px;margin:8px 0 20px}
+#cosmetics .eyebrow{font-size:12px;text-transform:uppercase}
+#cosmeticChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+#cosmeticChoices button{font-size:14px;border:1px solid #6a8a9b;background:#102733;padding:16px 10px;border-radius:8px}
+#cosmeticChoices button[aria-pressed=true]{border-color:#77e4d4}
+#cosmeticChoices button:hover{border-color:var(--accent)}
+#cosmeticChoices small{display:block;color:#81eada;margin-top:6px}
+.avatarSample{display:block;width:min(90%,105px);margin:0 auto 13px}
+#cosmeticNote{min-height:0;margin:14px 0 0;text-align:center}
+#cosmeticNote:empty{display:none}

@@ -1,3 +1,4 @@
+import {careerKey,careerFromSave} from '../core/career.js';
 import {uid,accountKey,cacheKey,activeUser,writeCache,readCache} from './storage.js';
 import {workerURL} from './config.js';
 import {parseSave,saveEntries} from '../core/player-save.js';
@@ -18,18 +19,24 @@ export async function request(user,method='GET',data){
   return result;
 }
 function cache(result){
-  return {revision:result.revision,updatedAt:result.updatedAt,queue:[],values:Object.fromEntries(saveEntries(result.save))};
+  const values=Object.fromEntries(saveEntries(result.save));
+  values[careerKey]=JSON.stringify(result.career??careerFromSave(result.save));
+  return {revision:result.revision,updatedAt:result.updatedAt,queue:[],values};
 }
 export function activate(user,result){
   if(!result.save)throw Error('invalid');
   // Pending actions survive interrupted logout and can only be retried by the same UID.
-  const before=readCache(user.uid);
-  if(!before?.queue.length)writeCache(user.uid,cache(result));
+  let before;
+  try{before=readCache(user.uid);}catch(error){if(!(error instanceof SyntaxError))throw error;}
+  if(!before?.queue?.length)writeCache(user.uid,cache(result));
   localStorage.setItem(accountKey,user.uid);
 }
 export async function disconnect(){
   const client=await firebase();
   await client.logout();
+  releaseProfile();
+}
+export function releaseProfile(){
   if(uid && activeUser()===uid){
     if(!readCache()?.queue.length)localStorage.removeItem(cacheKey(uid));
     localStorage.removeItem(accountKey);
@@ -68,7 +75,7 @@ export function acknowledge(state,packet,result){
 }
 
 let timer,running,locked=false;
-export let status=uid?'loading':'guest';
+export let status=uid?'loading':'signedOut';
 function report(value){
   status=value;
   window.dispatchEvent(new CustomEvent('shortfuse:status',{detail:value}));
@@ -80,7 +87,7 @@ async function perform(pull){
     const local=readCache();
     if(activeUser()!==uid)return;
     if(!remote.save||remote.revision<local.revision)throw Error('conflict');
-    if(remote.revision>local.revision&&!local.queue.length){
+    if((remote.revision>local.revision || !local.values[careerKey]) && !local.queue.length){
       writeCache(uid,cache(remote));
       window.dispatchEvent(new Event('shortfuse:refresh'));
     }
@@ -126,14 +133,14 @@ export function startSync(){
     report('pending');
     clearTimeout(timer);
     // Batch mission counters, but send a final result or purchase immediately.
-    const wait=['match','campaign','buy','wave'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
+    const wait=['match','campaign','campaignLoss','campaignStart','buy','wave'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
     timer=setTimeout(()=>sync(),wait);
   });
   window.addEventListener('online',()=>sync(true));
   window.addEventListener('pageshow',e=>{if(e.persisted)sync(true);});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){if(readCache()?.queue.length)sync();}
-    else if(document.getElementById('welcome'))sync(true);
+    else if(document.getElementById('account'))sync(true);
   });
-  sync(true);
+  return sync(true);
 }

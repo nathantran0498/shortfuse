@@ -1,3 +1,5 @@
+import {careerEntries} from './career-account.js';
+import {recordBoard} from './career.js';
 import {campaignKey,cleanProgress,progress} from './campaign-progress.js';
 import {playerStorage,commit,uid} from '../cloud/storage.js';
 import {optionsKey,cleanOptions,readOptions} from './controls.js';
@@ -6,7 +8,7 @@ import {rankMatch} from '../ui/scoreboard.js';
 import {cleanName,savedName} from '../ui/profile.js';
 import {heroes} from '../agents/agents.js';
 
-import {freshRank,season,placements} from '../modes/pvp/ranked.js';
+import {freshRank,season,seasonId,placements} from '../modes/pvp/ranked.js';
 import {maps} from './game-labels.js';
 export {maps};
 
@@ -29,11 +31,11 @@ function nameOf(value) {
 }
 
 function rankSnapshot({season,games,points}) {
-  check(typeof season==='string' && /^\d{4}-Q[1-4]$/.test(season));
+  check(typeof season==='string' && /^(?:[12]|\d{4}-Q[1-4])$/.test(season));
   integer(games);
   if(games<placements) check(points===null);
   else integer(points,0,Number.MAX_SAFE_INTEGER);
-  return {season,games,points};
+  return {season:seasonId(season),games,points};
 }
 function validateRank(profile) {
   return {...rankSnapshot(profile),elo:integer(profile.elo,0,3000)};
@@ -121,7 +123,7 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   const wallet=readWallet();
   const reward=matchCoins(match);
   wallet.coins+=reward;
-  commit([...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
+  commit([...careerEntries(career=>recordBoard(career,match)),...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],
     [walletKey,JSON.stringify(validateWallet(wallet))]],{type:'match',match});
   return reward;
@@ -157,6 +159,6 @@ export function saveEntries({name,history,settings,wallet,ranked,outbreak}) {
   ];
 }
 export function restoreSave(save) {
-  if(uid)throw Error('Chỉ nhập tệp save vào hồ sơ khách.');
+  if(uid)throw Error('Không thể thay thế hồ sơ đã kết nối.');
   commit(saveEntries(save));
 }

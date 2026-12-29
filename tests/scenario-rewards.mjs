@@ -121,3 +121,16 @@ test('Failed saves preserve the wallet and can be retried once storage recovers'
   assert.equal(settleScenario(s).balance,wallet.coins+75);
   assert.deepEqual(writes,[walletKey,'shortfuse.outbreak']);
 });
+
+test('A campaign wipe records one XP result based on the number of completed maps, not partial waves',t=>{
+  const {wallet,writes}=account(t);
+  const s=Object.assign(finished(2401),{phase:'lost',stage:stages[2],cleared:2,destination:stages[3]});
+  const reward=settleScenario(s);
+  assert.equal(reward.place,2);
+  assert.equal(reward.stages,2);
+  assert.equal(reward.xp,163);
+  assert.equal(settleScenario(s),reward);
+  assert.equal(settleScenario({...s,campaignStart:3}),null);
+  assert.deepEqual(readWallet(),wallet);
+  assert.deepEqual(writes,[]);
+});

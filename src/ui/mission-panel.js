@@ -1,3 +1,4 @@
+import {missionXP} from '../core/career.js';
 import {missions,missionReward} from '../core/missions.js';
 import {currentMissions} from '../core/mission-account.js';
 import {formatCoins} from '../weapons/skin-choice.js';
@@ -23,7 +24,7 @@ export function missionPanel(button,panel) {
         return `<div class="missionRow">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[id]}"/></svg>
           <div class="missionTask">
-            <div><strong>${label}</strong><span>+${missionReward}<img src="coin.svg" alt=" xu"></span></div>
+            <div><strong>${label}</strong><span>+${missionReward}<img src="coin.svg" alt=" xu"> +${missionXP} XP</span></div>
             <progress aria-label="${label}" value="${progress}" max="${goal}"></progress>
             <small><b>${fmt(progress)}</b> / ${fmt(goal)} ${unit||''}</small>
           </div>

@@ -29,12 +29,9 @@ body:is(:not([data-page]),[data-page=play]:has(#modes:not([hidden]))) main{
   padding:clamp(20px,4vh,58px) var(--inset) clamp(24px,6vh,85px);
   width:calc(var(--menuWidth) + var(--inset)*2);margin:auto 0
 }
-#welcome h1,#modes h1{font-size:clamp(35px,3.52vw,66px);margin:.17em 0 .51em}
-#welcome .eyebrow,#modes .eyebrow{font-size:clamp(11px,.87vw,16px);letter-spacing:.145em;text-transform:uppercase;color:#ffa467}
-#welcome .eyebrow:before,#modes .eyebrow:before{height:1em;width:2em}
-#welcome #nickname{width:100%;font-size:clamp(16px,1.24vw,22px);padding:14px 16px}
-#welcome #editor p{margin:9px 0 23px;font-size:clamp(12px,1vw,16px)}
-#welcome #enter{gap:clamp(16px,3vw,52px)}
+#modes h1{font-size:clamp(35px,3.52vw,66px);margin:.17em 0 .51em}
+#modes .eyebrow{font-size:clamp(11px,.87vw,16px);letter-spacing:.145em;text-transform:uppercase;color:#ffa467}
+#modes .eyebrow:before{height:1em;width:2em}
 .playlists{display:grid;gap:clamp(10px,1.5vh,18px)}
 .playlist{
   --tone:#ff914a;position:relative;isolation:isolate;
@@ -111,8 +108,8 @@ body:is(:not([data-page]),[data-page=play]:has(#modes:not([hidden]))) main{
   }
   body:not([data-page]) header{position:absolute;z-index:1;padding:12px 4vw}
   body:not([data-page]) .art{margin-top:38px}
-  #modes h1,#welcome h1{font-size:clamp(29px,6vw,42px)}
-  #modes .eyebrow,#welcome .eyebrow{font-size:10px}
+  #modes h1{font-size:clamp(29px,6vw,42px)}
+  #modes .eyebrow{font-size:10px}
   .playlist{min-height:70px;padding:10px 12px}
   .playlist h2{font-size:21px}
   .playlist p{font-size:12px;margin-top:2px}

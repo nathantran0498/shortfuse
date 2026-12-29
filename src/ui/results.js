@@ -1,3 +1,4 @@
+import {matchXP,missionXP} from '../core/career.js';
 import {mapArt} from './map-art.js';
 import {crest,rankBadge} from './crests.js';
 import {settleRank} from '../modes/pvp/ranked.js';
@@ -119,8 +120,9 @@ export function showResults(viewer,roster,scores,rounds,play,audio,profile,compl
     if(base) lines.push([ours>theirs?'Thắng trận':'Thua trận',base]);
     if(bonus) lines.push([ours>theirs?'MVP đội thắng':'MVP đội thua',bonus]);
     for(const id of completed) lines.push([missions[id].label,missionReward]);
+    const xp=matchXP(mapId,ours,theirs,p===viewer)+completed.length*missionXP;
     reward.tabIndex=0;
-    reward.innerHTML=`<img src="coin.svg" alt="">+${total.toLocaleString('vi-VN')} xu
+    reward.innerHTML=`<img src="coin.svg" alt="">+${total.toLocaleString('vi-VN')} xu <b class="xpReward">+${xp} XP</b>
       <span class="coinDetail">${lines.map(([label,n])=>`<span>${label}<b>+${n}</b></span>`).join('')}</span>`;
     el('.resultTop img').after(reward);
   } catch {

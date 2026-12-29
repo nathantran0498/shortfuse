@@ -116,3 +116,5 @@
 #results .coinReward:is(:hover,:focus) .coinDetail{display:block}
 #results .coinDetail span{display:flex;justify-content:space-between;gap:1.4em}
 #results .coinDetail b{color:#ffda81}
+
+#results .xpReward{font-size:.9em;color:#95ebdc;padding-left:.65em;border-left:1px solid #cff5f344;margin-left:.3em;white-space:nowrap}

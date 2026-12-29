@@ -1,13 +1,15 @@
 import {configured,firebaseConfig} from './config.js';
 
-// Guests keep their original keys. Capture the account for this page so a tab
+// Original local saves are read-only during migration. Pin this page to one UID so a tab
 // that outlives logout cannot credit a match to the next signed-in player.
 export const accountKey='shortfuse.online.'+firebaseConfig.projectId;
 export const cacheKey=uid=>accountKey+'.save.'+uid;
 export function activeUser(){
   try{
     const id=configured && localStorage.getItem(accountKey);
-    return id && localStorage.getItem(cacheKey(id))?id:null;
+    if(!id)return null;
+    const state=readCache(id);
+    return state?.values?.['shortfuse.name'] && Array.isArray(state.queue) && state.revision>0?id:null;
   }catch{return null;}
 }
 export const uid=activeUser();
@@ -18,7 +20,7 @@ export function writeCache(id,state){
   localStorage.setItem(cacheKey(id),JSON.stringify(state));
 }
 
-function writeGuest(entries){
+function writeLocal(entries){
   const old=entries.map(([key])=>localStorage.getItem(key));
   let written=0;
   try{
@@ -39,7 +41,10 @@ function writeGuest(entries){
 // Persist the local result and replayable command together, even if navigation
 // interrupts the network request. Only preference edits can be coalesced.
 export function commit(entries,event){
-  if(!uid)return writeGuest(entries);
+  if(!uid){
+    if(configured)throw Error('auth');
+    return writeLocal(entries);
+  }
   if(uid!==activeUser())throw Error('Đã đổi tài khoản. Hãy tải lại trang.');
   const state=readCache(),values=state.values;
   let dirty=false;
@@ -63,7 +68,7 @@ export const playerStorage={
     return readCache().values[key]??null;
   },
   setItem(key,value){
-    if(!uid || key==='shortfuse.bots')return localStorage.setItem(key,value);
+    if(key==='shortfuse.bots')return localStorage.setItem(key,value);
     commit([[key,value]]);
   }
 };

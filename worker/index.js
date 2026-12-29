@@ -1,3 +1,4 @@
+import {careerFromSave} from '../src/core/career.js';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {applyCommands,createPlayer} from './progress.js';
 
@@ -33,7 +34,7 @@ async function handle(req,env,verify){
   const path=new URL(req.url).pathname;
   if(path==='/health' && req.method==='GET'){
     await env.DB.prepare('SELECT revision FROM players LIMIT 1').first();
-    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID});
+    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID,careerVersion:1});
   }
   if(path!=='/v1/save')return error('not_found',404);
   if(!['GET','POST','PATCH'].includes(req.method))return error('method',405);
@@ -44,7 +45,9 @@ async function handle(req,env,verify){
   if(user.email_verified!==true || !user.email)return error('unverified',403);
   const uid=user.sub,db=env.DB,allowImport=env.ALLOW_GUEST_IMPORT==='true';
   const row=await db.prepare('SELECT revision,snapshot,last_batch,updated_at FROM players WHERE uid=?').bind(uid).first();
-  const current=()=>response({revision:row?.revision??0,save:row?JSON.parse(row.snapshot).save:null,
+  const snapshot=row?JSON.parse(row.snapshot):null;
+  const current=()=>response({revision:row?.revision??0,save:snapshot?.save??null,
+    career:snapshot?(snapshot.career??careerFromSave(snapshot.save)):null,
     updatedAt:row?.updated_at??0,allowImport});
   if(req.method==='GET')return current();
   let input;
@@ -56,18 +59,18 @@ async function handle(req,env,verify){
     try{initial=createPlayer(input,allowImport);}catch{return error('invalid',422);}
     const result=await db.prepare('INSERT INTO players(uid,snapshot,updated_at) VALUES(?,?,?) ON CONFLICT(uid) DO NOTHING')
       .bind(uid,JSON.stringify(initial),now).run();
-    return result.meta.changes===1?response({revision:1,save:initial.save,updatedAt:now},201):conflict();
+    return result.meta.changes===1?response({revision:1,save:initial.save,career:initial.career,updatedAt:now},201):conflict();
   }
   if(!row||!Number.isSafeInteger(input?.revision)||typeof input.batch!=='string'||
      !/^[a-f0-9-]{36}$/.test(input.batch))return error('batch',400);
   if(input.batch===row.last_batch && input.revision===row.revision-1)return current();
   if(input.revision!==row.revision)return conflict();
   let state;
-  try{state=applyCommands(JSON.parse(row.snapshot),input.commands);}catch{return error('invalid',422);}
+  try{state=applyCommands(snapshot,input.commands);}catch{return error('invalid',422);}
   // The conditional UPDATE also protects against concurrent Workers in different regions.
   const result=await db.prepare('UPDATE players SET revision=revision+1,snapshot=?,last_batch=?,updated_at=? WHERE uid=? AND revision=?')
     .bind(JSON.stringify(state),input.batch,now,uid,row.revision).run();
-  return result.meta.changes===1?response({revision:row.revision+1,save:state.save,updatedAt:now}):conflict();
+  return result.meta.changes===1?response({revision:row.revision+1,save:state.save,career:state.career,updatedAt:now}):conflict();
 }
 export async function serve(req,env,verify=identity){
   const origin=req.headers.get('Origin');

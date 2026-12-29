@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./styles/scenario.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body data-map="DOCK 07" data-mode="scenario">
+<body inert data-map="DOCK 07" data-mode="scenario">
 <canvas id="field" tabindex="-1"></canvas>
 <main id="campaignMenu" hidden>
   <header>
@@ -39,6 +39,7 @@
     </div>
     <div id="levelChoices"></div>
     <ol id="route" aria-label="Lộ trình chiến dịch"></ol>
+    <p id="stageLore" aria-live="polite"></p>
   </section>
 </main>
 <section id="failure" hidden><p></p><a href="scenario.html">Thử lại</a> · <a href="./#modes">Chọn chế độ</a></section>
@@ -89,15 +90,16 @@
 <section class="layer" id="over" hidden>
   <main><div class="over" id="stageName"></div><h1 id="verdict"></h1>
     <p id="summary"></p><div id="stats"></div>
+    <div id="xpResult" hidden></div>
     <section id="scenarioReward" aria-label="Thưởng chiến dịch" role="status" hidden>
       <div><small id="rewardTitle"></small><strong><img src="coin.svg" alt=""><span id="rewardTotal"></span></strong></div>
       <div class="breakdown"><div id="rewardBase"></div><div id="rewardBonus"></div></div>
       <div id="rewardBalance"></div>
-      <button id="retryReward" hidden>Thử lưu lại</button>
     </section>
+    <button id="retryReward" hidden>Thử lưu lại</button>
     <footer><a href="./#modes">← &nbsp; Chọn chế độ</a><button id="again" class="primary">Chơi lại</button>
       <button id="nextStage" class="primary" hidden></button></footer>
   </main>
 </section>
-<script type="module" src="./src/modes/campaign/scenario-menu.js"></script>
+<script type="module" src="./src/cloud/start.js"></script>
 </body></html>

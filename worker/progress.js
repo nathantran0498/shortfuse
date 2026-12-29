@@ -1,8 +1,10 @@
+import {starterLook,equipCosmetic} from '../src/core/cosmetics.js';
+import {careerFromSave,recordBoard,campaignXP,missionXP} from '../src/core/career.js';
 import {parseSave,matchRecord,matchCoins} from '../src/core/player-save.js';
 import {advanceMission,missions,newMissions} from '../src/core/missions.js';
 import {advanceProgress} from '../src/core/campaign-progress.js';
 import {finishes,newWallet,equipSkin} from '../src/weapons/skin-choice.js';
-import {season,freshRank,settleRank} from '../src/modes/pvp/ranked.js';
+import {season,seasonId,freshRank,settleRank} from '../src/modes/pvp/ranked.js';
 import {campaignReward} from '../src/modes/campaign/scenario-rewards.js';
 import {averageCombatScore} from '../src/ui/scoreboard.js';
 
@@ -17,7 +19,7 @@ export function createPlayer({name,guest},allowImport){
     settings:{mouse:100,volume:65,music:true}
   });
   save.wallet.missions??=newMissions();
-  return {save,run:null};
+  return {save,run:null,career:careerFromSave(save)};
 }
 function preferences(save,values){
   for(const [key,value] of Object.entries(values)){
@@ -41,7 +43,7 @@ function settle(save,raw){
   const me=roster[viewer],acs=averageCombatScore(me,rounds);
   check(acs>=0 && acs<=(board.map==='port'?10000:4000));
   if(board.ranked){
-    const last=save.ranked?.season===season()?save.ranked:freshRank();
+    const last=seasonId(save.ranked?.season)===season()?{...save.ranked,season:season()}:freshRank();
     const next=settleRank(last,me,roster,scores,acs);
     save.ranked=next;
     me.rating=next.points;
@@ -49,15 +51,20 @@ function settle(save,raw){
   }
   save.history=[board,...save.history].slice(0,10);
   save.wallet.coins+=matchCoins(board);
+  return board;
 }
 // A complete save is accepted only when enrolling a new account. Subsequent
 // writes replay actions against the authoritative previous balance and rank.
 export function applyCommands(state,commands){
   check(Array.isArray(commands)&&commands.length>0&&commands.length<=128);
   const {save}=state,{wallet}=save;
+  const career=state.career??=careerFromSave(save);
   for(const cmd of commands){
     const {type,id,level}=cmd;
     switch(type){
+      case 'cosmetic':
+        equipCosmetic(career.look??=starterLook(),cmd.kind,id);
+        break;
       case 'prefs':preferences(save,cmd.prefs);break;
       case 'buy':
       case 'equip':{
@@ -76,22 +83,35 @@ export function applyCommands(state,commands){
       case 'mission':{
         check(typeof id==='string' && Object.hasOwn(missions,id) && Number.isInteger(cmd.amount) &&
           cmd.amount>=1 && cmd.amount<=(id==='spend'?20000:1) && Number.isFinite(cmd.roll) && cmd.roll>=0 && cmd.roll<1);
-        wallet.coins+=advanceMission(wallet.missions,id,cmd.amount,()=>cmd.roll);
+        const reward=advanceMission(wallet.missions,id,cmd.amount,()=>cmd.roll);
+        wallet.coins+=reward;
+        if(reward)career.xp+=missionXP;
         break;
       }
-      case 'match':settle(save,cmd.match);break;
+      case 'match':recordBoard(career,settle(save,cmd.match));break;
+      case 'campaignStart':
+        check(['normal','hard','nightmare'].includes(level));
+        state.run={level,wave:0};
+        break;
       case 'wave':
         check(cmd.wave<16 && (cmd.wave===1 || (state.run?.level===level && cmd.wave===state.run.wave+1)));
         advanceProgress(save.outbreak??={},level,cmd.wave);
         state.run={level,wave:cmd.wave};
         break;
-      case 'campaign':
-        check(state.run?.level===level && state.run?.wave===15 && Number.isInteger(cmd.place) &&
-          cmd.place>=1 && cmd.place<=4 && Number.isFinite(cmd.damage) && cmd.damage>=0 && cmd.damage<=2000000);
-        advanceProgress(save.outbreak??={},level,16,true);
-        wallet.coins+=campaignReward(cmd.damage,cmd.place).total;
+      case 'campaignLoss':
+      case 'campaign':{
+        const won=type==='campaign';
+        check(state.run && state.run.level===level && state.run.wave===(won?15:cmd.wave) &&
+          Number.isInteger(cmd.place) && cmd.place>=1 && cmd.place<=4 &&
+          Number.isFinite(cmd.damage) && cmd.damage>=0 && cmd.damage<=2000000);
+        if(won){
+          advanceProgress(save.outbreak??={},level,16,true);
+          wallet.coins+=campaignReward(cmd.damage,cmd.place).total;
+        }
+        career.xp+=campaignXP(cmd.damage,cmd.place,won?4:Math.floor(state.run.wave/4));
         state.run=null;
         break;
+      }
       default:throw Error('unknown command');
     }
   }

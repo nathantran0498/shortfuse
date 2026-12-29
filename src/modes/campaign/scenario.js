@@ -53,7 +53,7 @@ import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
 import {vectorCard} from './scenario-card-view.js';
 import {display} from './scenario-hud.js';
-import {settleScenario} from './scenario-rewards.js';
+import {beginScenario,settleScenario} from './scenario-rewards.js';
 
 const $=id=>document.getElementById(id),canvas=$('field'),keys=new Set();
 const supplies=Object.fromEntries(Object.entries(shopItems).filter(([,it])=>it.key).map(([id,it])=>['Digit'+it.key,id]));
@@ -104,14 +104,14 @@ export async function deploy({entry,difficulty,requested}){
     document.body.dataset.level=difficulty.id;
     $('levelName').textContent=difficulty.name;
     $('failure').querySelector('a').href=location.href;
-    const pick=chooseRoster(savedName()||'Người chơi',false,false,selection,{
+    const pick=chooseRoster(savedName(),false,false,selection,{
       size:4,mode:'OUTBREAK · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
       back:outbreakURL(requested)
     });
     const nav=document.querySelector('#draft .pickMap');
-    // The lobby always starts a full campaign. Keep stage selection for test links and the offline demo.
-    if(requested||location.protocol==='file:'){
-      nav.innerHTML='<b>'+difficulty.name+(entry.id===1?'':' · Không nhận xu')+'</b>'+stages.map(st=>
+    // The lobby always starts a full campaign. Keep stage selection for test links.
+    if(requested){
+      nav.innerHTML='<b>'+difficulty.name+(entry.id===1?'':' · Không nhận xu và XP')+'</b>'+stages.map(st=>
         '<a href="'+outbreakURL(st,difficulty)+'" '+(st===entry?'aria-current="page"':'')+'>'+
         '<em>0'+st.id+'</em>'+st.name+'</a>').join('');
     }else{
@@ -254,6 +254,9 @@ function respond(kind,p,q,amount,zone){
   cast.receive(kind,p,q);
   switch(kind){
     case 'start':
+      if(game.stage.id===1 && game.wave===0){
+        try{beginScenario(game);}catch{hud.notify('Chưa lưu được lượt chơi chiến dịch.');}
+      }
       hideBoard();
       me.motion.reset();me.motion.equip(1,true);
       yaw=bob=step=0;pitch=-.038;eye=me;brass.clear();recoil.reset();

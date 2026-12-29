@@ -80,9 +80,27 @@ Khi đang mua, đội công đến gần rào theo hướng đã chọn. Nếu �
 
 Chạy `node tools/arena/coordination.mjs` để kiểm tra phản hồi, hướng đi và vị trí chờ của 10 bậc trên cả bốn bản đồ đặt bom. [Xem cách đo và kết quả](docs/coordination.md).
 
-## Save và lịch sử đấu
+## Shortfuse ID và trang cá nhân
 
-Trong sảnh, bấm **Tải save** ở góc trên bên phải để lưu tệp JSON gồm tên người chơi, độ nhạy chuột, âm lượng, tùy chọn nhạc nền và lịch sử đấu. Trên màn hình đăng nhập, chọn **Tiếp tục** để dùng hồ sơ có sẵn hoặc **Nhập save** để chọn tệp. Bạn có thể tải bản sao hồ sơ hiện tại trước khi xác nhận **Dùng save này**. Hồ sơ trong tệp sẽ thay thế dữ liệu hiện tại của Shortfuse trên trình duyệt.
+Đăng nhập bằng Google hoặc email đã xác minh để chơi. Lần đầu, chọn **Kết nối bản lưu hiện có** để xem trước dữ liệu của trình duyệt hoặc tệp JSON v1/v2 cũ, rồi bấm **Xác nhận kết nối**. Chọn **Tạo hồ sơ mới** nếu bạn muốn bắt đầu lại. Mỗi tài khoản chỉ khởi tạo hồ sơ một lần. Dữ liệu trong trình duyệt vẫn nguyên vẹn. Tiến trình tiếp theo đồng bộ tự động.
+
+Bấm tên nhân vật → **Trang cá nhân** để xem cấp, XP, hạng, RR, tỉ lệ thắng và headshot. Bấm logo để đổi avatar hoặc bấm **Chọn khung** để xem khung đã sở hữu. Ban đầu chỉ có logo Shortfuse và chưa có khung.
+
+- **Lịch sử đấu** giữ 10 bảng điểm gần nhất. Các trận cũ hơn vẫn tính vào tổng số trận và thống kê đặc vụ từ khi bật trang cá nhân.
+- **Lịch sử rank** lưu hạng hiện tại hoặc cuối mùa, đỉnh hạng đã ghi nhận, số trận từng mùa và 50 lần cập nhật gần nhất.
+- **Thông thạo đặc vụ** tính Đặt Bom, Xếp hạng và TDM. Tỉ lệ thắng bằng số trận thắng chia tổng số trận. Headshot tính trên tổng số phát đạn trúng địch. KDA bằng tổng mạng hạ gục và hỗ trợ chia số lần bị hạ, mẫu số tối thiểu là 1.
+- Với hồ sơ cũ, chỉ có thể dựng lại thống kê và XP đối kháng từ các bảng điểm còn lưu. Không suy đoán các nhiệm vụ và lượt chiến dịch trước đây.
+
+### Tiến trình XP
+
+| Chế độ | Thắng | Hòa | Thua |
+|---|---:|---:|---:|
+| Đặt Bom và Xếp hạng | 150 | 100 | 50 |
+| TDM | 200 | 125 | 75 |
+
+MVP đội thắng nhận thêm 50 XP, MVP đội thua nhận thêm 20 XP. Mỗi nhiệm vụ hoàn thành nhận thêm 25 XP. Từ cấp 1 lên 2 cần 2.000 XP, mỗi cấp tiếp theo cần thêm 200 XP so với cấp trước.
+
+Trong OUTBREAK, hạng 1 đến hạng 4 lần lượt có mức thưởng 500, 300, 100 và 50 XP. Mỗi màn hoàn thành đóng góp 25% mức thưởng đó. Khi thắng hoặc cả đội bị hạ, cộng thêm 0,5% sát thương cá nhân của cả lượt rồi làm tròn tổng lên, tối thiểu 1 XP. Các màn chơi thử riêng và lượt tự thoát không thưởng XP.
 
 Mục **Lịch sử** giữ 10 trận hoàn thành gần nhất của cả ba chế độ. Trận mới nhất nằm trên cùng. Bấm vào một trận để xem lại bảng điểm cả hai đội. Khi bạn đứng đầu đội mình, thẻ trận có ribbon vàng **MVP** hoặc ribbon bạc **MVP đội thua** nếu đội bạn thua. Các buổi tập và trận rời giữa chừng không được ghi lại.
 
@@ -102,8 +120,8 @@ Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,
 
 - `src/core` quản lý tài nguyên, điều khiển và dữ liệu người chơi. `src/modes` chứa logic đối kháng, trường tập và chiến dịch.
 - `src/agents`, `src/weapons`, `src/bots`, `src/maps`, `src/effects`, `src/audio` và `src/ui` chứa phần dùng chung. CSS nằm trong `styles/`.
-- Giữ từng GLB ở `assets/models/`, ảnh WebP ở `assets/textures/`, thoại ở `assets/voices/` và âm thanh chung ở `assets/sounds/`. Thay file gốc khi cập nhật nội dung. Các trang HTML ở thư mục gốc vẫn chạy trực tiếp qua HTTP.
-- Dùng Node.js 24, chạy `npm ci --ignore-scripts`, `npm test` và `npm run build`. Mở bản phát hành bằng `python3 -m http.server 3000 --directory dist`. Thư mục `dist/` được tạo lại mỗi lần build nên chỉ lưu mã nguồn và tài nguyên gốc trong Git.
+- Giữ từng GLB ở `assets/models/`, ảnh WebP ở `assets/textures/`, thoại ở `assets/voices/` và âm thanh chung ở `assets/sounds/`. Thay file gốc khi cập nhật nội dung. Đăng nhập yêu cầu bản build có cấu hình Shortfuse ID.
+- Dùng Node.js 24, chạy `npm ci --ignore-scripts`, `npm test`, đặt biến `SHORTFUSE_CLOUD` theo [hướng dẫn](docs/online.md) rồi chạy `npm run build`. Mở bản phát hành bằng `python3 -m http.server 3000 --directory dist`. Thư mục `dist/` được tạo lại mỗi lần build nên chỉ lưu mã nguồn và tài nguyên gốc trong Git.
 - Bản build dùng chung các module JavaScript giữa các trang, ghép CSS theo thứ tự trên từng trang và gắn mã nội dung vào tên file. Cập nhật thẻ stylesheet hoặc module trong HTML khi thêm trang.
 - `tools/pack-voices.mjs` gom thoại kỹ năng và chiêu cuối đồng minh vào một gói mỗi đặc vụ. Gói cá nhân chứa lời thoại giao tranh, radio và báo đặt sai. Game tải riêng thoại khóa đặc vụ, tương tác, mở màn và chiêu cuối địch. Chỉ mục trong JavaScript trỏ đến đúng các byte MP3 gốc. Khi kết thúc trận, game hủy tải còn chờ và giải phóng URL tạm.
 
@@ -111,9 +129,9 @@ Mỗi lần đẩy lên `main`, workflow **Shortfuse Pages** chạy kiểm thử
 
 ## Chơi trên trình duyệt
 
-Từ thư mục gốc, chạy `python3 -m http.server 3000`, mở http://localhost:3000 và chọn chế độ chơi. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `assets/models/`.
+Sau khi build, chạy `python3 -m http.server 3000 --directory dist`, mở http://localhost:3000 và đăng nhập. Bản web dùng Three.js và tải mô hình trực tiếp từ thư mục `assets/models/`.
 
-Nhập tên khi chơi lần đầu. Lần sau chọn **Tiếp tục** hoặc **Đổi tên**. Tên dài tối đa 16 ký tự, được lưu ở trình duyệt đang dùng. Tên bot được rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
+Tên trong game dài tối đa 16 ký tự. Bấm tên trong sảnh để đổi tên hoặc xem trang cá nhân. Tên bot được rút từ danh sách 25 tên. Các bot giữ tên đến hết trận. Bảng hạ gục ở góc trên phải hiển thị vũ khí hướng từ người bắn sang người bị hạ. Biểu tượng đầu trong tâm ngắm màu vàng cạnh súng đánh dấu phát kết liễu trúng đầu.
 
 Dùng WASD để chạy, nhấn Space để nhảy, giữ Shift để đi êm, giữ Ctrl để ngồi, di chuột để ngắm, nhấn chuột trái để bắn và R để nạp đạn. Esc tạm dừng trò chơi.
 
@@ -225,9 +243,9 @@ Khi tạo hoặc sửa bản đồ, áp dụng [quy chuẩn thiết kế bản �
 [Vào trận xếp hạng](./defuse.html?mode=ranked) để chơi Đặt Bom với 9 bot. Mỗi trận, kể cả khi chọn Chơi tiếp, hệ thống bốc ngẫu nhiên một trong bốn bản đồ Đặt Bom.
 
 - Đội thắng cần ít nhất 9 ván và dẫn trước 2 ván. Ván 6 là ván cuối trước khi đổi phe ở ván 7. Trong Xếp hạng, cả hai đội bắt đầu ván 1 và ván 7 với 0 điểm chiêu cuối. Khi hòa 8–8, bắt đầu **OVERTIME**. Từ ván 17, đổi phe mỗi ván và bắt đầu lượt mua mới với USP, 5.000$ và 5 điểm chiêu cuối. Ví dụ, 9–8 vẫn đấu tiếp, 10–8 hoặc 11–9 sẽ kết thúc trận.
-- Mỗi quý theo giờ UTC là một mùa. Ba trận đầu gặp đối thủ có trình độ ngẫu nhiên. Trình độ đối thủ, cách biệt tỉ số và ACS cá nhân quyết định Elo ban đầu. Trận thứ ba công bố bậc đầu tiên. Từ trận tiếp theo, thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Mức thay đổi còn phụ thuộc chênh lệch giữa Elo, bậc hiện tại và trình độ đội địch.
+- Mùa 1 kết thúc lúc 23:59 ngày 14/01/2027 theo giờ Việt Nam (GMT+7). Từ 00:00 ngày 15/01/2027 bắt đầu Mùa 2. Ba trận đầu gặp đối thủ có trình độ ngẫu nhiên. Trình độ đối thủ, cách biệt tỉ số và ACS cá nhân quyết định Elo ban đầu. Trận thứ ba công bố bậc đầu tiên. Từ trận tiếp theo, thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Mức thay đổi còn phụ thuộc chênh lệch giữa Elo, bậc hiện tại và trình độ đội địch.
 - Mỗi tier có 100 RR, từ I đến III rồi lên bậc mới. Phần RR dư hoặc thiếu được chuyển qua tier kế tiếp hoặc trước đó. Iron I thấp nhất là 0 RR. Challenger không chia tier. Trong sảnh, mở **Xem các bậc xếp hạng** để xem đủ 10 huy hiệu.
-- Lịch sử giữ huy hiệu tại thời điểm kết thúc từng trận và mức thay đổi RR của bạn. Tiến độ xếp hạng được lưu trên trình duyệt và trong tệp save. Đổi mùa sẽ phân hạng lại và vẫn giữ lịch sử.
+- Lịch sử giữ huy hiệu tại thời điểm kết thúc từng trận và mức thay đổi RR của bạn. Tiến độ xếp hạng đồng bộ theo tài khoản. Đổi mùa sẽ phân hạng lại và vẫn giữ lịch sử.
 - Bot bậc cao phản ứng nhanh hơn trước thông tin đã thu được, kiểm soát loạt bắn, ngắm đón khi ném kỹ năng, phối hợp vào site từ hai hướng, giữ người canh site còn lại và điều chỉnh thời điểm đảo hướng.
 
 Mỗi đội bot có một người gọi bài. Các bot nhớ tối đa 6 ván gần nhất cho từng phe trong trận để thay đổi hướng đánh, phối hợp kỹ năng và chọn lúc giữ súng. Xem [cách bot ra quyết định và kết quả mô phỏng 5v5](docs/bot-balance.md). Cá tính, độ tự tin, phân công và ký ức về đối thủ được xóa sau mỗi trận. Chạy nhanh 38 trận bằng `node tools/arena/balance.mjs --pairs 1`.
@@ -393,4 +411,4 @@ Mở [trang xem tay](./hands.html) qua máy chủ web để thử từng ngón, 
 
 ## Shortfuse ID
 
-Đăng nhập email hoặc Google, đồng bộ hồ sơ bằng Firebase Authentication và Cloudflare Workers + D1. Game giữ chế độ khách khi chưa cấu hình. Xem [hướng dẫn kết nối và kiểm tra](docs/online.md). Chạy `npm run cloud:package` để tạo gói cài đặt trong `dist-cloud/`.
+Đăng nhập email hoặc Google, đồng bộ hồ sơ bằng Firebase Authentication và Cloudflare Workers + D1. Game yêu cầu đăng nhập trước khi vào sảnh hoặc mở bản đồ. Xem [hướng dẫn kết nối và kiểm tra](docs/online.md). Chạy `npm run cloud:package` để tạo gói cài đặt trong `dist-cloud/`.

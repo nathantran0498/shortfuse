@@ -1,3 +1,4 @@
+import {campaignXP} from '../../core/career.js';
 import {cardSlots,cardHover} from './scenario-card-view.js';
 import {full} from '../../agents/agents.js';
 import {campaignName} from '../../core/game-labels.js';
@@ -36,8 +37,15 @@ function table(s,icons){
   ],p===s.me)).join('');
 }
 function showReward(reward){
-  $('scenarioReward').hidden=!reward;
-  if(!reward)return;
+  $('scenarioReward').hidden=!reward || !!reward.lost;
+  $('xpResult').hidden=!reward;
+  if(reward){
+    const xp=reward.lost?reward.xp:campaignXP(reward.damage,reward.place);
+    label('xpResult',reward.balance===null?'Chưa lưu được XP':
+      'Hạng #'+reward.place+' · '+(reward.stages??4)+'/4 màn · '+formatCoins(reward.damage)+' sát thương &nbsp; <b>+'+formatCoins(xp)+' XP</b>');
+  }
+  $('retryReward').hidden=reward?.balance!==null;
+  if(!reward||reward.lost)return;
   const {place,damage,base,bonus,total,balance}=reward;
   const saved=balance!==null;
   label('rewardTitle',saved?'Xu đã nhận':'Chưa lưu được xu');
@@ -45,7 +53,6 @@ function showReward(reward){
   label('rewardBase','1% × '+formatCoins(damage)+' sát thương <b>+'+formatCoins(base)+'</b>');
   label('rewardBonus','Hạng #'+place+' <b>+'+bonus+'</b>');
   $('rewardBalance').hidden=!saved;
-  $('retryReward').hidden=saved;
   if(saved)label('rewardBalance','Số dư <b>'+formatCoins(balance)+' xu</b>');
 }
 function radar(s,eye,yaw){
@@ -219,7 +226,7 @@ export function display(s,camera){
     label('stageName',campaignName+' · '+s.difficulty.name+' &nbsp; / &nbsp; Stage 0'+s.stage.id+' &nbsp; / &nbsp; '+s.stage.name);
     label('verdict',won?s.stage.verdict:'Tổ đội bị hạ');
     showReward(reward);
-    const status=s.campaignStart!==1?'Chơi thử · Không nhận xu<br>':reward?'Hoàn thành chiến dịch · 4 bản đồ · 16 đợt<br>':'';
+    const status=s.campaignStart!==1?'Chơi thử · Không nhận xu và XP<br>':reward&&!reward.lost?'Hoàn thành chiến dịch · 4 bản đồ · 16 đợt<br>':'';
     label('summary',status+s.cleared+' / '+s.stage.waves.length+' đợt tại '+s.stage.name+' · Tổng cộng '+s.kills+' zombie'+
       (s.railKills?' ('+s.railKills+' do ray điện)':'')+' · '+showTime(s.time)+
       (travel?'<br>Tiếp tục cùng tổ đội, giữ nguyên máu, trang bị và nâng cấp.':''));

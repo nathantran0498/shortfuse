@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <details><summary>Xem SQL và mã Worker</summary><textarea id="sql" readonly rows="7"></textarea><textarea id="worker" readonly rows="4"></textarea></details>
 <p>Thêm binding D1 tên <code>DB</code> trỏ tới <code>shortfuse</code>. Tạo ba biến Text trong Settings → Variables and Secrets rồi triển khai lại.</p>
 <pre id="vars"></pre>
-<small>Đổi true thành false để chặn nhập tiến trình khách tự chỉnh sửa. Chỉ có thể nhập khi tạo hồ sơ lần đầu.</small>
+<small>Giữ true để cho phép liên kết bản lưu trong trình duyệt hoặc tệp JSON cũ một lần khi tạo hồ sơ.</small>
 <p>Mở địa chỉ Worker kèm <code>/health</code> để kiểm tra kết quả ok và projectId. Dán địa chỉ gốc vào ô sau.</p>
 <label>Địa chỉ Worker<input id="url" type="url" placeholder="https://shortfuse-save.ten-cua-ban.workers.dev" autocomplete="off"></label></section>
 <section><h2>03 &nbsp; Bật tính năng trên GitHub</h2>
@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button data-copy="output">Sao chép JSON</button>
 <p>Khi main đã có mã Shortfuse ID, chạy lại <a href="https://github.com/nathantran0498/shortfuse/actions/workflows/pages.yml" target="_blank" rel="noreferrer">Shortfuse Pages</a> bằng Run workflow. Đăng nhập trên hai trình duyệt để kiểm tra đồng bộ.</p>
 </section>
-<small>Chi tiết, xử lý lỗi và cách giữ lại hồ sơ khách có trong KET-NOI.md đi kèm.</small>
+<small>Chi tiết, xử lý lỗi và cách liên kết bản lưu cũ có trong KET-NOI.md đi kèm.</small>
 </main>
 <script>
 const el=id=>document.getElementById(id);

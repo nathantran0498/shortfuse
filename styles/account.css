@@ -1,8 +1,5 @@
-#online{display:inline-flex;align-items:center;gap:9px;margin:20px 10px 0 0;padding:10px 14px;border-radius:7px;border:1px solid #7cbdbd88;background:#081c27dd;color:#a0f2e4;font-size:15px}
-#online:hover{background:#15424b}
 #profile[data-sync]:after{content:'';display:inline-block;transform:none;border:0;width:8px;height:8px;border-radius:50%;background:#ffb06a;margin:0 0 2px 8px}
 #profile[data-sync=saved]:after{background:#7cecdc}
-#profile[data-sync=guest]:after{background:#9eb3c1}
 #account{width:min(420px,92vw);max-height:92dvh;overflow:auto;padding:clamp(20px,4vw,32px);border:1px solid #73929e70;border-radius:12px;border-top:3px solid var(--accent);background:linear-gradient(145deg,#193545,#06131f 85%);color:var(--cream);box-shadow:0 20px 80px #02080dcc}
 #account::backdrop{background:#030c19b8;backdrop-filter:blur(5px)}
 #account .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.13em}
@@ -25,4 +22,26 @@
 #account #accountFeedback[data-error]{color:#ffb09b}
 #cloudProgress{border:1px solid #809fab44;background:#0717227a;padding:12px;font-size:13px;line-height:1.7;border-radius:6px;white-space:pre-line}
 #syncNotice{position:fixed;z-index:20;bottom:18px;right:18px;max-width:min(420px,90vw);text-align:left;border:1px solid #efa06187;background:#081825f7;border-radius:7px;font-size:13px;line-height:1.5;color:#ffd8b8;padding:11px 16px;box-shadow:0 5px 22px #0006}
-#account #guestRename{margin:2px 0 0;color:#b2c6ce;background:none}
+#bootStatus{font-weight:650}
+#bootStatus button{color:#ffaf74}
+#account[open]:not(:modal){
+  position:relative;inset:auto;margin:0;width:min(100%,440px);max-width:none;max-height:none;
+  background:linear-gradient(135deg,#112939ed,#051220e6);
+  box-shadow:0 12px 45px #02091177;backdrop-filter:blur(14px);padding:clamp(19px,2vw,32px)
+}
+#account #switchEmail{background:transparent;color:#abe9e3;border:none;margin-bottom:-8px}
+#account .profileChoice{padding:17px 14px;gap:14px;text-align:left;justify-content:start;line-height:1.4;font-size:16px}
+#account .profileChoice svg{width:23px;flex:none;color:#ffab6c}
+#account .profileChoice span{min-width:0;overflow-wrap:anywhere}
+#account .profileChoice small,#savePreview small{display:block;font:500 12px/1.6 var(--ui);color:#bdd2dc;margin-top:4px}
+#account #chooseSave,#account #browserSave,#savePreview{background:#102e38;border:1px solid #80e5d57a}
+#account #chooseSave svg{color:#93e8d6}
+#account #chooseSave:hover,#account #browserSave:hover{border-color:#8be9dc;color:#a3f5eb}
+#savePreview{display:grid;gap:4px;overflow-wrap:anywhere;padding:12px 16px 16px;border-radius:7px;font-size:14px}
+#savePreview strong{font-size:22px;color:#9cf3e1}
+#account #viewProfile{color:#9aefdc;background:#12333c;border-color:#88dbce7a;margin-bottom:10px}
+@media(max-width:480px){
+  #account .profileChoice{font-size:14px;padding:14px 12px}
+  #account h2{font-size:28px}
+  #account .authLinks button{font-size:12px}
+}

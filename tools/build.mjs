@@ -7,7 +7,8 @@ import {digest,packVoices} from './pack-voices.mjs';
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const cloud=options(process.env.SHORTFUSE_CLOUD);
-console.log(cloud?'Online accounts enabled':'Local profiles only');
+if(!cloud && process.env.GITHUB_ACTIONS==='true')throw Error('SHORTFUSE_CLOUD is required for Pages');
+console.log(cloud?'Online accounts enabled':'SHORTFUSE_CLOUD missing, sign-in and play disabled');
 const out='dist';
 rmSync(out,{recursive:true,force:true});
 mkdirSync(join(out,'styles'),{recursive:true});

@@ -1,4 +1,3 @@
-import '../../cloud/start.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {noteRelease} from '../../bots/teamplay.js';
 import {personality,adjustConfidence,clearMatchAI} from '../../bots/bot-profile.js';
@@ -51,7 +50,7 @@ import {cameraSees,cameraSeesPoint,createSpotting} from '../../bots/spotting.js'
 import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from '../../bots/bot-ai.js';
 import {createAnnouncer} from '../../audio/announcer.js';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js';
-import {matchProfile,savedName} from '../../ui/profile.js';
+import {savedName} from '../../ui/profile.js';
 import {beginRound,recordHit,createBoard} from '../../ui/scoreboard.js';
 import {createCombatReport} from '../../ui/combat-report.js';
 import {blindMap,currentRank,maps} from '../../core/player-save.js';
@@ -134,7 +133,6 @@ const {mouseScale}=settings;
 const showComms=createComms($('#comms'),player);
 const voices=createAbilityVoices(audio,player,()=>following||player);
 const radio=createRadio(player,roster,voices,radioMenu($('.loadout'),keyLabel));
-const confirmProfile=matchProfile(play);
 const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,!!tdm);
@@ -1610,11 +1608,7 @@ function closeShop() {
 
 let stage='webgl';
 try {
-  if(!savedName()) {
-    play.textContent='Chọn nhân vật';play.disabled=false;
-    await new Promise(resolve=>{play.onclick=()=>{const name=confirmProfile();if(name)resolve();};});
-  }
-  player.name=confirmProfile();
+  player.name=savedName();
   $('#menu').open=false;
   selection=await chooseRoster(player.name,defuse,solo,audio);
   // Paint the reveal before synchronous WebGL initialization.

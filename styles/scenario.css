@@ -287,8 +287,8 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 #route li:not(:last-child){flex:1}
 #route li:not(:last-child):after{content:"";flex:1;height:1px;background:#bbd9ec4d;margin:0 1.5em}
 #route span{color:#869eae;margin-right:.65em}
-#route [aria-current] span{color:var(--warm)}
-#route [aria-current]{color:white}
+#route [aria-pressed=true] span{color:var(--warm)}
+#route [aria-pressed=true]{color:white}
 @media(max-height:700px) and (min-width:761px){
   #campaignMenu section{width:min(92%,158vh);min-width:min(92%,860px)}
 }
@@ -367,3 +367,10 @@ body[data-stage="4"] #over h1{color:#ffca7c}
  #board .row .levels svg{width:1.45em}
  #board .row{font-size:11px}
 }
+
+#xpResult{margin:12px 0;font-size:14px;color:#c7dce4}
+#xpResult b{color:#8af2d3;font-size:16px}
+
+#route button{border:0;color:inherit;font:inherit;letter-spacing:inherit;background:none;padding:6px 0;cursor:pointer}
+#route button:is(:hover,:focus-visible){color:var(--warm)}
+#stageLore{margin:.45em 0 0;max-width:92ch;min-height:3em;font-size:clamp(13px,.94em,17px);color:#d5e4e9;line-height:1.5}

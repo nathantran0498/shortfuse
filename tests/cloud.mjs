@@ -87,6 +87,7 @@ test('Campaign pays for all sixteen waves, stores a personal best and rejects re
   assert.equal((await api('PATCH',packet(1,finish))).status,422);
   const result=await api('PATCH',packet(1,...Array.from({length:15},(_,i)=>({type:'wave',level:'hard',wave:i+1})),finish));
   assert.equal(result.save.wallet.coins,75);
+  assert.equal(result.career.xp,525);
   assert.deepEqual(result.save.outbreak.hard,{wave:16,wins:1});
   assert.equal((await api('PATCH',packet(2,finish))).status,422);
 });
@@ -133,4 +134,55 @@ test('Mission completion and settings are synced together and replaying the requ
   assert.equal(save.settings.mouse,165);
   assert.equal(save.settings.controls.sight.offset,8);
   assert.deepEqual((await api('PATCH',batch)).save,save);
+});
+
+test('Defeat pays XP for whole stages only and cannot pay twice or advance the coin wallet',async t=>{
+  const api=backend(t);
+  await api('POST',{name:'Willow'});
+  const loss={type:'campaignLoss',level:'hard',wave:9,place:2,damage:15050};
+  const start={type:'campaignStart',level:'hard'};
+  assert.equal((await api('PATCH',packet(1,loss))).status,422);
+  const waves=Array.from({length:9},(_,i)=>({type:'wave',level:'hard',wave:i+1}));
+  assert.equal((await api('PATCH',packet(1,start,...waves,{...loss,wave:12}))).status,422);
+  const result=packet(1,start,...waves,loss);
+  const first=await api('PATCH',result);
+  assert.equal(first.career.xp,226);
+  assert.equal(first.save.wallet.coins,0);
+  assert.deepEqual(first.career.agents,{});
+  assert.equal((await api('PATCH',result)).career.xp,226);
+  assert.equal((await api('PATCH',packet(2,loss))).status,422);
+  assert.equal((await api('PATCH',packet(2,start,{...loss,wave:0,damage:401}))).career.xp,229);
+});
+
+test('Worker refuses unearned cosmetics and XP, leaving the server snapshot untouched',async t=>{
+  const api=backend(t);
+  const result=await api('POST',{guest:{...guest,career:{xp:9000,look:{frame:'free'}}}});
+  assert.equal(result.career.xp,0);
+  assert.equal(result.career.look.frame,null);
+  assert.equal((await api('PATCH',packet(1,{type:'cosmetic',kind:'frame',id:'free'}))).status,422);
+  assert.equal((await api('PATCH',packet(1,{type:'prefs',prefs:{'shortfuse.career':'{}'}}))).status,422);
+  assert.deepEqual((await api()).career,result.career);
+});
+
+test('Account keeps agent totals, rank and XP when a new season starts at midnight in Vietnam',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2027-01-14T16:59:59.000Z')});
+  const api=backend(t);
+  const ranked={season:'2026-Q4',points:1304,elo:1305,games:8};
+  await api('POST',{guest:{...guest,ranked}});
+  const roster=Array.from({length:10},(_,i)=>({team:i<5?0:1,hero:i?'Scout':'Bruma',name:'Participant '+i,rating:1320,
+    stats:{kills:i?1:12,deaths:8,assists:3},combat:{hits:30,damage:1350,heads:5,bonus:5,plants:1,defuses:0}}));
+  const board=()=>({type:'match',match:{map:'temple',time:Date.now(),rounds:15,scores:[9,6],viewer:0,roster,
+    ranked:{...ranked,season:season(),games:9,points:1324,delta:20}}});
+  const last=await api('PATCH',packet(1,board()));
+  assert.equal(last.save.ranked.season,'1');
+  assert.equal(last.save.ranked.games,9);
+  t.mock.timers.tick(1000);
+  const first=await api('PATCH',packet(2,board()));
+  assert.equal(first.save.ranked.season,'2');
+  assert.equal(first.save.ranked.games,1);
+  assert.equal(first.save.ranked.points,null);
+  assert.equal(first.career.seasons['1'].points,last.save.ranked.points);
+  assert.equal(first.career.xp,400);
+  assert.equal(first.career.agents.Bruma.games,2);
+  assert.deepEqual(first.career.ranked.map(x=>x.season),['2','1']);
 });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="./styles/fonts.css">
-  <title>Shortfuse · Chọn chế độ</title>
+  <title>Shortfuse · Đăng nhập</title>
   <link rel="icon" href="shortfuse.png">
   <link rel="stylesheet" href="./styles/lobby.css">
   <link rel="stylesheet" href="./styles/music.css">
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./styles/play.css">
   <link rel="stylesheet" href="./styles/missions.css">
   <link rel="stylesheet" href="./styles/account.css">
+  <link rel="stylesheet" href="./styles/career.css">
   <link rel="preload" href="assets/textures/squad.webp" as="image">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -36,75 +37,72 @@
       </button>
       <a class="rangeLink" href="range.html" aria-label="Trường tập bắn" title="Trường tập bắn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg><span>Trường tập bắn</span></a>
       <a id="wallet" href="#store" title="Xu cửa hàng"><img src="coin.svg" alt="Xu"><span>0</span></a>
-      <button id="profile" title="Đổi tên"></button>
+      <button id="profile" title="Tài khoản"></button>
       <button id="sfGear" aria-label="Cài đặt" title="Cài đặt" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.5 2 .9 2.3-1.2 2.8 3-1.4 2.1.8 2 2 .7v3l-2.5.6-.9 1.9 1 2-3 2.6-2-1.3-2.1.6L13 23H9l-.6-2.4-2-.9-2 1-2.7-3 1.4-2-.7-2L1 13V9l2.3-.6.9-2-.9-2 3-2.5 2 1.3z" transform="translate(1 1) scale(.91)"/><circle cx="12" cy="12" r="3.6"/></svg>
-      </button>
-      <button id="downloadSave" type="button" aria-label="Tải save" title="Tải save">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
       </button>
     </nav>
   </header>
   <button type="button" id="syncNotice" role="status" hidden></button>
-  <dialog id="account" aria-labelledby="accountTitle">
-    <button type="button" id="accountClose" aria-label="Đóng">×</button>
-    <div class="eyebrow">Shortfuse ID</div>
-    <h2 id="accountTitle">Đăng nhập</h2>
-    <p id="accountNote"></p>
-    <form id="credentials">
-      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-      <label id="passwordLabel">Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="primary">Đăng nhập</button>
-      <button type="button" id="googleLogin"><svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="#4285f4" d="M12 12h9a9 9 0 0 1-3 6.7"/><path stroke="#34a853" d="M18 18.7A9 9 0 0 1 4 16"/><path stroke="#fbbc05" d="M4 16a9 9 0 0 1 0-8"/><path stroke="#ea4335" d="M4 8a9 9 0 0 1 14-2.7"/></svg>Tiếp tục với Google</button>
-      <div class="authLinks"><button id="toggleLogin" type="button">Tạo tài khoản</button><button id="forgot" type="button">Quên mật khẩu?</button></div>
-    </form>
-    <button type="button" id="guestRename" hidden>Đổi tên hồ sơ khách</button>
-    <section id="verifyEmail" hidden>
-      <button id="verified" class="primary">Đã xác minh · Tiếp tục</button>
-      <button id="sendAgain">Gửi lại email xác minh</button>
-      <button id="switchEmail">Dùng email khác</button>
-    </section>
-    <form id="createProfile" hidden>
-      <label>Tên trong game<input name="alias" autocomplete="nickname" maxlength="16" required></label>
-      <button type="submit" class="primary">Tạo hồ sơ mới</button>
-      <button type="button" id="linkGuest" hidden></button>
-    </form>
-    <section id="myAccount" hidden>
-      <div id="cloudProgress"></div>
-      <button id="syncNow" class="primary">Đồng bộ ngay</button>
-      <button id="cloudRename">Đổi tên trong game</button>
-      <button id="signOut">Đăng xuất</button>
-    </section>
-    <section id="resolveSave" hidden>
-      <button id="exportLocal">Tải bản sao trên máy</button>
-      <button id="useRemote" class="primary">Dùng bản trên máy chủ</button>
-      <button id="cancelResolve">Quay lại</button>
-    </section>
-    <p id="accountFeedback" role="status" aria-live="polite"></p>
-  </dialog>
   <main>
-    <form id="welcome">
-      <div class="eyebrow" id="greeting">Hồ sơ người chơi</div>
-      <h1 id="headline">Bạn tên gì?</h1>
-      <div id="editor">
-        <input id="nickname" aria-label="Tên trong game" placeholder="Nhập tên trong game" maxlength="16" autocomplete="nickname" required>
-        <p>Tối đa 16 ký tự. Tên được lưu trên trình duyệt này.</p>
-      </div>
-      <div class="actions">
-        <button id="enter" type="submit">Vào sảnh</button>
-        <button id="edit" type="button" hidden>Đổi tên</button>
-      </div>
-      <button type="button" id="online" hidden>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-1-10 6.5 6.5 0 0 1 12.6.6A4.8 4.8 0 0 1 18 19H7Z"/><path d="M9 13.5l2 2 4-4"/></svg>
-        <span>Đăng nhập</span>
-      </button>
-      <input id="saveFile" type="file" accept=".json,application/json" hidden>
-      <button type="button" id="uploadSave">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
-        Nhập save <small>.JSON</small>
-      </button>
-      <p id="importError" role="alert" hidden></p>
-    </form>
+    <p id="bootStatus" role="status">Đang kết nối Shortfuse ID…</p>
+    <dialog id="account" aria-labelledby="accountTitle">
+      <button type="button" id="accountClose" hidden aria-label="Đóng">×</button>
+      <div class="eyebrow">Shortfuse ID</div>
+      <h2 id="accountTitle">Đăng nhập</h2>
+      <p id="accountNote"></p>
+      <form id="credentials">
+        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label id="passwordLabel">Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary">Đăng nhập</button>
+        <button type="button" id="googleLogin"><svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="#4285f4" d="M12 12h9a9 9 0 0 1-3 6.7"/><path stroke="#34a853" d="M18 18.7A9 9 0 0 1 4 16"/><path stroke="#fbbc05" d="M4 16a9 9 0 0 1 0-8"/><path stroke="#ea4335" d="M4 8a9 9 0 0 1 14-2.7"/></svg>Tiếp tục với Google</button>
+        <div class="authLinks"><button id="toggleLogin" type="button">Tạo tài khoản</button><button id="forgot" type="button">Quên mật khẩu?</button></div>
+      </form>
+      <section id="verifyEmail" hidden>
+        <button id="verified" class="primary">Đã xác minh · Tiếp tục</button>
+        <button id="sendAgain">Gửi lại email xác minh</button>
+      </section>
+      <section id="firstProfile" hidden>
+        <button id="chooseSave" class="profileChoice">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-2-3 2-2a4.24 4.24 0 0 1 6 6l-4 4a4.24 4.24 0 0 1-6 0m2 4-2 2a4.24 4.24 0 0 1-6-6l4-4a4.24 4.24 0 0 1 6 0"/></svg>
+          <span>Kết nối bản lưu hiện có<small>Từ trình duyệt này hoặc tệp JSON cũ</small></span>
+        </button>
+        <button id="chooseNew" class="profileChoice">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m3-14v6m-3-3h6"/></svg>
+          <span>Tạo hồ sơ mới<small>Bắt đầu với 0 xu và kho đồ mặc định</small></span>
+        </button>
+      </section>
+      <section id="selectSave" hidden>
+        <button id="browserSave" class="profileChoice" hidden>
+          <span>Bản lưu trong trình duyệt<small id="browserSummary"></small></span>
+        </button>
+        <input id="saveFile" type="file" accept=".json,application/json" hidden>
+        <button id="pickFile">Chọn tệp JSON cũ</button>
+      </section>
+      <section id="confirmSave" hidden>
+        <div id="savePreview"><small id="saveSource"></small><strong id="saveName"></strong><span id="saveStats"></span></div>
+        <button id="linkSave" class="primary">Xác nhận kết nối</button>
+      </section>
+      <form id="createProfile" hidden>
+        <label>Tên trong game<input id="nickname" name="alias" autocomplete="nickname" maxlength="16" required></label>
+        <button type="submit" class="primary">Tạo hồ sơ mới</button>
+      </form>
+      <button id="retryLogin" hidden>Thử kết nối lại</button>
+      <button id="goBack" hidden>Quay lại</button>
+      <button id="switchEmail" hidden>Dùng tài khoản khác</button>
+      <section id="myAccount" hidden>
+        <button id="viewProfile">Trang cá nhân</button>
+        <div id="cloudProgress"></div>
+        <button id="syncNow" class="primary">Đồng bộ ngay</button>
+        <button id="cloudRename">Đổi tên trong game</button>
+        <button id="signOut">Đăng xuất</button>
+      </section>
+      <section id="resolveSave" hidden>
+        <button id="useRemote" class="primary">Dùng bản trên máy chủ</button>
+        <button id="cancelResolve">Quay lại</button>
+      </section>
+      <p id="accountFeedback" role="status" aria-live="polite"></p>
+    </dialog>
     <div id="choices" hidden>
     <div id="modes">
       <div class="eyebrow">Chơi cùng bot</div>
@@ -150,6 +148,7 @@
         <form method="dialog"><button aria-label="Đóng" autofocus>×</button></form>
         <div class="eyebrow" id="ladderSeason"></div>
         <h2 id="ladderTitle">Các bậc xếp hạng</h2>
+        <p id="seasonEnd"></p>
         <div id="divisions"></div>
         <p>Mỗi mùa có 3 trận phân hạng. Các bậc từ Iron đến Prismatic có 3 hạng nhỏ I, II, III. Đạt 100 RR để thăng hạng. Thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Challenger không chia hạng nhỏ.</p>
         <p>Đổi phe ở ván 7. Từ 8–8, hai đội đổi phe từng ván và bắt đầu với 5.000$ cùng 5 điểm ulti.</p>
@@ -168,42 +167,40 @@
       <a id="temple" class="card" href="defuse.html?map=temple" hidden>
         <img src="assets/textures/temple.webp?v=cloister1" alt="TEMPLE">
         <span class="tag">Đặt Bom 5v5</span>
-        <div class="copy"><h2>TEMPLE</h2><p>Qua cầu lợp ngói hay men theo hầm rêu? Rẽ về sân chuông hoặc đánh vòng qua sân nước.</p></div>
+        <div class="copy"><h2>TEMPLE</h2><p>Người giữ đền đã tháo dùi chuông từ lâu. Vậy mà mỗi sớm, mặt nước trong sân vẫn gợn lên đúng ba lần theo tiếng chuông từ lòng núi.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       <a id="bank" class="card" href="defuse.html?map=bank" hidden>
         <img src="assets/textures/bank.webp" alt="HEIST">
         <span class="tag">Đặt Bom 5v5</span>
-        <div class="copy"><h2>HEIST</h2><p>Từ sảnh ngân hàng, lên văn phòng tầng hai hoặc đột nhập kho vàng dưới hầm.</p></div>
+        <div class="copy"><h2>HEIST</h2><p>Sau vụ đột nhập, từng thỏi vàng vẫn nằm nguyên trong két. Thứ duy nhất biến mất là sổ ghi tên những người đã gửi chúng.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       <a id="lab" class="card" href="defuse.html?map=lab" hidden>
         <img src="assets/textures/lab.webp" alt="LAB">
         <span class="tag">Đặt Bom 5v5</span>
-        <div class="copy"><h2>LAB</h2><p>Mỗi site có Long và Short riêng. Qua Mid để rẽ vào khu cách ly A hoặc phòng nghiên cứu B.</p></div>
+        <div class="copy"><h2>LAB</h2><p>Trong lần thử cộng hưởng cuối, phòng B thu được giọng nói của cả nhóm nghiên cứu trước khi họ cất lời. Khu A bị phong tỏa ngay đêm đó.</p></div>
         <div class="bottom">Chọn bản đồ này <span>→</span></div>
       </a>
       </div>
     </div>
     </div>
     <section id="collection" hidden></section>
+    <section id="career" hidden aria-label="Trang cá nhân"></section>
     <section id="matchHistory" hidden></section>
   </main>
-  <dialog id="restore" aria-labelledby="restoreTitle">
-    <div class="eyebrow">Nhập save</div>
-    <h2 id="restoreTitle"></h2>
-    <p id="restoreInfo"></p>
-    <p id="replaceNote">Save này sẽ thay thế hồ sơ, xu, skin, cài đặt và lịch sử trên trình duyệt này.</p>
-    <button type="button" id="backup">Tải save hiện tại</button>
-    <div class="actions"><button id="useSave">Dùng save này</button><button id="cancelSave">Hủy</button></div>
-    <p id="restoreError" role="alert" hidden></p>
+  <dialog id="cosmetics" aria-labelledby="cosmeticTitle">
+    <button id="closeCosmetics" aria-label="Đóng">×</button>
+    <div class="eyebrow">Trang cá nhân</div>
+    <h2 id="cosmeticTitle"></h2>
+    <div id="cosmeticChoices"></div>
+    <p id="cosmeticNote" role="status"></p>
   </dialog>
   <aside id="missionPanel" hidden aria-label="Nhiệm vụ đang làm">
     <div class="missionHeading">Nhiệm vụ <span>ĐANG THỰC HIỆN</span></div>
     <div class="missionRows"></div>
     <p>Hoàn thành một nhiệm vụ để nhận xu và mở nhiệm vụ ngẫu nhiên tiếp theo.</p>
   </aside>
-  <div id="saveMessage" role="status" hidden></div>
-  <script type="module" src="./src/ui/lobby.js"></script>
+  <script type="module" src="./src/cloud/start.js"></script>
 </body>
 </html>

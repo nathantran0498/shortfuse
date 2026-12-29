@@ -14,38 +14,9 @@ export function cleanName(value) {
 }
 export const savedName=()=>cleanName(read(profileKey));
 
-export function nameField(input) {
-  input.value=savedName();
-  input.addEventListener('input',()=>input.setCustomValidity(''));
-  return ()=>{
-    const value=cleanName(input.value);
-    if(!value) {
-      input.setCustomValidity('Nhập tên để bắt đầu chơi nhé.');
-      input.reportValidity();
-      return '';
-    }
-    input.value=value;
-    save(profileKey,value);
-    return value;
-  };
-}
-
-// A direct link to a map also works without visiting the lobby first.
-export function matchProfile(play) {
-  const label=document.createElement('label');
-  label.className='matchName';
-  label.innerHTML='Tên trong game <input id="nickname" autocomplete="nickname" maxlength="16" placeholder="Nhập tên" required>';
-  play.before(label);
-  const input=label.querySelector('input');
-  const confirm=nameField(input);
-  input.addEventListener('keydown',event=>{
-    if(event.key==='Enter' && !event.isComposing) {event.preventDefault();play.click();}
-  });
-  return ()=>{
-    const name=confirm();
-    if(name) label.hidden=true;
-    return name;
-  };
+export function renameProfile(name){
+  playerStorage.setItem(profileKey,name);
+  window.dispatchEvent(new Event('shortfuse:refresh'));
 }
 
 export const botNames=[

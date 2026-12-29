@@ -7,6 +7,7 @@ dialog{border-left:0;border-top:3px solid #ff9a49;background:linear-gradient(135
 <link rel="stylesheet" href="./styles/hud.css">
 <link rel="stylesheet" href="./styles/agents.css">
 <link rel="stylesheet" href="./styles/range.css">
+<body data-mode="range" inert>
 <canvas></canvas><div id="hud" hidden>
   <div class="map">
     <canvas id="radar" aria-label="Bản đồ chiến thuật"></canvas>
@@ -17,7 +18,8 @@ dialog{border-left:0;border-top:3px solid #ff9a49;background:linear-gradient(135
   <aside id="report" hidden><strong id="damageNumber"></strong><div><b id="impact"></b><small id="combo"></small></div></aside>
   <header id="challenge" class="training" hidden><span id="targets"></span><time></time><span id="hits"></span></header>
   <div id="score"></div>
-</div><div id="dot"></div><dialog id="menu" open><img class="wordmark" src="./shortfuse.png" alt="Shortfuse"><h1>Trường tập bắn</h1><p id="message">Bắn bia bên trái, đo sát thương trên hình nhân bên phải. Quay lại phía sau để thử kỹ năng. Tập tự do không giới hạn thời gian.</p>
+</div><div id="dot"></div><dialog id="menu" open><img class="wordmark" src="./shortfuse.png" alt="Shortfuse"><h1>Trường tập bắn</h1><p id="message">Tổ đội Shortfuse dựng trường tập trên nền kho cũ. Mỗi đặc vụ mới đều phải để lại một vết đạn trên tấm bia đầu tiên trước khi nhận nhiệm vụ.</p>
+  <details><summary>Khu vực tập luyện</summary>Bắn bia bên trái, đo sát thương trên hình nhân bên phải. Quay lại phía sau để thử kỹ năng. Tập tự do không giới hạn thời gian.</details>
   <details><summary>Phím điều khiển</summary>
     WASD chạy · Space nhảy · Giữ Shift để đi êm<br>
     Giữ Ctrl để ngồi · Q C E X dùng kỹ năng<br>
@@ -30,4 +32,4 @@ dialog{border-left:0;border-top:3px solid #ff9a49;background:linear-gradient(135
 <section id="agents" hidden aria-label="Đổi đặc vụ">
   <div><h2>Đổi đặc vụ</h2><p id="pickStatus"></p><div id="roster"></div><button id="back">Quay lại sân</button></div>
 </section>
-<script type="module" src="./src/modes/range/game.js"></script></html>
+<script type="module" src="./src/cloud/start.js"></script></html>

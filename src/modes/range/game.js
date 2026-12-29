@@ -1,9 +1,7 @@
-import '../../cloud/start.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
-import {matchProfile,savedName} from '../../ui/profile.js';
 import {createWeaponPanel,showClock} from '../../ui/hud.js';
 import {createRadar} from '../../ui/radar.js';
 import {Recoil} from '../../weapons/recoil.js';
@@ -60,7 +58,6 @@ let skills,visual,caster,smoke,thermal,concussion,library;
 const audio=createWeaponAudio(dialog,camera,kind=>radar?.emit(kind),player,
   source=>skills?.separated(camera.position,source));
 const settings=createSettings({audio,menu:dialog,reticle:dot});
-const confirmProfile=matchProfile(button);
 let state='ready',held=false,dragged=false,previous=0,clickToAim=false;
 let yaw=0,pitch=0,step=0,bob=0,toastTime=0,reportTime=0;
 const models=new Map();
@@ -260,7 +257,6 @@ function requestAim() {
   try {canvas.requestPointerLock()?.catch(retry);} catch {retry();}
 }
 function resume() {
-  if(state==='ready' && !confirmProfile()) return;
   audio.start();hints();
   state='play';hud.hidden=false;dialog.open=false;picker.hidden=true;previous=performance.now();
   requestAim();
@@ -428,7 +424,7 @@ try {
     sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,null,grip.animations,null);
   reset('Scout',arms);world.updateMatrixWorld(true);
-  button.disabled=false;button.textContent=savedName()?'Tiếp tục':'Bắt đầu tập';
+  button.disabled=false;button.textContent='Bắt đầu tập';
   requestAnimationFrame(frame);
 } catch(err) {
   console.error(err);$('message').textContent='Chưa mở được sân tập. Bạn thử tải lại trang hoặc bật tăng tốc đồ họa trong trình duyệt nhé.';

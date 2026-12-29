@@ -1,80 +1,29 @@
-import '../cloud/start.js';
-import {configured} from '../cloud/config.js';
 import {uid,cacheKey} from '../cloud/storage.js';
-import {setupAccount} from './account.js';
 import {showCollection} from './collection.js';
 import {updateWallet} from './storefront.js';
 import {missionPanel} from './mission-panel.js';
-import {walletKey} from '../weapons/skin-choice.js';
 import {createSettings} from './settings.js';
 import {menuMusic} from '../audio/music.js';
 import {currentRank} from '../core/player-save.js';
-import {ranks} from '../modes/pvp/ranked.js';
+import {showCareer} from './career.js';
+import {ranks,seasonNote,seasonTwoStart} from '../modes/pvp/ranked.js';
 import {rankBadge,crest} from './crests.js';
-import {setupSaves,showHistory} from './history.js';
-import {nameField,savedName} from './profile.js';
+import {showHistory} from './history.js';
+import {savedName} from './profile.js';
 const el=id=>document.getElementById(id);
-const input=el('nickname'),confirm=nameField(input);
 const nav=document.querySelector('nav');
 const refreshMissions=missionPanel(el('missionButton'),el('missionPanel'));
-let music;
-const settings=createSettings({onMusic:()=>music?.settings()});
+const music=menuMusic(nav,'lobby');
+const settings=createSettings({onMusic:()=>music.settings()});
 el('sfGear').onclick=()=>settings.open();
-function welcome(edit=false) {
+function refreshProfile(){
   const name=savedName();
-  const returning=!!name && !edit;
-  nav.hidden=el('choices').hidden=el('collection').hidden=el('matchHistory').hidden=true;
-  el('importError').hidden=true;
-  document.body.removeAttribute('data-page');
-  document.title='Shortfuse · Hồ sơ người chơi';
-  el('welcome').hidden=false;
-  el('editor').hidden=returning;
-  input.disabled=returning;
-  if(configured){
-    el('uploadSave').hidden=!!uid;
-    el('online').hidden=edit;
-    el('editor').querySelector('p').textContent=uid?'Tên này sẽ được đồng bộ với tài khoản.':'Chơi khách · Tên và tiến trình được lưu trên trình duyệt này.';
-  }
-  el('edit').hidden=!returning;
-  el('greeting').textContent=returning?'Chào mừng trở lại':'Hồ sơ người chơi';
-  el('headline').textContent=returning?name:edit?'Đổi tên':'Bạn tên gì?';
-  el('enter').textContent=returning?'Tiếp tục':edit?'Lưu tên':'Vào sảnh';
-  if(configured && !uid && !edit)el('enter').textContent=returning?'Tiếp tục chơi khách':'Chơi khách';
-  if(returning) el('enter').focus();
-  else {input.value=name;input.select();}
-}
-function enter(name) {
-  if(!music) {
-    music=menuMusic(nav,'lobby');
-    nav.append(el('downloadSave'));
-  }
   el('profile').textContent=name;
-  el('profile').setAttribute('aria-label',(configured?'Tài khoản ':'Đổi tên ')+name);
-  nav.hidden=false;
-  el('welcome').hidden=true;
+  el('profile').setAttribute('aria-label','Tài khoản '+name);
+  music.settings();
   selectMode();
 }
-setupSaves(name=>{
-  music?.settings();
-  input.value=name;
-  input.setCustomValidity('');
-  history.replaceState(null,'','#modes');
-  enter(name);
-});
-el('edit').onclick=()=>welcome(true);
-el('profile').onclick=configured?setupAccount(()=>welcome(true)):el('edit').onclick;
-function refreshProfile(){
-  music?.settings();
-  if(nav.hidden && !el('editor').hidden)return;
-  if(nav.hidden)welcome();
-  else enter(savedName());
-}
 window.addEventListener('shortfuse:refresh',refreshProfile);
-el('welcome').onsubmit=event=>{
-  event.preventDefault();
-  const name=input.disabled?savedName():confirm();
-  if(name) enter(name);
-};
 const modes=document.querySelector('#modes'),maps=document.querySelector('#maps');
 const map=document.querySelector('#map');
 const ladder=el('ladder');
@@ -90,17 +39,22 @@ function selectMode() {
   const key=location.hash.slice(1);
   const [section,...parts]=key.split('/');
   const id=parts[0];
-  const page=['agents','inventory','store','history'].includes(section)?section:'play';
+  const page=['agents','inventory','store','history','profile'].includes(section)?section:'play';
   document.body.dataset.page=page;
   for(const link of nav.querySelectorAll('[data-page]')) {
     if(link.dataset.page===page) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
   el('choices').hidden=page!=='play';
-  el('collection').hidden=page==='play' || page==='history';
+  el('collection').hidden=!['agents','inventory','store'].includes(page);
+  el('career').hidden=page!=='profile';
   refreshMissions();
   updateWallet();
   el('matchHistory').hidden=page!=='history';
+  if(page==='profile'){
+    showCareer(el('career'),el('matchHistory'),parts[0],parts[1]);
+    return;
+  }
   if(page==='history') {
     showHistory(el('matchHistory'),id);
     return;
@@ -112,6 +66,8 @@ function selectMode() {
   const profile=currentRank();
   el('myRank').innerHTML=rankBadge(profile);
   el('season').textContent=el('ladderSeason').textContent='Mùa '+profile.season;
+  el('seasonEnd').textContent=seasonNote(profile.season);
+  el('seasonEnd').hidden=!el('seasonEnd').textContent;
   el('divisions').innerHTML=ranks.map((rank,i)=>`<div>${crest(i*300)}${rank}</div>`).join('');
   const mode=[...modes.querySelectorAll('[data-map]')].find(card=>card.hash==='#'+key);
   maps.hidden=!mode;
@@ -128,8 +84,8 @@ function selectMode() {
   map.querySelector('.tag').textContent=defuse?'Đặt Bom 5v5':'TDM 3v3';
   map.querySelector('h2').textContent=name;
   map.querySelector('p').textContent=defuse?
-    'Băng qua đường ray tới A, luồn dưới mái nhà kho tới B hoặc đánh từ Mid qua trạm điều hành.':
-    'Chọn súng miễn phí trong nhà hồi sinh. Qua rào chắn, dùng các dãy container để áp sát đối thủ.';
+    'Chuyến tàu cuối rời cảng lúc nửa đêm. Từ đó, mỗi khi thủy triều lên, đài điều hành lại nhận được tín hiệu xin cập bến của chính con tàu ấy.':
+    'Hai nhà kho đối diện từng thuộc về hai anh em chủ bến. Đêm họ mất tích, cả hai đội bảo vệ cùng nhận được lệnh giữ bằng được một container rỗng.';
   maps.querySelector('h1').focus({preventScroll:true});
 }
 // Render shop links immediately. Native hash navigation still handles
@@ -145,9 +101,16 @@ el('collection').addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',selectMode);
 window.addEventListener('storage',event=>{
-  if(uid && event.key===cacheKey(uid))refreshProfile();
-  else if(!uid && (event.key===walletKey || event.key===null)) selectMode();
+  if(event.key===cacheKey(uid) && event.newValue)refreshProfile();
 });
-window.addEventListener('pageshow',event=>{if(event.persisted) selectMode();});
-if(location.hash && savedName()) enter(savedName());
-else welcome();
+window.addEventListener('pageshow',event=>{if(event.persisted)selectMode();});
+nav.hidden=false;
+refreshProfile();
+
+// The lobby can stay open across midnight. Cap the timeout at a day.
+function checkSeason(){
+  const remaining=seasonTwoStart-Date.now();
+  if(remaining<=0)return;
+  setTimeout(()=>{if(Date.now()>=seasonTwoStart)selectMode();else checkSeason();},Math.min(remaining,86400000));
+}
+checkSeason();

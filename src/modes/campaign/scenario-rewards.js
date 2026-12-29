@@ -1,3 +1,5 @@
+import {campaignXP} from '../../core/career.js';
+import {xpEntries} from '../../core/career-account.js';
 import {campaignKey,progress,advanceProgress} from '../../core/campaign-progress.js';
 import {commit} from '../../cloud/storage.js';
 import {readWallet,validateWallet,walletKey} from '../../weapons/skin-choice.js';
@@ -14,19 +16,30 @@ export function campaignReward(damage,place){
   const base=Math.round(damage/100),bonus=bonuses[place-1]??0;
   return {place,damage,base,bonus,total:base+bonus};
 }
+export function beginScenario(s){
+  if(s.campaignStart===1)commit([],{type:'campaignStart',level:s.difficulty.id});
+}
 export function settleScenario(s){
   // Only nextStage() can advance a campaign, and only after clearing each map.
   const cleared=s.phase==='won'||(s.phase==='wave'&&s.intermission>0);
-  if(s.campaignStart!==1||!cleared||s.destination||s.cleared!==s.stage.waves.length)return null;
+  const lost=s.phase==='lost' && s.cleared<s.stage.waves.length;
+  if(s.campaignStart!==1||(!lost && (!cleared||s.destination||s.cleared!==s.stage.waves.length)))return null;
   if(paid.has(s))return paid.get(s);
   const place=rankSquad(s.party).indexOf(s.me)+1;
-  const reward=campaignReward(s.me.damage,place);
+  const stages=lost?s.stage.id-1:4,damage=s.me.damage;
+  const xp=campaignXP(damage,place,stages);
+  const reward=lost?{lost,place,damage,stages,xp}:campaignReward(damage,place);
   try{
+    const level=s.difficulty?.id??'normal';
+    if(lost){
+      commit(xpEntries(xp),{type:'campaignLoss',level,place,damage,wave:stages*4+s.cleared});
+      paid.set(s,reward);
+      return reward;
+    }
     const wallet=readWallet();
     wallet.coins+=reward.total;
-    const level=s.difficulty?.id??'normal';
     const outbreak=advanceProgress(progress(),level,16,true);
-    commit([[walletKey,JSON.stringify(validateWallet(wallet))],[campaignKey,JSON.stringify(outbreak)]],
+    commit([...xpEntries(xp),[walletKey,JSON.stringify(validateWallet(wallet))],[campaignKey,JSON.stringify(outbreak)]],
       {type:'campaign',level,place,damage:s.me.damage,time:Date.now()});
     reward.balance=wallet.coins;
     paid.set(s,reward);
