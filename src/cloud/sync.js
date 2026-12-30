@@ -1,3 +1,4 @@
+import {walletKey} from '../weapons/skin-choice.js';
 import {endsRun} from '../core/checkpoint.js';
 import {ensureSession,closeSession,blockSession} from './session.js';
 import {careerKey,careerFromSave} from '../core/career.js';
@@ -96,7 +97,8 @@ async function perform(pull){
     // revision, including while the choice dialog is still on screen.
     const lastGift=JSON.parse(local.values[careerKey]||'null')?.gifts?.last;
     const giftChanged=remote.career?.gifts?.last?.at!==lastGift?.at;
-    if((remote.revision>local.revision || !local.values[careerKey] || giftChanged || remote.checkpoint?.savedAt!==local.checkpoint?.savedAt) && !local.queue.length){
+    const addedSkin=remote.save.wallet.owned.length>(JSON.parse(local.values[walletKey]||'null')?.owned?.length??0);
+    if((remote.revision>local.revision || !local.values[careerKey] || addedSkin || giftChanged || remote.checkpoint?.savedAt!==local.checkpoint?.savedAt) && !local.queue.length){
       writeCache(uid,cache(remote));
       window.dispatchEvent(new Event('shortfuse:refresh'));
     }

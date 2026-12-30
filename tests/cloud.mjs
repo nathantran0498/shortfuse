@@ -6,7 +6,7 @@ import {SignJWT,generateKeyPair} from 'jose';
 import {serve,identity} from '../worker/index.js';
 import {nextPacket,acknowledge} from '../src/cloud/sync.js';
 import {options} from '../tools/cloud-options.mjs';
-import {newWallet} from '../src/weapons/skin-choice.js';
+import {newWallet,gildedSpring} from '../src/weapons/skin-choice.js';
 import {matchCoins,parseSave} from '../src/core/player-save.js';
 import {season} from '../src/modes/pvp/ranked.js';
 
@@ -467,9 +467,10 @@ test('No late result can revive abandoned, incomplete or expired play',async t=>
 });
 
 test('Gilded Spring is priced and equipped atomically, including partial collections',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:gildedSpring.start});
   const ids=['gilded-spring-acr','gilded-spring-usp','gilded-spring-war-fan'];
   const cmd={type:'buyBundle',id:'gilded-spring',price:0,items:['goldsmith']};
-  for(const [owned,price] of [[[],11000],[[ids[0]],5500],[[ids[1]],5500],[[ids[2]],11000],[ids.slice(0,2),0]]){
+  for(const [owned,price] of [[[],11000],[[ids[0]],5500],[[ids[1]],5500],[[ids[2]],5500]]){
     const api=backend(t);
     const wallet={coins:price,owned:['goldsmith','goldsmith-hatchet',...owned],equipped:['goldsmith','goldsmith-hatchet']};
     await api('POST',{guest:{...guest,wallet}});
@@ -484,10 +485,53 @@ test('Gilded Spring is priced and equipped atomically, including partial collect
   const api=backend(t);
   const owned=ids.slice(0,2);
   await api('POST',{guest:{...guest,wallet:{coins:0,owned,equipped:null}}},'collector');
-  const claim=await api('PATCH',packet(1,{type:'buy',id:ids[2],active:true}),'collector');
+  const claim=await api('GET',null,'collector');
   assert.deepEqual(claim.save.wallet.owned,ids);
   assert.equal(claim.save.wallet.coins,0);
   const before=(await api('POST',{guest})).save.wallet;
   for(const id of ['gilded-spring','other'])assert.equal((await api('PATCH',packet(1,{...cmd,id}))).status,422);
   assert.deepEqual((await api()).save.wallet,before);
+});
+
+test('Any two Gilded Spring purchases immediately unlock the third item in all six orders',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:gildedSpring.end-1});
+  const ids=gildedSpring.items.map(item=>item.id);
+  for(const first of ids)for(const second of ids){
+    if(first===second)continue;
+    const api=backend(t);
+    await api('POST',{guest:{...guest,wallet:{...newWallet(),coins:11000}}});
+    const buy=id=>({type:'buy',id,active:true,offer:gildedSpring.id});
+    const one=await api('PATCH',packet(1,buy(first)));
+    assert.deepEqual(one.save.wallet.owned,[first]);
+    const order=packet(2,buy(second));
+    const two=await api('PATCH',order);
+    assert.equal(two.save.wallet.coins,0);
+    assert.deepEqual(new Set(two.save.wallet.owned),new Set(ids));
+    assert.deepEqual(two.save.wallet.equipped,[first,second]);
+    t.mock.timers.tick(1);
+    assert.deepEqual((await api('PATCH',order)).save.wallet,two.save.wallet);
+    t.mock.timers.setTime(gildedSpring.end-1);
+  }
+});
+
+test('Expired bundles and pending deals cannot charge money or block sync. All skins then cost full price',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:gildedSpring.end-1});
+  const api=backend(t);
+  const ids=gildedSpring.items.map(i=>i.id);
+  const buy=id=>({type:'buy',id,active:true});
+  await api('POST',{guest:{...guest,wallet:{...newWallet(),coins:16500}}});
+  await api('PATCH',packet(1,buy(ids[2])));
+  t.mock.timers.tick(1);
+  const after=await api('PATCH',packet(2,{type:'buyBundle',id:gildedSpring.id,now:gildedSpring.start},
+    {...buy(ids[0]),offer:gildedSpring.id},{type:'prefs',prefs:{'shortfuse.name':'Bob'}}));
+  assert.equal(after.save.name,'Bob');
+  assert.deepEqual(after.save.wallet.owned,[ids[2]]);
+  assert.equal(after.save.wallet.coins,11000);
+  await api('PATCH',packet(3,buy(ids[0])));
+  const two=(await api()).save.wallet;
+  assert.deepEqual(two.owned,[ids[2],ids[0]]);
+  assert.equal(two.coins,5500);
+  const three=await api('PATCH',packet(4,buy(ids[1])));
+  assert.equal(three.save.wallet.owned.length,3);
+  assert.equal(three.save.wallet.coins,0);
 });

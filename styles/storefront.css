@@ -251,6 +251,7 @@
 }
 .springOffer,.springStatus{font-size:clamp(13px,1.13vw,20px);line-height:1.55;color:#fff1db}
 .springOffer b,.springStatus{color:#ffdb85}
+.springEnd{display:block;color:#ffd8b0;font-size:clamp(11px,.94vw,16px);margin-top:.35em;font-variant-numeric:tabular-nums}
 .springActions{gap:clamp(14px,2vw,38px);margin-top:clamp(16px,1.7vw,32px);flex-wrap:wrap}
 .springActions a,.springActions .ownedSkin{font-weight:700;font-size:clamp(14px,1.14vw,19px);gap:6px}
 .springActions a:hover{color:var(--gold)}
@@ -258,13 +259,13 @@
 .springActions .goldButton{font-size:clamp(14px,1.17vw,22px);padding:.8em 1.2em;gap:.82em;background:linear-gradient(110deg,#ffe6a2,#ffb448);color:#391013}
 .springActions .goldButton span{margin:0;padding-left:.8em}
 .springStatus:not(:empty){margin-top:8px}
-.springArt{position:absolute;right:1.5%;top:0;bottom:0;width:54%;display:grid;place-items:center}
+.springArt{position:absolute;right:1.5%;top:0;bottom:0;width:57%;display:grid;place-items:center}
 .springArt:focus-visible{outline-offset:-10px}
-.springArt:before{content:"";position:absolute;left:74%;transform:translateX(-50%);height:84%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffe684,#ff961e66 80%);box-shadow:0 0 0 7px #e9913326,0 0 0 8px #ffd78999,0 0 0 26px #f5bf3e24,0 0 0 27px #ffd04e66,0 0 65px #ffac43}
+.springArt:before{content:"";position:absolute;left:79%;transform:translateX(-50%);height:80%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffe684,#ff961e66 80%);box-shadow:0 0 0 7px #e9913326,0 0 0 8px #ffd78999,0 0 0 26px #f5bf3e24,0 0 0 27px #ffd04e66,0 0 65px #ffac43}
 .springArt img{position:absolute;object-fit:contain;filter:drop-shadow(0 7px 6px #330315a8);pointer-events:none}
-.spring-dagger{width:47%;height:76%;right:1%;top:12%;transform:rotate(10deg)}
-.spring-acr{width:70%;height:62%;left:0;top:10%;transform:rotate(-11deg)}
-.spring-usp{width:28%;height:39%;left:44%;top:53%;transform:rotate(7deg)}
+.spring-dagger{width:39%;height:78%;right:1%;top:11%}
+.spring-acr{width:56%;height:43%;left:1%;top:6%;transform:rotate(-7deg)}
+.spring-usp{width:38%;height:38%;left:14%;top:54%;transform:rotate(6deg)}
 .springBanner .bill b{white-space:nowrap}
 @media(max-width:940px){
   .springInfo{width:49%}
@@ -272,8 +273,8 @@
 }
 @media(max-width:740px){
   .springBanner{background-size:auto 58%,100% 64%,cover;background-position:80% 0,top,center;background-repeat:no-repeat}
-  .springInfo{width:100%;padding:0 18px 23px;text-align:center}
-  .springArt{position:relative;margin:auto;width:93%;right:auto;aspect-ratio:2.25;max-height:255px;margin-block:16px 12px}
+  .springInfo{position:relative;width:100%;padding:8px 18px 23px;text-align:center;background:linear-gradient(transparent,#5c0a17 18%,#410817);margin-top:2px}
+  .springArt{position:relative;margin:auto;width:93%;right:auto;aspect-ratio:2.25;max-height:255px;margin-block:16px 2px}
   .springLabel,.springActions{justify-content:center}
   .springLabel:after{width:1em;background:#ffda87}
   .springLabel:before{width:1em;height:1px;transform:none;outline:none;margin:0}

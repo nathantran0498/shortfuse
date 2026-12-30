@@ -1,3 +1,4 @@
+import {grantPairBonus} from '../src/weapons/skin-choice.js';
 import {openGift} from '../src/core/outbreak-gifts.js';
 import {lifetime} from '../src/core/checkpoint.js';
 
@@ -47,6 +48,9 @@ export function delayedResult(state,cmd,now){
 // Keep last_batch and revision intact so an offline client can still retry.
 export async function settleDue(db,uid,row,state,now){
   let changed=drawDue(state,now);
+  // Honor pairs bought before automatic delivery rolled out, even if the
+  // player comes back later. Purchases after expiry have no such entitlement.
+  if(row.updated_at && grantPairBonus(state.save.wallet,row.updated_at))changed=true;
   if(state.run?.expiresAt<=now){
     rememberRun(state);
     state.run=null;

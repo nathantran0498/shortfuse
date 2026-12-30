@@ -367,6 +367,7 @@ test('Oriental Pottery ACR keeps USP.S equipped across purchases and save transf
 
 test('Gilded Spring grants all three variants once and keeps prior finishes selectable',async t=>{
   const {buyBundle,gildedSpring,gildedFan,orientalPottery,equippedSkin}=await import('../src/weapons/skin-choice.js');
+  t.mock.timers.enable({apis:['Date'],now:gildedSpring.start});
   const values=storage(t);
   values.set(walletKey,JSON.stringify({coins:11000,owned:[orientalPottery.id],equipped:orientalPottery.id}));
   assert(!buyBundle(5500));
@@ -378,4 +379,31 @@ test('Gilded Spring grants all three variants once and keeps prior finishes sele
   assert.equal(equippedSkin('usp'),orientalPottery);
   assert.equal(equippedSkin('dagger'),gildedFan);
   assert.deepEqual(parseSave(exportSave()).wallet,readWallet());
+});
+
+test('The 30-day Gilded Spring offer runs once and credits an owned fan',async t=>{
+  const {gildedSpring,gildedACR,gildedFan,gildedUSP,buyBundle,bundleOffer}=await import('../src/weapons/skin-choice.js');
+  const values=storage(t);
+  const {start,end}=gildedSpring;
+  t.mock.timers.enable({apis:['Date'],now:start-1});
+  const reset=()=>values.set(walletKey,JSON.stringify({...newWallet(),coins:11000}));
+  reset();
+  assert.equal(end-start,30*86400000);
+  assert.equal(bundleOffer(readWallet()),null);
+  assert(!buyBundle(11000));
+  t.mock.timers.tick(1);
+  assert(buyGoldsmith(gildedFan));
+  assert.equal(bundleOffer(readWallet()).price,5500);
+  assert(buyGoldsmith(gildedACR));
+  assert.deepEqual(readWallet().owned,[gildedFan.id,gildedACR.id,gildedUSP.id]);
+  assert.equal(readWallet().coins,0);
+  assert(!buyGoldsmith(gildedUSP));
+  reset();
+  t.mock.timers.setTime(end);
+  assert.equal(bundleOffer(readWallet()),null);
+  assert(!buyBundle(11000));
+  assert(buyGoldsmith(gildedACR));
+  assert(buyGoldsmith(gildedUSP));
+  assert(!readWallet().owned.includes(gildedFan.id));
+  assert(!buyGoldsmith(gildedFan));
 });

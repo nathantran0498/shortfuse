@@ -1,5 +1,6 @@
 import {uid,cacheKey} from '../cloud/storage.js';
 import {showCollection} from './collection.js';
+import {gildedSpring,springActive} from '../weapons/skin-choice.js';
 import {updateWallet} from './storefront.js';
 import {missionPanel} from './mission-panel.js';
 import {createSettings} from './settings.js';
@@ -114,3 +115,22 @@ function checkSeason(){
   setTimeout(()=>{if(Date.now()>=seasonTwoStart)selectMode();else checkSeason();},Math.min(remaining,86400000));
 }
 checkSeason();
+
+// Rebuild the open storefront at the deadline, including suspended tabs.
+// 30 days exceeds the browser's maximum single timeout.
+let springVisible=springActive(),springTimer;
+function checkSpring(){
+  clearTimeout(springTimer);
+  const now=Date.now(),active=springActive(now);
+  if(active!==springVisible){
+    springVisible=active;
+    if(document.body.dataset.page==='store'){
+      el('collection').querySelector('dialog[open]')?.close();
+      selectMode();
+    }
+  }
+  const next=now<gildedSpring.start?gildedSpring.start:gildedSpring.end;
+  if(now<next)springTimer=setTimeout(checkSpring,Math.min(next-now,86400000));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSpring();});
+checkSpring();

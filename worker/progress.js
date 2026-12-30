@@ -8,7 +8,7 @@ import {careerFromSave,recordBoard,campaignXP,missionXP} from '../src/core/caree
 import {parseSave,matchRecord,matchCoins} from '../src/core/player-save.js';
 import {advanceMission,missions,newMissions} from '../src/core/missions.js';
 import {advanceProgress} from '../src/core/campaign-progress.js';
-import {finishes,newWallet,equipSkin,skinPrice,applyBundle,clearBundleGifts} from '../src/weapons/skin-choice.js';
+import {finishes,newWallet,equipSkin,springActive,gildedSpring,purchaseSkin,applyBundle,clearBundleGifts} from '../src/weapons/skin-choice.js';
 import {season,seasonId,freshRank,settleRank} from '../src/modes/pvp/ranked.js';
 import {campaignReward} from '../src/modes/campaign/scenario-rewards.js';
 import {averageCombatScore} from '../src/ui/scoreboard.js';
@@ -105,7 +105,11 @@ export function applyCommands(state,commands){
         break;
       case 'prefs':preferences(save,cmd.prefs);break;
       case 'buyBundle':
-        check(applyBundle(wallet,id));
+        check(id===gildedSpring.id);
+        // An offline tab may submit its queue after the offer ends. Leave the
+        // wallet alone and let unrelated match results through in the same batch.
+        if(!springActive(now))break;
+        check(applyBundle(wallet,id,now));
         clearBundleGifts(career);
         break;
       case 'buy':
@@ -113,10 +117,8 @@ export function applyCommands(state,commands){
         const item=finishes.find(item=>item.id===id);
         check(item && typeof cmd.active==='boolean');
         if(type==='buy'){
-          const price=skinPrice(item,wallet);
-          check(cmd.active && !wallet.owned.includes(id) && wallet.coins>=price);
-          wallet.coins-=price;
-          wallet.owned.push(id);
+          if(cmd.offer===gildedSpring.id && !springActive(now))break;
+          check(cmd.active && purchaseSkin(wallet,item,now));
         }
         check(!cmd.active||wallet.owned.includes(id));
         equipSkin(wallet,item,cmd.active);
