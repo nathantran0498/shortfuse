@@ -63,7 +63,8 @@ function featuredBundle(wallet,detail) {
   const offer=bundleOffer(wallet??{owned:[]});
   if(!offer)return '';
   const {price,missing,gift}=offer;
-  const until=new Date(end).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
+  const lastInstant=new Date(end-1);
+  const until=lastInstant.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23',day:'2-digit',month:'2-digit',year:'numeric'});
   const complete=!missing.length;
   const label=complete?'Đã sở hữu trọn bộ':price===0?'Nhận miễn phí':missing.length<items.length?'Mua phần còn lại':'Mua trọn bộ';
   const destination='#store/collection/'+id+(detail?'/'+items[0].id:'');
@@ -76,7 +77,7 @@ function featuredBundle(wallet,detail) {
       <div class="springLabel">Featured Bundle</div>
       <h2 id="springTitle">Gilded Spring</h2>
       <div class="springOffer">${complete?'Firecracker · Cherry Blossom · Festival Dance':'Mua <b>2 món bất kỳ</b>, tặng ngay món còn lại'}</div>
-      <time class="springEnd" datetime="${new Date(end).toISOString()}">Đến ${until} (GMT+7)</time>
+      <time class="springEnd" datetime="${lastInstant.toISOString()}">Đến ${until} (GMT+7)</time>
       <div class="springActions">
         ${complete?`<span class="ownedSkin">${check}${label}</span>`:`<button class="goldButton" type="button" aria-haspopup="dialog"${wallet?'':' disabled'}>${label}${price?`<span>${coin}${formatCoins(price)}</span>`:''}</button>`}
         <a href="${destination}">${detail?'Xem ACR':'Xem bộ'} ${arrow}</a>

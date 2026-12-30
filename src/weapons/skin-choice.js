@@ -45,11 +45,10 @@ export const gildedUSP={
 export const gildedFan={
   id:'gilded-spring-war-fan',weapon:'dagger',name:'Gilded Spring - War Fan | Festival Dance',price:5500,model:'Gilded-Spring-War-Fan',image:'assets/textures/Gilded-Spring-War-Fan.webp'
 };
-// First publication on GitHub Pages. Rebuilding or reloading never extends the sale.
-const springLaunch=Date.parse('2026-12-30T11:35:58Z');
+// The end is exclusive so the entire last minute of January counts in Vietnam.
 export const gildedSpring={
   id:'gilded-spring',items:[gildedACR,gildedUSP,gildedFan],
-  start:springLaunch,end:springLaunch+30*86400000
+  start:Date.parse('2026-12-30T11:35:58Z'),end:Date.parse('2027-02-01T00:00:00+07:00')
 };
 export const springActive=(now=Date.now())=>now>=gildedSpring.start && now<gildedSpring.end;
 export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228,...gildedSpring.items];

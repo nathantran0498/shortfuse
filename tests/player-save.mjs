@@ -381,14 +381,14 @@ test('Gilded Spring grants all three variants once and keeps prior finishes sele
   assert.deepEqual(parseSave(exportSave()).wallet,readWallet());
 });
 
-test('The 30-day Gilded Spring offer runs once and credits an owned fan',async t=>{
+test('Gilded Spring credits an owned fan and runs through the last minute of January in Vietnam',async t=>{
   const {gildedSpring,gildedACR,gildedFan,gildedUSP,buyBundle,bundleOffer}=await import('../src/weapons/skin-choice.js');
   const values=storage(t);
   const {start,end}=gildedSpring;
   t.mock.timers.enable({apis:['Date'],now:start-1});
   const reset=()=>values.set(walletKey,JSON.stringify({...newWallet(),coins:11000}));
   reset();
-  assert.equal(end-start,30*86400000);
+  assert.equal(new Date(end).toISOString(),'2027-01-31T17:00:00.000Z');
   assert.equal(bundleOffer(readWallet()),null);
   assert(!buyBundle(11000));
   t.mock.timers.tick(1);
@@ -399,7 +399,12 @@ test('The 30-day Gilded Spring offer runs once and credits an owned fan',async t
   assert.equal(readWallet().coins,0);
   assert(!buyGoldsmith(gildedUSP));
   reset();
-  t.mock.timers.setTime(end);
+  t.mock.timers.setTime(Date.parse('2027-01-31T23:59:00+07:00'));
+  assert.equal(bundleOffer(readWallet()).price,11000);
+  t.mock.timers.tick(59999);
+  assert(buyBundle(11000));
+  reset();
+  t.mock.timers.tick(1);
   assert.equal(bundleOffer(readWallet()),null);
   assert(!buyBundle(11000));
   assert(buyGoldsmith(gildedACR));

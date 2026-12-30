@@ -389,7 +389,7 @@ Tia lửa đầu nòng, vệt đạn, VFX và âm thanh riêng của skin chỉ 
 
 Khi thêm skin, chỉ gắn hiệu ứng động vào mẫu tay có `SupportHand`. Kiểm tra cả phòng xem, bot, súng rơi và lúc đổi súng. Giữ nguyên tầm nghe, đường đạn và thời gian thao tác của vũ khí gốc.
 
-Trong Cửa hàng → Collection, Featured Bundle Gilded Spring gồm ACR | Firecracker, USP.S | Cherry Blossom và War Fan | Festival Dance. Giá lẻ mỗi món là 5.500 xu. Trong 30 ngày từ 18:35:58 ngày 30/12/2026 đến trước 18:35:58 ngày 29/01/2027 (GMT+7), giá bộ là 11.000 xu hoặc 5.500 xu nếu đã sở hữu một món. Mua trọn bộ sẽ trang bị cả ba món. Mua lẻ hai món bất kỳ sẽ tự nhận món còn lại vào kho. Worker tính giá và cấp quà trong cùng giao dịch. Hết hạn, bộ trở về ô Collection thường và cả ba món chỉ bán lẻ.
+Trong Cửa hàng → Collection, Featured Bundle Gilded Spring gồm ACR | Firecracker, USP.S | Cherry Blossom và War Fan | Festival Dance. Giá lẻ mỗi món là 5.500 xu. Từ 18:35:58 ngày 30/12/2026 đến hết 23:59 ngày 31/01/2027 (GMT+7), giá bộ là 11.000 xu hoặc 5.500 xu nếu đã sở hữu một món. Mua trọn bộ sẽ trang bị cả ba món. Mua lẻ hai món bất kỳ sẽ tự nhận món còn lại vào kho. Worker tính giá và cấp quà trong cùng giao dịch. Hết hạn, bộ trở về ô Collection thường và cả ba món chỉ bán lẻ.
 
 Ở bộ Gilded Spring, cánh hoa của Cherry Blossom và dải năng lượng đỏ vàng của Firecracker chạy dọc thân súng về phía đầu nòng khi rút súng, thay băng và Inspect. Gắn hiệu ứng vào `uspBody` hoặc `acrBody` để đường đi xoay theo súng. Khi Inspect, dùng thời gian của tư thế xem súng trong `rewindInspect` và tắt hiệu ứng khi khôi phục tư thế. Tia lửa đầu nòng của Firecracker chỉ phát khi bắn.
 

@@ -117,7 +117,7 @@ function checkSeason(){
 checkSeason();
 
 // Rebuild the open storefront at the deadline, including suspended tabs.
-// 30 days exceeds the browser's maximum single timeout.
+// Limit each timeout to a day because the sale can outlast a browser timer.
 let springVisible=springActive(),springTimer;
 function checkSpring(){
   clearTimeout(springTimer);
