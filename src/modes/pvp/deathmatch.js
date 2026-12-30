@@ -61,7 +61,7 @@ import {blindMap,currentRank,maps} from '../../core/player-save.js';
 import {seedLobby} from './ranked.js';
 import {showResults} from '../../ui/results.js';
 import {trackMissions} from '../../core/mission-account.js';
-import {createKillFeed,createWeaponPanel,createTeamPortraits,showClock,showVitals} from '../../ui/hud.js';
+import {createKillFeed,createWeaponPanel,createScoreStrip,showClock,showVitals} from '../../ui/hud.js';
 import {Recoil} from '../../weapons/recoil.js';
 import {Objective,fusePulse} from './objective.js';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js';
@@ -116,7 +116,7 @@ const roster=[];
 const defuse=document.body.dataset.mode==='defuse';
 const tdm=defuse?null:new TeamDeathmatch();
 const score=tdm?.total??[0,0];
-let portHud,showAllies,showOpponents;
+let portHud,showScoreStrip;
 const size=teamSize(defuse);
 const params=new URLSearchParams(location.search);
 const competitive=defuse && params.get('mode')==='ranked';
@@ -1228,10 +1228,7 @@ function visibleCast(o) {
 function hud(preview) {
   board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
-  if(!solo) {
-    const carrier=objective?.site?null:objective?.carrier;
-    showAllies(carrier,skills.objects);showOpponents(carrier,skills.objects);
-  }
+  if(!solo) showScoreStrip(objective,skills.objects);
   const intermission=match?.phase==='break';
   const clock=match?.buying || intermission?match.seconds:remaining();
   const time=Math.ceil(clock);
@@ -1784,11 +1781,7 @@ try {
       spawn(p);
     }
   }
-  if(!solo) {
-    // Both squads change sides together. Keep each portrait in its original slot.
-    showAllies=createTeamPortraits($('#blueMembers'),roster.filter(p=>p.team===player.team));
-    showOpponents=createTeamPortraits($('#redMembers'),roster.filter(p=>p.team!==player.team));
-  }
+  if(!solo) showScoreStrip=createScoreStrip(player,roster);
   smokePass=createSmokePass(renderer);
   outlines=enemyMask(!!smokePass);
   thermal=thermalPass(renderer,world,camera,roster);

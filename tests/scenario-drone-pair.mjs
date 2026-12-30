@@ -16,10 +16,61 @@ function equip(p,...ids){
   for(const id of ids)awardCard(p,agentCards(p.hero).find(c=>c.id===id),Math.random);
 }
 
-test('Paired drone rigs stay opposite about the owner through a turn, crouch, jump and target lock',t=>{
+function canvas(t){
   const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??(()=>{})});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   t.after(()=>{delete globalThis.document;});
+}
+
+test('First-person drones flank the view and return to their owner when the camera changes',t=>{
+  canvas(t);
+  const s=scenario(),p=s.me,scene=new T.Scene(),view=droneView(scene,s);
+  equip(p,trait.gunner,trait.medic);s.start();
+  const camera=new T.PerspectiveCamera(68,16/9,.025,145);
+  const project=o=>o.getWorldPosition(new T.Vector3()).project(camera);
+  for(const aspect of [4/3,16/9,21/9]){
+    camera.aspect=aspect;camera.updateProjectionMatrix();
+    for(const pitch of [-1,0,1]){
+      s.time+=.1;p.lookYaw=s.time;p.medicCycle=s.time;
+      camera.position.set(p.x,1.63,p.z);
+      camera.rotation.set(pitch,p.lookYaw,0,'YXZ');
+      camera.updateMatrixWorld();
+      p.perk.gunner.shot={x:p.x-1,y:1.19,z:p.z-2,at:s.time-.05,side:1};
+      view.update(p,camera);scene.updateMatrixWorld(true);
+      const gun=scene.getObjectByName('Drone Khai Hoả'),aid=scene.getObjectByName('Drone Trợ Thủ');
+      for(const [rig,side] of [[gun,1],[aid,-1]]){
+        const pt=project(rig);
+        assert.ok(pt.x*side>.36&&pt.x*side<.55&&pt.y>.39&&pt.y<.78);
+        assert.ok(pt.z>-1&&pt.z<1);
+      }
+      const beam=gun.parent.getObjectsByProperty('isMesh',true).find(o=>o.material.color?.getHex()===0xffecae);
+      const muzzle=gun.localToWorld(new T.Vector3(62,-37,201));
+      close(beam.localToWorld(new T.Vector3(0,0,-.5)).distanceTo(muzzle),0);
+      close(beam.localToWorld(new T.Vector3(0,0,.5)).distanceTo(p.perk.gunner.shot),0);
+      const ring=scene.getObjectsByProperty('isMesh',true).find(m=>m.geometry.type==='CircleGeometry');
+      close(ring.position.x,p.x);close(ring.position.z,p.z);
+      const pulse=aid.parent.children.find(o=>o.isInstancedMesh);
+      assert.ok(pulse.visible);
+      p.medicCycle=5;view.update(p,camera);
+      assert.ok(!pulse.visible&&!ring.visible);
+      p.remote={kind:'drone'};view.update(p,camera);
+      close(gun.scale.x,.001);close(aid.scale.x,.001);
+      close((gun.position.x+aid.position.x)/2,p.x);
+      close((gun.position.z+aid.position.z)/2,p.z);
+      p.remote=null;
+    }
+  }
+  view.update(p,null); // Scoped view
+  close(scene.getObjectByName('Drone Trợ Thủ').scale.x,.001);
+  view.update(s.bots[0],camera);
+  close(scene.getObjectByName('Drone Khai Hoả').scale.x,.001);
+  assert.equal(scene.getObjectsByProperty('name','Drone Trợ Thủ').length,1);
+  p.hp=0;view.update(p,camera);
+  assert.equal(scene.children[0].visible,false);
+});
+
+test('Paired drone rigs stay opposite about the owner through a turn, crouch, jump and target lock',t=>{
+  canvas(t);
   for(const index of [0,1]){
     const s=scenario(),p=s.party[index],scene=new T.Scene(),view=droneView(scene,s);
     equip(p,index?trait.medic:trait.gunner);

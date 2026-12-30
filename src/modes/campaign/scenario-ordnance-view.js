@@ -189,8 +189,8 @@ export function ordnanceView(scene,s){
       v.group.visible=true;v.disk.visible=false;v.end=null;pending.set(g,v);
     }
   }
-  function update(eye){
-    drones.update(eye);
+  function update(eye,camera){
+    drones.update(eye,camera);
     smoke.reset();light.intensity=0;streaks.count=0;
     for(const g of s.grenades)track(g);
     for(const [g,v] of pending){

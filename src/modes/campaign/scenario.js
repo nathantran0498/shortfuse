@@ -35,6 +35,7 @@ import {outbreakURL} from './scenario-route.js';
 import {scenarioDescription} from './scenario-skills.js';
 import {keys as skillKeys,pace,agents} from '../../agents/agents.js';
 import {casting,remoteView} from '../../agents/casting.js';
+import {remoteOperator} from '../../agents/remote-operator.js';
 import {skillView} from '../../effects/skill-view.js';
 import {createSmokePass} from '../../effects/smoke.js';
 import {concussionPass} from '../../core/vision.js';
@@ -70,7 +71,7 @@ let ordnance,grenade,library,film,cueIndex;
 const camera=new T.PerspectiveCamera(68,1,.025,145),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const world=new T.Scene(),view=new T.Scene(),brass=createCasings(view,20),ray=new T.Ray(),recoil=new Recoil();
 const scope=createScope(camera,canvas);
-let skills,visual,caster,smoke,concussion,voices;
+let skills,visual,caster,operator,smoke,concussion,voices;
 let hero,state='draft',shop,comms,banter,game,me,audio,settings,renderer,cast,hud,hands,inspect,animateMap;
 let yaw=0,pitch=0,bob=0,step=0,pressed=false,drag=false,previous=0,locked=false,eye;
 function resize(){
@@ -167,6 +168,8 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     me.onEject=id=>brass.emit(hands,id);
     sleeves(hands,hero,assets[armModel(hero)]);inspect=rewindInspect(hands);
     bindArsenal(me,library,hands);audio.bind(me.motion);
+    operator=remoteOperator(world,me);
+    operator.equip(hero,assets.WeaponDriver,assets[hero]);
     cast=actors(world,game,assets,library,audio,!renderer.capabilities.isWebGL2);
     function createEcho(o) {
       const model=createScout(assets.WeaponDriver);
@@ -662,11 +665,12 @@ function frame(){
     const seconds=Math.ceil(game.intermission);
     if(Number($('waveSeconds').textContent)!==seconds)$('waveSeconds').textContent=seconds;
   }
-  sync();cast.update(dt,eye);animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'),game.objective);swayWeapon(hands,step,bob);
+  sync();operator.update(dt,caster.active);cast.update(dt,eye);
+  animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'),game.objective);swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering)hands.position.y-=.37*caster.active.gesture.dip;
   const effects=viewKit(eye),limit=limitedSight(eye)?sand.sight:0;
   audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);comms(audio.calls);
-  ordnance.update(eye);
+  ordnance.update(eye,scope.active?null:camera);
   visual.update(skills,me,camera,dt,caster.active?.launch?null:caster.active,me.remote,false);
   hud.update(eye,camera.rotation.y,scope.active,keys.has('Tab'),!!caster.active?.launch&&!caster.active.release);
   $('score').hidden=!me.hp||!!(caster.active||me.remote);

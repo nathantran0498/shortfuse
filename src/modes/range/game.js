@@ -27,6 +27,7 @@ import {readCareer} from '../../core/career-account.js';
 import {agentIcon} from '../../ui/avatars.js';
 import {dress,sleeves} from '../../agents/uniforms.js';
 import {createScout} from '../../agents/scout.js';
+import {hasRemoteView,remoteOperator} from '../../agents/remote-operator.js';
 import {createSkills} from '../../agents/skills.js';
 import {casting,remoteView} from '../../agents/casting.js';
 import {skillView} from '../../effects/skill-view.js';
@@ -54,6 +55,7 @@ const scope=createScope(camera,canvas),recoil=new Recoil(),brass=createCasings(v
 const showWeapon=createWeaponPanel($('score'));
 const player={team:0,slot:0,model:{scene:new T.Group()},guns:{1:freshGun('ak'),2:freshGun('usp')}};
 player.model.scene.visible=false;
+const operator=remoteOperator(world,player);
 const roster=[player];
 let renderer,hands,inspect,motion,marks,architecture,arena,targets,dummies,enemies,drill,radar;
 let skills,visual,caster,smoke,thermal,concussion,library;
@@ -236,7 +238,7 @@ function frame(now) {
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
-  syncCamera();updateHUD(dt);render(dt);
+  syncCamera();operator.update(dt,caster.active);updateHUD(dt);render(dt);
 }
 function leave(next) {
   scope.update(false);hud.hidden=true;dot.style.opacity='0';
@@ -278,8 +280,10 @@ async function choose(hero) {
   state='loading';
   $('pickStatus').textContent='Đang tải '+hero+'…';
   try {
-    const [arms,...echo]=await Promise.all([asset(armModel(hero)),...(hero==='Suture'?[asset('WeaponDriver'),asset('Suture')]:[])]);
-    if(hero==='Suture') echoAssets=echo;
+    const [arms,driver,body]=await Promise.all([asset(armModel(hero)),
+      ...((hero==='Suture'||hasRemoteView(hero))?[asset('WeaponDriver'),asset(hero)]:[])]);
+    if(hero==='Suture') echoAssets=[driver,body];
+    operator.equip(hero,driver,body);
     reset(hero,arms);
     resume();
   } catch(err) {
@@ -398,7 +402,8 @@ try {
   resize();window.addEventListener('resize',resize);
   world.background=new T.Color(0x97cbe4);world.fog=new T.Fog(0xc0deea,27,78);
   light(world,true);light(view);
-  const [grip,arsenal,arms]=await Promise.all(['Hands','Arsenal',armModel('Scout')].map(asset));
+  const [grip,arsenal,arms,driver,body]=await Promise.all(['Hands','Arsenal',armModel('Scout'),'WeaponDriver','Scout'].map(asset));
+  operator.equip('Scout',driver,body);
   await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
   const range=createRange(world);
   ({architecture,targets,dummies}=range);

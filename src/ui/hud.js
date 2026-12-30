@@ -23,6 +23,17 @@ export function ultimateState(p,objects){
   return k.X>=agents[p.hero].X.max?'ready':'';
 }
 
+export function createScoreStrip(player,roster) {
+  // Squad membership stays fixed, but the attacking side changes between rounds.
+  const allies=createTeamPortraits(el('blueMembers'),roster.filter(p=>p.team===player.team));
+  const opponents=createTeamPortraits(el('redMembers'),roster.filter(p=>p.team!==player.team));
+  return (objective,objects)=>{
+    const carrier=player.team===1 && !objective?.site ? objective?.carrier : null;
+    allies(carrier,objects);
+    opponents(null,objects);
+  };
+}
+
 export function createTeamPortraits(element,players) {
   const faces=players.map(p=>avatar(p.hero));
   element.replaceChildren(...faces);
@@ -38,7 +49,7 @@ export function createTeamPortraits(element,players) {
       if(next>=0){
         const slot=element.id==='blueMembers'?players.length-1-next:next;
         element.style.setProperty('--carrier',String((slot+.5)/players.length));
-      }
+      }else element.style.removeProperty('--carrier');
     }
     const team=players[0].team;
     let changed=team!==lastTeam;
