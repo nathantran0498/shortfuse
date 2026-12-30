@@ -32,7 +32,9 @@ test('OUTBREAK saves countdown changes at all 12 shops and pays before the endin
     }
     if(event==='beforeShop'){saveIntermission(game);shops++;}
   },()=>.46,lineup);
-  s.runId=crypto.randomUUID();
+  // Card drafts use the run ID, independently of the movement RNG. This run
+  // includes a teammate with a medical drone, so a wave can finish above 20 HP.
+  s.runId='ad706bc9-368c-467d-a977-13346ab84609';
   s.party.forEach((p,i)=>p.name='Agent '+i);
   s.offerCards();s.pickOpeningCard(0);
   saveScenario(s);
@@ -64,7 +66,9 @@ test('OUTBREAK saves countdown changes at all 12 shops and pays before the endin
     const count=writes;
     saveIntermission(s);
     assert.equal(writes,count);
+    const healed=Math.min(s.me.maxHP,s.me.hp+60);
     assert(s.use('med'));
+    assert.equal(s.me.hp,healed);
     if(wave===1){ // Simulate hiding the page while still counting down.
       saveIntermission(s);
       assert.equal(currentCheckpoint().party[0].med,0);
@@ -76,7 +80,7 @@ test('OUTBREAK saves countdown changes at all 12 shops and pays before the endin
     assert(late.cleared);
     assert.equal(late.party[0].grenade,0);
     assert.equal(late.party[0].med,0);
-    assert.equal(late.party[0].hp,80);
+    assert.equal(late.party[0].hp,healed);
     const back=scenario('Scout',()=>{},()=>.46,lineup,stages[late.stage-1],late.level,false,late);
     assert.equal(back.wave,s.wave);
     const party=game=>JSON.parse(JSON.stringify(campaignSnapshot(game).party))
