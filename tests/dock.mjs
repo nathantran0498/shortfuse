@@ -68,8 +68,8 @@ test('Fuel can be dropped, collected once, or recovered after its carrier falls'
   assert.equal(d.guard(helper),stations.tankB);
   helper.hp=0;d.advance(.1,false);
   assert(!d.cans[1].owner);
-  use(s,stations.tankA,15);assert.equal(d.delivered,1);
-  use(s,stations.fuelB,1);use(s,stations.tankB,15);
+  use(s,stations.tankA,7.5);assert.equal(d.delivered,1);
+  use(s,stations.fuelB,1);use(s,stations.tankB,7.5);
   assert.equal(d.delivered,2);
   use(s,stations.generator,4);assert(d.done);
 });
@@ -124,7 +124,7 @@ test('A squad traverses the full dock without teleporting, extracts and leaves i
   assert(s.start());assert.equal(s.dock,null);
 });
 
-test('Both inlets take 15 independent seconds. Releasing F, moving and switching operators preserve fuel',()=>{
+test('Both inlets take 7.5 independent seconds. Releasing F, moving and switching operators preserve fuel',()=>{
   const s=setup(1),d=s.dock,[a,b]=d.cans;
   const bot=s.bots[0];
   use(s,stations.fuelA,.6);
@@ -142,14 +142,14 @@ test('Both inlets take 15 independent seconds. Releasing F, moving and switching
   d.advance(1,true);assert.equal(b.filled,7);
   bot.hp=0;d.advance(.5,false);
   assert.equal(b.filled,7);assert(!b.worker);assert(b.connected);
-  d.advance(7.99,true);assert.equal(d.delivered,0);
+  d.advance(.49,true);assert.equal(d.delivered,0);
   d.advance(.01,true);assert.equal(d.delivered,1);
-  go(s.me,stations.tankA);d.advance(8.99,true);
+  go(s.me,stations.tankA);d.advance(1.49,true);
   assert.equal(d.delivered,1);
   go(s.me,stations.generator);d.advance(2,true);assert.equal(d.delivered,1);
   go(s.me,stations.tankA);d.advance(.01,true);
   assert.equal(d.delivered,2);
-  assert.deepEqual([a.filled,b.filled],[15,15]);
+  assert.deepEqual([a.filled,b.filled],[7.5,7.5]);
   assert(!d.done);assert(!d.filling(s.me));
 });
 test('A bot stops pouring for a nearby zombie, fires, resumes and never shoots while pouring',()=>{

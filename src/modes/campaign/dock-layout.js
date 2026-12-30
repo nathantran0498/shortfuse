@@ -1,6 +1,8 @@
 // DOCK 07, in metres. Geometry, navigation, skill targeting and the HUD all
 // consume this plan. Don't edit the shared walls when a particular run advances.
 export const beaconSeconds=60;
+const fuelSeconds=7.5;
+export const fuelTimeText=String(fuelSeconds).replace('.',',')+' giây';
 const yard=[
   [-9,-6,3,7,3],[9,-6,3,7,3],[-10,8,7,3,3],[10,8,7,3,3],
   [-3.7,-11,3.5,2,2.1],[4.2,-11,3.5,2,2.1],[-14,1,2.6,2.6,2.3],[14,1,2.6,2.6,2.3],
@@ -70,8 +72,8 @@ export const stations={
   radio:point('radio',-10,-20,'Gửi tín hiệu SOS',3),
   fuelA:point('fuelA',-29,-17,'Lấy can A',.6),
   fuelB:point('fuelB',-30,10,'Lấy can B',.6),
-  tankA:point('tankA',-19.17,9.8,'Nạp bình A',15),
-  tankB:point('tankB',-22.83,9.8,'Nạp bình B',15),
+  tankA:point('tankA',-19.17,9.8,'Nạp bình A',fuelSeconds),
+  tankB:point('tankB',-22.83,9.8,'Nạp bình B',fuelSeconds),
   generator:point('generator',-21,9.8,'Khởi động máy phát',4),
   pinA:point('pinA',21,12,'Tháo chốt trái',1.2),
   pinB:point('pinB',29,12,'Tháo chốt phải',1.2),

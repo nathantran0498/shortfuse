@@ -49,7 +49,7 @@ test('A visible rush delays collection. Then two teammates cover different lanes
   assert(guards.every(p=>!d.filling(p)));
   d.plan(guards[1]);assert(!d.squad.posts.has(guards[1]));
   d.plan();assert.equal(d.squad.posts.size,2);
-  d.refuelBot(helper,15,true);d.plan();assert.equal(d.squad.posts.size,2);
+  d.refuelBot(helper,7.5,true);d.plan();assert.equal(d.squad.posts.size,2);
 });
 
 test('The guard selects a Runner attacking a loader or a console ahead of a closer idle Walker',()=>{

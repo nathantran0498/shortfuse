@@ -1,6 +1,7 @@
 import {nestGlyphs,nestSigns,nestTask} from './hivemind-hud.js';
 import {gardenGlyphs,gardenSigns,gardenTask} from './greenhouse-hud.js';
 import {stationGlyphs,stationSigns,stationTask} from './station-hud.js';
+import {fuelTimeText} from './dock-layout.js';
 import {Vector3} from '../../../vendor/three.module.min.js';
 import {distance} from '../../maps/arena.js';
 
@@ -43,7 +44,7 @@ export function dockTask(s){
     const hint=d.squad.clearing&&!mine?.filling?d.squad.porter.hero+' đang dọn đường':mine?mine.filling?'Đang nạp':'Đã dừng · Giữ phím để nạp tiếp':
       ally?.filling?ally.filling.hero+' đang nạp bình '+ally.id.at(-1):
       ally?.owner?ally.owner.hero+' đang mang can '+ally.id.at(-1):
-      ally?.connected?'Bình '+ally.id.at(-1)+' đang tạm dừng':'Mỗi bình cần 15 giây để nạp đầy';
+      ally?.connected?'Bình '+ally.id.at(-1)+' đang tạm dừng':'Mỗi bình cần '+fuelTimeText+' để nạp đầy';
     return {icon:'fuel',title,hint,count:d.delivered,drop:!!carry,fuel:d.cans};
   }
   if(d.defending){

@@ -19,19 +19,23 @@ test('Dock guidance tracks pickups, drops, a bot carrying the second can and gen
   const s=run(1),d=s.dock,bot=s.bots[0];
   reach(s.me,stations.fuelA);
   assert.equal(dockTask(s).count,0);
+  assert.match(dockTask(s).hint,/7,5 giây/);
   d.advance(.6,true);
   assert(dockTask(s).drop);
   assert.equal(d.markers()[0],stations.tankA);
   d.drop(s.me);assert(!dockTask(s).drop);assert.equal(d.markers().length,2);
   d.advance(.6,true);reach(bot,stations.fuelB);d.guard(bot);
-  reach(s.me,stations.tankA);d.advance(7.5,true);
-  assert.equal(dockTask(s).fuel[0].filled,7.5);
+  reach(s.me,stations.tankA);d.advance(3.75,true);
+  const [a]=dockTask(s).fuel;
+  assert.equal(a.filled/a.port.seconds,.5);
   assert.equal(dockTask(s).fuel[1].filled,0);
-  d.advance(7.5,true);
+  d.advance(3.75,true);
   assert.match(dockTask(s).title,/Scout/);
   assert.equal(dockTask(s).count,1);
   assert(!d.near());assert.equal(d.markers()[0].label,'Máy phát');
-  reach(bot,stations.tankB);d.refuelBot(bot,15,true);
+  reach(bot,stations.tankB);d.refuelBot(bot,7.49,true);
+  assert.equal(dockTask(s).count,1);
+  d.refuelBot(bot,.01,true);
   assert.equal(dockTask(s).icon,'generator');assert.equal(d.near(),stations.generator);
 });
 test('Defense HUD signals damage, stalled clock, repair and boarding',()=>{

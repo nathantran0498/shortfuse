@@ -1,4 +1,5 @@
 import {deploy} from '../../src/modes/campaign/scenario.js';
+import {fuelTimeText} from '../../src/modes/campaign/dock-layout.js';
 import {stages,difficulties,findDifficulty} from '../../src/modes/campaign/scenario-stages.js';
 
 // file:// disallows fetch of local GLBs and weather samples. Local script
@@ -63,7 +64,7 @@ if(difficulty){
     'Gọi chuyến tàu đi GREENHOUSE. Trụ qua đợt tấn công của Butcher, dọn sạch sân ga rồi đi lên bậc vàng ở cửa giữa. Tàu chỉ chạy khi tất cả người còn sống đã vào toa.'
   ]:[
     'Tìm phòng điều hành, giữ F tại bộ đàm để gửi tín hiệu cầu cứu. Dọn sạch bầy zombie trước khi vào đợt tiếp theo.',
-    'Mang một can về đúng bình. Giữ F trong 15 giây để nạp đầy, nhả F để chiến đấu. Đồng đội sẽ lo can còn lại. Khởi động máy phát khi cả hai bình đầy.',
+    'Mang một can về đúng bình. Giữ F trong '+fuelTimeText+' để nạp đầy, nhả F để chiến đấu. Đồng đội sẽ lo can còn lại. Khởi động máy phát khi cả hai bình đầy.',
     'Tháo hai chốt, khởi động cần cẩu và giữ tủ điều khiển hoạt động trong 25 giây. Đồng đội có thể giúp sửa tủ.',
     'Giữ đèn sáng 60 giây. Đèn hỏng sẽ tạm dừng đồng hồ và các nhóm zombie mới. Sửa đèn để tiếp tục, dọn sạch bến rồi giữ F một giây ở cuối cầu tàu để cả đội rút lên thuyền.'
   ];

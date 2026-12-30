@@ -1,5 +1,5 @@
 import {stationPlans,stationGates} from './station-layout.js';
-import {layout,gates} from './dock-layout.js';
+import {layout,gates,fuelTimeText} from './dock-layout.js';
 export {layout,gates};
 // One preset per run. The shared waves and enemy definitions stay at Normal.
 export const difficulties=Object.freeze([
@@ -27,7 +27,7 @@ export const types={
 export const codes={w:'walker',r:'runner',s:'spitter',b:'brute',o:'bloater',h:'screamer',k:'butcher',l:'leap',t:'stalker',a:'alpha',q:'hive'};
 export const waves=[
   {name:'Tín hiệu cầu cứu',tip:'Vào phòng điều hành, dùng bộ đàm gọi cứu hộ.',groups:['www','www','wrw','wwww','wrrw'],interval:4.7,doors:3},
-  {name:'Khôi phục nguồn điện',tip:'Mỗi bình cần 15 giây. Ngừng nạp để chiến đấu mà vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
+  {name:'Khôi phục nguồn điện',tip:'Mỗi bình cần '+fuelTimeText+'. Ngừng nạp để chiến đấu mà vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
   {name:'Mở đường ra bến',tip:'Tháo hai chốt container rồi vận hành cần cẩu.',groups:['swww','rwrwr','swrws','rrwww','rwsww','wsrrw'],interval:4.6,doors:5},
   {name:'Ánh đèn cuối cùng',tip:'Giữ đèn sáng 60 giây. Khi đèn tắt, dọn nhóm hiện tại rồi sửa đèn để tiếp tục.',groups:['wwrr','bwrww','srww','rrww','wsrw'],interval:8,doors:5}
 ].map(schedule);
