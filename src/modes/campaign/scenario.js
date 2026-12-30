@@ -62,7 +62,7 @@ import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
 import {vectorCard} from './scenario-card-view.js';
 import {display} from './scenario-hud.js';
-import {saveScenario,saveIntermission,settleScenario} from './scenario-rewards.js';
+import {saveScenario,saveIntermission,previewLoss,settleScenario} from './scenario-rewards.js';
 
 const $=id=>document.getElementById(id),canvas=$('field'),keys=new Set();
 const supplies=Object.fromEntries(Object.entries(shopItems).filter(([,it])=>it.key).map(([id,it])=>['Digit'+it.key,id]));
@@ -127,7 +127,7 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
         '<a href="'+outbreakURL(st,difficulty)+'" '+(st===entry?'aria-current="page"':'')+'>'+
         '<em>0'+st.id+'</em>'+st.name+'</a>').join('');
     }else if(nav){
-      nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Vượt đủ 4 màn để nhận xu theo sát thương và thứ hạng</span>';
+      nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Nhận xu và XP khi kết thúc · Vượt đủ 4 màn để mở hòm</span>';
     }
     draft=await pick;
     selection.dispose();
@@ -192,7 +192,9 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     draft.progress(96,entry.name+' · Vượt 4 đợt và hạ '+types[entry.boss].name+'.');
     await draft.finish();draft.close();
     if(checkpoint)watchCampaign();
-    if(checkpoint&&game.phase==='shop')openShop();else showCards();
+    if(game.phase==='lost')showDefeat();
+    else if(checkpoint&&game.phase==='shop')openShop();
+    else showCards();
     requestAnimationFrame(frame);
     return game;
   }catch(err){
@@ -233,15 +235,31 @@ function openShop(){
 }
 $('again').onclick=()=>location.reload();
 const gifts=mountGifts($('giftResult'),cue=>audio.play(cue==='open'?'confirm':'countdownLast'));
+function showDefeat(){
+  state='decision';
+  hud.end(previewLoss(game),true);
+  $('over').hidden=false;
+  $('over').scrollTop=0;
+}
+$('retryStage').onclick=()=>{
+  if(state!=='decision'||!game.retryStage())return;
+  $('over').hidden=true;
+  enterStage();
+};
+$('endRun').onclick=()=>{
+  if(state!=='decision'||game.campaignStart!==1)return;
+  state='lost';
+  finishCampaign();
+};
 function finishCampaign(){
-  const reward=settleScenario(game);
+  const reward=settleScenario(game,{endRun:state==='lost'});
   hud.end(reward);
   if(reward&&game.runId&&reward.balance!==null){
     const status=()=>{
       const awaiting=readCache()?.queue.some(e=>e.runId===game.runId&&['campaign','campaignLoss'].includes(e.type));
       if(!awaiting)window.removeEventListener('shortfuse:status',status);
       const confirmed=readCareer()?.outbreakResult===game.runId;
-      if(!reward.lost)$('rewardTitle').textContent=awaiting?'Đã cộng trên máy':confirmed?'Xu đã nhận':'Chưa xác nhận xu';
+      $('rewardTitle').textContent=awaiting?'Đã cộng trên máy':confirmed?'Xu đã nhận':'Chưa xác nhận xu';
       $('xpResult').toggleAttribute('data-pending',!!awaiting);
       if(!awaiting&&!confirmed){
         $('xpResult').textContent='Máy chủ chưa xác nhận kết quả chiến dịch.';
@@ -286,6 +304,10 @@ async function travel(index){
     console.error(err);state='cards';$('cardHeading').textContent='Chọn lại để tải '+stage.name;return;
   }
   if(!game.nextStage(index))return;
+  enterStage();
+}
+function enterStage(){
+  const stage=game.stage;
   setStage(stage,game.difficulty);buildMap();
   skills=game.skills;
   visual.changeArena(stage.layout,game.arena);
@@ -397,10 +419,11 @@ function respond(kind,p,q,amount,zone){
       release();$('hud').hidden=true;voices.reset();audio.resetRound();
       if(state==='shop')openShop();
       else if(state==='won'&&game.extractionTime&&game.destination)showCards();
-      else{
-        finishCampaign();
-        if(state==='lost')audio.play('stormWarning');
-      }
+      else if(state==='lost'){
+        savePoint();
+        showDefeat();
+        audio.play('stormWarning');
+      }else finishCampaign();
       break;
     case 'spawn':
       if(p.type==='hive'){hud.announce('THE HIVE  /  TRẬN CUỐI');audio.play('hiveDown');}

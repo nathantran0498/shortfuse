@@ -39,7 +39,9 @@ export function supplyShop(s,close,audio){
     open(n){
       const w=s.wavePlan;
       hint.textContent=w.tip;
-      const count=w.final?'Tối đa '+w.maxAdds+' hộ vệ':w.beaconPack?w.beaconPack+' zombie / nhóm':w.total+' zombie';
+      const sizes=(w.final?w.guards:w.groups).map(g=>g.length);
+      const min=Math.min(...sizes),max=Math.max(...sizes);
+      const count=(min===max?min:min+'–'+max)+(w.final?' hộ vệ / lần gọi':' zombie / nhóm');
       threats.innerHTML='<strong>'+count+'</strong>'+w.threats.map(t=>
         '<img src="assets/textures/outbreak/'+t+'.webp" alt="'+types[t].name+'" title="'+types[t].name+'">').join('');
       shop.open(n);

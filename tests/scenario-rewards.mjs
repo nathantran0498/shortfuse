@@ -2,7 +2,7 @@ import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages} from '../src/modes/campaign/scenario-rules.js';
-import {settleScenario,rankSquad} from '../src/modes/campaign/scenario-rewards.js';
+import {previewLoss,settleScenario,rankSquad,campaignReward} from '../src/modes/campaign/scenario-rewards.js';
 import {walletKey,readWallet} from '../src/weapons/skin-choice.js';
 import {newMissions} from '../src/core/missions.js';
 import {exportSave,parseSave} from '../src/core/player-save.js';
@@ -124,15 +124,26 @@ test('Failed saves preserve the wallet and can be retried once storage recovers'
   assert.deepEqual(writes,[walletKey,'shortfuse.outbreak']);
 });
 
-test('A campaign wipe records one XP result based on the number of completed maps, not partial waves',t=>{
+test('A wipe previews the final attempt, paying only on explicit exit with two whole stages cleared',t=>{
   const {wallet,writes}=account(t);
   const s=Object.assign(finished(2401),{phase:'lost',stage:stages[2],cleared:2,destination:stages[3]});
-  const reward=settleScenario(s);
-  assert.equal(reward.place,2);
-  assert.equal(reward.stages,2);
-  assert.equal(reward.xp,163);
-  assert.equal(settleScenario(s),reward);
-  assert.equal(settleScenario({...s,campaignStart:3}),null);
+  assert.equal(settleScenario(s),null);
+  const preview=previewLoss(s);
+  assert.deepEqual(preview,{lost:true,damage:2401,stages:2,place:2,xp:163,base:24,bonus:8,total:32});
   assert.deepEqual(readWallet(),wallet);
   assert.deepEqual(writes,[]);
+  const reward=settleScenario(s,{endRun:true});
+  assert.deepEqual(reward,{...preview,balance:wallet.coins+32});
+  assert.equal(settleScenario(s,{endRun:true}),reward);
+  assert.equal(settleScenario({...s,campaignStart:3},{endRun:true}),null);
+  assert.equal(readWallet().coins,wallet.coins+32);
+  assert.deepEqual(writes,[walletKey]);
+});
+
+test('OUTBREAK scales only the placement bonus by whole stages, rounding each component once',()=>{
+  for(const [place,bonus] of [[1,[0,6,13,19,25]],[2,[0,4,8,11,15]],[3,[0,3,5,8,10]],[4,[0,0,0,0,0]]]){
+    for(const [n,extra] of bonus.entries()){
+      assert.deepEqual(campaignReward(1250,place,n),{place,damage:1250,base:13,bonus:extra,total:13+extra});
+    }
+  }
 });

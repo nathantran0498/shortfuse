@@ -15,8 +15,8 @@ export function rankSquad(party){
   return [...party].sort((a,b)=>b.damage-a.damage||b.kills-a.kills||b.saves-a.saves||a.slot-b.slot);
 }
 
-export function campaignReward(damage,place){
-  const base=Math.round(damage/100),bonus=bonuses[place-1]??0;
+export function campaignReward(damage,place,stages=4){
+  const base=Math.round(damage/100),bonus=Math.round((bonuses[place-1]??0)*stages/4);
   return {place,damage,base,bonus,total:base+bonus};
 }
 export function saveScenario(s,cleared=false){
@@ -28,10 +28,15 @@ export function saveScenario(s,cleared=false){
     s.registered=true;
     events.push({type:'campaignStart',level,runId,at:Date.now()});
   }
-  if(cleared)events.push({type:'wave',level,runId,wave,at:Date.now()});
+  // Replaying a stage moves the shop back, never the run's confirmed progress.
+  const advanced=cleared&&wave>(s.bestWave??0);
+  if(advanced){
+    events.push({type:'wave',level,runId,wave,at:Date.now()});
+    s.bestWave=wave;
+  }
   if(cleared&&s.cleared<s.stage.waves.length)intermissions.set(s,JSON.stringify(snapshot.party));
   else intermissions.delete(s);
-  saveBoundary(s,snapshot,events,cleared?()=>[[campaignKey,JSON.stringify(advanceProgress(progress(),level,wave))]]:null);
+  saveBoundary(s,snapshot,events,advanced?()=>[[campaignKey,JSON.stringify(advanceProgress(progress(),level,wave))]]:null);
 }
 // Keep the initial clear safe even if the tab closes during the countdown.
 // Replace just its snapshot before the wave bonus and bot purchases happen.
@@ -42,31 +47,32 @@ export function saveIntermission(s){
   saveBoundary(s,snapshot);
   intermissions.set(s,party);
 }
-export function settleScenario(s){
-  // Only nextStage() can advance a campaign, and only after clearing each map.
-  const cleared=s.phase==='won'||(s.phase==='wave'&&s.intermission>0);
-  const lost=s.phase==='lost' && s.cleared<s.stage.waves.length;
-  if(s.campaignStart!==1||(!lost && (!cleared||s.destination||s.cleared!==s.stage.waves.length)))return null;
+export function previewLoss(s){
+  if(s.campaignStart!==1||s.phase!=='lost'||s.cleared>=s.stage.waves.length)return null;
+  const place=rankSquad(s.party).indexOf(s.me)+1,damage=s.me.damage,stages=s.stage.id-1;
+  return {...campaignReward(damage,place,stages),lost:true,stages,xp:campaignXP(damage,place,stages)};
+}
+export function settleScenario(s,{endRun=false}={}){
   if(paid.has(s))return paid.get(s);
-  const place=rankSquad(s.party).indexOf(s.me)+1;
-  const stages=lost?s.stage.id-1:4,damage=s.me.damage;
-  const xp=campaignXP(damage,place,stages);
-  const reward=lost?{lost,place,damage,stages,xp}:campaignReward(damage,place);
+  const cleared=s.phase==='won'||(s.phase==='wave'&&s.intermission>0);
+  const loss=endRun&&previewLoss(s);
+  if(!loss&&(s.campaignStart!==1||!cleared||s.destination||s.cleared!==s.stage.waves.length))return null;
+  const reward=loss||campaignReward(s.me.damage,rankSquad(s.party).indexOf(s.me)+1);
+  const {place,damage}=reward;
+  const xp=reward.xp??campaignXP(damage,place);
   s.finishedAt??=Date.now();
   try{
     flushRun(s);
     const level=s.difficulty?.id??'normal';
-    if(lost){
-      commit(xpEntries(xp),{type:'campaignLoss',runId:s.runId,level,place,damage,wave:stages*4+s.cleared,time:s.finishedAt});
-      paid.set(s,reward);
-      return reward;
-    }
     const wallet=readWallet();
     wallet.coins+=reward.total;
-    const outbreak=advanceProgress(progress(),level,16,true);
-    commit([...xpEntries(xp),[walletKey,JSON.stringify(validateWallet(wallet))],[campaignKey,JSON.stringify(outbreak)]],
-      {type:'campaign',runId:s.runId,level,place,damage:s.me.damage,time:s.finishedAt});
+    const entries=[...xpEntries(xp),[walletKey,JSON.stringify(validateWallet(wallet))]];
+    const result={type:loss?'campaignLoss':'campaign',runId:s.runId,level,place,damage,time:s.finishedAt};
+    if(loss)result.wave=Math.max(s.bestWave??0,loss.stages*4+s.cleared);
+    else entries.push([campaignKey,JSON.stringify(advanceProgress(progress(),level,16,true))]);
+    commit(entries,result);
     reward.balance=wallet.coins;
+    s.settled=true;
     paid.set(s,reward);
   }catch{
     // Keep the previous save intact. The result screen can retry this run.

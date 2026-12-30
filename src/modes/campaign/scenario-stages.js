@@ -1,11 +1,11 @@
 import {stationPlans,stationGates} from './station-layout.js';
-import {layout,gates,beaconSeconds} from './dock-layout.js';
+import {layout,gates} from './dock-layout.js';
 export {layout,gates};
 // One preset per run. The shared waves and enemy definitions stay at Normal.
 export const difficulties=Object.freeze([
   {id:'normal',name:'Thường',hp:1,damage:1,speed:1,special:1,interval:1,count:1,refill:20,hiveHP:1,hiveDamage:1},
-  {id:'hard',name:'Khó',hp:1.15,damage:1.10,speed:1.03,special:.95,interval:.9,count:1.2,refill:25,hiveHP:1.25,hiveDamage:1.2},
-  {id:'nightmare',name:'Ác Mộng',hp:1.45,damage:1.30,speed:1.06,special:.9,interval:.7,count:1.5,refill:40,hiveHP:1.75,hiveDamage:1.4}
+  {id:'hard',name:'Khó',hp:1.15,damage:1.10,speed:1.03,special:.95,interval:.9,count:1.25,refill:25,hiveHP:1.25,hiveDamage:1.2},
+  {id:'nightmare',name:'Ác Mộng',hp:1.45,damage:1.30,speed:1.06,special:.9,interval:.65,count:1.75,refill:40,hiveHP:1.75,hiveDamage:1.4}
 ].map(Object.freeze));
 export const findDifficulty=id=>difficulties.find(level=>level.id===id);
 
@@ -25,22 +25,11 @@ export const types={
 
 // One entry per group. Front doors first, flanks and rear open gradually.
 export const codes={w:'walker',r:'runner',s:'spitter',b:'brute',o:'bloater',h:'screamer',k:'butcher',l:'leap',t:'stalker',a:'alpha',q:'hive'};
-// The first pack guards the pier. All further packs run on lit seconds,
-// not wall time. A single Brute accompanies the first reinforcement.
-function beaconPacks(interval,size){
-  const patterns=['wrwwwr','srwwwr','rrwwwr','wsrwwr'];
-  const groups=['wwrrwr'.slice(0,size)];
-  for(let i=0;i*interval<beaconSeconds;i++){
-    groups.push((i===0?'b':'')+patterns[i%patterns.length].slice(0,size));
-  }
-  return {groups,interval,beaconPack:size};
-}
-
 export const waves=[
   {name:'Tín hiệu cầu cứu',tip:'Vào phòng điều hành, dùng bộ đàm gọi cứu hộ.',groups:['www','www','wrw','wwww','wrrw'],interval:4.7,doors:3},
   {name:'Khôi phục nguồn điện',tip:'Mỗi bình cần 15 giây. Ngừng nạp để chiến đấu mà vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
   {name:'Mở đường ra bến',tip:'Tháo hai chốt container rồi vận hành cần cẩu.',groups:['swww','rwrwr','swrws','rrwww','rwsww','wsrrw'],interval:4.6,doors:5},
-  {name:'Ánh đèn cuối cùng',tip:'Giữ đèn sáng 60 giây. Đèn tắt sẽ tạm dừng cả đồng hồ và các nhóm zombie mới.',...beaconPacks(8,4),doors:5}
+  {name:'Ánh đèn cuối cùng',tip:'Giữ đèn sáng 60 giây. Khi đèn tắt, dọn nhóm hiện tại rồi sửa đèn để tiếp tục.',groups:['wwrr','bwrww','srww','rrww','wsrw'],interval:8,doors:5}
 ].map(schedule);
 function schedule(w){
   const group=w.groups.join('');
@@ -78,8 +67,7 @@ const gardenWaves=[
   {name:'Quang dẫn',tip:'Mỗi người theo một vòng sáng. Dẫn cả hai tia tới thang nâng.',groups:['htwlw','olwwr','rwrth','trwlr','hwlww','wltorr','twrrw','wwlht','lwrrtw'],interval:4.35,doors:8,uv:true},
   {name:'Lõi đầu đàn',tip:'Bật UV để hạ Alpha. Đưa lõi của nó tới thang nâng dẫn xuống HIVEMIND.',groups:['tlwrw','arr','lsww','rwrtr','swrrw','ltwrr','twsww','lwtrr','rtwrw'],interval:5,doors:8,uv:true}
 ].map(schedule);
-// In the last wave only the queen is required. Reinforcements are scheduled
-// by the three calls, never by elapsed time or a hidden kill quota.
+// Each health threshold unlocks a stronger formation for the queen to call.
 export const hivePhases=[
   {threshold:1,guards:'wrrwl'},
   {threshold:.65,guards:'rswwlr'},
@@ -109,40 +97,29 @@ const coreWaves=[
   {name:'Khóa đường viện binh',tip:'Giữ F để khóa hai cửa. Hộ vệ sẽ tràn vào từ cửa còn lại.',groups:['wwrrwl','bwrwrw','rswrrw','owrwlw','rwrlww','rwlrsw','wworrr','rswwrl'],interval:4.55,doors:6},
   {name:'Cắt dây nuôi',tip:'Dụ Butcher chém trúng hai dây. Nếu nó chết, nhặt đao và tự cắt.',groups:['rwwrh','krwwr','wlorw','rswrr','howwl','lrwwr','wwrro','swrrw','hwlww','wrrls'],interval:4.1,doors:8},
   {name:'Đảo chiều UV',tip:'Bật UV rồi bắn hai khóa đỏ trên mỗi trụ. Hạ Alpha trong lúc UV sáng.',groups:['twwrw','awwwl','rwwrr','wwlor','rtwwl','hrwwr','orwlr','wswrr','ttwlrr','rrwwlh'],interval:5.15,doors:8,uv:true},
-  {name:'The Hive',tip:'Dụ The Hive lao vào trụ tím. Bắn lõi vàng để ngắt tiếng gọi đàn.',groups:['q'],interval:0,doors:8,final:true}
+  {name:'The Hive',tip:'Dụ The Hive lao vào trụ tím. Bắn lõi vàng để ngắt tiếng gọi đàn.',groups:['q'],interval:12,doors:8,final:true}
 ].map(schedule);
 const last=coreWaves.at(-1);
 const guards=hivePhases.map(p=>p.guards).join('');
 last.threats=[...new Set([...last.threats,...Array.from(guards,c=>codes[c])])];
-last.maxAdds=guards.length;
 
-// Round the running total, so small groups keep their share of a wave's
-// reinforcements. Only repeat ordinary enemies, never a boss or a Hive call.
+
+// Scale each formation independently. Bosses never take a second slot.
 function reinforce(groups,factor){
-  let seen=0;
   return groups.map(group=>{
-    let extra='';
-    for(const code of group){
-      if(types[codes[code]].boss)continue;
-      seen++;
-      if(Math.round(seen*factor)-Math.round((seen-1)*factor)>1)extra+=code;
-    }
-    return group+extra;
+    const small=[...group].filter(code=>!types[codes[code]].boss).join('');
+    return group+small.slice(0,Math.round(small.length*factor)-small.length);
   });
 }
 export function wavePlan(wave,level){
   const interval=wave.interval*level.interval;
-  const formation=wave.beaconPack?beaconPacks(interval,Math.round(wave.beaconPack*level.count)):
-    {interval,groups:reinforce(wave.groups,level.count)};
-  const plan={...wave,...formation,total:formation.groups.join('').length};
-  // Keep live limits separate from the scheduled headcount.
+  const groups=reinforce(wave.groups,level.count);
+  const plan={...wave,interval,groups,total:groups.join('').length};
+  // The simultaneous enemy limit is independent of the repeating formations.
   const dock=waves.includes(wave);
   plan.liveLimit=dock?({hard:14,nightmare:18}[level.id]??12):12;
   plan.spawnSpacing=dock?({hard:.32,nightmare:.24}[level.id]??.38):.38;
-  if(wave.final){
-    plan.guards=reinforce(hivePhases.map(p=>p.guards),level.count);
-    plan.maxAdds=plan.guards.join('').length;
-  }
+  if(wave.final)plan.guards=reinforce(hivePhases.map(p=>p.guards),level.count);
   return plan;
 }
 export const stages=[

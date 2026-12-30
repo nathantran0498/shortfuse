@@ -52,13 +52,14 @@ test('STATION paths from all train doors and collision on ceiling, cars and pill
   assert(s.skills.cast(s.me,'Q',0,1.3));
 });
 test('Sixteen waves share an inventory, loadout, agents, scores and X, but no map or purchase receipts',()=>{
-  const seen=new Set(),s=simulate('Bruma',(kind,z)=>{if(kind==='spawn')seen.add(z.type);},port);
+  let spawned=0;
+  const seen=new Set(),s=simulate('Bruma',(kind,z)=>{if(kind==='spawn'){spawned++;seen.add(z.type);}},port);
   const before=s.arena,team=[...s.party],kit=s.skills;
   assert(!s.nextStage());
   s.me.cash=8500;
   for(const id of ['damage','health','ak','deagle','med','grenade','rapid','heavy'])assert(s.buy(id));
   clearStage(s);
-  assert.equal(s.kills,port.total);assert.equal(s.stage,port);
+  assert.equal(s.kills,spawned);assert.equal(s.stage,port);
   const cash=s.cash,t=s.time;
   const beforeRevive=s.bots[0].maxHP;
   s.me.kit.X=4;s.me.hp=45;s.bots[0].hp=0;
@@ -73,7 +74,7 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   assert(!s.refund('health'));assert.equal(s.me.vestReceipt,null);
   assert.deepEqual(s.me.gunReceipts,{});
   clearStage(s);
-  assert.equal(s.kills,254);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,254);
+  assert.equal(s.kills,spawned);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,spawned);
   assert.deepEqual(seen,new Set([...port.enemies,...station.enemies]));
   assert.equal(s.destination,stages[2]);
   const gateCash=s.cash;
@@ -81,14 +82,14 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   assert.equal(s.cash,gateCash+2500);assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   clearStage(s);
-  assert.equal(s.kills,426);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,426);
+  assert.equal(s.kills,spawned);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,spawned);
   const earned=s.cash;
   assert.equal(s.destination,stages[3]);assert(s.nextStage());assert.equal(s.cash,earned+4000);
   assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   assert.equal(s.limit('health'),5);assert.equal(s.limit('med'),3);
   clearStage(s);
-  assert.equal(s.kills,577);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,577);
+  assert.equal(s.kills,spawned);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,spawned);
   assert.deepEqual(seen,new Set(stages.flatMap(st=>st.enemies)));
   assert(!s.destination);assert(!s.nextStage());
   const another=simulate();assert.equal(another.cash,5000);assert.equal(another.me.kit.X,3);

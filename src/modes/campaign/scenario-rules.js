@@ -1,4 +1,5 @@
-import {restoreCampaign} from './scenario-checkpoint.js';
+import {restoreCampaign,stageState,restoreParty} from './scenario-checkpoint.js';
+import {reinforcements} from './scenario-spawns.js';
 import {spit,advanceAcid,inAcid} from './infected-acid.js';
 import {hiveMission,finaleSeconds} from './hivemind-mission.js';
 import {boarding,filmDuration} from './station-boarding.js';
@@ -19,7 +20,7 @@ import {guns,freshGun,purchase,applyDamage,magazineSize} from '../../weapons/loa
 
 import {jump} from '../../core/movement.js';
 import {hunter,concealed,scan,threatened,huntMotion} from './scenario-hunters.js';
-import {stages,types,codes,attacks,tracks,uv,hivePhases,findDifficulty,wavePlan} from './scenario-stages.js';
+import {stages,types,attacks,tracks,uv,hivePhases,findDifficulty,wavePlan} from './scenario-stages.js';
 export {stages,layout,gates,waves,types} from './scenario-stages.js';
 import {strikes,knifeDamage} from '../../agents/hand-motion.js';
 import {shopItems,levels,upgrade,equipBots,supplyLimit,trait,hasTrait,pistolScale} from './scenario-kit.js';
@@ -65,6 +66,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
   s.pickOpeningCard=choice=>{
     if(s.phase!=='cards'||!draft.commit(choice))return false;
     s.phase='shop';
+    s.entry=stageState(s);
     return true;
   };
   const perks=s.perks=wavePerks(s,hit,event,random);
@@ -86,9 +88,11 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       p.kit.X=Math.min(full(p),p.kit.X+2);
       equipWave(p,difficulty.refill);
     }
-    resetShop();return true;
+    resetShop();
+    s.entry=stageState(s);
+    return true;
   }
-  let queue=[],serial=0,nextSurge=0;
+  let spawns,serial=0,nextSurge=0;
   const limit=id=>supplyLimit(me,id);
   // Purchases are limited by carried inventory. Only refunds use this shop's receipts.
   const count=id=>shopItems[id]?.prices?me.upgrades[id]:me[id];
@@ -144,11 +148,33 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     resetShop();
   }
   if(resume)restoreCampaign(s,resume);
-  if(s.cleared===waves.length)s.phase='won';
+  if(resume?.defeated)s.phase='lost';
+  else if(s.cleared===waves.length)s.phase='won';
   else if(resume?.cleared)advanceShop();
   else resetShop();
+  // Older saves have no entry data. Use the earliest available shop once.
+  if(resume&&!s.entry&&s.phase==='shop')s.entry=stageState(s);
+  function retryStage(){
+    if(s.phase!=='lost'||s.settled||!s.entry)return false;
+    ({layout,gates}=stage);
+    Object.assign(s,{phase:'shop',wave:0,cleared:0,clock:0,remaining:0,sealed:new Set(),
+      dock:null,station:null,garden:null,nest:null});
+    restoreParty(s,s.entry,(stage.id-1)*4);
+    for(const p of party){
+      const [x,z]=layout.spawns[p.slot];
+      Object.assign(p,{x,z,height:0,rise:0,duck:0,revive:0,guard:0,healAt:0,hinderedUntil:0,downAt:0,
+        navAt:0,spent:0,boughtPrimary:false,goal:null,via:null,focus:null});
+      equipWave(p,difficulty.refill);
+    }
+    arena=s.arena=createArena(layout,units);
+    skills=s.skills=squadSkills(s,units,layout,event,hit);
+    perks.reset();
+    resetShop();
+    return true;
+  }
   function start(){
     if(s.phase!=='shop')return false;
+    s.entry??=stageState(s);
     const w=s.wavePlan;s.phase='wave';s.clock=0;s.interact=false;
     if(stage.id<=2){
       const port=stage.id===1;
@@ -162,19 +188,11 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       if(port)s.dock=dockMission(s,event);
       else s.station=stationMission(s,event);
     }
-    // On the pier the squad clears only enemies that actually entered play.
-    s.remaining=w.beaconPack?0:w.total;nextSurge=6;
+    nextSurge=6;
     if(w.uv)s.uv={index:s.wave%2,progress:0,cooldown:0,active:0,helper:null};
     if(stage.id===4)s.nest=hiveMission(s,event,hurt,inBurst);
     if(stage.id===3)s.garden=greenhouseMission(s,event);
-    queue=w.groups.flatMap((batch,i)=>Array.from(batch,(letter,j)=>{
-      const offset=j*Math.min(w.spawnSpacing,w.interval/batch.length);
-      const defenseAt=s.objective?.spawnAt?.(i,offset);
-      return {
-        type:codes[letter],at:defenseAt??(w.beaconPack?offset:1.6+i*w.interval+offset),defense:defenseAt!=null,
-        gate:types[codes[letter]].boss||(i===0&&!s.wave&&stage===stages[0])?0:(i*2+j+s.wave)%w.doors
-      };
-    }));
+    spawns=reinforcements(s,add);
     for(const p of party){
       equipWave(p,difficulty.refill);
       const [x,z]=(s.garden?.spawns??layout.spawns)[p.slot];
@@ -220,7 +238,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     s.phase=!win?'lost':s.cleared===waves.length?'won':'shop';
     for(const b of bots)skills.cancelBot(b);
     skills.clear();perks.reset();
-    ammo.grenades.length=0;s.pools.length=0;s.rail=null;s.uv=null;s.collapse=0;queue=[];s.interact=false;
+    ammo.grenades.length=0;s.pools.length=0;s.rail=null;s.uv=null;s.collapse=0;spawns=null;s.interact=false;
     s.garden=s.nest=null;
     s.mobs.length=0;units.length=party.length;
     for(const p of party){p.goal=p.via=p.focus=p.reviver=p.strafe=null;}
@@ -230,34 +248,13 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     }
     event('end',s);
   }
-  function spawnNext(){
-    const next=queue[0];
-    if(!next)return;
-    const {dock,wavePlan:w}=s;
-    if(w.beaconPack){
-      if(dock.arrived){queue.length=0;return;}
-      if(dock.active&&!dock.device.hp)return;
-    }
-    const clock=next.defense?(s.objective.active?s.objective.elapsed:-1):s.clock;
-    // Let the player find the first pad before releasing the rest of the pack.
-    if(s.garden?.tutorial&&queue.length<w.total)return;
-    if(clock-(s.garden?.introDelay||0)<next.at)return;
-    if(s.mobs.filter(z=>z.hp).length>=w.liveLimit){
-      // A full pier skips this slot. Never bank a backlog to release when
-      // the light comes back on, or after the rescue boat arrives.
-      if(w.beaconPack)queue.shift();
-      return;
-    }
-    if(w.beaconPack)s.remaining++;
-    add(queue.shift());
-  }
-  function add({type,gate,brood}){
+  function add({type,gate,brood,lesson}){
     // Don't materialise on a camper or inside another zombie.
     const ids=brood?[gate]:[gate,...gates.slice(0,waves[s.wave].doors).map((_,i)=>i).filter(i=>i!==gate)].filter(i=>!s.sealed?.has(i));
     const door=ids.find(i=>party.every(p=>!p.hp||distance(p,{x:gates[i][0],z:gates[i][1]})>5))??ids[0];
-    const [x,z]=s.garden?.tutorial?[-9,-2.7]:gates[door],d=types[type];
+    const [x,z]=lesson&&s.garden?.tutorial?[-9,-2.7]:gates[door],d=types[type];
     const hp=Math.round(d.hp*(type==='hive'?difficulty.hiveHP:difficulty.hp));
-    const mob={type,team:1,id:++serial,x,z,hp,maxHP:hp,height:0,yaw:Math.atan2(-x,-z),
+    const mob={type,lesson,team:1,id:++serial,x,z,hp,maxHP:hp,height:0,yaw:Math.atan2(-x,-z),
       rage:0,speed:d.speed*difficulty.speed*(.93+random()*.14),action:null,dead:0,special:0,stun:0,recover:.22,flinch:0,travel:0,life:0};
     Object.assign(mob,{slot:mob.id+3,confused:false,lookPitch:0,ground:0,rise:0,duck:0});
     startKit(mob,true,false);
@@ -303,7 +300,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       for(const p of party)p.cash+=types[z.type].bounty;
       if(z.type==='hive'){
         // No bounties or kill credit for the brood collapsing with the queen.
-        s.collapse=1;queue=[];s.remaining=0;s.pools.length=0;
+        s.collapse=1;spawns=null;s.remaining=0;s.pools.length=0;
         for(const add of s.mobs)if(add.hp){add.hp=0;add.action=null;add.dead=1.8;add.height=0;}
         event('collapse',z);
       }
@@ -598,13 +595,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(a.name==='HiveCall'){
       // Consume a call only once, at the animation's release frame. A stun
       // during the wind-up can therefore deny this particular reinforcement.
-      const group=s.wavePlan.guards[z.phase-1];
-      const count=party.filter(p=>p.hp).length===1?Math.ceil(group.length/2):group.length;
-      for(let i=0;i<count;i++){
-        queue.push({type:codes[group[i]],gate:s.nest.broodGate(),brood:true,at:s.clock+.3+i*.48});
-      }
-      s.remaining+=count;
-      queue.sort((a,b)=>a.at-b.at);event('brood',z);return;
+      spawns.brood(z);event('brood',z);return;
     }
     if(a.name==='Quake'){
       for(const p of party)if(p.hp&&p.height<.62&&inBurst(z,p))hurt(p,58,z);
@@ -664,7 +655,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     }
   }
   function hunt(z,dt){
-    if(s.garden?.tutorial)return;
+    if(z.lesson&&s.garden?.tutorial)return;
     z.special=decay(z.special,dt);z.recover=decay(z.recover,dt);z.flinch=decay(z.flinch,dt);z.stun=decay(z.stun,dt);
     const k=z.kit;z.rage=decay(z.rage,dt);
     if(z.type==='hive'){
@@ -704,12 +695,19 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     }
     if(z.recover)return;
     const nextCall=z.type==='hive'&&hivePhases[z.phase];
-    if(nextCall&&z.hp/z.maxHP<=nextCall.threshold&&!k.suppressed&&!k.jammed){
+    // Threshold calls take precedence. During a long fight the queen can
+    // repeat the current brood, with the same warning and interrupt window.
+    const threshold=nextCall&&z.hp/z.maxHP<=nextCall.threshold;
+    const repeat=z.type==='hive'&&z.phase&&s.clock>=z.nextBrood&&s.remaining<s.wavePlan.liveLimit;
+    if((threshold||repeat)&&!k.suppressed&&!k.jammed){
       if(!z.callAt){
         z.callAt=s.clock+1.5;event('nest','The Hive sắp gọi đàn · Chuẩn bị ngắt','stormWarning');
       }
       if(s.clock<z.callAt)return;
-      z.callAt=0;z.combo=false;z.phase++;z.enraged=z.phase===hivePhases.length;
+      z.callAt=0;z.combo=false;
+      if(threshold)z.phase++;
+      z.nextBrood=s.clock+s.wavePlan.interval;
+      z.enraged=z.phase===hivePhases.length;
       return special(z,'HiveCall',party.find(p=>p.hp)||me,2.15);
     }
     if(!z.target||!z.target.kind&&!z.target.hp||z.target.kind&&!skills.objects.has(z.target)||z.rethink<s.time||z.confused!==!!k.paranoia){
@@ -806,7 +804,6 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     ammo.advance(dt);if(s.collapse)return;
     if(!s.intermission)power(dt);
     if(s.collapse)return;
-    spawnNext();
     for(const p of party){
       p.guard=decay(p.guard,dt);
       p.reviver=null;
@@ -836,6 +833,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       const z=s.mobs[i];
       if(!z.hp&&z.dead<=0){s.mobs.splice(i,1);units.splice(units.indexOf(z),1);event('remove',z);}
     }
+    if(!s.intermission&&!s.collapse&&party.some(p=>p.hp))spawns.advance();
     s.nest?.updateGuide();
     if(!party.some(p=>p.hp))finish(false);
     else if(!s.remaining&&s.dock?.arrived&&!me.hp){
@@ -845,5 +843,5 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     else if(!s.remaining&&s.station?.arrived&&s.station.doorTime>=.67)beginBoarding();
     else if(!s.remaining&&!s.collapse&&!s.intermission&&(!s.objective||s.objective.done))complete();
   }
-  return Object.assign(s,{nextStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,melee,weaponStep,tick,nearestDown});
+  return Object.assign(s,{nextStage,retryStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,melee,weaponStep,tick,nearestDown});
 }

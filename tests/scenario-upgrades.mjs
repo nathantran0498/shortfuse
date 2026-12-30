@@ -38,9 +38,9 @@ test('Each teammate gets the full bounty even if a different agent finishes the 
   });
 });
 test('All 16 shops preserve squad supplies across waves and maps. Only new purchases can be refunded',()=>{
-  const s=squad();
+  let bounties=0;
+  const s=squad((kind,p)=>{if(kind==='spawn')bounties+=types[p.type].bounty;});
   const bonuses=[150,150,150,1500,200,200,200,2500,300,300,300,4000,400,400,400,0];
-  const bounties=[215,440,550,720,785,920,1150,1035,935,1235,1440,1185,1110,1315,1415,0];
   assert(s.buy('med'));assert(s.buy('med'));assert(!s.buy('med'));
   for(const p of s.bots)Object.assign(p,{med:3,grenade:1});
   for(let i=0;i<16;i++){
@@ -70,7 +70,7 @@ test('All 16 shops preserve squad supplies across waves and maps. Only new purch
     assert(!s.buy('grenade'));assert.equal(s.grenade,1);
     assert.equal(s.cash,before-(carried?0:400));
     const balance=s.cash;
-    start(s);
+    bounties=0;start(s);
     assert(!s.buy('grenade'));assert(!s.refund('grenade'));
     // Throw in wave 2 of each stage and keep the replacement across the map change.
     if(i%4===1){
@@ -87,7 +87,7 @@ test('All 16 shops preserve squad supplies across waves and maps. Only new purch
       s.tick(1/30);
     }
     if(s.phase==='won'&&i!==15)assert(s.nextStage());
-    assert.equal(s.cash,balance+bounties[i]+bonuses[i],'wave '+(i+1));
+    assert.equal(s.cash,balance+bounties+bonuses[i],'wave '+(i+1));
   }
   assert.equal(s.phase,'won');assert.equal(s.grenade,1);
   assert(s.bots.every(p=>upgrades.every(id=>p.upgrades[id]>0)));

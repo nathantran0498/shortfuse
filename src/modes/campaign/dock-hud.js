@@ -49,12 +49,12 @@ export function dockTask(s){
   if(d.defending){
     const {hp,maxHP}=d.device;
     const {mechanic,progress}=d.squad;
-    const paused=d.wave===3&&!hp;
+    const paused=!hp;
     const name=d.wave===2?'tủ điều khiển':'đèn hiệu';
     return {icon:hp?'defend':'repair',title:(hp?'Bảo vệ ':'Sửa ')+name,hp,maxHP,
       seconds:Math.ceil(d.duration-d.elapsed),danger:hp<maxHP/3,
       paused,hint:mechanic?mechanic.hero+(progress?' đang sửa · '+Math.floor(progress*100/d.squad.repairSeconds)+'%':' phụ trách sửa chữa'):
-        paused?'Tạm ngừng tiếp viện':null};
+        paused?(s.remaining?'Dọn nhóm hiện tại · Sửa để tiếp tục':'Tạm ngừng tiếp viện'):null};
   }
   if(d.wave===2){
     return d.pins.size?{icon:'pin',title:'Tháo chốt container',hint:'Mở khóa hai đầu kiện hàng',count:2-d.pins.size}:

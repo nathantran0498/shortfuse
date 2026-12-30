@@ -41,18 +41,21 @@ test('DOCK 07 gates agree with walkable regions, sight, skill casts and spawn ro
   assert(!first.arena.clear(-16,-9));
   assert(first.skills.wallHit(new Vector3(-10,1.6,-18),new Vector3(0,1,0),5));
 });
-test('An empty yard is not a completed wave. Releasing F cancels the radio call',()=>{
+test('A delayed SOS keeps the yard under attack. Releasing F cancels the radio call',()=>{
   const s=setup();
   for(let i=0;i<900;i++){
     for(const z of s.mobs)if(z.hp)s.hit(z,s.me,5000);
     s.tick(1/30);
   }
-  assert.equal(s.remaining,0);assert.equal(s.cleared,0);
+  assert(s.kills>s.wavePlan.total);assert.equal(s.cleared,0);
   use(s,stations.radio,2);
   s.dock.advance(.1,false);use(s,stations.radio,2);
   assert(!s.dock.done);
   s.interact=true;
-  for(let i=0;i<30;i++)s.tick(1/30);
+  for(let i=0;i<120&&!s.intermission;i++){
+    for(const z of s.mobs)if(z.hp)s.hit(z,s.me,5000);
+    s.tick(1/30);
+  }
   assert(s.dock.done);assert.equal(s.intermission,5);
 });
 test('Fuel can be dropped, collected once, or recovered after its carrier falls',()=>{
@@ -116,7 +119,7 @@ test('A squad traverses the full dock without teleporting, extracts and leaves i
     }
     assert.equal(s.phase,wave===3?'won':'shop');
   }
-  assert.equal(s.kills,stages[0].total);
+  assert.equal(s.kills,s.party.reduce((n,p)=>n+p.kills,0));assert.equal(s.remaining,0);
   assert(s.nextStage());assert.equal(s.dock,null);assert.equal(s.layout,stages[1].layout);
   assert(s.start());assert.equal(s.dock,null);
 });

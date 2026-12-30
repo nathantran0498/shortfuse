@@ -166,7 +166,7 @@ test('Mission completion and settings are synced together and replaying the requ
   assert.deepEqual((await api('PATCH',batch)).save,save);
 });
 
-test('Defeat pays XP for whole stages only and cannot pay twice or advance the coin wallet',async t=>{
+test('Ending a failed run credits damage plus scaled placement and XP once without a chest',async t=>{
   const api=backend(t);
   await api('POST',{name:'Willow'});
   const loss={type:'campaignLoss',level:'hard',wave:9,place:2,damage:15050};
@@ -177,11 +177,17 @@ test('Defeat pays XP for whole stages only and cannot pay twice or advance the c
   const result=packet(1,start,...waves,loss);
   const first=await api('PATCH',result);
   assert.equal(first.career.xp,226);
-  assert.equal(first.save.wallet.coins,0);
+  assert.equal(first.save.wallet.coins,159);
+  assert.equal(first.career.gifts,undefined);
+  assert.deepEqual(first.save.outbreak.hard,{wave:9,wins:0});
   assert.deepEqual(first.career.agents,{});
-  assert.equal((await api('PATCH',result)).career.xp,226);
+  const duplicate=await api('PATCH',result);
+  assert.equal(duplicate.career.xp,226);
+  assert.equal(duplicate.save.wallet.coins,159);
   assert.equal((await api('PATCH',packet(2,loss))).status,422);
-  assert.equal((await api('PATCH',packet(2,start,{...loss,wave:0,damage:401}))).career.xp,229);
+  const noStage=await api('PATCH',packet(2,start,{...loss,wave:0,damage:401}));
+  assert.equal(noStage.career.xp,229);
+  assert.equal(noStage.save.wallet.coins,163);
 });
 
 test('Worker refuses unearned cosmetics and XP, leaving the server snapshot untouched',async t=>{

@@ -144,7 +144,7 @@ export function applyCommands(state,commands){
         check(validCheckpoint(c));
         if(c.id!==run?.id||c.expiresAt<=now)break;
         check(run.mode===c.mode&&ownsAgent(career,c.party[0].hero));
-        if(c.mode==='outbreak')check(run.wave===c.wave&&run.level===c.level);
+        if(c.mode==='outbreak')check(run.wave===(c.bestWave??c.wave)&&run.level===c.level);
         else check(run.map===c.map&&c.round>=(run.checkpoint?.round??1));
         if(run.checkpoint)check(run.checkpoint.party.every((p,i)=>p.hero===c.party[i].hero&&p.team===c.party[i].team));
         run.expiresAt=Math.min(c.expiresAt,now+lifetime);
@@ -201,14 +201,16 @@ export function applyCommands(state,commands){
         check(run && run.level===level && run.wave===(won?15:cmd.wave) &&
           Number.isInteger(cmd.place) && cmd.place>=1 && cmd.place<=4 &&
           Number.isFinite(cmd.damage) && cmd.damage>=0 && cmd.damage<=2000000);
+        // Partial payouts use whole maps from the ordered wave journal only.
+        const stages=won?4:Math.floor(run.wave/4);
+        wallet.coins+=campaignReward(cmd.damage,cmd.place,stages).total;
         if(won){
           advanceProgress(save.outbreak??={},level,16,true);
           const recorded=Number.isSafeInteger(cmd.time)&&cmd.time>0?Math.min(cmd.time,now):now;
           issueGift(career,level,recorded);
-          wallet.coins+=campaignReward(cmd.damage,cmd.place).total;
           drawDue(state,now);
         }
-        career.xp+=campaignXP(cmd.damage,cmd.place,won?4:Math.floor(run.wave/4));
+        career.xp+=campaignXP(cmd.damage,cmd.place,stages);
         if(cmd.runId)career.outbreakResult=cmd.runId;
         delete state.finish;
         state.run=null;

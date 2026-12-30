@@ -66,9 +66,10 @@ test('STATION electricity stays at 12 damage even in Nightmare practice',()=>{
 
 test('All 16 waves retain the level, roster size, bounties and payout rules across maps',()=>{
   const results=difficulties.map(level=>{
-    let hiveHP=0,cleared=0;
+    let hiveHP=0,cleared=0,spawned=0;
     const s=scenario('Warden',(kind,z)=>{
       if(kind!=='spawn')return;
+      spawned++;
       assert.equal(z.hp,Math.round(types[z.type].hp*(z.type==='hive'?level.hiveHP:level.hp)));
       assert.equal(z.maxHP,z.hp);
       if(z.type==='hive')hiveHP=z.hp;
@@ -90,13 +91,13 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
       if(s.destination)assert.equal(settleScenario(s),null);
     }while(s.nextStage());
     assert.equal(cleared,16);
-    assert.equal(s.kills,{normal:577,hard:697,nightmare:884}[level.id]);
+    assert.equal(s.kills,spawned);
     assert.equal(settleScenario(s).total,Math.round(s.me.damage/100)+25);
-    return {time:s.time,hiveHP,cash:s.cash};
+    return {spawned,hiveHP,cash:s.cash};
   });
   assert.deepEqual(results.map(r=>r.hiveHP),[22000,27500,38500]);
   assert(results[0].cash<results[1].cash&&results[1].cash<results[2].cash);
-  assert(results[0].time>results[1].time&&results[1].time>results[2].time);
+  assert(results[0].spawned<results[1].spawned&&results[1].spawned<results[2].spawned);
 });
 
 test('The campaign picker precedes OUTBREAK difficulty and the agent draft',()=>{
@@ -132,7 +133,7 @@ test('Old campaign links preserve the selected test stage when changing difficul
 });
 
 test('Only ordinary enemies are reinforced. All stage waves and Hive calls use the same plan as the shop',()=>{
-  for(const [level,count,interval,guards] of [['normal',1,1,18],['hard',1.2,.9,22],['nightmare',1.5,.7,27]]){
+  for(const [level,count,interval,guards] of [['normal',1,1,18],['hard',1.25,.9,23],['nightmare',1.75,.65,32]]){
     for(const stage of stages){
       const s=scenario('Scout',undefined,()=>.5,null,stage,level);
       for(const [i,w] of stage.waves.entries()){
@@ -141,12 +142,11 @@ test('Only ordinary enemies are reinforced. All stage waves and Hive calls use t
         const bosses=letters=>letters.join('').replace(/[^bkaq]/g,'');
         const fixed=bosses(w.groups);
         assert.equal(bosses(plan.groups),fixed);
-        const ordinary=w.beaconPack?Math.round(4*count)*(1+Math.ceil(60/plan.interval)):
-          Math.round((w.total-fixed.length)*count);
-        assert.equal(plan.total,ordinary+fixed.length);
+        const ordinary=w.groups.map(group=>Math.round(group.replace(/[bkaq]/g,'').length*count));
+        assert.deepEqual(plan.groups.map(g=>g.replace(/[bkaq]/g,'').length),ordinary);
+        assert.equal(plan.total,ordinary.reduce((a,b)=>a+b)+fixed.length);
         assert.equal(plan.interval,w.interval*interval);
         if(w.final){
-          assert.equal(plan.maxAdds,guards);
           assert.equal(plan.guards.join('').length,guards);
           assert.equal(bosses(plan.guards),'');
         }
@@ -156,7 +156,7 @@ test('Only ordinary enemies are reinforced. All stage waves and Hive calls use t
 });
 
 test('Group start times accelerate while charges for the entire party take 20, 25 or 40 seconds',()=>{
-  for(const [level,gap,refill] of [['normal',4.7,20],['hard',4.23,25],['nightmare',3.29,40]]){
+  for(const [level,gap,refill] of [['normal',4.7,20],['hard',4.23,25],['nightmare',3.055,40]]){
     const times=[];
     const s=scenario('Bastion',kind=>{if(kind==='spawn')times.push(s.clock);},()=>.5,null,stages[0],level);
     s.start();

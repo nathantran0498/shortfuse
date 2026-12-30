@@ -15,7 +15,7 @@ export function stationMission(s,event){
   const formation=[cover(-2.55,0,Math.PI),cover(2.55,0,Math.PI),cover(0,0,0)];
   const m={wave,boarding:null,doorTime:0,done:false,pass:false,active:false,elapsed:0,action:null,progress:0,
     switches,drone,blocked:false,escorted:false,worker:null,targets,near,advance,markers,
-    plan,guard,operate,bonus,spawnAt,interrupt,retreat,
+    plan,guard,operate,bonus,interrupt,retreat,
     get arrived(){return wave===3&&m.elapsed>=trainSeconds;},
     get charged(){return switches.filter(q=>q.held>=q.seconds).length;},
     get escorting(){return wave===2&&m.active&&!m.done;},
@@ -38,12 +38,6 @@ export function stationMission(s,event){
   function markers(){return m.escorting?[drone]:targets();}
   function close(p,q){return distance(p,q)<=1.95&&arena.open(p,q);}
   function near(){return me.hp&&!m.boarding?targets().find(q=>close(me,q)):undefined;}
-  function spawnAt(group,offset){
-    // Initial guards are present before use. Save the rest, including
-    // Butcher, for the escort or call. An idle drone cannot bank spawns.
-    if(wave<2||!group)return null;
-    return group*s.wavePlan.interval+offset;
-  }
   function charge(p,q,dt){
     q.operator=p;
     q.held=Math.min(q.seconds,q.held+dt);

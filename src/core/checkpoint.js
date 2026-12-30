@@ -29,6 +29,19 @@ function survivor(p,stage){
     Array.isArray(p.seen)&&p.seen.length<=8&&p.seen.every(n=>int(n,lastCardId))&&
     ['Q','C','E','X'].every(key=>int(p.casts[key]??0));
 }
+function validStageEntry(c){
+  const entry=c.entry;
+  if(c.defeated!==undefined&&(c.defeated!==true||c.cleared||!entry))return false;
+  if(c.bestWave!==undefined&&(!int(c.bestWave,15)||c.bestWave<c.wave||
+    Math.floor(c.bestWave/4)!==c.stage-1||!entry))return false;
+  if(!entry)return true; // Legacy saves and completed stages.
+  return number(entry.time,c.time)&&int(entry.kills,c.kills)&&int(entry.railKills,c.railKills)&&
+    Array.isArray(entry.party)&&entry.party.length===4&&entry.party.every((delta,i)=>{
+      const p=c.party[i],start={...p,...delta};
+      return start.hero===p.hero&&start.name===p.name&&start.cards===p.cards&&start.seen===p.seen&&
+        start.damage<=p.damage&&start.kills<=p.kills&&start.saves<=p.saves&&start.hp>0&&survivor(start,c.stage);
+    });
+}
 function fighter(p){
   return member(p)&&int(p.team,1)&&int(p.losses,3)&&int(p.Q,4)&&int(p.C,4)&&typeof p.extra==='boolean'&&
     (p.rating==null||int(p.rating,3000))&&[p.stats.kills,p.stats.deaths,p.stats.assists,p.combat.hits,
@@ -44,7 +57,7 @@ export function validCheckpoint(c){
       return levels.includes(c.level)&&int(c.stage,4)&&c.stage>0&&int(c.wave,15)&&typeof c.cleared==='boolean'&&
         Math.floor((c.wave-Number(c.cleared))/4)+1===c.stage&&number(c.time)&&int(c.kills)&&int(c.railKills)&&
         Array.isArray(c.sealed)&&c.sealed.length<=2&&c.sealed.every(n=>int(n,7))&&
-        c.party.length===4&&c.party.every(p=>survivor(p,c.stage));
+        c.party.length===4&&c.party.every(p=>survivor(p,c.stage))&&validStageEntry(c);
     }
     const port=c.mode==='tdm',size=port?3:5;
     if(!['tdm','defuse','ranked'].includes(c.mode)||!Object.hasOwn(maps,c.map)||(c.map==='port')!==port||

@@ -28,7 +28,8 @@ function show(c,lobby){
     <button value="resume" autofocus>Kết nối lại</button></footer>
     <button value="abandon">Bỏ trận này</button></section>`;
   const note=dialog.querySelector('small'),clock=dialog.querySelector('time');
-  note.textContent=outbreak?(c.cleared&&c.wave%4===0?'Tiếp tục chọn thẻ cho màn kế tiếp.':'Trở lại cửa hàng đầu đợt với đội hình và trang bị đã lưu.'):
+  note.textContent=outbreak&&c.defeated?'Tổ đội đã bị hạ. Kết nối lại để chơi lại màn này hoặc kết thúc và nhận thưởng.':
+    outbreak?(c.cleared&&c.wave%4===0?'Tiếp tục chọn thẻ cho màn kế tiếp.':'Trở lại cửa hàng đầu đợt với đội hình và trang bị đã lưu.'):
     tdm?'Hai đội trở lại nhà với điểm số đã lưu.':'Chơi lại từ đầu ván này. Tỉ số các ván đã xong được giữ nguyên.';
   document.body.append(dialog);
   return new Promise(resolve=>{

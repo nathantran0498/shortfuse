@@ -182,6 +182,7 @@ export function awardCard(p,c,rng){
     c={...c,body:'Đã tăng 1 bậc cho '+shopItems[a].name+' và '+shopItems[b].name+'. Giữ đến hết chiến dịch.',stats:[a,b]};
   }
   if(c.id===58)Object.assign(p,{hp:p.maxHP,armor:50,armorTier:'heavy'});
+  if(c.id===trait.medic)p.medicCycle=0;
   if(c.id===trait.ghost&&p.upgrades.magazine<shopItems.magazine.prices.length)upgrade(p,'magazine');
   p.cards.push(c);
 }

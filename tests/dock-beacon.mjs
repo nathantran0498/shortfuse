@@ -32,39 +32,39 @@ function pier(level){
   return {s,d:s.dock,spawns,clear,step,hold};
 }
 
-for(const [level,size,interval,count] of [['normal',4,8,8],['hard',5,7.2,9],['nightmare',6,5.6,11]]){
-  test('DOCK 07 · '+level+' sends reinforcements for 60 lit seconds, pausing even mid-pack',()=>{
+for(const [level,size,interval] of [['normal',4,8],['hard',5,7.2],['nightmare',7,5.2]]){
+  test('DOCK 07 · '+level+' finishes the current pack during a blackout, then starts one on repair',()=>{
     const {s,d,spawns,step,hold}=pier(level);
-    step(12*30,true);
-    assert.equal(spawns.length,size); // Only the pier guards before activation.
+    step(Math.round((1.6+interval+2)*30),true);
+    assert.equal(spawns.length,2*size);
     assert.equal(s.remaining,0);
+    assert(!spawns.some(z=>z.type==='brute'));
     hold(stations.beacon,60);
     assert(d.active);
     step(13);
     const t=d.elapsed,n=spawns.length;
-    assert(n>size&&n<size+size+1);
+    assert(n>2*size&&n<3*size+1);
     d.damage(d.device.maxHP);
     assert(dockTask(s).paused);
     step(15*30);
     hold(stations.beacon,89);
     assert.equal(d.elapsed,t);
-    assert.equal(spawns.length,n);
-    assert.equal(s.remaining,n-size);
+    assert.equal(spawns.length,3*size+1);
+    assert.equal(s.remaining,size+1);
     assert.equal(s.mobs.filter(z=>z.hp).length,s.remaining);
     hold(stations.beacon,1);
     assert(d.device.hp>0&&!dockTask(s).paused);
+    assert.equal(spawns.length,3*size+2);
     step(65*30,true);
     assert(d.arrived&&!d.done);
     const arrivals=spawns.filter(z=>z.active);
     assert.equal(arrivals.filter(z=>z.type==='brute').length,1);
-    assert(arrivals.every(z=>z.hp>0&&z.elapsed<60));
-    assert.equal(arrivals.length,size*count+1);
-    const ordinary=arrivals.filter(z=>z.type!=='brute');
-    for(let i=0;i<count;i++){
-      const group=ordinary.slice(i*size,(i+1)*size);
-      assert(group.every(z=>z.elapsed>=i*interval&&z.elapsed<i*interval+2));
+    const afterRepair=arrivals.slice(size+1);
+    assert.equal(afterRepair.length,size*Math.ceil((60-t)/interval));
+    for(let i=0;i<afterRepair.length;i+=size){
+      assert(Math.abs(afterRepair[i].elapsed-t-interval*(i/size))<.05);
+      assert(afterRepair[i].hp>0);
     }
-    assert(ordinary.at(-1).elapsed>55);
     assert.equal(s.remaining,0);
     assert.deepEqual(d.targets(),[stations.boat]);
     hold(stations.boat,30);
@@ -93,7 +93,7 @@ test('DOCK 07 · a saturated pier never banks missed slots or strands the boat',
   step(10*30);
   hold(stations.beacon,90);
   step(30);
-  assert.equal(s.remaining,0); // Next group is at 28 lit seconds.
+  assert.equal(s.remaining,7); // Only the fresh repair pack, no backlog.
   step(40*30);
   assert(d.arrived);
   assert.equal(s.remaining,s.wavePlan.liveLimit);

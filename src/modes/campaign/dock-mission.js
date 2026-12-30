@@ -19,18 +19,13 @@ export function dockMission(s,event){
   const repair={...device,id:'repair',label:rig?'Sửa tủ điều khiển':'Sửa đèn hiệu',seconds:3};
   const duration=rig?25:beaconSeconds;
   const d={wave,cans,pins,device:target,duration,elapsed:0,active:false,done:false,
-    action:null,progress:0,targets,markers,near,drop,advance,plan,guard,serviceRoute,interrupt,refuelBot,damage,attackTarget,spawnAt,
+    action:null,progress:0,targets,markers,near,drop,advance,plan,guard,serviceRoute,interrupt,refuelBot,damage,attackTarget,
     filling:p=>wave===1&&cans.some(c=>c.filling===p),
     get carried(){return cans.find(c=>c.owner===me);},
     get delivered(){return cans.filter(c=>c.delivered).length;},
     get defending(){return d.active&&d.elapsed<duration;},
     get arrived(){return wave===3&&d.elapsed>=duration;}
   };
-  // The first group guards the area. The others wait for the switch.
-  function spawnAt(group,offset){
-    if(wave<2||!group)return null;
-    return (group-1)*s.wavePlan.interval+offset;
-  }
   function targets(){
     if(d.done)return [];
     if(wave===0)return [at.radio];

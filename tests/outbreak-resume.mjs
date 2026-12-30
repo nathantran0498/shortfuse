@@ -36,6 +36,7 @@ test('OUTBREAK saves countdown changes at all 12 shops and pays before the endin
   // includes a teammate with a medical drone, so a wave can finish above 20 HP.
   s.runId='ad706bc9-368c-467d-a977-13346ab84609';
   s.party.forEach((p,i)=>p.name='Agent '+i);
+  s.me.cash=20000; // Exercise both supply purchases even when early objectives curtail bounties.
   s.offerCards();s.pickOpeningCard(0);
   saveScenario(s);
   for(let wave=1;wave<=16;wave++){

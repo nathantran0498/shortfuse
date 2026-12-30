@@ -16,7 +16,6 @@ const sim=(hero,notify=()=>{},stage)=>{
   return scenario(hero,notify,()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),null,stage);
 };
 const step=(s,t)=>{for(let i=0;i<Math.ceil(t*60);i++)s.tick(1/60);};
-const total=waves.reduce((n,w)=>n+w.total,0);
 test('Campaign stage names follow the playable order and keep the final boss distinct',()=>{
   assert.deepEqual(stages.map(s=>s.name),['DOCK 07','STATION','GREENHOUSE','HIVEMIND']);
   assert.equal(types[stages.at(-1).boss].name,'The Hive');
@@ -91,7 +90,8 @@ test('Brute slam can be dodged and acid is delayed and expires',()=>{
   }
 });
 test('Play all waves, keep upgrades, count one bounty per kill, empty wave entities',()=>{
-  const seen=new Set(),s=sim('Myth',(kind,z)=>{if(kind==='spawn')seen.add(z.type);});
+  let total=0;
+  const seen=new Set(),s=sim('Myth',(kind,z)=>{if(kind==='spawn'){seen.add(z.type);total++;}});
   s.buy('damage');
   for(let i=0;i<4;i++){
     assert.equal(s.wave,i);assert(s.start());assert.equal(s.damage,1);
@@ -109,7 +109,7 @@ test('Play all waves, keep upgrades, count one bounty per kill, empty wave entit
     }
     assert.equal(s.phase,i<3?'shop':'won');
     assert.equal(s.remaining,0);assert.equal(s.mobs.length,0);assert.equal(s.pools.length,0);
-    if(i===0){assert.equal(s.cash,615);assert(!s.buy('m700'));}
+    if(i===0){assert.equal(s.cash,430);assert(!s.buy('m700'));}
     if(i===1){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
   }
   assert.equal(seen.size,4);assert.equal(s.kills,total);assert.equal(s.cleared,4);

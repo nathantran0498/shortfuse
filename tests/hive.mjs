@@ -42,7 +42,7 @@ test('HIVEMIND paths, defensive cover, UV pads, ceiling and weapon mounts are ac
   assert(!s.arena.open({x:12,z:2},{x:0,z:2}));
   assert.equal(s.arena.ceiling(0,0),11.2);
   assert.deepEqual(core.waves.map(w=>w.total),[48,50,52,1]);
-  assert.equal(core.waves.at(-1).maxAdds,18);
+  assert.equal(broods.join('').length,18);
   assert.equal(core.models.filter(m=>m==='stalker').length,1);
   s.wave=2;s.start();assert(s.uv);
   assert(!s.skills.preview(s.me,'interceptor',0,1.45).valid);

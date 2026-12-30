@@ -96,7 +96,7 @@ test('STATION · a bot takes the other wing under its own power for either playe
 test('STATION · drone waits for the squad and for threats to clear, allies can escort alone',()=>{
   const {s,m,step,use,spawns}=setup(2);
   step(300,true);
-  assert.equal(spawns.length,s.wavePlan.groups[0].length);
+  assert(spawns.length>s.wavePlan.groups[0].length);
   use(stops.drone);
   for(const p of s.party)move(p,{x:0,z:19});
   m.advance(7,false);assert.equal(m.elapsed,0);
@@ -138,7 +138,8 @@ for(const difficulty of ['normal','hard','nightmare'])test('STATION · '+difficu
   assert(m.arrived);assert.equal(spawns.filter(t=>t==='butcher').length,1);
   if(s.remaining)assert.deepEqual(m.targets(),[]);
   step(30*4,true);
-  assert.equal(s.remaining,0);assert.equal(spawns.length,s.wavePlan.total);
+  assert.equal(s.remaining,0);assert.equal(spawns.length,s.kills);
+  const onPlatform=spawns.length;step(30*5);assert.equal(spawns.length,onPlatform);
   assert.deepEqual(m.targets(),[stops.train]);assert(!s.intermission);
   move(s.me,stops.train);step(6);
   assert(!m.done&&m.boarding.committed&&!m.boarding.aboard);

@@ -18,20 +18,20 @@ function tick(s,seconds){
   for(let i=0;i<Math.round(seconds*60);i++)s.tick(1/60);
 }
 
-test('The opening UV lesson reserves A for the player and waits without banking the rest of the wave',()=>{
+test('The opening UV lesson reserves A while the other groups continue to enter',()=>{
   const s=start(),d=s.garden;
   assert.match(gardenTask(s).title,/Bước lên máy UV A/);
   assert.match(gardenTask(s).hint,/vô định hình.*miễn sát thương/);
   for(let i=0;i<12*60;i++){
     stand(s.bots[0],uv.pads[0]);s.tick(1/60);
   }
-  assert(d.tutorial);assert(!s.uv.active);assert.equal(s.mobs.length,1);
+  assert(d.tutorial);assert(!s.uv.active);assert.equal(s.mobs.length,s.wavePlan.liveLimit);
   assert(concealed(s.mobs[0]));assert.equal(s.me.hp,s.me.maxHP);
   stand(s.me,uv.pads[0]);tick(s,.5);assert(s.uv.progress>.49);
   s.me.height=1;s.tick(1/60);assert.equal(s.uv.progress,0);
   s.me.height=0;tick(s,.85);
   assert(!d.tutorial);assert.equal(s.uv.active,6);assert.equal(s.uv.index,1);
-  assert(!concealed(s.mobs[0]));tick(s,.6);assert(s.mobs.length<=3);
+  assert(!concealed(s.mobs[0]));tick(s,.6);assert(s.mobs.every(z=>!concealed(z)));
 });
 
 test('Stalker and Alpha require UV for bullets, secondary damage, skills, melee and burn ticks',()=>{
@@ -67,7 +67,7 @@ test('Flower cores only take hits while open, retain damage, and give no combat 
   for(const f of d.flowers)d.shoot(f,1000,p);
   s.tick(1/60);assert(d.done);
   assert.equal(p.kills,0);assert.equal(p.damage,0);assert.equal(p.cash,cash);
-  assert.equal(s.remaining,s.wavePlan.total);
+  assert.equal(s.remaining,s.wavePlan.liveLimit);
 });
 
 test('The split relay stops when a beam is abandoned, accelerates with UV and adapts to one survivor',()=>{

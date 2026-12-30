@@ -45,8 +45,8 @@ function table(s,icons){
     ]:[])
   ],p===s.me)).join('');
 }
-function showReward(reward){
-  $('scenarioReward').hidden=!reward || !!reward.lost;
+function showReward(reward,choosing){
+  $('scenarioReward').hidden=!reward;
   $('xpResult').hidden=!reward;
   if(reward){
     const xp=reward.lost?reward.xp:campaignXP(reward.damage,reward.place);
@@ -54,13 +54,13 @@ function showReward(reward){
       'Hạng #'+reward.place+' · '+(reward.stages??4)+'/4 màn · '+formatCoins(reward.damage)+' sát thương &nbsp; <b>+'+formatCoins(xp)+' XP</b>');
   }
   $('retryReward').hidden=reward?.balance!==null;
-  if(!reward||reward.lost)return;
+  if(!reward)return;
   const {place,damage,base,bonus,total,balance}=reward;
-  const saved=balance!==null;
-  label('rewardTitle',saved?'Xu đã nhận':'Chưa lưu được xu');
+  const saved=balance!=null;
+  label('rewardTitle',choosing?'Nếu kết thúc':saved?'Xu đã nhận':'Chưa lưu được xu');
   label('rewardTotal','+'+formatCoins(total));
   label('rewardBase','1% × '+formatCoins(damage)+' sát thương <b>+'+formatCoins(base)+'</b>');
-  label('rewardBonus','Hạng #'+place+' <b>+'+bonus+'</b>');
+  label('rewardBonus','Hạng #'+place+(reward.lost?' · '+reward.stages*25+'% thưởng hạng':'')+' <b>+'+bonus+'</b>');
   $('rewardBalance').hidden=!saved;
   if(saved)label('rewardBalance','Số dư <b>'+formatCoins(balance)+' xu</b>');
 }
@@ -214,9 +214,9 @@ export function display(s,camera){
     }
     scoreboard(board);
     const final=s.stage.waves[s.wave].final;
-    const pier=s.wavePlan.beaconPack&&!s.dock?.arrived;
+    const clearing=s.objective?.done||s.station?.arrived||s.dock?.arrived||s.garden?.powered;
     label('left',String(final?Math.max(0,s.remaining-1):s.remaining));
-    label('enemyLabel',final?'Hộ vệ':pier?'Trên bến':'Còn lại');
+    label('enemyLabel',final?'Hộ vệ':clearing?'Còn lại':'Hiện có');
     label('clock',showTime(s.time));
     $('clock').classList.toggle('long',s.time>=6000);
     for(const [p,row] of rows){
@@ -319,17 +319,26 @@ export function display(s,camera){
     dockPanel(s,camera,eye,help,scope||board||!!me.remote);
     if(help)label('rescue','Giữ '+key('KeyF')+' cứu '+help.hero+' &nbsp; '+Math.floor(help.revive*50)+'%');
   }
-  function end(reward){
+  function end(reward,choosing=false){
+    hit=ouch=toast=banner=0;
+    $('over').toggleAttribute('data-decision',choosing);
+    $('over').querySelector('footer a').hidden=choosing&&!!reward;
+    $('again').hidden=choosing||reward?.balance===null;
+    $('endRun').hidden=!choosing||!reward;
+    $('retryStage').hidden=!choosing;
+    if(choosing)$('retryStage').textContent='Chơi lại màn 0'+s.stage.id;
     const won=s.phase==='won';
     const travel=won&&s.destination;
     if(travel)$('nextStage').textContent='Đến '+travel.name+' →';
     label('stageName',campaignName+' · '+s.difficulty.name+' &nbsp; / &nbsp; Stage 0'+s.stage.id+' &nbsp; / &nbsp; '+s.stage.name);
-    label('verdict',won?s.stage.verdict:'Tổ đội bị hạ');
-    showReward(reward);
+    label('verdict',won?s.stage.verdict:choosing?'Tổ đội bị hạ':'Chiến dịch kết thúc');
+    showReward(reward,choosing);
     const status=s.campaignStart!==1?'Chơi thử · Không nhận xu và XP<br>':reward&&!reward.lost?'Hoàn thành chiến dịch · 4 bản đồ · 16 đợt<br>':'';
-    label('summary',status+s.cleared+' / '+s.stage.waves.length+' đợt tại '+s.stage.name+' · Tổng cộng '+s.kills+' zombie'+
+    const retry=choosing?'Thua ở đợt '+(s.wave+1)+' / '+s.stage.waves.length+' · '+showTime(s.time)+
+      '<br>Chơi lại từ đợt 1 với trang bị đầu màn và <b>'+formatCoins(s.entry.party[0].damage)+' sát thương</b> đã tích lũy.':'';
+    label('summary',status+(retry||s.cleared+' / '+s.stage.waves.length+' đợt tại '+s.stage.name+' · Tổng cộng '+s.kills+' zombie'+
       (s.railKills?' ('+s.railKills+' do ray điện)':'')+' · '+showTime(s.time)+
-      (travel?'<br>Tiếp tục cùng tổ đội, giữ nguyên máu, trang bị và nâng cấp.':''));
+      (travel?'<br>Tiếp tục cùng tổ đội, giữ nguyên máu, trang bị và nâng cấp.':'')));
     $('nextStage').hidden=!travel;
     $('again').classList.toggle('primary',!travel);
     label('stats',table(s));

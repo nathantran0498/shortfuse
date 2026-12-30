@@ -15,15 +15,22 @@ Game chạy trên GitHub Pages. Firebase Authentication xác thực email hoặc
 
 Sau xác thực Firebase, trình duyệt gọi `POST /v1/session` để giữ chỗ cho UID. Web Locks chặn tab sao chép cùng mã. Worker kiểm tra quyền giữ chỗ cả khi đọc lẫn khi ghi. Trình duyệt gia hạn khoảng 45 giây một lần. Đăng xuất gọi `DELETE /v1/session`. Nếu đóng đột ngột, thiết bị khác có thể phải chờ tối đa 90 giây. Mã 423 báo tài khoản đang trực tuyến. Mã 428 thường do mở web cũ.
 
-Mỗi UID giữ một lượt dở trong tối đa 3 giờ kể từ hoạt động chơi gần nhất. Mở sảnh hoặc gia hạn đăng nhập không gia hạn trận. Lượt hết hạn bị từ chối ngay, dọn khi truy cập hoặc khi Cron chạy. Hoàn tất, thua hoặc chủ động bỏ trận sẽ đóng lượt. Thoát để quay lại sau không được tính là chiến thắng. Hết hạn hoặc bỏ trận không cộng kết quả, RR, XP trận, xu trận hay hòm. Các thành tích và nhiệm vụ đã ghi vẫn còn.
+Mỗi UID giữ một lượt dở trong tối đa 3 giờ kể từ hoạt động chơi gần nhất. Mở sảnh hoặc gia hạn đăng nhập không gia hạn trận. Lượt hết hạn bị từ chối ngay, dọn khi truy cập hoặc khi Cron chạy. Lượt đóng khi trận kết thúc hoặc người chơi chủ động bỏ trận. Khi tổ đội OUTBREAK bị hạ, game chờ người chơi chọn cách tiếp tục. Thoát để quay lại sau không được tính là chiến thắng. Hết hạn hoặc bỏ trận không cộng kết quả, RR, XP trận, xu trận hay hòm. Các thành tích và nhiệm vụ đã ghi vẫn còn.
 
 | Chế độ | Khi kết nối lại |
 |---|---|
-| OUTBREAK | Mở shop đầu đợt bị ngắt hoặc chọn thẻ khi vừa qua màn. Giữ các nâng cấp, vật phẩm và thống kê của cả đội. |
+| OUTBREAK | Mở shop đầu đợt bị ngắt, chọn thẻ khi vừa qua màn hoặc trở lại bảng lựa chọn sau khi cả đội bị hạ. |
 | Đặt bom, Xếp hạng | Vào đầu ván hiện tại. Giữ bản đồ, đội hình, phe, kinh tế, chiêu cuối và kết quả các ván đã xong. |
 | TDM | Cả hai đội về nhà trong phase đã lưu. Giữ tổng điểm, điểm phase, thống kê và điểm chiêu cuối. Gộp các thay đổi trong khoảng 12 giây và cố ghi ngay khi ẩn trang hoặc chuyển phase. |
 
 Các màn thử riêng, sân tập và lượt tập một mình không thay thế trận chính thức. Checkpoint chỉ lưu dữ liệu cần thiết để dựng lại trận. Không lưu từng khung hình, vị trí từng viên đạn, hiệu ứng hoặc trạng thái AI đang xử lý. Khi mất liên lạc quá thời hạn giữ chỗ đăng nhập, người chơi phải xác thực lại phiên để tiếp tục.
+
+### Chơi lại hoặc kết thúc OUTBREAK
+
+- **Chơi lại màn** đưa cả đội về cửa hàng đợt 1 của màn vừa thua. Game khôi phục trang bị, nâng cấp và điểm số ngay sau khi chọn thẻ đầu màn. Sát thương và chiến lợi phẩm của lượt thua bị loại bỏ. Thành tích đợt cao nhất vẫn được giữ.
+- **Kết thúc và nhận thưởng** tính cả sát thương của lần thua cuối. Xu sát thương bằng 1% sát thương cá nhân. Mỗi màn đã vượt qua cộng 25% thưởng hạng và 25% XP gốc. Thưởng hạng đầy đủ từ hạng 1 đến 4 là 25, 15, 10 và 0 xu. XP gốc tương ứng là 500, 300, 100 và 50. Hai khoản xu được làm tròn riêng. XP cộng thêm 0,5% sát thương rồi làm tròn tổng lên, tối thiểu 1 XP.
+- Hòm chỉ dành cho lượt thắng đủ 4 màn. **Bỏ trận này** trong hộp thoại kết nối lại vẫn hủy lượt và bỏ phần thưởng.
+- Khi cập nhật, phát hành Worker trước web để máy chủ nhận được checkpoint chơi lại và tính xu khi kết thúc sớm. Dữ liệu nằm trong bản lưu hiện tại, không cần đổi cấu trúc D1.
 
 ### Hòm quà OUTBREAK khi mất mạng
 
