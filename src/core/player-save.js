@@ -125,7 +125,7 @@ export function recordMatch(viewer,roster,scores,rounds,map,ranked) {
   wallet.coins+=reward;
   commit([...careerEntries(career=>recordBoard(career,match)),...(ranked?[[rankKey,JSON.stringify(validateRank(ranked))]]:[]),
     [historyKey,JSON.stringify(history.slice(0,limit))],
-    [walletKey,JSON.stringify(validateWallet(wallet))]],{type:'match',match});
+    [walletKey,JSON.stringify(validateWallet(wallet))]],{type:'match',match,runId:viewer.runId});
   return reward;
 }
 

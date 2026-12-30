@@ -1,3 +1,7 @@
+import {uid} from '../../cloud/storage.js';
+import {reconnect,saveBoundary,flushRun,monitorRun} from '../../cloud/checkpoints.js';
+import {runRandom} from '../../core/checkpoint.js';
+import {matchSnapshot,restoreMatch} from './match-checkpoint.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {noteRelease} from '../../bots/teamplay.js';
 import {personality,adjustConfidence,clearMatchAI} from '../../bots/bot-profile.js';
@@ -117,7 +121,7 @@ const size=teamSize(defuse);
 const params=new URLSearchParams(location.search);
 const competitive=defuse && params.get('mode')==='ranked';
 if(competitive) document.body.dataset.ranked='';
-const mapKey=competitive?blindMap():defuse && params.get('map');
+const mapKey=reconnect?.map??(competitive?blindMap():defuse && params.get('map'));
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
 if(temple || bank || lab) {
   document.body.dataset[mapKey]='';
@@ -140,7 +144,28 @@ const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
 
 solo=defuse && !competitive && location.hash==='#solo';
-const tasks=solo?null:trackMissions(notify);
+const tasks=solo?null:trackMissions(notify,!!uid);
+if(!solo && uid)player.runId=reconnect?.id??crypto.randomUUID();
+let registered=!!reconnect,portTimer=0,portDirty=false;
+function checkpoint(){
+  if(!player.runId||state==='end'||state==='finishing'||tdm?.finished||match?.phase==='over')return;
+  clearTimeout(portTimer);portTimer=0;
+  try{
+    tasks.flush();
+    const c=matchSnapshot(player.runId,tdm?'port':temple||bank||lab?mapKey:'quay',match??tdm,roster,tasks.completed);
+    const events=registered?[]:[{type:'matchStart',mode:c.mode,map:c.map,runId:c.id,at:Date.now()}];
+    registered=true;
+    saveBoundary(player,c,events);
+    portDirty=false;
+  }catch{notify('Chưa lưu được mốc kết nối lại.');}
+}
+function markPort(){
+  if(!player.runId)return;
+  portDirty=true;
+  // Coalesce combat activity. A normal page exit flushes the trailing score.
+  if(!tdm.live)checkpoint();
+  else if(!portTimer)portTimer=setTimeout(checkpoint,12000);
+}
 let outlines,selection,skills,visual,caster,smokePass,thermal,concussion;
 const alive=team=>roster.filter(p=>p.hp && p.team===team);
 const remaining=()=>objective?.site?objective.fuse:Math.max(0,roundSeconds-elapsed);
@@ -296,7 +321,7 @@ function changeTeam(p,team) {
   p.team=team;
 }
 
-function reset() {
+function reset(restoring=null) {
   radio.reset();
   const aceReply=voices.reset();
   caster.cancel();
@@ -326,7 +351,8 @@ function reset() {
     barriers.show(true,player,roster);
   }
   for(const p of roster) {
-    beginRound(p,solo || round===1);
+    beginRound(p,solo || (round===1&&!restoring));
+    if(restoring&&tdm&&tdm.kills.some(Boolean))p.roundStartKills=restoring.party[roster.indexOf(p)].roundStartKills;
     if(match) match.startAbilities(p);
     else if(defuse) startKit(p,true,true);
   }
@@ -341,7 +367,7 @@ function reset() {
     spawn(p);
   }
   if(match) {
-    match.staff??=createStaff(roster);
+    match.staff??=createStaff(roster,runRandom(player.runId,'style'));
     order=callRound(objective.layout,roster,arena,match.staff);
   }
   if(match) prepareBuy(order,roster,arena);
@@ -432,6 +458,9 @@ function pause(end=false) {
   if(end && solo) for(const p of roster) settleRound(p,score[p.team]-score[1-p.team]);
   if(end && !solo) {
     $('#hud').hidden=true;
+    clearTimeout(portTimer);portDirty=false;
+    tasks.flush();
+    try{flushRun(player);}catch{notify('Chưa lưu được trận đấu.');}
     showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio,match?.profile,tasks.completed);
     releaseMatch();
     return;
@@ -614,6 +643,7 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
   feed.add(by,p,zone,skill);
   if(enemy && tdm) {
     tdm.kill(by.team);
+    if(!tdm.finished)markPort();
     if(tdm.live) return;
     held=drag=false;
     keys.clear();
@@ -1161,6 +1191,7 @@ function tick(dt) {
       finishCalls(order,objective.winner,objective.site);
       if(match.phase==='live' && objective.winner===player.team) tasks.add('wins');
       match.award(objective.winner,roster,player,objective);
+      if(match.phase==='break')checkpoint();
     } else score[objective.winner]=1;
     announcer.finishRound(roster,objective,match?.round,match?.switchRound);
     if(match?.phase==='break') {
@@ -1391,6 +1422,7 @@ function choosePortGun(id) {
   player.motion.reset();
   restoreWeapon(player);
   portHud.close();
+  markPort();
   audio.play('pickLock');
   requestAim();
 }
@@ -1398,7 +1430,12 @@ function resume() {
   if(state==='end') {location.reload();return;}
   audio.start();
   if(state==='ready') {
-    reset();
+    if(reconnect){
+      restoreMatch(reconnect,match??tdm,roster);
+      tasks.completed.push(...reconnect.completed);
+    }else checkpoint();
+    reset(reconnect);
+    monitorRun(player.runId,()=>state==='play'||state==='shop');
     voices.preload(roster);
   }
   $('#menu').open=false;
@@ -1610,7 +1647,7 @@ let stage='webgl';
 try {
   player.name=savedName();
   $('#menu').open=false;
-  selection=await chooseRoster(player.name,defuse,solo,audio);
+  selection=await chooseRoster(player.name,defuse,solo,audio,null,reconnect);
   // Paint the reveal before synchronous WebGL initialization.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   player.team=selection.team;
@@ -1714,8 +1751,8 @@ try {
     p.motion.primaryLocked=()=>p.kit?.disarmed;
     p.motion.backupSlot=()=>p.guns[2]?2:3;
   }
-  if(competitive) match.profile=seedLobby(currentRank(),roster,player);
-  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player));
+  if(competitive) match.profile=seedLobby(currentRank(),roster,player,runRandom(player.runId,'rank'));
+  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player),runRandom(player.runId,'skins'));
   releaseAssets=()=>{
     const roots=new Set([world,view,...assets.map(asset=>asset.scene)]);
     for(const parts of library.variants.values()) {
@@ -1790,7 +1827,8 @@ try {
     },
     onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {
-      if(p===player && key==='X' && (match?.phase==='live' || tdm?.live)) tasks.add('ultimate');
+      if(p===player && key==='X' && (match?.phase==='live' || tdm?.live))tasks.add('ultimate');
+      if(key==='X'&&tdm?.live)markPort();
       if(match?.phase==='live') {
         noteRelease(order,p,key,elapsed);
         if(alive(1-p.team).some(q=>canSee(q,p))) reportCast(order,1-p.team,p.slot,key,p.hero,elapsed);
@@ -1807,8 +1845,11 @@ try {
   resize();
   window.addEventListener('resize',resize);
   window.addEventListener('pagehide',event=>{
+    if(state==='finishing'&&!solo)pause(true);
+    else if(portDirty)checkpoint();
     if(!event.persisted) audio.dispose();
   });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&portDirty)checkpoint();});
   selection.progress(97,'Đang hoàn tất');
   await selection.finish();
   selection.close();

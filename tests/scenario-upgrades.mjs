@@ -1,3 +1,4 @@
+import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
@@ -39,7 +40,7 @@ test('Each teammate gets the full bounty even if a different agent finishes the 
 test('All 16 shops preserve squad supplies across waves and maps. Only new purchases can be refunded',()=>{
   const s=squad();
   const bonuses=[150,150,150,1500,200,200,200,2500,300,300,300,4000,400,400,400,0];
-  const bounties=[215,440,550,515,785,920,1150,1035,935,1235,1440,1185,1110,1315,1415,0];
+  const bounties=[215,440,550,720,785,920,1150,1035,935,1235,1440,1185,1110,1315,1415,0];
   assert(s.buy('med'));assert(s.buy('med'));assert(!s.buy('med'));
   for(const p of s.bots)Object.assign(p,{med:3,grenade:1});
   for(let i=0;i<16;i++){
@@ -81,6 +82,7 @@ test('All 16 shops preserve squad supplies across waves and maps. Only new purch
       assert(s.use('med'));
     }
     while(s.phase==='wave'&&s.clock<85){
+      operateDock(s);
       for(const z of s.mobs)if(z.hp)s.hit(z,s.me,100000);
       s.tick(1/30);
     }
@@ -160,6 +162,8 @@ test('Squad members fire on the move with distinct, effective upgrades and stay 
   const s=squad((kind,p)=>{if(kind==='shot')shots.push({p,at:{x:p.x,z:p.z},moving:p.travel>.001});});
   s.wave=1;start(s);
   const [a]=enemies(s);
+  // Use the open power gate lane in front of the second checkpoint.
+  for(const [j,z] of s.mobs.entries())Object.assign(z,{x:-22-j*1.3,z:-9});
   a.hp=50000;a.maxHP=50000;
   for(const b of s.bots){b.fireIn=.04;b.yaw=Math.PI;}
   for(let i=0;i<155;i++){
@@ -213,6 +217,7 @@ test('An ordinary shop keeps missing HP. A downed agent gets half, with no free 
   const s=squad();start(s);s.me.hp=39;
   // Clear the last live zombie before a rescue can finish.
   while(s.phase==='wave'&&s.clock<60){
+    operateDock(s);
     for(const z of s.mobs)if(z.hp){
       if(s.remaining===1)s.bots[0].hp=0;
       s.hit(z,s.me,10000);

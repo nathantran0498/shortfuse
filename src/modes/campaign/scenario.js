@@ -1,5 +1,8 @@
+import {monitorRun} from '../../cloud/checkpoints.js';
 import {mountGifts} from './gift-account.js';
-import {recordWave} from '../../core/campaign-progress.js';
+import {uid,readCache} from '../../cloud/storage.js';
+import {readCareer} from '../../core/career-account.js';
+import {runRandom} from '../../core/checkpoint.js';
 import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
 import {loadModel,armModel} from '../../core/game-assets.js';
@@ -12,6 +15,7 @@ import {sleeves} from '../../agents/uniforms.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
 import {gait,footsteps,jump,advanceJump} from '../../core/movement.js';
+import {pistolScale} from './scenario-kit.js';
 import {currentGun,damageAt} from '../../weapons/loadout.js';
 import {fireGun,advanceWeapon,reload} from '../../weapons/inventory.js';
 import {Recoil} from '../../weapons/recoil.js';
@@ -47,6 +51,10 @@ import {createScout} from '../../agents/scout.js';
 import {dress} from '../../agents/uniforms.js';
 import {yard} from './scenario-yard.js';
 import {station} from './scenario-station.js';
+import {departure} from './station-film.js';
+import {victory} from './hivemind-film.js';
+import {descent} from './greenhouse-film.js';
+import {dockDeparture} from './dock-film.js';
 import {core} from './scenario-core.js';
 import {greenhouse} from './scenario-greenhouse.js';
 import {actors} from './scenario-actors.js';
@@ -54,11 +62,11 @@ import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
 import {vectorCard} from './scenario-card-view.js';
 import {display} from './scenario-hud.js';
-import {beginScenario,settleScenario} from './scenario-rewards.js';
+import {saveScenario,saveIntermission,settleScenario} from './scenario-rewards.js';
 
 const $=id=>document.getElementById(id),canvas=$('field'),keys=new Set();
 const supplies=Object.fromEntries(Object.entries(shopItems).filter(([,it])=>it.key).map(([id,it])=>['Digit'+it.key,id]));
-let ordnance,grenade;
+let ordnance,grenade,library,film,cueIndex;
 const camera=new T.PerspectiveCamera(68,1,.025,145),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const world=new T.Scene(),view=new T.Scene(),brass=createCasings(view,20),ray=new T.Ray(),recoil=new Recoil();
 const scope=createScope(camera,canvas);
@@ -83,8 +91,9 @@ function buildMap(){
     scenery.removeFromParent();
     const resources=new Set();
     scenery.traverse(o=>{
+      if(o.isInstancedMesh)resources.add(o);
       if(o.geometry&&!o.isSprite)resources.add(o.geometry);
-      if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map);}
+      if(o.material){resources.add(o.material);for(const map of Object.values(o.material))if(map?.isTexture)resources.add(map);}
     });
     for(const resource of resources)resource.dispose();
   }
@@ -97,7 +106,7 @@ async function loadEnemy(id){
   a.userData.speed=a.parser.json.animations.find(c=>c.name==='Run').extras.speedMps;
   assets[id]=a;
 }
-export async function deploy({entry,difficulty,requested}){
+export async function deploy({entry,difficulty,requested,singleStage=false,checkpoint=null}){
   const selection=createWeaponAudio(null,camera);
   let draft;
   try{
@@ -107,21 +116,28 @@ export async function deploy({entry,difficulty,requested}){
     $('failure').querySelector('a').href=location.href;
     const pick=chooseRoster(savedName(),false,false,selection,{
       size:4,mode:'OUTBREAK · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
-      back:outbreakURL(requested)
-    });
+      back:singleStage?'index.html':outbreakURL(requested)
+    },checkpoint);
     const nav=document.querySelector('#draft .pickMap');
     // The lobby always starts a full campaign. Keep stage selection for test links.
-    if(requested){
+    if(nav&&singleStage){
+      nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Chơi thử · Không nhận xu và XP</span>';
+    }else if(nav&&requested){
       nav.innerHTML='<b>'+difficulty.name+(entry.id===1?'':' · Không nhận xu và XP')+'</b>'+stages.map(st=>
         '<a href="'+outbreakURL(st,difficulty)+'" '+(st===entry?'aria-current="page"':'')+'>'+
         '<em>0'+st.id+'</em>'+st.name+'</a>').join('');
-    }else{
+    }else if(nav){
       nav.innerHTML='<b>'+entry.name+' · '+difficulty.name+'</b><span>Vượt đủ 4 màn để nhận xu theo sát thương và thứ hạng</span>';
     }
     draft=await pick;
     selection.dispose();
     state='loading';hero=draft.picks[0][0];
-    game=scenario(hero,respond,Math.random,draft.picks[0],entry,difficulty.id);me=game.me;eye=me;
+    game=scenario(hero,respond,Math.random,draft.picks[0],entry,difficulty.id,singleStage,checkpoint);
+    if(uid&&game.campaignStart===1){
+      game.runId??=crypto.randomUUID();
+      game.registered=!!checkpoint;
+    }
+    me=game.me;eye=me;
     game.party.forEach((p,i)=>p.name=draft.names[i]);
     skills=game.skills;
     me.model={scene:new T.Group()};me.model.scene.visible=false;
@@ -136,7 +152,7 @@ export async function deploy({entry,difficulty,requested}){
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.autoClear=false;
     resize();window.addEventListener('resize',resize);
     const list=['Hands','Arsenal','WeaponDriver',armModel(hero),...game.bots.map(p=>p.hero),...entry.models];
-    if(hero==='Suture')list.push('Suture');
+    list.push(hero);
     let loaded=0;draft.progress(3,'Đang tập hợp tổ đội…');
     await Promise.all(list.map(async id=>{
       if(types[id])await loadEnemy(id);
@@ -146,7 +162,7 @@ export async function deploy({entry,difficulty,requested}){
     buildMap();
     const moon=new T.DirectionalLight(0xbcd9ff,1.65);moon.position.set(-3,4,1);
     view.add(new T.HemisphereLight(0xbfe0ff,0x886857,1.22),moon);
-    const library=await prepareMatchSkins(loader,assets.Arsenal.scene,me,game.bots);
+    library=await prepareMatchSkins(loader,assets.Arsenal.scene,me,game.bots,runRandom(game.runId,'skins'));
     hands=assets.Hands.scene;view.add(hands);me.motion=createHandMotion(assets.Hands);
     me.onEject=id=>brass.emit(hands,id);
     sleeves(hands,hero,assets[armModel(hero)]);inspect=rewindInspect(hands);
@@ -175,15 +191,41 @@ export async function deploy({entry,difficulty,requested}){
     shop=supplyShop(game,()=>{if(state==='shop')game.start();},audio);
     draft.progress(96,entry.name+' · Vượt 4 đợt và hạ '+types[entry.boss].name+'.');
     await draft.finish();draft.close();
-    showCards();requestAnimationFrame(frame);
+    if(checkpoint)watchCampaign();
+    if(checkpoint&&game.phase==='shop')openShop();else showCards();
+    requestAnimationFrame(frame);
+    return game;
   }catch(err){
     console.error(err);draft?.close();$('failure').hidden=false;
     $('failure').querySelector('p').textContent='Không tải được sân. '+err.message;
   }
 }
+let shopping;
+function basket(){
+  return JSON.stringify([me.cash,me.med,me.grenade,me.armor,me.upgrades,me.guns[1]?.id,me.guns[2]?.id]);
+}
+function watchCampaign(){
+  if(!game.runId)return;
+  const leaving=()=>{
+    if(game.intermission&&!game.extractionTime)saveCountdown();
+    else if(state==='shop'&&shopping!==basket())savePoint();
+  };
+  window.addEventListener('pagehide',leaving);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.intermission)leaving();});
+  monitorRun(game.runId,()=>state==='play');
+}
+function saveCountdown(){
+  try{saveIntermission(game);}catch{hud.notify('Chưa lưu được thay đổi giữa hai đợt.');}
+}
+function savePoint(cleared=false){
+  try{saveScenario(game,cleared);}catch{hud.notify('Chưa lưu được tiến trình chiến dịch.');}
+}
 function openShop(){
   $('cardDraft').hidden=true;$('cardChoices').replaceChildren();
   state='shop';
+  if(game.stage.exitScore&&game.wave+1===game.stage.waves.length)
+    audio.prepareScore('./assets/sounds/'+game.stage.exitScore);
+  shopping=basket();
   shop.open(game.wave+1);
   const call=banter();
   if(call)audio.preloadAnnouncement(call.name);
@@ -194,8 +236,24 @@ const gifts=mountGifts($('giftResult'),cue=>audio.play(cue==='open'?'confirm':'c
 function finishCampaign(){
   const reward=settleScenario(game);
   hud.end(reward);
+  if(reward&&game.runId&&reward.balance!==null){
+    const status=()=>{
+      const awaiting=readCache()?.queue.some(e=>e.runId===game.runId&&['campaign','campaignLoss'].includes(e.type));
+      if(!awaiting)window.removeEventListener('shortfuse:status',status);
+      const confirmed=readCareer()?.outbreakResult===game.runId;
+      if(!reward.lost)$('rewardTitle').textContent=awaiting?'Đã cộng trên máy':confirmed?'Xu đã nhận':'Chưa xác nhận xu';
+      $('xpResult').toggleAttribute('data-pending',!!awaiting);
+      if(!awaiting&&!confirmed){
+        $('xpResult').textContent='Máy chủ chưa xác nhận kết quả chiến dịch.';
+        $('scenarioReward').hidden=true;
+        $('giftResult').hidden=true;
+      }
+    };
+    window.addEventListener('shortfuse:status',status);
+    status();
+  }
   $('over').hidden=false;
-  gifts.finish(reward,game.difficulty.id);
+  gifts.finish(reward,game.difficulty.id,game.runId);
 }
 $('retryReward').onclick=finishCampaign;
 $('nextStage').onclick=()=>{
@@ -211,7 +269,7 @@ function showCards(){
     b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
     b.onclick=()=>{
       if(!opening)return travel(i);
-      if(state==='cards'&&game.pickOpeningCard(i))openShop();
+      if(state==='cards'&&game.pickOpeningCard(i)){savePoint();watchCampaign();openShop();}
     };
     return b;
   }));
@@ -233,6 +291,7 @@ async function travel(index){
   visual.changeArena(stage.layout,game.arena);
   caster.changeArena(game.arena,skills);
   cast.receive('travel');
+  savePoint();
   openShop();
 }
 function hideBoard(){
@@ -259,15 +318,35 @@ function pause(){
   state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+game.difficulty.name+' · '+game.stage.name+' · Đợt '+(game.wave+1));
 }
 function respond(kind,p,q,amount,zone){
-  cast.receive(kind,p,q);
+  cast.receive(kind,p,q,zone);
   switch(kind){
-    case 'start':
-      if(game.stage.id===1 && game.wave===0){
-        try{beginScenario(game);}catch{hud.notify('Chưa lưu được lượt chơi chiến dịch.');}
+    case 'boarding':
+      caster.cancel();visual.clear();ordnance.clear();pressed=false;game.interact=false;
+      scope.update(false);recoil.reset();me.remote=null;
+      hud.notify(me.hp?'Cả đội lên tàu · Đi lên bậc vàng ở cửa giữa':'Đồng đội đang lên tàu');
+      audio.play('confirm');
+      break;
+    case 'nest':
+    case 'garden':
+    case 'station':
+      hud.notify(p);audio.play(q||'confirm');
+      break;
+    case 'dock':
+      if(q==='carry'||q==='connect'){
+        pressed=false;scope.update(false);me.motion.equip(q==='carry'?2:1,true);
       }
+      hud.notify(p);audio.play(q==='alarm'?'stormWarning':'confirm');
+      break;
+    case 'start':
+      if(skills!==game.skills){
+        skills=game.skills;
+        visual.changeArena(game.layout,game.arena);
+        caster.changeArena(game.arena,skills);
+      }
+      if(shopping!==basket())savePoint();
       hideBoard();
       me.motion.reset();me.motion.equip(1,true);
-      yaw=bob=step=0;pitch=-.038;eye=me;brass.clear();recoil.reset();
+      yaw=game.layout.yaw??0;bob=step=0;pitch=-.038;eye=me;brass.clear();recoil.reset();
       shop.close();$('hud').hidden=false;
       hud.announce('ĐỢT '+(game.wave+1)+'  /  '+game.stage.waves[game.wave].name.toUpperCase());
       hud.notify(game.stage.waves[game.wave].tip);resume();audio.play('countdownLast');
@@ -277,12 +356,32 @@ function respond(kind,p,q,amount,zone){
         voices.interaction(actor,name,.94);
       }
       break;
+    case 'beforeShop':saveCountdown();break;
     case 'waveComplete':
       previous=performance.now();
       // Bank a completed campaign even if the player exits during the countdown.
       if(game.wavePlan.final)settleScenario(game);
-      else try{recordWave(game);}catch{hud.notify('Chưa lưu được tiến trình chiến dịch.');}
+      else savePoint(true);
       hud.announce('');
+      if(game.extractionTime){
+        caster.cancel();visual.clear();ordnance.clear();
+        hideBoard();$('hud').hidden=true;$('waveComplete').hidden=true;
+        pressed=drag=false;keys.clear();voices.reset();audio.resetRound();audio.hearing(0,0,false,0);
+        const legacy=!renderer.capabilities.isWebGL2;
+        const survivors=game.party.filter(p=>p.hp);
+        if(game.wavePlan.final)film=victory(assets,library,survivors,legacy);
+        else if(game.garden)film=descent(assets,library,survivors,legacy);
+        else if(game.dock)film=dockDeparture(assets,library,survivors,legacy);
+        else film=departure(assets,library,[...game.station.boarding.passengers.values()].filter(({p})=>p.hp),legacy);
+        const next=stages[game.stage.id];
+        $('departure').toggleAttribute('data-final',!next);
+        $('departure').setAttribute('aria-label',next?'Rời '+game.stage.name:'Hoàn thành OUTBREAK');
+        $('departure').querySelector('small').textContent=next?'STAGE 0'+next.id:'OUTBREAK';
+        $('departure').querySelector('strong').textContent=next?next.name:'CAMPAIGN COMPLETE';
+        cueIndex=0;$('departure').hidden=false;
+        previous=performance.now();
+        break;
+      }
       $('waveResult').textContent='Wave '+game.cleared+' completed!';
       $('waveNext').textContent=game.cleared===game.stage.waves.length?'Xem tổng kết':'Mở cửa hàng';
       $('waveSeconds').textContent=game.intermission;
@@ -290,11 +389,14 @@ function respond(kind,p,q,amount,zone){
       audio.play('confirm');
       break;
     case 'end':
+      audio.stopScore();
+      if(film){film.dispose();film=null;$('departure').hidden=true;}
       $('waveComplete').hidden=true;
       caster.cancel();visual.clear();ordnance.clear();
       state=game.phase;
       release();$('hud').hidden=true;voices.reset();audio.resetRound();
       if(state==='shop')openShop();
+      else if(state==='won'&&game.extractionTime&&game.destination)showCards();
       else{
         finishCampaign();
         if(state==='lost')audio.play('stormWarning');
@@ -335,7 +437,7 @@ function respond(kind,p,q,amount,zone){
     case 'silenced':hud.notify('Đã ngắt tiếng gọi đàn');audio.play('confirm');break;
     case 'quake':case 'crash':audio.play('hiveImpact',0,p);break;
     case 'collapse':hud.announce('THE HIVE ĐÃ GỤC',1.72);audio.play('hiveDown');break;
-    case 'scan':hud.notify('UV đã làm lộ Stalker');audio.play('uvScan');break;
+    case 'scan':hud.notify(game.nest?.lock?'Đã lộ khóa đỏ · Nhắm trụ '+game.nest.towers[1-game.uv.index].sign:game.garden?.needsLight?'Hoa đã mở · Bắn lõi vàng!':'UV đang bật · Bắn quái vừa hiện hình!');audio.play('uvScan');break;
     case 'landed':audio.play('ground',0,p);break;
     case 'slice':audio.play('cut',0,p);break;
     case 'enrage':hud.announce('ALPHA · LAO KÉP',1.5);audio.play('zRoar',0,p);break;
@@ -343,7 +445,8 @@ function respond(kind,p,q,amount,zone){
       Shriek:'zShriek',Roar:'zRoar',Rupture:'smokeDrop'})[p.action.name]||'swing',0,p);break;
     case 'warning':audio.play('stormWarning');break;
     case 'power':audio.play('zArc');break;
-    case 'rupture':audio.play('boom',0,p);break;
+    case 'acidImpact':audio.play('acidImpact',0,p.point);break;
+    case 'rupture':audio.play('boom',0,p);audio.play('acidImpact',0,p);break;
     case 'howl':if(p.enraged)hud.announce('BUTCHER NỔI GIẬN',1.35);break;
     case 'slam':audio.play('boom',0,p);break;
   }
@@ -351,7 +454,7 @@ function respond(kind,p,q,amount,zone){
 function sync(){
   eye=me.hp?me:game.bots.find(b=>b.hp)||me;
   const mine=eye===me;
-  scope.update(mine&&!caster.active&&!me.remote&&!handsBusy(me)&&currentGun(me)?.id==='m700'&&!me.motion.busy,me.bolt&&me.motion.time>0);
+  scope.update(mine&&!game.station?.boarding&&!caster.active&&!me.remote&&!handsBusy(me)&&currentGun(me)?.id==='m700'&&!me.motion.busy,me.bolt&&me.motion.time>0);
   me.lookYaw=yaw;me.lookPitch=pitch;
   if(mine&&me.remote){remoteView(me.remote,camera);return;}
   camera.position.set(eye.x,eye.height+1.63-.44*eye.duck,eye.z);
@@ -363,12 +466,15 @@ function trace(strike){
   const gun=currentGun(me);
   if(!strike)recoil.fire(gun.id,scope.active,ray.direction,camera.quaternion,Math.random,me.kit);
   const range=Math.min(strike?.range??75,skills.barrierDistance(ray.origin,ray.direction));
-  const hit=cast.trace(ray,range,!!strike);
+  const hit=cast.trace(ray,range,!!strike,animateMap.waterShot);
   if(!hit)return;
+  if(hit.bloom)return gun&&game.objective.shoot(hit.bloom,damageAt(gun,hit.d).body*pistolScale(me,gun.slot),me);
   const value=strike?knifeDamage(strike,me,hit.z,hit.z.yaw+Math.PI):damageAt(gun,hit.d)[hit.zone==='core'?'body':hit.zone];
-  if(strike)game.hit(hit.z,me,value);else game.bullet(hit.z,me,value,hit.zone);
+  if(strike)game.melee(hit.z,me,value);else game.bullet(hit.z,me,value,hit.zone,hit.side);
 }
 function shoot(heavy,held){
+  if(keys.has('KeyF')&&game.objective?.near())return;
+  if(game.dock?.filling(me)||keys.has('KeyF')&&game.dock?.near()?.id.startsWith('tank'))return;
   if(game.collapse||!me.hp||game.interact||caster.active||me.remote||me.kit.channel||me.kit.dash||handsBusy(me))return;
   if(me.motion.slot===3){if(!held)me.motion.attack(heavy);return;}
   if(!heavy&&fireGun(me,held))trace();
@@ -385,14 +491,15 @@ document.addEventListener('pointerlockchange',()=>{
   }else if(locked)pause();
 });
 document.addEventListener('mousemove',e=>{
-  if(state!=='play'||keys.has('Tab'))return;
+  if(film||state!=='play'||keys.has('Tab'))return;
   const dx=e.movementX*settings.mouseScale(),dy=e.movementY*settings.mouseScale();
   if(!caster.turn(dx,dy,e)&&(locked||drag))turn(dx,dy);
 });
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onmousedown=e=>{
   if(state!=='play'||keys.has('Tab')||![0,2].includes(e.button))return;
-  if(!me.hp||me.remote)return;
+  if(film||!me.hp||me.remote)return;
+  if(game.station?.boarding){drag=true;return;}
   if(caster.active){if(caster.active.launch)hud.notify('');caster.click(e,yaw,pitch);return;}
   drag=true;if(e.button===0)pressed=true;
   shoot(e.button===2,false);
@@ -404,6 +511,7 @@ captureGameShortcuts(()=>state);
 window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   const code=actionCode(e.code);
+  if(film&&state==='play'){if(code==='Escape')pause();return;}
   if((state==='play'||state==='shop')&&code==='Tab'){
     e.preventDefault();pressed=drag=false;keys.add(code);
     if(state==='shop'){
@@ -417,7 +525,15 @@ window.addEventListener('keydown',e=>{
   if(state!=='play')return;
   if(code==='Escape'){pause();return;}
   keys.add(code);
-  if(!me.hp)return;
+  if(!me.hp||game.station?.boarding)return;
+  if(code==='KeyG'&&game.nest?.orderBot())return;
+  if((game.dock?.filling(me)||game.station?.action||game.nest?.action)&&code!=='KeyF')return;
+  if(game.dock?.carried){
+    if(code==='KeyG'){game.dock.drop(me);return;}
+    if(['Digit1','Digit3','Digit4'].includes(code)||skillKeys.includes(code.slice(3))){
+      hud.notify('Thả can nhiên liệu để đổi trang bị');return;
+    }
+  }
   const supply=supplies[code];
   if(supply){
     if(!game[supply])hud.notify('Đã hết '+shopItems[supply].name);
@@ -435,7 +551,7 @@ window.addEventListener('keydown',e=>{
     pressed=false;scope.update(false);caster.press(key,yaw,pitch,keys);return;
   }
   if(me.remote)return;
-  if(code==='KeyF'&&skills.tetherFor(me)&&!game.nearestDown(me)){skills.pull(me);return;}
+  if(code==='KeyF'&&skills.tetherFor(me)&&!game.nearestDown(me)&&!game.objective?.near()){skills.pull(me);return;}
   if(caster.active&&['Digit1','Digit2','Digit3','KeyR'].includes(code)){
     if(caster.active.time)return;
     caster.cancel();
@@ -448,13 +564,23 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
   const code=actionCode(e.code);
   if(code==='Tab')hideBoard();else keys.delete(code);
+  if(code==='KeyF'&&game?.dock?.filling(me)){
+    game.dock.interrupt(me);game.interact=false;
+  }
 });
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
 function tick(dt,elapsed){
-  if(me.hp){
+  const boarding=game.station?.boarding;
+  if(me.hp&&!boarding?.committed){
     const {x,z}=me,dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
     turn(axis('ArrowRight','ArrowLeft')*dt*700,axis('ArrowDown','ArrowUp')*dt*700);
     const k=me.kit;
+    if(boarding){
+      const scale=4.65*dt/Math.max(1,Math.hypot(dx,dz));
+      game.arena.move(me,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*scale,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*scale);
+      footsteps(me,Math.hypot(x-me.x,z-me.z),true,audio);
+      game.tick(dt,elapsed);return;
+    }
     if(me.remote?.kind==='drone')skills.drive(me.remote,dt,dx,dz);
     const speed=me.remote||k.channel||k.dash||k.pulling?0:gait(me,keys,dt)*pace(me)*(1+game.perks.value(me,'speed'));
     advanceJump(me,dt,audio);
@@ -465,7 +591,7 @@ function tick(dt,elapsed){
     if(!me.height)step+=Math.PI*2*travel/strideCycle(travel/dt,me.duck);
     footsteps(me,travel,!me.height&&speed>3,audio);
     recoil.advance(dt,me.height?6.6:travel/dt);
-    game.interact=!!(!caster.active&&!me.remote&&keys.has('KeyF')&&game.nearestDown(me));
+    game.interact=!!(!caster.active&&!me.remote&&keys.has('KeyF')&&(game.nearestDown(me)||game.objective?.near()));
     const stepTime=game.weaponStep(dt);
     const strike=caster.active||me.remote?null:advanceWeapon(me,stepTime);
     caster.update(dt,yaw,pitch);
@@ -475,7 +601,22 @@ function tick(dt,elapsed){
     brass.update(dt);
   }
   game.tick(dt,elapsed);
-  if(state==='play')voices.advance(dt);
+  if(boarding?.committed){
+    const a=me.yaw+Math.PI-yaw;
+    yaw+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-7*dt));
+    pitch=T.MathUtils.damp(pitch,-.08,6,dt);
+    footsteps(me,me.travel,false,audio);
+  }
+  if(state==='play'&&!film)voices.advance(dt);
+}
+function project(dt){
+  const t=game.extractionTime-game.intermission;
+  film.render(renderer,t,dt,camera.aspect);
+  audio.scoreAt(t);
+  while(cueIndex<film.cues.length&&film.cues[cueIndex][0]<=t)audio.play(film.cues[cueIndex++][1]);
+  const overlay=$('departure').style;
+  overlay.setProperty('--fade',Math.max(0,1-t*5,Math.min(1,(1.87-game.intermission)/1.18)));
+  overlay.setProperty('--title',T.MathUtils.clamp((1.77-game.intermission)*2,0,1));
 }
 function frame(){
   requestAnimationFrame(frame);
@@ -483,24 +624,30 @@ function frame(){
   // Cap physics work on slow frames, but count all unpaused time towards the shop.
   const now=performance.now(),elapsed=(now-previous)/1000;previous=now;
   const dt=T.MathUtils.clamp(elapsed,.00001,.2);
-  for(let left=dt;left>1e-7&&state==='play';left-=1/60){
+  if(film){
+    game.tick(dt,dt);
+    if(film)project(dt);
+    return;
+  }
+  for(let left=dt;left>1e-7&&state==='play'&&!film;left-=1/60){
     const step=Math.min(left,1/60);
     tick(step,left===dt?elapsed:0);
   }
   if(state!=='play')return;
+  if(film){project(0);return;}
   if(game.intermission){
     const seconds=Math.ceil(game.intermission);
     if(Number($('waveSeconds').textContent)!==seconds)$('waveSeconds').textContent=seconds;
   }
-  sync();cast.update(dt,eye);animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'));swayWeapon(hands,step,bob);
+  sync();cast.update(dt,eye);animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'),game.objective);swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering)hands.position.y-=.37*caster.active.gesture.dip;
   const effects=viewKit(eye),limit=limitedSight(eye)?sand.sight:0;
   audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);comms(audio.calls);
-  ordnance.update();
+  ordnance.update(eye);
   visual.update(skills,me,camera,dt,caster.active?.launch?null:caster.active,me.remote,false);
   hud.update(eye,camera.rotation.y,scope.active,keys.has('Tab'),!!caster.active?.launch&&!caster.active.release);
   $('score').hidden=!me.hp||!!(caster.active||me.remote);
-  $('cross').hidden||=!!caster.active?.map;
+  $('cross').hidden||=!!(game.station?.boarding||caster.active?.map);
   renderer.clear();
   for(const b of game.bots)b.model.reaction.apply();
   if(eye!==me)eye.model.scene.visible=false;
@@ -508,7 +655,7 @@ function frame(){
   else renderer.render(world,camera);
   if(eye!==me)eye.model.scene.visible=true;
   for(const b of game.bots)b.model.reaction.restore();
-  if(me.hp&&!scope.active&&!me.remote){
+  if(me.hp&&!game.nest?.action&&!game.station?.boarding&&!scope.active&&!me.remote){
     renderer.clearDepth();
     const k=me.kit;
     updateGloves(hands,k,dt);alloyCoat(hands,hero==='Bastion'?k.armor:0,true);

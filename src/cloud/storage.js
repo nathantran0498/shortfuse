@@ -1,3 +1,4 @@
+import {endsRun} from '../core/checkpoint.js';
 import {configured,firebaseConfig} from './config.js';
 
 // Original local saves are read-only during migration. Pin this page to one UID so a tab
@@ -16,8 +17,23 @@ export const uid=activeUser();
 export function readCache(id=uid){
   return JSON.parse(localStorage.getItem(cacheKey(id)));
 }
+let expiryTimer;
+export function expireLocal(id=uid){
+  clearTimeout(expiryTimer);
+  if(!id||locked||activeUser()!==id)return;
+  const state=readCache(id),end=state?.checkpoint?.expiresAt;
+  if(!end)return;
+  if(end<=Date.now()){
+    delete state.checkpoint;
+    writeCache(id,state);
+  }else expiryTimer=setTimeout(()=>expireLocal(id),end-Date.now());
+}
 export function writeCache(id,state){
   localStorage.setItem(cacheKey(id),JSON.stringify(state));
+  if(state.checkpoint&&id===uid){
+    clearTimeout(expiryTimer);
+    expiryTimer=setTimeout(()=>expireLocal(id),Math.max(0,state.checkpoint.expiresAt-Date.now()));
+  }
 }
 
 function writeLocal(entries){
@@ -39,8 +55,11 @@ function writeLocal(entries){
   }
 }
 // Persist the local result and replayable command together, even if navigation
-// interrupts the network request. Only preference edits can be coalesced.
+// interrupts the network request. Coalesce unsent snapshots and preference edits.
+let locked=false;
+export function lockProfile(){locked=true;}
 export function commit(entries,event){
+  if(locked)throw Error('online');
   if(!uid){
     if(configured)throw Error('auth');
     return writeLocal(entries);
@@ -52,7 +71,21 @@ export function commit(entries,event){
     if(values[key]!==String(value)){values[key]=String(value);dirty=true;}
   }
   if(!dirty && !event)return;
-  if(event)state.queue.push(event);
+  if(event){
+    const events=Array.isArray(event)?event:[event];
+    for(const cmd of events){
+      if(cmd.type==='checkpoint'||endsRun(cmd)){
+        // Only the newest resumable snapshot is useful. Keep ordered, small wave
+        // markers and never edit a packet that may already have been accepted.
+        delete state.checkpoint;
+        const start=state.flight?.count??0;
+        const i=state.queue.findLastIndex(e=>e.type==='checkpoint');
+        if(i>=start)state.queue.splice(i,1);
+      }
+      state.queue.push(cmd);
+    }
+    event=events.at(-1);
+  }
   else{
     const prefs=Object.fromEntries(entries.map(([k,v])=>[k,String(v)]));
     const tail=state.queue.at(-1);

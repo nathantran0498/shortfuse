@@ -1,4 +1,4 @@
-import {playerStorage,commit,uid} from '../cloud/storage.js';
+import {playerStorage} from '../cloud/storage.js';
 
 export const campaignKey='shortfuse.outbreak';
 const modes=['normal','hard','nightmare'];
@@ -22,11 +22,4 @@ export function advanceProgress(data,level,wave,won=false){
   const prev=data[level]||{wave:0,wins:0};
   data[level]={wave:Math.max(prev.wave,wave),wins:prev.wins+Number(won)};
   return data;
-}
-export function recordWave(game){
-  if(game.campaignStart!==1)return;
-  const level=game.difficulty.id,wave=(game.stage.id-1)*4+game.cleared;
-  const data=progress();
-  if(!uid && (data[level]?.wave||0)>=wave)return;
-  commit([[campaignKey,JSON.stringify(advanceProgress(data,level,wave))]],{type:'wave',level,wave});
 }

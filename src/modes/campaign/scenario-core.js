@@ -1,3 +1,4 @@
+import {nestView} from './hivemind-view.js';
 import * as T from 'three';
 import {paint,scenery} from './scenario-scenery.js';
 import {pad} from './scenario-greenhouse.js';
@@ -81,7 +82,7 @@ function comb(rnd){
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(6,1.6);return map;
 }
 
-export function core(scene,stage){
+export function core(scene,stage,fromLift=false){
   let seed=314;
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   scene.background=new T.Color(0x120f1d);scene.fog=new T.FogExp2(0x20233a,.021);
@@ -94,10 +95,14 @@ export function core(scene,stage){
   slab.rotation.x=-Math.PI/2;scene.add(slab);
   const cells=new T.MeshBasicMaterial({map:comb(rnd)});
   const plane=new T.PlaneGeometry(48,11.2);
-  const vents=[];
+  const vents=[],bands=[];
   for(let j=0;j<4;j++){
+    // During the arrival shot the lift corridor replaces the south wall.
+    if(fromLift&&j===2)continue;
     const a=j*tau/4,c=Math.cos(a),s=Math.sin(a);
-    const wall=new T.Mesh(plane,cells);wall.position.set(-s*24.52,5.6,-c*24.52);wall.rotation.y=a;scene.add(wall);
+    const band=cells.clone();
+    bands.push({band,side:j===1?0:j===3?1:-1,delay:j===0?0:j===1?.29:.55});
+    const wall=new T.Mesh(plane,band);wall.position.set(-s*24.52,5.6,-c*24.52);wall.rotation.y=a;scene.add(wall);
     function panel(x,y,z,w,h,d,col,on=false){
       box(x*c-(24-z)*s,y,-x*s-(24-z)*c,w,h,d,col,a,0,on);
     }
@@ -148,6 +153,7 @@ export function core(scene,stage){
     box(5*Math.sin(a),5.58+5*Math.cos(a),-23.35,.085,.36,.1,hot,0,-a,true);
   }
   for(const [i,[x,z]] of stage.gates.entries()){
+    if(fromLift&&z===23)continue;
     const a=Math.abs(x)===23?-Math.sign(x)*Math.PI/2:z<0?0:Math.PI;
     const dx=Math.cos(a),dz=-Math.sin(a),gx=x+dz*(i?1:2),gz=z-dx*(i?1:2);
     box(gx,2.57,gz,5.6,5.14,.42,steel,a);
@@ -189,11 +195,19 @@ export function core(scene,stage){
   motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1050},(_,i)=>i%3===1?rnd()*9+.2:rnd()*46-23),3));
   const embers=new T.Points(motes,new T.PointsMaterial({size:.039,color:0xffba57,transparent:true,depthWrite:false}));
   scene.add(embers);
-  return (time,rail,lamp,boss)=>{
+  const drawNest=fromLift?null:nestView(scene);
+  return (time,rail,lamp,boss,mission)=>{
+    drawNest?.(mission?.clock,mission);
     for(const update of pads)update(time,lamp);
     const call=boss?.action?.name==='HiveCall',dark=boss&&!boss.hp;
     turbine.rotation.z=-time*.35;halo.material.opacity=dark?0:call?1:.46+.13*Math.sin(time*3);
     cells.color.setScalar(dark?.12:call?1.1:.62+.065*Math.sin(time*2.6));
+    for(const {band,delay,side} of bands){
+      const fade=T.MathUtils.smoothstep(boss?.blackout||0,delay,delay+.42);
+      const feed=mission?.strands?.[side];
+      const lit=feed?.cut?1-.78*T.MathUtils.smoothstep(mission.clock-(feed.cutAt??-1),0,.82):1;
+      band.color.setScalar(dark?.62-.58*fade:cells.color.r*lit);
+    }
     for(const v of vents)v.material.opacity=call?.85+.15*Math.sin(time*24):.42;
     embers.position.set(.42*Math.cos(time*.45),.45*Math.sin(time*.72),.35*Math.sin(time*.57));
   };

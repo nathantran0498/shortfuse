@@ -1,5 +1,8 @@
 // Effects are local to one campaign. A wave owns its timers and effects,
 // while cards and actual purchases stay with the agent across transfers.
+import {agents} from '../../agents/agents.js';
+import {armDrones,advanceDrones} from './scenario-drones.js';
+import {trait} from './scenario-kit.js';
 import {distance} from '../../maps/arena.js';
 import {guns,magazineSize} from '../../weapons/loadout.js';
 import {types,attacks} from './scenario-stages.js';
@@ -30,13 +33,24 @@ function gap([a,b],q){
   const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((q.x-a.x)*x+(q.z-a.z)*z)/(x*x+z*z||1)));
   return Math.hypot(q.x-a.x-t*x,q.z-a.z-t*z);
 }
-export function wavePerks(s,hit,event){
+// Return only charges which are already on cooldown (e.g. not a deployed Warden gate).
+function recharge(p,key,amount){
+  const k=p.kit,queue=k.refills[key];
+  shorten(p,key,amount);
+  while(queue.length&&queue[0]<=1e-8){
+    queue.shift();
+    k[key]=Math.min(agents[p.hero][key].max,k[key]+1);
+    if(amount===Infinity&&queue.length)queue[0]=0;
+  }
+}
+export function wavePerks(s,hit,event,random=Math.random){
   let jobs=[],fields=[],seen=new WeakMap();
   const after=(seconds,fn)=>jobs.push({at:s.time+seconds,fn});
   function reset(){
     jobs=[];fields=[];seen=new WeakMap();
     for(const p of s.party){
       p.perk={cd:{},shield:0,buffs:{},marks:new WeakMap()};
+      armDrones(p);
       p.kit.cardKick=p.kit.cardSpread=1;
     }
   }
@@ -111,6 +125,7 @@ export function wavePerks(s,hit,event){
   function spend(p,key,kind){
     p.castCounts[key]=(p.castCounts[key]||0)+1;
     if(key==='X'){
+      if(has(p,trait.magic))for(const k of ['Q','C','E'])recharge(p,k,Infinity);
       if(has(p,52))for(const k of ['Q','C','E'])shorten(p,k,6);
       if(has(p,53))for(const q of s.party)if(distance(p,q)<=10)shield(q,35,6);
       if(has(p,54))buff(p,'slayer',8);
@@ -315,6 +330,8 @@ export function wavePerks(s,hit,event){
     for(const p of s.party){
       const a=p.perk,k=p.kit;
       if(!p.hp){a.view=a.move=a.healing=null;a.shield=0;continue;}
+      advanceDrones(s,p,dt,hit);
+      if(s.collapse)return;
       if(a.protectedUntil<=s.time)a.shield=0;
       if(a.move==='jump'&&!k.flight&&!p.height&&!p.rise||a.move==='dash'&&!k.dash){a.move=null;moved(p,p);}
       if(a.healing&&!k[a.healing]){
@@ -359,8 +376,20 @@ export function wavePerks(s,hit,event){
     if(value(p,'ambush')&&p.perk.ambush>0){bonus+=20;p.perk.ambush--;}
     return {multiplier:1+Math.min(.25,mult),bonus};
   }
-  function killed(z){
+  function killed(z,source){
     if(z.hunters)for(const [p,time] of z.hunters)if(time>s.time&&ready(p,22,5))longest(p,2);
+    if(!source?.hp||!source.cards)return;
+    if(has(source,trait.ghost)&&random()<.15){
+      const item=source.guns[source.slot?source.botSlot:source.motion?.slot??1];
+      if(item&&!item.infinite){
+        const size=magazineSize(source,guns[item.id]);
+        item.ammo=Math.min(size,item.ammo+Math.ceil(size*.2));
+      }
+    }
+    if(has(source,trait.magic)&&random()<.1){
+      const keys=['Q','C','E'].filter(k=>source.kit.refills[k]?.length);
+      if(keys.length)recharge(source,keys[Math.min(keys.length-1,Math.floor(random()*keys.length))],.5);
+    }
   }
   function reloadTime(p){
     const cut=Math.max(value(p,'mag'),value(p,'reload'));

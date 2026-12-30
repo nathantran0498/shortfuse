@@ -2,6 +2,55 @@ import * as T from 'three';
 import {concealed} from './scenario-hunters.js';
 import {attacks} from './scenario-stages.js';
 
+// A camera-facing volume of drifting vapour replaces the rig until the scan.
+// Its silhouette deliberately has no head or limbs to aim at.
+function vapour(root,alpha){
+  const material=new T.ShaderMaterial({
+    uniforms:{t:{value:0},warning:{value:0},size:{value:alpha?1.39:1}},
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 v;
+      uniform float size;
+      void main(){
+        v=uv;
+        vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
+        eye.xy+=vec2(position.x*2.25,(position.y+.5)*2.38)*size;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      uniform float t,warning;
+      float hash(vec2 p){
+        vec3 a=fract(p.xyx*vec3(.1031,.11369,.13787));
+        a+=dot(a,a.yzx+19.19);
+        return fract((a.x+a.y)*a.z);
+      }
+      float noise(vec2 p){
+        vec2 b=floor(p),q=fract(p);q=q*q*(3.-2.*q);
+        return mix(mix(hash(b),hash(b+vec2(1.,0.)),q.x),
+          mix(hash(b+vec2(0.,1.)),hash(b+1.),q.x),q.y);
+      }
+      void main(){
+        vec2 p=(v-.5)*2.;
+        vec2 drift=vec2(p.x*3.8,p.y*2.3-t*.94);
+        float n=.56*noise(drift)+.29*noise(drift*2.2+t*.3)+.15*noise(drift*5.1);
+        float d=length(vec2(1.38*(p.x+.13*sin(p.y*4.-t*2.)+.31*(n-.5)),p.y));
+        float cloud=smoothstep(.04,.48,.48-d*.65+.98*(n-.48))*(1.-smoothstep(.64,.97,d));
+        float rim=pow(max(0.,1.-abs(d+(.5-n)*1.5-.38)*6.),3.);
+        vec3 c=mix(vec3(.009,.012,.056),mix(vec3(.11,.64,.93),vec3(1.,.075,.46),warning),rim*.88);
+        gl_FragColor=vec4(c,cloud*(.53+warning*.36));
+        #include <colorspace_fragment>
+      }`
+  });
+  const m=new T.Mesh(new T.PlaneGeometry(1,1),material);
+  m.frustumCulled=false;m.name='UV mist';root.add(m);
+  return (z,hidden)=>{
+    m.visible=hidden;
+    material.uniforms.t.value=z.life+z.id*7.17;
+    material.uniforms.warning.value=z.action?1:0;
+  };
+}
+
 // A separate material per pooled instance keeps a reveal from changing siblings
 // sharing the same skin. The crest follows the head through Ambush and Death.
 export function hunterSkin(root,alpha){
@@ -31,17 +80,18 @@ export function hunterSkin(root,alpha){
       crown.add(spike);
     }
   }
-  return (z,eye)=>{
-    const hidden=concealed(z,eye);
-    const opacity=hidden?.14+.055*Math.sin(z.life*8):1;
+  const mist=vapour(root,alpha);
+  return z=>{
+    const hidden=concealed(z);
+    mist(z,hidden);
+    const fading=z.hp&&z.uvField?.active<1;
     for(const m of materials){
-      m.depthWrite=!hidden;
-      m.opacity=opacity;
-      m.emissive.set(hidden?0x4aa7b6:z.kit.reveal?0x7639ef:alpha?0xca154f:0x000000);
-      m.emissiveIntensity=alpha?(z.kit.reveal?3.3:z.enraged?2.6:1.25):.24;
+      m.visible=!hidden;
+      m.emissive.set(z.hp?0x7531e9:alpha?0xca154f:0x000000);
+      m.emissiveIntensity=(alpha?(z.hp?3.3:1.25):.24)*(fading?1+.65*Math.sin(z.life*19):1);
     }
     if(crystal){
-      crystal.opacity=opacity;crystal.depthWrite=!hidden;
+      crystal.visible=!hidden;
       crystal.emissiveIntensity=z.enraged?.84:.44;
     }
   };

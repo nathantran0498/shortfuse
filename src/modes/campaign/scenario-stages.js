@@ -1,3 +1,6 @@
+import {stationPlans,stationGates} from './station-layout.js';
+import {layout,gates,beaconSeconds} from './dock-layout.js';
+export {layout,gates};
 // One preset per run. The shared waves and enemy definitions stay at Normal.
 export const difficulties=Object.freeze([
   {id:'normal',name:'Thường',hp:1,damage:1,speed:1,special:1,interval:1,count:1,refill:20,hiveHP:1,hiveDamage:1},
@@ -6,14 +9,6 @@ export const difficulties=Object.freeze([
 ].map(Object.freeze));
 export const findDifficulty=id=>difficulties.find(level=>level.id===id);
 
-export const layout={
-  bounds:[20,18],
-  spawns:[[0,4],[-3.2,1.2],[3.2,1.2],[0,7.6]],
-  walls:[[-9,-6,3,7,3],[9,-6,3,7,3],[-10,8,7,3,3],[10,8,7,3,3],
-    [-3.7,-11,3.5,2,2.1],[4.2,-11,3.5,2,2.1],[-14,1,2.6,2.6,2.3],[14,1,2.6,2.6,2.3],
-    [-5.5,2,2,2,1.95],[5.5,2,2,2,1.95],[0,12,4,2,2.3]]
-};
-export const gates=[[0,-17],[-18.8,-5],[18.8,-5],[-11,17],[11,17]];
 export const types={
   walker:{name:'Walker',hp:175,speed:2.06,damage:14,reach:1.52,bounty:10},
   runner:{name:'Runner',hp:145,speed:4.6,damage:16,reach:1.46,bounty:25},
@@ -30,36 +25,34 @@ export const types={
 
 // One entry per group. Front doors first, flanks and rear open gradually.
 export const codes={w:'walker',r:'runner',s:'spitter',b:'brute',o:'bloater',h:'screamer',k:'butcher',l:'leap',t:'stalker',a:'alpha',q:'hive'};
+// The first pack guards the pier. All further packs run on lit seconds,
+// not wall time. A single Brute accompanies the first reinforcement.
+function beaconPacks(interval,size){
+  const patterns=['wrwwwr','srwwwr','rrwwwr','wsrwwr'];
+  const groups=['wwrrwr'.slice(0,size)];
+  for(let i=0;i*interval<beaconSeconds;i++){
+    groups.push((i===0?'b':'')+patterns[i%patterns.length].slice(0,size));
+  }
+  return {groups,interval,beaconPack:size};
+}
+
 export const waves=[
-  {name:'Vỡ tuyến',tip:'Giữ cửa chính. Coi chừng Runner ở hai cánh.',groups:['www','www','wrw','wwww','wrrw'],interval:4.7,doors:3},
-  {name:'Gọng kìm',tip:'Cửa sau đã mở. Hạ Runner trước khi chúng lao vào đội.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
-  {name:'Mưa axit',tip:'Ưu tiên Spitter. Rời vòng xanh trước khi axit rơi.',groups:['swww','rwrwr','swrws','rrwww','rwsww','wsrrw'],interval:4.6,doors:5},
-  {name:'Phá vây',tip:'Hạ Brute và dọn sạch bầy còn lại. Né vòng đập đất màu cam.',groups:['wwrrw','bww','srww','rrwww','swrr','wrwrw'],interval:4.8,doors:5}
+  {name:'Tín hiệu cầu cứu',tip:'Vào phòng điều hành, dùng bộ đàm gọi cứu hộ.',groups:['www','www','wrw','wwww','wrrw'],interval:4.7,doors:3},
+  {name:'Khôi phục nguồn điện',tip:'Mỗi bình cần 15 giây. Ngừng nạp để chiến đấu mà vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
+  {name:'Mở đường ra bến',tip:'Tháo hai chốt container rồi vận hành cần cẩu.',groups:['swww','rwrwr','swrws','rrwww','rwsww','wsrrw'],interval:4.6,doors:5},
+  {name:'Ánh đèn cuối cùng',tip:'Giữ đèn sáng 60 giây. Đèn tắt sẽ tạm dừng cả đồng hồ và các nhóm zombie mới.',...beaconPacks(8,4),doors:5}
 ].map(schedule);
 function schedule(w){
   const group=w.groups.join('');
   return {...w,total:group.length,threats:[...new Set(group)].map(code=>codes[code])};
 }
 
-// Surface and overhead slab share exactly the same footprint as the playable hall.
-const station={
-  bounds:[16,24],roof:[0,0,32,48,6.85,6.4],
-  spawns:[[0,4],[-3.2,1.2],[3.2,1.2],[0,7.6]],
-  walls:[
-    ...[-15,-5,5,15].flatMap(z=>[-5.6,5.6].map(x=>[x,z,1.55,1.55,6.4,'pillar'])),
-    [-6,-10,3.6,2.4,2.72,'kiosk'],[6,10,3.6,2.4,2.72,'kiosk'],
-    [6,-10,3.2,1.5,1.98,'locker'],[-6,10,3.2,1.5,1.98,'locker'],
-    [-5.6,0,1.5,3,2.12,'locker'],[5.6,0,1.5,3,2.12,'locker'],
-    [-2.7,-18,2.65,1.6,2.12,'locker'],[3,18,2.65,1.6,2.12,'locker'],
-    ...[-1,1].flatMap(sign=>[-11,11].map(z=>[sign*14.4,z,3.2,14,3.44,'train']))
-  ]
-};
 export const tracks={x:10.25,half:1.42,length:24,delay:2.4,duration:2};
 const metroWaves=[
-  {name:'Sân ga bỏ hoang',tip:'Giữ khoảng cách với Bloater. Hạ nó trước khi vòng độc khép lại.',groups:['owrw','rrwwr','owwrr','srwow','rwrwr','owrws','rwwro'],interval:4.2,doors:4},
-  {name:'Ngắt mạch',tip:'Ray nhấp nháy sắp có điện. Né khỏi vạch vàng và dụ bầy vào ray.',groups:['rwrwso','rrwsw','oswwr','rrrwo','swrwr','owsor','wrrrs'],interval:4,doors:6,liveRails:true},
-  {name:'Tiếng vọng',tip:'Nấp sau cột khi Screamer rít. Tiếng rít tăng tốc cả bầy.',groups:['hwrwr','oswrr','rwrhw','rowsr','hhwrr','osrwr','rrwos','rwhwr'],interval:4.1,doors:6,liveRails:true},
-  {name:'Chuyến cuối',tip:'Né sang bên khi Butcher giơ đao. Hắn sẽ nổi điên khi mất nửa máu.',groups:['wwrho','krr','swow','rrhw','rrwso','osrw','hwrrw','rrwsr'],interval:4.9,doors:6,liveRails:true}
+  {name:'Thẻ điều độ',tip:'Lấy thẻ ở quầy vé phía Tây rồi quét tại quầy phía Đông để mở hai trạm điện.',groups:['owrw','rrwwr','owwrr','srwow','rwrwr','owrws','rwwro'],interval:4.2,doors:4},
+  {name:'Hai nguồn điện',tip:'Chia đội đóng cầu dao A và B. Rời ray khi vạch vàng nhấp nháy. Nhả phím để bắn rồi tiếp tục.',groups:['rwrwso','rrwsw','oswwr','rrrwo','swrwr','owsor','wrrrs'],interval:4,doors:6,liveRails:true},
+  {name:'Hộ tống pin nguồn',tip:'Kích hoạt drone rồi đi trong vòng sáng 4 m. Hạ zombie áp sát để drone tiếp tục bay.',groups:['hwrwr','oswrr','rwrhw','rowsr','hhwrr','osrwr','rrwos','rwhwr'],interval:4.1,doors:6,liveRails:true},
+  {name:'Chuyến tàu cuối',tip:'Gọi tàu đi GREENHOUSE. Né đòn bổ của Butcher, dọn sạch sân ga rồi lên tàu.',groups:['wwrho','krr','swow','rrhw','rrwso','osrw','hwrrw','rrwsr'],interval:4.9,doors:6,liveRails:true}
 ].map(schedule);
 // Two open beds beside the atrium are kept clear for the UV switches.
 export const uv={pads:[{x:-9,z:2},{x:9,z:2}],radius:1.8,charge:.85,expose:6,cycle:13};
@@ -80,10 +73,10 @@ const glasshouse={
   ]
 };
 const gardenWaves=[
-  {name:'Vượt tán lá',tip:'Leap nhảy vào vòng cam. Rời vòng tròn trước khi nó chạm đất.',groups:['lwrrw','wwlrw','rrlws','owwrw','rlwlr','rrwwo','wslwr','lwrwr'],interval:4.25,doors:5},
-  {name:'Săn trong đêm',tip:'Đứng trên đĩa UV đang sáng để lộ vị trí Stalker cho cả đội.',groups:['twrwt','rowwr','twrtw','rrwow','ttwrwr','otwwlr','rwlwt','wrrtow'],interval:4.5,doors:7,uv:true},
-  {name:'Vườn nhiễm bệnh',tip:'Bật UV rồi ưu tiên Screamer. Đừng để Stalker áp sát từ phía sau.',groups:['htwlw','olwwr','rwrth','trwlr','hwlww','wltorr','twrrw','wwlht','lwrrtw'],interval:4.35,doors:8,uv:true},
-  {name:'Đầu đàn',tip:'Né ngang vệt tím. Khi còn nửa máu, Alpha lao hai lần liên tiếp.',groups:['tlwrw','arr','lsww','rwrtr','swrrw','ltwrr','twsww','lwtrr','rtwrw'],interval:5,doors:8,uv:true}
+  {name:'Bóng vô hình',tip:'Bước lên máy phát UV A và đứng yên 0,85 giây để hiện hình Stalker.',uv:true,groups:['tlrrw','wwwrw','rrlws','owwrw','rtwwr','rrwwo','wslwr','lwrwr'],interval:4.25,doors:5},
+  {name:'Hoa đêm',tip:'Bật UV để hoa mở cánh. Bắn vỡ ba lõi hổ phách trước khi chúng khép lại.',groups:['twrwt','rowwr','twrtw','rrwow','ttwrwr','otwwlr','rwlwt','wrrtow'],interval:4.5,doors:7,uv:true},
+  {name:'Quang dẫn',tip:'Mỗi người theo một vòng sáng. Dẫn cả hai tia tới thang nâng.',groups:['htwlw','olwwr','rwrth','trwlr','hwlww','wltorr','twrrw','wwlht','lwrrtw'],interval:4.35,doors:8,uv:true},
+  {name:'Lõi đầu đàn',tip:'Bật UV để hạ Alpha. Đưa lõi của nó tới thang nâng dẫn xuống HIVEMIND.',groups:['tlwrw','arr','lsww','rwrtr','swrrw','ltwrr','twsww','lwtrr','rtwrw'],interval:5,doors:8,uv:true}
 ].map(schedule);
 // In the last wave only the queen is required. Reinforcements are scheduled
 // by the three calls, never by elapsed time or a hidden kill quota.
@@ -113,10 +106,10 @@ const core={
   ])]
 };
 const coreWaves=[
-  {name:'Phá cửa',tip:'Giữ đường giữa. Khi Brute giơ tay, rời vòng cam hoặc nhảy tránh đòn.',groups:['wwrrwl','bwrwrw','rswrrw','owrwlw','rwrlww','rwlrsw','wworrr','rswwrl'],interval:4.55,doors:6},
-  {name:'Lò ấp',tip:'Né sang sườn Butcher. Ưu tiên Screamer và tránh để Bloater áp sát.',groups:['rwwrh','krwwr','wlorw','rswrr','howwl','lrwwr','wwrro','swrrw','hwlww','wrrls'],interval:4.1,doors:8},
-  {name:'Vành đai cuối',tip:'Bật đĩa UV để tìm Alpha. Cẩn thận cú lao thứ hai khi nó còn nửa máu.',groups:['twwrw','awwwl','rwwrr','wwlor','rtwwl','hrwwr','orwlr','wswrr','ttwlrr','rrwwlh'],interval:5.15,doors:8,uv:true},
-  {name:'The Hive',tip:'Bắn lõi vàng trên ngực. Né ngang đường lao đỏ, nhảy khi vòng dậm đất khép lại. Hạ The Hive để kết thúc.',groups:['q'],interval:0,doors:8,final:true}
+  {name:'Khóa đường viện binh',tip:'Giữ F để khóa hai cửa. Hộ vệ sẽ tràn vào từ cửa còn lại.',groups:['wwrrwl','bwrwrw','rswrrw','owrwlw','rwrlww','rwlrsw','wworrr','rswwrl'],interval:4.55,doors:6},
+  {name:'Cắt dây nuôi',tip:'Dụ Butcher chém trúng hai dây. Nếu nó chết, nhặt đao và tự cắt.',groups:['rwwrh','krwwr','wlorw','rswrr','howwl','lrwwr','wwrro','swrrw','hwlww','wrrls'],interval:4.1,doors:8},
+  {name:'Đảo chiều UV',tip:'Bật UV rồi bắn hai khóa đỏ trên mỗi trụ. Hạ Alpha trong lúc UV sáng.',groups:['twwrw','awwwl','rwwrr','wwlor','rtwwl','hrwwr','orwlr','wswrr','ttwlrr','rrwwlh'],interval:5.15,doors:8,uv:true},
+  {name:'The Hive',tip:'Dụ The Hive lao vào trụ tím. Bắn lõi vàng để ngắt tiếng gọi đàn.',groups:['q'],interval:0,doors:8,final:true}
 ].map(schedule);
 const last=coreWaves.at(-1);
 const guards=hivePhases.map(p=>p.guards).join('');
@@ -138,8 +131,14 @@ function reinforce(groups,factor){
   });
 }
 export function wavePlan(wave,level){
-  const groups=reinforce(wave.groups,level.count);
-  const plan={...wave,groups,total:groups.join('').length,interval:wave.interval*level.interval};
+  const interval=wave.interval*level.interval;
+  const formation=wave.beaconPack?beaconPacks(interval,Math.round(wave.beaconPack*level.count)):
+    {interval,groups:reinforce(wave.groups,level.count)};
+  const plan={...wave,...formation,total:formation.groups.join('').length};
+  // Keep live limits separate from the scheduled headcount.
+  const dock=waves.includes(wave);
+  plan.liveLimit=dock?({hard:14,nightmare:18}[level.id]??12):12;
+  plan.spawnSpacing=dock?({hard:.32,nightmare:.24}[level.id]??.38):.38;
   if(wave.final){
     plan.guards=reinforce(hivePhases.map(p=>p.guards),level.count);
     plan.maxAdds=plan.guards.join('').length;
@@ -147,17 +146,17 @@ export function wavePlan(wave,level){
   return plan;
 }
 export const stages=[
-  {id:1,waveBonus:150,entryBonus:0,name:'DOCK 07',layout,gates,waves,boss:'brute',verdict:'Đã giữ được bến'},
-  {id:2,waveBonus:200,entryBonus:1500,name:'STATION',layout:station,gates:[[0,-23],[-15,0],[15,0],[0,23],[-15,-21],[15,21]],
-    waves:metroWaves,boss:'butcher',verdict:'Đã giải phóng nhà ga'},
-  {id:3,waveBonus:300,entryBonus:2500,name:'GREENHOUSE',layout:glasshouse,gates:[[0,-21],[-21,-8],[21,-8],[-21,9],[21,9],[-10,21],[10,21],[0,21]],
-    waves:gardenWaves,boss:'alpha',verdict:'Đã kiểm soát nhà kính'},
-  {id:4,waveBonus:400,entryBonus:4000,name:'HIVEMIND',layout:core,gates:[[0,-22],[-23,-9],[23,-9],[-23,11],[23,11],[0,23],[-11,-23],[11,-23]],
+  {id:1,exitScore:'outbreak-dock.mp3',waveBonus:150,entryBonus:0,name:'DOCK 07',layout,gates,waves,boss:'brute',verdict:'Đã rời DOCK 07'},
+  {id:2,exitScore:'outbreak-station.mp3',waveBonus:200,entryBonus:1500,name:'STATION',layout:stationPlans[0],gates:stationGates[0],
+    waves:metroWaves,boss:'butcher',verdict:'Đã lên tàu đi GREENHOUSE'},
+  {id:3,exitScore:'outbreak-greenhouse.mp3',waveBonus:300,entryBonus:2500,name:'GREENHOUSE',layout:glasshouse,gates:[[0,-21],[-21,-8],[21,-8],[-21,9],[21,9],[-10,21],[10,21],[0,21]],
+    waves:gardenWaves,filmModels:['hive'],boss:'alpha',verdict:'Đã mở đường xuống HIVEMIND'},
+  {id:4,exitScore:'outbreak-victory.mp3',waveBonus:400,entryBonus:4000,name:'HIVEMIND',layout:core,gates:[[0,-22],[-23,-9],[23,-9],[-23,11],[23,11],[0,23],[-11,-23],[11,-23]],
     waves:coreWaves,boss:'hive',verdict:'Đã tiêu diệt The Hive'}
 ];
 for(const stage of stages){
   stage.enemies=[...new Set(stage.waves.flatMap(w=>w.threats))];
-  stage.models=[...new Set(stage.enemies.map(id=>types[id].model||id))];
+  stage.models=[...new Set([...stage.enemies.map(id=>types[id].model||id),...(stage.filmModels??[])])];
   stage.total=stage.waves.reduce((n,w)=>n+w.total,0);
 }
 

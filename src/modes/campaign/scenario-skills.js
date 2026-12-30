@@ -1,3 +1,5 @@
+import {acidAt,travelTime} from './infected-acid.js';
+import {concealed} from './scenario-hunters.js';
 // PvE shares the standard casting, projectile, cover and device simulation.
 import {agents,keys,full,startKit} from '../../agents/agents.js';
 import {createSkills,kindOf,satchelReady} from '../../agents/skills.js';
@@ -109,7 +111,7 @@ export function squadSkills(s,units,layout,event,hit){
       return;
     }
     if(k.wait>0||p.loading||p.casting||handsBusy(p)||k.channel||k.dash||k.pulling||k.stun||k.flash||k.suppressed)return;
-    const goal=target||s.mobs.find(z=>z.hp&&z.kit.reveal)||{x:0,z:-15};
+    const goal=target||s.mobs.find(z=>z.hp&&!concealed(z)&&z.kit.reveal)||{x:0,z:-15};
     const yaw=face(p,goal),d=distance(p,goal),down=-Math.atan2(1.6,Math.max(1,d));
     const use=(key,pitch=down,at=goal,a=yaw)=>equipBot(p,key,a,pitch,at);
     const owned=kind=>skills.owned(p,kind);
@@ -179,8 +181,8 @@ export function squadSkills(s,units,layout,event,hit){
     }
   }
   function intercept(a){
-    if(a.age>.78)return false;
-    const t=a.age/.78,at=new Vector3(a.sx+(a.x-a.sx)*t,1.4*(1-t)+5*t*(1-t),a.sz+(a.z-a.sz)*t);
+    if(a.contact||a.age>=travelTime)return false;
+    const at=a.point?.clone()??acidAt(a,a.age);
     if(skills.separated({x:a.sx,z:a.sz},at))return true;
     const {Q}=wardenSpec;
     for(const o of skills.objects){
@@ -192,5 +194,5 @@ export function squadSkills(s,units,layout,event,hit){
     }
     return false;
   }
-  return Object.assign(skills,{useBot,equipGrenade,advance,intercept,cancelBot});
+  return Object.assign(skills,{useBot,equipGrenade,advance,intercept,cancelBot,hasSurface:box=>walls.includes(box)});
 }

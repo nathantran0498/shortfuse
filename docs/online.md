@@ -6,7 +6,30 @@ Game chạy trên GitHub Pages. Firebase Authentication xác thực email hoặc
 
 ## Cập nhật từ bản đã có Shortfuse ID
 
-Mở Worker hiện có → **Edit code** → thay toàn bộ bằng `worker.js` mới → **Deploy**. Giữ nguyên binding `DB` và ba biến. Đặt `ALLOW_GUEST_IMPORT` bằng `true` để cho phép người chơi liên kết hồ sơ lúc đăng nhập lần đầu. Mở `/health` và kiểm tra `"careerVersion":1` trước khi phát hành web. Dữ liệu XP, mùa và thống kê nằm trong cột snapshot hiện có. Không cần chạy lại SQL hoặc tạo lại D1. Nên phát hành Worker và web trong cùng đợt vì bản cũ dùng mã mùa theo quý.
+1. Trên **D1 → shortfuse → Console**, chạy `schema.sql` trong gói mới. Nếu dùng migrations, áp dụng lần lượt `worker/migrations/0002_sessions.sql` và `worker/migrations/0003_gift_timer.sql`. Các lệnh chỉ thêm bảng và chỉ mục còn thiếu. Giữ nguyên dữ liệu trong `players`.
+2. Giữ binding `DB` và ba biến hiện có. Phát hành `worker.js` cùng đợt với web. Worker mới yêu cầu mã phiên nên các tab chạy bản cũ cần tải lại. Kiểm tra `/health` trả về `"sessions":1` và `"autoGifts":1`.
+3. Trong **Settings → Triggers → Cron Triggers**, đặt lịch duy nhất thành `* * * * *` để kiểm tra hạn mở hòm mỗi phút. Nếu triển khai bằng Wrangler, dùng mục `triggers` trong `wrangler.example.jsonc`. Không tạo lịch thứ hai.
+4. Thử đăng nhập ở hai tab. Tab thứ hai phải báo tài khoản đang trực tuyến. Tải lại tab gốc, chọn **Kết nối lại** và kiểm tra tỉ số. Khi hoàn thành hoặc bỏ trận, tải lại để kiểm tra lời nhắc đã biến mất.
+
+### Phiên đăng nhập và trận dở
+
+Sau xác thực Firebase, trình duyệt gọi `POST /v1/session` để giữ chỗ cho UID. Web Locks chặn tab sao chép cùng mã. Worker kiểm tra quyền giữ chỗ cả khi đọc lẫn khi ghi. Trình duyệt gia hạn khoảng 45 giây một lần. Đăng xuất gọi `DELETE /v1/session`. Nếu đóng đột ngột, thiết bị khác có thể phải chờ tối đa 90 giây. Mã 423 báo tài khoản đang trực tuyến. Mã 428 thường do mở web cũ.
+
+Mỗi UID giữ một lượt dở trong tối đa 3 giờ kể từ hoạt động chơi gần nhất. Mở sảnh hoặc gia hạn đăng nhập không gia hạn trận. Lượt hết hạn bị từ chối ngay, dọn khi truy cập hoặc khi Cron chạy. Hoàn tất, thua hoặc chủ động bỏ trận sẽ đóng lượt. Thoát để quay lại sau không được tính là chiến thắng. Hết hạn hoặc bỏ trận không cộng kết quả, RR, XP trận, xu trận hay hòm. Các thành tích và nhiệm vụ đã ghi vẫn còn.
+
+| Chế độ | Khi kết nối lại |
+|---|---|
+| OUTBREAK | Mở shop đầu đợt bị ngắt hoặc chọn thẻ khi vừa qua màn. Giữ các nâng cấp, vật phẩm và thống kê của cả đội. |
+| Đặt bom, Xếp hạng | Vào đầu ván hiện tại. Giữ bản đồ, đội hình, phe, kinh tế, chiêu cuối và kết quả các ván đã xong. |
+| TDM | Cả hai đội về nhà trong phase đã lưu. Giữ tổng điểm, điểm phase, thống kê và điểm chiêu cuối. Gộp các thay đổi trong khoảng 12 giây và cố ghi ngay khi ẩn trang hoặc chuyển phase. |
+
+Các màn thử riêng, sân tập và lượt tập một mình không thay thế trận chính thức. Checkpoint chỉ lưu dữ liệu cần thiết để dựng lại trận. Không lưu từng khung hình, vị trí từng viên đạn, hiệu ứng hoặc trạng thái AI đang xử lý. Khi mất liên lạc quá thời hạn giữ chỗ đăng nhập, người chơi phải xác thực lại phiên để tiếp tục.
+
+### Hòm quà OUTBREAK khi mất mạng
+
+- Game ghi xu và XP trên máy ngay khi vượt đợt 16, trước phim kết thúc. Khi chưa có mạng, giữ dữ liệu trình duyệt và đăng nhập lại bằng tài khoản cũ trên cùng trình duyệt để gửi kết quả.
+- Mỗi chiến thắng có 3 giờ để tự chọn một trong năm hòm, tính từ khi thắng. Hết hạn, Worker tự chọn ngẫu nhiên một hòm theo bảng tỷ lệ của độ khó tương ứng. Tác vụ định kỳ xử lý tối đa 20 tài khoản mỗi phút. Khi có truy cập, Worker kiểm tra ngay cả khi lịch chưa chạy. Nếu máy chủ nhận kết quả lần đầu sau hạn, phần thưởng và quà tự mở được ghi cùng lần đồng bộ. Xem lại trong **Chiến dịch → Xem quà tự mở**.
+- Phiên dở hết hạn vẫn bị xóa. Máy chủ giữ một bản ghi đối chiếu nhỏ cho lượt gần nhất gồm mã lượt, độ khó, số đợt đã xác nhận và hạn. Bản ghi này chỉ dùng để xử lý kết quả đã hoàn thành gửi muộn, không cho kết nối lại hay tự động cộng thưởng khi chưa có kết quả. Mỗi khi người chơi dùng đồ hoặc hồi máu trong 5 giây chờ, game cập nhật checkpoint khi rời trang hoặc sang shop nếu trạng thái đã thay đổi.
 
 ## 1. Firebase Authentication
 
@@ -37,7 +60,7 @@ Mở Worker hiện có → **Edit code** → thay toàn bộ bằng `worker.js` 
 | ALLOWED_ORIGINS | https://nathantran0498.github.io |
 | ALLOW_GUEST_IMPORT | true cho phép liên kết bản lưu từ trình duyệt hoặc tệp JSON cũ một lần khi tạo hồ sơ. false chỉ cho tạo mới |
 
-5. Lấy URL chính thức của Worker ở **Settings → Domains & Routes**. Mở URL đó kèm `/health`. Kết quả phải có `"ok":true` và đúng projectId. Mở `/v1/save` trực tiếp sẽ báo lỗi 401 vì chưa đăng nhập. Khi điền workerURL chỉ dùng tên miền đầy đủ bắt đầu bằng https, bỏ /health và /v1/save.
+5. Cấu hình một Cron Trigger với lịch `* * * * *` để dọn phiên đã hết hạn và xử lý hòm đến hạn. Lấy URL chính thức của Worker ở **Settings → Domains & Routes**. Mở URL đó kèm `/health`. Kết quả phải có `"ok":true` và đúng projectId. Mở `/v1/save` trực tiếp sẽ báo lỗi 401 vì chưa đăng nhập. Khi điền workerURL chỉ dùng tên miền đầy đủ bắt đầu bằng https, bỏ /health và /v1/save.
 
 Biến ALLOWED_ORIGINS chỉ chứa phần giao thức và tên miền, không có dấu / ở cuối. Nếu cần thêm môi trường thử, phân cách bằng dấu phẩy. Dùng dự án và D1 riêng cho dữ liệu thử nghiệm. CORS giới hạn trình duyệt, quyền đọc và ghi từng hồ sơ dựa trên UID đã xác thực.
 
@@ -65,9 +88,9 @@ Mã game cần có bản cập nhật Shortfuse ID trên nhánh main. Có thể 
 
 ## Giới hạn và vận hành
 
-- Game đồng bộ tên, cài đặt, ví xu, skin, nhiệm vụ, rank, Elo, 10 bảng điểm gần nhất và thành tích OUTBREAK. OUTBREAK ghi đợt cao nhất cùng số lần hoàn thành theo độ khó. Mỗi lượt chơi mới vẫn bắt đầu từ DOCK 07.
+- Game đồng bộ tên, cài đặt, ví xu, skin, nhiệm vụ, rank, Elo, 10 bảng điểm gần nhất và thành tích OUTBREAK. OUTBREAK ghi đợt cao nhất cùng số lần hoàn thành theo độ khó. Lượt mới bắt đầu từ DOCK 07, lượt đang dở có thể tiếp tục từ checkpoint.
 - Sau lần đăng ký đầu tiên, Worker nhận thao tác, tính giá mua, xu, điểm rank và kiểm tra phiên bản. Kết quả giao tranh do trình duyệt mô phỏng nên hệ thống chưa thể xác minh độc lập mọi trận. Dữ liệu đầu vào cũ có thể đã được người dùng sửa. Worker kiểm tra định dạng, chỉ lấy dữ liệu hợp lệ, tính lại XP từ các trận còn lưu và bỏ qua các trường XP, quyền sở hữu avatar và khung tự khai. Nên đặt ALLOW_GUEST_IMPORT thành false sau giai đoạn chuyển dữ liệu hoặc ngay từ đầu nếu cần cạnh tranh công bằng. Nên cấu hình giới hạn tần suất và sao lưu D1 định kỳ khi mở công khai.
-- Worker chỉ lưu UID, bản ghi game, phiên bản, mã đồng bộ gần nhất và thời điểm lưu. Firebase quản lý thông tin đăng nhập. Đăng xuất không xóa tài khoản hoặc hồ sơ D1. Khi xóa hẳn tài khoản cần xử lý cả hai dịch vụ.
+- Worker lưu thêm mã phiên tạm và thời điểm hết hạn theo UID bên cạnh hồ sơ, phiên bản và mã đồng bộ. Firebase quản lý thông tin đăng nhập. Đăng xuất không xóa tài khoản hoặc hồ sơ D1. Khi xóa hẳn tài khoản cần xử lý cả hai dịch vụ.
 - Gói miễn phí có hạn mức. Theo dõi [Firebase Auth](https://firebase.google.com/docs/auth/limits), [Workers](https://developers.cloudflare.com/workers/platform/pricing/) và [D1](https://developers.cloudflare.com/d1/platform/pricing/).
 - Khi thay đổi quy tắc thưởng, rank, nhiệm vụ hoặc danh mục skin, đóng gói và cập nhật Worker cùng phiên bản game.
 

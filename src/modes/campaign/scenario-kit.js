@@ -16,6 +16,16 @@ export function upgrade(p,id,delta=1){
   if(id==='health'){p.maxHP+=30*delta;p.hp+=30*delta;}
 }
 
+// The IDs are also used by the checkpoint whitelist. Keep them stable.
+export const trait={gunner:59,medic:60,demolition:61,assassin:62,ghost:63,frenzy:64,magic:65};
+export const lastCardId=Math.max(...Object.values(trait));
+export const hasTrait=(p,id)=>!!p.cards?.some(c=>c.id===id);
+export function supplyLimit(p,id){
+  if(id==='grenade'&&hasTrait(p,trait.demolition))return 2;
+  return shopItems[id]?.prices?.length??shopItems[id]?.capacity??0;
+}
+export const pistolScale=(p,slot)=>slot===2&&hasTrait(p,trait.frenzy) ? .6 : 1;
+
 // Each bot plans one permanent upgrade per shop, then spends spare cash on supplies.
 const plans=[
   ['damage','rapid','magazine','fire','health','blast'],
@@ -45,7 +55,7 @@ export function equipBots(s){
     p.lastShop=wave;
     const buyItem=(id,reserve=0)=>{
       const cost=shopItems[id].price;
-      if(p.cash-cost<reserve||p[id]>=shopItems[id].capacity)return;
+      if(p.cash-cost<reserve||p[id]>=supplyLimit(p,id))return;
       p[id]++;p.cash-=cost;
     };
     // Don't give up the last medkit to pay for an upgrade at low HP.
@@ -58,8 +68,9 @@ export function equipBots(s){
     const reserve=!next||w.final?0:Math.max(0,next.price-(invested?nextBonus:0));
     const injured=p.hp<=p.maxHP*.73||p.maxHP-p.hp>=60;
     if(injured&&!p.med)buyItem('med',reserve);
-    if(horde&&!p.grenade)buyItem('grenade',reserve);
+    if(horde)buyItem('grenade',reserve);
     if(!p.med||((w.final||injured)&&p.med<2))buyItem('med',reserve);
+    if(horde&&p.grenade===1&&hasTrait(p,trait.demolition))buyItem('grenade',reserve);
     // After stocking up for The Hive there's no later shop to save for.
     if(w.final){
       for(let extra=nextUpgrade(p,p.cash);extra;extra=nextUpgrade(p,p.cash))invest(p,extra);

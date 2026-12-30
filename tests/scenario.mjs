@@ -1,3 +1,4 @@
+import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {kindOf} from '../src/agents/skills.js';
@@ -95,6 +96,7 @@ test('Play all waves, keep upgrades, count one bounty per kill, empty wave entit
   for(let i=0;i<4;i++){
     assert.equal(s.wave,i);assert(s.start());assert.equal(s.damage,1);
     for(let frame=0;frame<60*120&&s.phase==='wave';frame++){
+      operateDock(s);
       if(frame%13===0&&s.me.hp){
         const z=s.mobs.filter(z=>z.hp&&s.arena.open(s.me,z)).sort((a,b)=>distance(a,s.me)-distance(b,s.me))[0];
         if(z){
@@ -212,6 +214,7 @@ test('Upgrades have independent price ladders, exact undo and no cross-wave refu
   s.me.cash=1249;assert(s.buy('health'));assert(!s.buy('health'));assert.equal(s.cash,749);
   assert(s.start());
   while(s.phase==='wave'&&s.clock<60){
+    operateDock(s);
     for(const z of s.mobs)if(z.hp)s.hit(z,s.me,1000);
     s.tick(1/60);
   }
@@ -251,6 +254,7 @@ test('Regular charges refill after 20 seconds. Ultimate points carry across wave
   me.kit.X=8;assert(skills.cast(me,'X',0,0,false,{x:0,z:-3}));assert.equal(me.kit.X,0);
   let before;
   while(s.phase==='wave'&&s.clock<60){
+    operateDock(s);
     for(const z of s.mobs)if(z.hp)s.hit(z,s.bots[0],500);
     before=me.kit.X;s.tick(1/60);
   }
@@ -313,6 +317,7 @@ test('Five regular kills or one boss grant a personal point. A boss does not spe
   for(const p of s.bots)p.kit.wait=p.fireIn=999;
   let regular=0,boss=0;
   while(s.phase==='wave'&&s.clock<70){
+    operateDock(s);
     for(const z of s.mobs)if(z.hp){
       if(types[z.type].boss){
         assert.equal(regular,4);assert.equal(s.me.kit.X,3);

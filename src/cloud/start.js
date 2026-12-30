@@ -1,3 +1,5 @@
+import {offerReconnect} from '../ui/reconnect.js';
+import {ensureSession,blockSession} from './session.js';
 import {uid,accountKey,activeUser} from './storage.js';
 import {configured} from './config.js';
 import {firebase,startSync,status,disconnect,releaseProfile} from './sync.js';
@@ -51,9 +53,10 @@ async function launch(){
     releaseProfile();
     return home();
   }
-  await user.getIdToken();
+  await ensureSession(user);
   if(mode)matchNotice();
   await startSync();
+  if(status==='online')return;
   if(status==='auth'||status==='forbidden'){
     await disconnect();
     return home();
@@ -69,8 +72,10 @@ async function launch(){
     setupAccount(user);
     await import('../ui/lobby.js');
     boot.hidden=true;
+    await offerReconnect(mode);
     return;
   }
+  if(await offerReconnect(mode))return;
   document.body.inert=false;
   switch(mode){
     case 'range':return import('../modes/range/game.js');
@@ -80,6 +85,7 @@ async function launch(){
   }
 }
 launch().catch(error=>{
+  if(error.message==='online')return blockSession('online');
   console.error('Shortfuse ID',error.code||error.name);
   if(mode)return home();
   boot.hidden=false;

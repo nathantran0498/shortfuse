@@ -1,3 +1,4 @@
+import {reconnect} from '../../cloud/checkpoints.js';
 import {difficulties,stages} from './scenario-stages.js';
 import {campaignRoute,outbreakURL} from './scenario-route.js';
 
@@ -6,8 +7,8 @@ const waves=stages.reduce((sum,stage)=>sum+stage.waves.length,0);
 const summary='Tổ đội 4 người · '+stages.length+' bản đồ · '+waves+' đợt';
 
 const lore=[
-  'Ca trực ở bến số 07 kết thúc khi một thùng hàng lạnh bật mở từ bên trong. Đoạn ghi âm cuối cùng chỉ còn tiếng chân đuổi theo đoàn tàu sơ tán.',
-  'Chuyến tàu sơ tán về ga với các toa trống. Đội kỹ thuật đã đóng điện đường ray để giữ thứ bám dưới gầm tàu ở lại sân ga.',
+  'Ca trực ở bến số 07 kết thúc khi một thùng hàng lạnh bật mở từ bên trong. Chuyến tàu sơ tán đã rời ga. Ngoài khơi, một chiếc thuyền vẫn chờ đèn dẫn đường để quay vào đón những người còn lại.',
+  'Dưới bến thuyền là một nhà ga đã cắt điện. Giữa tiếng rè của loa phóng thanh, một giọng nói vẫn lặp lại số hiệu chuyến tàu cuối cùng đi GREENHOUSE. Thẻ của người trực ca còn nằm trên quầy vé.',
   'Trong nhà kính, những luống cây đã đâm rễ xuyên qua sàn thép. Dưới ánh đèn cực tím, người ta mới thấy các bộ rễ đều đập cùng một nhịp.',
   'Sâu dưới nhà kính là nơi mọi rễ cây hội tụ. Mỗi lần The Hive cựa mình, cả bầy ngoài bến cảng lại đồng loạt quay đầu.'
 ];
@@ -48,6 +49,7 @@ const route=campaignRoute(location.search);
 if(route.screen==='draft'){
   try{
     const {deploy}=await import('./scenario.js');
+    if(reconnect)Object.assign(route,{entry:stages[reconnect.stage-1],checkpoint:reconnect});
     await deploy(route);
   }catch(error){
     console.error(error);

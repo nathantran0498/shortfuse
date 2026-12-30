@@ -114,8 +114,8 @@ export function createWeaponPanel(panel) {
     }
     const status=p.motion.reloading?'Đang nạp':p.bolt?'Lên đạn':'';
     const action=slot===4?'Giữ '+keyLabel('Digit4')+' đặt · '+keyLabel('KeyG')+' thả':({Stab:axe?'Bổ mạnh':'Đâm mạnh',Slash:'Chém nhẹ',KnifeDraw:axe?'Rút rìu':'Rút dao'}[p.motion.active]||'Sẵn sàng');
-    write(el('mag'),gun?item.ammo:'');
-    write(el('reserve'),gun?(status||' / '+(item.reserve===Infinity?'∞':item.reserve)):action);
+    write(el('mag'),gun?(item.infinite?'∞':item.ammo):'');
+    write(el('reserve'),item?.infinite?'':gun?(status||' / '+(item.reserve===Infinity?'∞':item.reserve)):action);
     panel.classList.toggle('loading',!!status);
     panel.classList.toggle('low',!!gun && item.ammo<=size*.25);
     panel.style.setProperty('--fill',(gun?item.ammo/size:1)*100+'%');

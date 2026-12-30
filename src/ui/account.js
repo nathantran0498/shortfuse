@@ -1,3 +1,4 @@
+import {closeSession,onlineMessage} from '../cloud/session.js';
 import {uid,readCache} from '../cloud/storage.js';
 import {activate,disconnect,firebase,request,status,sync,takeRemote} from '../cloud/sync.js';
 import {cleanName,savedName,renameProfile} from './profile.js';
@@ -5,6 +6,7 @@ import {browserProfile,fileProfile} from '../cloud/migration.js';
 import {progress} from '../core/campaign-progress.js';
 
 const messages={
+  online:onlineMessage,
   'auth/invalid-credential':'Kiểm tra lại email và mật khẩu.',
   'auth/invalid-email':'Địa chỉ email chưa hợp lệ.',
   'auth/email-already-in-use':'Email đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.',
@@ -177,7 +179,7 @@ export function setupAccount(session){
   el('googleLogin').onclick=()=>run(async()=>connect(await (await firebase()).google()));
   el('verified').onclick=()=>run(async()=>connect(await (await firebase()).recheck()));
   el('sendAgain').onclick=()=>run(async()=>{await (await firebase()).resend();feedback('Đã gửi lại email xác minh.');});
-  el('switchEmail').onclick=()=>run(async()=>{await (await firebase()).logout();signin();});
+  el('switchEmail').onclick=()=>run(async()=>{await closeSession();await (await firebase()).logout();signin();});
   el('retryLogin').onclick=()=>run(()=>connect(user));
   el('chooseSave').onclick=sources;
   el('chooseNew').onclick=()=>{

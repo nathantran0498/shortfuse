@@ -1,3 +1,5 @@
+import {saveBoundary,flushRun} from '../../cloud/checkpoints.js';
+import {campaignSnapshot} from './scenario-checkpoint.js';
 import {campaignXP} from '../../core/career.js';
 import {xpEntries} from '../../core/career-account.js';
 import {campaignKey,progress,advanceProgress} from '../../core/campaign-progress.js';
@@ -6,6 +8,7 @@ import {readWallet,validateWallet,walletKey} from '../../weapons/skin-choice.js'
 
 const bonuses=[25,15,10];
 const paid=new WeakMap();
+const intermissions=new WeakMap();
 
 // Party order drives spawns and controls. Sort a copy for both Tab and payout.
 export function rankSquad(party){
@@ -16,8 +19,28 @@ export function campaignReward(damage,place){
   const base=Math.round(damage/100),bonus=bonuses[place-1]??0;
   return {place,damage,base,bonus,total:base+bonus};
 }
-export function beginScenario(s){
-  if(s.campaignStart===1)commit([],{type:'campaignStart',level:s.difficulty.id});
+export function saveScenario(s,cleared=false){
+  if(!s.runId||paid.has(s))return;
+  const snapshot=campaignSnapshot(s,cleared);
+  const {wave,level,id:runId}=snapshot;
+  const events=[];
+  if(!s.registered){
+    s.registered=true;
+    events.push({type:'campaignStart',level,runId,at:Date.now()});
+  }
+  if(cleared)events.push({type:'wave',level,runId,wave,at:Date.now()});
+  if(cleared&&s.cleared<s.stage.waves.length)intermissions.set(s,JSON.stringify(snapshot.party));
+  else intermissions.delete(s);
+  saveBoundary(s,snapshot,events,cleared?()=>[[campaignKey,JSON.stringify(advanceProgress(progress(),level,wave))]]:null);
+}
+// Keep the initial clear safe even if the tab closes during the countdown.
+// Replace just its snapshot before the wave bonus and bot purchases happen.
+export function saveIntermission(s){
+  if(!intermissions.has(s)||paid.has(s))return;
+  const snapshot=campaignSnapshot(s,true),party=JSON.stringify(snapshot.party);
+  if(intermissions.get(s)===party)return;
+  saveBoundary(s,snapshot);
+  intermissions.set(s,party);
 }
 export function settleScenario(s){
   // Only nextStage() can advance a campaign, and only after clearing each map.
@@ -29,10 +52,12 @@ export function settleScenario(s){
   const stages=lost?s.stage.id-1:4,damage=s.me.damage;
   const xp=campaignXP(damage,place,stages);
   const reward=lost?{lost,place,damage,stages,xp}:campaignReward(damage,place);
+  s.finishedAt??=Date.now();
   try{
+    flushRun(s);
     const level=s.difficulty?.id??'normal';
     if(lost){
-      commit(xpEntries(xp),{type:'campaignLoss',level,place,damage,wave:stages*4+s.cleared});
+      commit(xpEntries(xp),{type:'campaignLoss',runId:s.runId,level,place,damage,wave:stages*4+s.cleared,time:s.finishedAt});
       paid.set(s,reward);
       return reward;
     }
@@ -40,7 +65,7 @@ export function settleScenario(s){
     wallet.coins+=reward.total;
     const outbreak=advanceProgress(progress(),level,16,true);
     commit([...xpEntries(xp),[walletKey,JSON.stringify(validateWallet(wallet))],[campaignKey,JSON.stringify(outbreak)]],
-      {type:'campaign',level,place,damage:s.me.damage,time:Date.now()});
+      {type:'campaign',runId:s.runId,level,place,damage:s.me.damage,time:s.finishedAt});
     reward.balance=wallet.coins;
     paid.set(s,reward);
   }catch{

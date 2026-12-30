@@ -20,6 +20,12 @@ export function roundCall(scores,target=winTarget) {
 // Both sites start at z=13 on the long lanes. Leave defenders ~2 m in front.
 export const gates=[10.85,-23];
 
+export function roundSide(startTeam,round,ranked,scores){
+  const overtime=ranked&&scores.every(n=>n>=8);
+  const flipped=round>=(ranked?7:switchRound)&&(!overtime||round%2===0);
+  return flipped?1-startTeam:startTeam;
+}
+
 export class DefuseMatch {
   constructor(ranked=false) {
     this.ranked=ranked;
@@ -34,8 +40,7 @@ export class DefuseMatch {
   }
   // Players retain their squad identity while the HUD indexes scores by side.
   sideFor(startTeam) {
-    const flipped=this.round>=this.switchRound && (!this.overtime || this.round%2===0);
-    return flipped?1-startTeam:startTeam;
+    return roundSide(startTeam,this.round,this.ranked,this.score);
   }
   get buying() {return this.phase==='buy';}
   get call() {return roundCall(this.score,this.winTarget);}

@@ -1,3 +1,4 @@
+import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
@@ -78,6 +79,7 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
       for(const wave of s.stage.waves){
         assert(s.start());
         while(s.phase==='wave'&&s.clock<100){
+          operateDock(s);
           for(const z of s.mobs)if(z.hp)s.hit(z,s.me,100000);
           s.tick(1/30);
         }
@@ -88,7 +90,7 @@ test('All 16 waves retain the level, roster size, bounties and payout rules acro
       if(s.destination)assert.equal(settleScenario(s),null);
     }while(s.nextStage());
     assert.equal(cleared,16);
-    assert.equal(s.kills,{normal:566,hard:677,nightmare:850}[level.id]);
+    assert.equal(s.kills,{normal:577,hard:697,nightmare:884}[level.id]);
     assert.equal(settleScenario(s).total,Math.round(s.me.damage/100)+25);
     return {time:s.time,hiveHP,cash:s.cash};
   });
@@ -139,7 +141,9 @@ test('Only ordinary enemies are reinforced. All stage waves and Hive calls use t
         const bosses=letters=>letters.join('').replace(/[^bkaq]/g,'');
         const fixed=bosses(w.groups);
         assert.equal(bosses(plan.groups),fixed);
-        assert.equal(plan.total,Math.round((w.total-fixed.length)*count)+fixed.length);
+        const ordinary=w.beaconPack?Math.round(4*count)*(1+Math.ceil(60/plan.interval)):
+          Math.round((w.total-fixed.length)*count);
+        assert.equal(plan.total,ordinary+fixed.length);
         assert.equal(plan.interval,w.interval*interval);
         if(w.final){
           assert.equal(plan.maxAdds,guards);
@@ -185,6 +189,7 @@ test('A clear stays playable for five seconds at every difficulty, then pays onc
     const s=scenario('Scout',kind=>events.push(kind),()=>.5,null,stages[0],id);
     s.start();
     while(!s.intermission&&s.clock<50){
+      operateDock(s);
       for(const z of s.mobs)if(z.hp)s.hit(z,s.me,9999);
       s.tick(1/30);
     }

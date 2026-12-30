@@ -1,3 +1,4 @@
+import {roundSide} from '../modes/pvp/rounds.js';
 import {mapArt} from './map-art.js';
 import {keyLabel} from '../core/controls.js';
 import {rolePaths} from './agent-symbols.js';
@@ -94,7 +95,7 @@ function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
   };
 }
 
-export function chooseRoster(name,defuse,solo,audio,coop=null) {
+export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
   const size=coop?.size??teamSize(defuse);
   const oneSide=solo||!!coop;
   const copy=(h,k)=>coop?coop.description(h,k):skill(h,k,defuse);
@@ -106,6 +107,15 @@ export function chooseRoster(name,defuse,solo,audio,coop=null) {
   if(coop)view.classList.add('coop');
   view.style.setProperty('--map-art',mapArt(background));
   document.body.append(view);
+  if(checkpoint){
+    const team=checkpoint.party[0].team??0;
+    const sides=[checkpoint.party.filter(p=>(p.team??0)===team),checkpoint.party.filter(p=>(p.team??0)!==team)];
+    const names=sides.flat().map(p=>p.name),picks=sides.map(players=>players.map(p=>p.hero));
+    const side=defuse?roundSide(team,checkpoint.round,checkpoint.mode==='ranked',checkpoint.score):team;
+    const loading=loadingScreen(view,{names,picks,team:side,defuse,mode:'Đang kết nối lại · '+mode,map});
+    loading.progress(1,'Đang khôi phục trận đấu');
+    return Promise.resolve({team,names,picks,...loading});
+  }
   const names=[name,...(solo?[]:nextBots(name,(oneSide?size:2*size)-1))];
   const picks=[[],[]];
   let selected=null,locked=false;

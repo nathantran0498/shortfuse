@@ -24,12 +24,18 @@ export function expiryDate(expiry){
     day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'
   })+' (GMT+7)';
 }
-// One counter pair per difficulty keeps unopened claims compact even after years of play.
-export function issueGift(career,level){
+export const giftWindow=3*60*60*1000;
+// Only unopened, timed draws need a deadline. Older accounts can still have
+// untimed draws. Spend the earliest deadline first within each difficulty.
+export function issueGift(career,level,finishedAt=Date.now()){
   const gifts=career.gifts??={};
   const count=gifts[level]??={issued:0,opened:0};
   count.issued++;
+  const pending=gifts.pending??=[];
+  pending.push({level,due:finishedAt+giftWindow});
+  pending.sort((a,b)=>a.due-b.due);
 }
+export const giftDeadline=(gifts,level)=>gifts?.pending?.find(q=>q.level===level)?.due;
 export function giftCount(gifts,level){
   const count=gifts?.[level];
   return count?count.issued-count.opened:0;
@@ -103,6 +109,11 @@ export function openGift(career,wallet,{level,ticket,slot},roll,now=Date.now()){
     Object.assign(result,{days,until});
   }
   gifts[level].opened=ticket;
+  const index=gifts.pending?.findIndex(q=>q.level===level);
+  if(index>=0){
+    gifts.pending.splice(index,1);
+    if(!gifts.pending.length)delete gifts.pending;
+  }
   gifts.last=result;
   return result;
 }

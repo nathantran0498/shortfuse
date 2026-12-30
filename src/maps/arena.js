@@ -267,7 +267,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     const [x,z]=spawns[slot], side=team?-1:1;
     return {x:side*x,z:side*z};
   }
-  return {ground,ceiling,boxes,clear,open,next,move,separate,spawn,inBase,respectsBase,patrol,setGates,perchAt,dropPoint};
+  return {bounds,ground,ceiling,boxes,clear,open,next,move,separate,spawn,inBase,respectsBase,patrol,setGates,perchAt,dropPoint};
 }
 
 // Rebuild the visibility graph only when a temporary wall appears or falls.

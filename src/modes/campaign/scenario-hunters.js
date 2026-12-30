@@ -2,31 +2,30 @@ import {distance} from '../../maps/arena.js';
 import {uv,types,attacks} from './scenario-stages.js';
 
 export const hunter=z=>types[z.type]?.cloak;
-export function cloaked(z){
-  const k=z.kit;
-  return hunter(z)&&z.hp>0&&!z.action&&!z.exposed&&!k.reveal&&!k.suppressed&&!k.flash&&!k.stun&&!k.disarmed&&!k.jammed;
-}
-export function concealed(z,eye){
-  return cloaked(z)&&distance(z,eye)>4.5;
-}
+// An ability can mark a hunter but only the shared UV field gives it a body.
+// Read the live field so a newly spawned hunter obeys the same cutoff as the pack.
+export const concealed=z=>!!(hunter(z)&&z.hp>0&&!z.uvField?.active);
+export const onPad=(p,pad)=>p.hp>0&&p.height<.12&&distance(p,pad)<=uv.radius;
 
-// UV is a team action. A second player cannot speed up the capture and a
-// single pulse also exposes reinforcements that enter during those six seconds.
 export function scan(s,dt,event){
   const lamp=s.uv;
   if(!lamp)return;
   lamp.active=Math.max(0,lamp.active-dt);
   lamp.cooldown=Math.max(0,lamp.cooldown-dt);
   lamp.helper=null;
-  if(!lamp.cooldown){
+  // Move into position before the next pulse, but never bank charge while cooling.
+  if(lamp.cooldown<=4){
     const pad=uv.pads[lamp.index];
-    const inside=s.party.some(p=>p.hp&&p.height<.24&&distance(p,pad)<=uv.radius);
+    const teaching=s.garden?.tutorial&&s.me.hp;
+    const inside=!lamp.cooldown&&(teaching?onPad(s.me,pad):s.party.some(p=>onPad(p,pad)));
     lamp.progress=inside?Math.min(uv.charge,lamp.progress+dt):0;
-    if(lamp.progress>=uv.charge){
+    if(lamp.progress>=uv.charge-1e-8){
       lamp.progress=0;lamp.cooldown=uv.cycle;lamp.active=uv.expose;
-      lamp.index=1-lamp.index;event('scan',pad);
-    }else if(!inside&&s.mobs.some(z=>z.hp&&hunter(z))){
-      lamp.helper=s.bots.filter(p=>p.hp&&!p.remote&&!p.action&&distance(p,pad)<15)
+      lamp.index=1-lamp.index;
+      if(s.garden)s.garden.tutorial=false;
+      event('scan',pad);
+    }else if(!teaching&&!inside&&((s.garden?.needsLight||s.nest?.needsLight)&&s.clock>=1.6||s.mobs.some(concealed))){
+      lamp.helper=s.bots.filter(p=>p.hp&&!p.remote&&!p.action&&!p.kit.stun)
         .sort((a,b)=>distance(a,pad)-distance(b,pad))[0]||null;
     }
   }

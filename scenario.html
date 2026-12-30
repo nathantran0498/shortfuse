@@ -4,11 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shortfuse · Chọn chiến dịch</title>
 <link rel="icon" href="shortfuse.png"><link rel="stylesheet" href="./styles/fonts.css">
+<link rel="stylesheet" href="./styles/reconnect.css">
 <link rel="stylesheet" href="./styles/settings.css"><link rel="stylesheet" href="./styles/shop.css">
 <link rel="stylesheet" href="./styles/hud.css"><link rel="stylesheet" href="./styles/agents.css">
 <link rel="stylesheet" href="./styles/music.css"><link rel="stylesheet" href="./styles/draft.css">
 <link rel="stylesheet" href="./styles/agent-unlock.css">
-<link rel="stylesheet" href="./styles/scenario.css"><link rel="stylesheet" href="./styles/gifts.css">
+<link rel="stylesheet" href="./styles/scenario.css"><link rel="stylesheet" href="./styles/dock-hud.css"><link rel="stylesheet" href="./styles/gifts.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body inert data-map="DOCK 07" data-mode="scenario">
@@ -46,16 +47,44 @@
 </main>
 <section id="failure" hidden><p></p><a href="scenario.html">Thử lại</a> · <a href="./#modes">Chọn chế độ</a></section>
 <div id="hud" hidden>
+  <div id="droneHeal" hidden><b></b></div>
+  <span id="droneStatus" hidden></span>
   <span id="cardShield" hidden></span>
   <div class="hudLeft">
     <div class="map"><canvas id="radar" width="360" height="360"></canvas></div>
+    <aside id="dockTask" aria-label="Mục tiêu hiện tại" hidden></aside>
     <div id="comms" aria-label="Đồng đội đang nói"></div>
   </div>
-  <div id="hiveState" hidden></div><div id="uv" hidden></div><div id="counter"><span id="levelName"></span><div id="waves"></div><strong id="left"></strong><span id="clock"></span></div>
-  <div id="boss" hidden><b>Brute</b><strong></strong><i></i></div>
+  <section id="missionHUD" aria-label="Tiến trình Chiến dịch">
+    <div id="counter">
+      <div class="stagePanel">
+        <svg id="stageMark" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path/></svg>
+        <div class="stageCopy">
+          <div class="stageMeta"><span id="stageNumber"></span><span id="stageTrack" aria-hidden="true"></span></div>
+          <strong id="currentStageName"></strong>
+        </div>
+      </div>
+      <div class="runClock"><span>OUTBREAK</span><time id="clock" aria-label="Thời gian chiến dịch"></time></div>
+      <div class="wavePanel">
+        <div class="waveCopy">
+          <span class="runDifficulty"><i aria-hidden="true"></i><span id="levelName"></span></span>
+          <strong id="waves"></strong>
+        </div>
+        <div class="enemyCount">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M2 10C2 4.4 6.5 1 12 1s10 3.4 10 9v5l-4 2.5V22h-3v-3h-2v3h-2v-3H9v3H6v-4.5L2 15zm3-1.3L10.3 11c-.4 4.4-5.6 3.4-5.3-2.3zm14 0L13.7 11c.4 4.4 5.6 3.4 5.3-2.3zM12 13l-1.7 3.5h3.4z"/></svg><strong id="left"></strong></span>
+          <small id="enemyLabel"></small>
+        </div>
+      </div>
+    </div>
+    <div id="boss" hidden><b></b><strong></strong><i></i></div>
+    <div id="uv" hidden></div>
+    <div id="hiveState" hidden></div>
+  </section>
   <div id="roster"></div><div id="labels"></div>
   <div id="alert"></div><div id="danger" hidden></div>
   <div id="cross"></div><div id="hitmark"></div><div id="pop"></div><div id="ouch"></div>
+  <div id="dockPins" hidden><div></div><div></div><div></div></div>
+  <div id="dockUse" hidden></div>
   <div id="down" hidden></div><div id="rescue" hidden></div>
   <div id="notice"></div><div id="pickup"></div><div id="toast"></div>
   <div id="pockets" aria-label="Vật phẩm"></div>
@@ -75,6 +104,9 @@
       <div id="score"></div>
     </div>
   </footer>
+</div>
+<div id="departure" hidden aria-label="Rời STATION">
+  <div><small>STAGE 03</small><strong>GREENHOUSE</strong></div>
 </div>
 <div id="waveComplete" hidden>
   <strong id="waveResult" role="status" lang="en"></strong>

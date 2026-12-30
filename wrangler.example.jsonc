@@ -3,6 +3,7 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "triggers": {"crons":["* * * * *"]},
   "vars": {
     "FIREBASE_PROJECT_ID": "replace-with-project-id",
     "ALLOWED_ORIGINS": "https://nathantran0498.github.io",

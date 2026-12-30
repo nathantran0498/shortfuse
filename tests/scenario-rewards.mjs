@@ -1,3 +1,4 @@
+import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages} from '../src/modes/campaign/scenario-rules.js';
@@ -77,6 +78,7 @@ test('Pay only on the last clear after all 16 waves, never at the boss hit or in
       for(const wave of s.stage.waves){
         assert(s.start());
         while(s.phase==='wave'&&s.clock<100){
+          operateDock(s);
           for(const z of s.mobs)if(z.hp)s.hit(z,s.me,100000);
           s.tick(1/30);
         }

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STATION · Shortfuse</title>
+<link rel="icon" href="data:,">
+<style>
+/* fonts */
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#70f0d5;--fog:#abc4d0;--gold:#ffbe5a;--rule:#c9e8ff32}
+body{margin:0;background:#061220;color:#f2faff;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:clamp(16px,3vw,52px) 4vw;pointer-events:none}
+header{top:0;background:linear-gradient(#050e1bd9,transparent)}
+footer{bottom:0;align-items:flex-end;background:linear-gradient(transparent,#04101aca 55%,#040d17)}
+nav,aside{display:flex;align-items:center;gap:6px}
+button{border:1px solid var(--rule);border-radius:5px;background:#0a1b28d4;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:13px;color:#e8f2fb;padding:0 16px;min-height:44px;cursor:pointer;pointer-events:auto;transition:background .18s,border-color .18s;white-space:nowrap}
+nav button{transition:none}
+button:hover,button:focus-visible{border-color:var(--mint);background-color:#17454c}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button[aria-pressed=true]{color:#061821;background:var(--mint);border-color:var(--mint)}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.logo{font-weight:800;font-style:italic;font-size:clamp(17px,2vw,26px);letter-spacing:-.06em;line-height:.9}
+.logo b{color:var(--gold)}
+.logo span{display:block;letter-spacing:.17em;color:var(--fog);font-size:10px;font-weight:700;font-style:normal;margin-top:10px}
+.icon{padding:0;width:44px}
+#motion{color:#1b1e1c;background:var(--gold);border-color:transparent;min-width:128px}
+#motion:hover{background:#ffda91}
+small{color:var(--gold);font-size:11px;letter-spacing:.21em;font-weight:800;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+small:before{display:inline-block;content:"";width:30px;height:3px;background:currentColor}
+h1{font-weight:800;font-style:italic;letter-spacing:-.04em;font-size:clamp(32px,4.5vw,70px);margin:6px 0 0;line-height:1.13}
+p{color:var(--fog);font-size:12px;font-weight:600;margin:10px 0 0}
+#failure{position:absolute;top:48%;left:0;right:0;text-align:center;padding:18px}
+.touch{display:none}
+[hidden]{display:none!important}
+#inside{display:flex;gap:10px;align-items:center;font-weight:600;font-size:12px;color:#cedfe5;margin-top:7px}
+#walk{cursor:pointer;pointer-events:auto;accent-color:var(--mint);width:clamp(112px,14vw,230px)}
+#seat{font-size:12px;min-height:34px}
+body.interior footer{background:linear-gradient(transparent,#04101ae8);padding-top:15px}
+body.interior h1{font-size:clamp(23px,3vw,41px)}
+body.interior header{background:linear-gradient(#050e1be8,transparent)}
+body.interior p{display:none}
+@media(pointer:coarse){.touch{display:inline}.mouse{display:none}}
+@media(max-width:840px){
+ footer aside button,#motion{padding:0 9px;font-size:12px;min-width:0}
+}
+@media(max-width:760px){
+ header,footer{flex-wrap:wrap;gap:12px}nav{order:3;width:100%}nav button{flex:1;padding:0 6px;min-height:38px;font-size:12px}
+ .icon{min-height:40px;width:40px}nav svg{display:none}
+ footer aside{width:100%}footer aside button,#motion{flex:1;padding:0 4px;font-size:clamp(10px,3vw,12px)}
+ small{font-size:10px}p{font-size:11px;margin-top:4px}h1{font-size:30px}
+}
+@media(max-height:535px) and (orientation:landscape){
+ header,footer{padding:10px 2vw;flex-wrap:nowrap}nav{order:0;width:auto}nav button{padding:0 8px}
+ button,.icon{min-height:34px;font-size:11px}.icon{width:34px}small,nav svg,p,.logo span{display:none}
+ h1{font-size:24px}body.interior h1{display:none}footer aside{width:auto}footer aside button,#motion{font-size:11px;padding:0 7px}
+}
+</style>
+</head>
+<body>
+<canvas tabindex="0" aria-label="Mô hình 3D. Dùng các phím mũi tên để xoay và dấu cộng hoặc trừ để thu phóng."></canvas>
+<header>
+<div class="logo">SHORT<b>FUSE</b><span>STATION &nbsp; / &nbsp; 02</span></div>
+<nav aria-label="Chọn mô hình">
+<button aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m5 5 14 14M5 19 19 5M9 9h6v6H9z"/></svg>Drone</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M4 11h16M9 18l-4 4m10-4 4 4M8 14.5h1m6 0h1M8 5h8"/></svg>GREENHOUSE</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="16" rx="4"/><path d="M4 11h16M9 18l-4 4m10-4 4 4M8 14.5h1m6 0h1M8 5h8"/></svg>DOCK 07</button>
+</nav>
+<aside>
+<button class="icon" id="orbit" aria-label="Tự xoay" aria-pressed="false" title="Tự xoay"><svg viewBox="0 0 24 24"><path d="M20 8c-1.7-1.2-4.6-2-8-2C6.5 6 2 8.4 2 12s4.5 6 10 6 10-2.4 10-6M20 3v5h-5"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+<button class="icon" id="reset" aria-label="Góc nhìn ban đầu" title="Góc nhìn ban đầu"><svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 .8 8M3 4v5h5"/></svg></button>
+</aside>
+</header>
+<footer>
+<div aria-live="polite"><small>Drone hộ tống</small><h1>PWR 02</h1>
+<div id="inside" hidden><label for="walk">Dọc toa</label><input id="walk" type="range" min="-3.75" max="3.75" step=".01" value="-3.53" aria-label="Di chuyển dọc lối đi"><button id="seat">Ngồi ghế lái</button></div>
+<p><span class="mouse">Kéo để xoay &nbsp; · &nbsp; Cuộn để thu phóng &nbsp; · &nbsp; Chuột phải để dịch</span><span class="touch">Kéo để xoay &nbsp; · &nbsp; Chụm hai ngón để thu phóng</span></p></div>
+<aside><button id="detail">Xem pin</button><button hidden id="cab">Buồng lái</button><button id="motion">Dừng cánh quạt</button></aside>
+</footer>
+<div hidden id="failure">Cần bật WebGL trong trình duyệt để xem mô hình 3D.</div>
+<script></script>
+</body>
+</html>

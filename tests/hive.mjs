@@ -70,7 +70,8 @@ test('The Hive rises once and queues three bounded calls at their authored frame
   assert.equal(s.remaining,1+broods[0].length);
   for(const [index,ratio] of [[1,.65],[2,.3]]){
     b.hp=b.maxHP*ratio;
-    step(s,2.75);
+    step(s,1.61);assert(b.callAt>s.clock);
+    for(let i=0;i<180&&events.filter(e=>e==='brood').length<=index;i++)s.tick(1/60);
     assert.equal(b.phase,index+1);
     assert.equal(s.remaining,1+broods.slice(0,index+1).join('').length);
   }
@@ -120,7 +121,7 @@ test('Chest multiplier stacks once with upgrades. The collapse cancels adds and 
   assert(!s.remaining);assert(s.mobs.every(z=>!z.hp));assert(!s.use('grenade'));
   step(s,1.64);assert.equal(s.phase,'wave');
   step(s,.2);assert(s.intermission>4.9);assert.equal(s.phase,'wave');
-  step(s,5);assert.equal(s.phase,'won');assert.equal(s.cleared,4);assert(!s.nextStage());
+  assert.equal(s.extractionTime,8);step(s,6.3);assert.equal(s.phase,'won');assert.equal(s.cleared,4);assert(!s.nextStage());
   assert(!s.mobs.length&&!s.skills.objects.size&&!s.collapse);
   assert.equal(events.filter(k=>k==='collapse').length,1);
   const again=sim();assert(!again.collapse&&!again.kills&&!again.wave);

@@ -6,29 +6,42 @@ Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom, Xếp hạ
 
 Từ sảnh, chọn **Chiến dịch → OUTBREAK → độ khó**. Chọn một trong 12 đặc vụ để cùng ba bot bắt đầu tại **DOCK 07**. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
 
+Các cảnh rời DOCK 07, STATION và GREENHOUSE có nhạc nền riêng. Vào **Cài đặt → Âm thanh → Nhạc nền** để chỉnh âm lượng hoặc tắt nhạc mà vẫn nghe tiếng hành động. Nhấn Esc để tạm dừng cả hình và tiếng.
+
 Độ khó áp dụng cho cả 16 đợt, bao gồm các trận đấu trùm. Có thể bấm **Đổi độ khó** khi chọn đặc vụ. Giá mua đồ, tiền thưởng mỗi mạng, cách tính xu và thời gian cảnh báo trước đòn đánh đều giữ nguyên.
 
 Chọn **Thường**, **Khó** hoặc **Ác Mộng**. Mức cao hơn có bầy đông hơn, các nhóm xuất hiện sát nhau hơn và đặc vụ cần thêm thời gian hồi kỹ năng cơ bản. Các con số về đội hình và máu trùm dưới đây áp dụng cho mức Thường.
 
 ### Lộ trình chiến dịch
 
-Sau mỗi đợt thắng, **Wave [x] completed!** hiện cùng đồng hồ đếm ngược 5 giây. Số đợt tính từ 1 đến 4 trên mỗi bản đồ. Trong 5 giây này bạn vẫn có thể di chuyển, ngắm bắn, nạp đạn, dùng kỹ năng, vật phẩm và cứu đồng đội. Hết giờ, cửa hàng mở cho đợt kế tiếp. Riêng đợt 4 chuyển sang bảng tổng kết, sau đó đội chọn thẻ nếu còn màn tiếp theo. Khi cả đội bị hạ, bảng kết quả hiện ngay.
+Sau mỗi đợt thắng thông thường, **Wave [x] completed!** hiện cùng đồng hồ đếm ngược 5 giây. Số đợt tính từ 1 đến 4 trên mỗi bản đồ. Trong 5 giây này bạn vẫn có thể di chuyển, ngắm bắn, nạp đạn, dùng kỹ năng, vật phẩm và cứu đồng đội. Hết giờ, cửa hàng mở cho đợt kế tiếp. Ở DOCK 07 và STATION, đợt 4 kết thúc bằng cảnh rút lui, sau đó hiện thẻ chọn cho màn tiếp theo. Đoạn phim không cộng vào thời gian chơi, sát thương hay phần thưởng. Các bản thử một màn dừng ở bảng tổng kết. Khi cả đội bị hạ, bảng kết quả hiện ngay.
 
-- **Stage 01 · DOCK 07** có bốn đợt với 98 zombie. Né axit của Spitter và vòng đập đất của Brute.
-- Khi đã giữ được bến, chọn **Đến STATION** trên bảng tổng kết. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $1.500 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
-- **Stage 02 · STATION** có bốn đợt với 145 zombie. Ra khỏi vòng độc của Bloater, nấp sau cột để tránh tiếng rít làm chậm và giảm thính giác của Screamer. Tiếng rít còn khiến zombie gần đó chạy nhanh hơn. Né sang bên khi Butcher giơ đao. Khi còn nửa máu, hắn gầm lên và vung đao thường xuyên hơn.
+- **Stage 01 · DOCK 07** có bốn đợt. Ở đợt cuối, giữ đèn hiệu sáng đủ 60 giây. Mỗi nhóm tiếp viện có 4 zombie ở Thường, 5 ở Khó hoặc 6 ở Ác Mộng. Brute đi cùng nhóm tiếp viện đầu tiên. Đèn hỏng sẽ tạm dừng cả đồng hồ lẫn tiếp viện. Bầy đã xuất hiện vẫn có thể tấn công. Khi thuyền cập bến, dọn sạch bầy còn lại rồi giữ F trong 1 giây tại điểm tập kết cuối cầu tàu. Những người còn sống bắn yểm trợ nhau, rút lên thuyền và rời DOCK 07 đi STATION.
+- Chọn một trong hai thẻ sau cảnh rời bến để đến **STATION**. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $1.500 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
+- **Stage 02 · STATION** có bốn đợt với 145 zombie ở mức Thường. Dọn sạch từng đợt và hoàn thành nhiệm vụ để mở khu tiếp theo.
+  1. **Thẻ điều độ** — Giữ F để lấy thẻ ở quầy phía Tây rồi quét tại quầy phía Đông. Cả đội giữ quyền truy cập nếu người nhặt bị hạ.
+  2. **Hai nguồn điện** — Đóng cầu dao A và B, mỗi bên mất 6 giây. Bot sang cánh đối diện. Nhả F để chiến đấu mà vẫn giữ tiến độ. Một người sống sót có thể xử lý lần lượt cả hai bên.
+  3. **Hộ tống pin nguồn** — Khởi động drone rồi giữ ít nhất một thành viên trong bán kính 4 m. Diệt zombie lọt vào vòng đỏ 2 m để drone tiếp tục hành trình 45 m tới trạm phía Bắc.
+  4. **Chuyến tàu cuối** — Gọi tàu từ bàn điều độ. Tản ra giữ sân ga trong 37 giây, hạ Butcher và dọn sạch bầy còn lại rồi đi lên bậc vàng ở cửa giữa. Bot tự lên tàu. Khi tất cả người còn sống đã vào toa, cửa đóng và tàu rời ga đi GREENHOUSE. Trong chiến dịch, chọn thẻ sau đoạn phim để tới Stage 3.
+- Ra khỏi vòng độc của Bloater, nấp sau cột để tránh tiếng rít làm chậm và giảm thính giác của Screamer. Tiếng rít còn khiến zombie gần đó chạy nhanh hơn. Né sang bên khi Butcher giơ đao. Khi còn nửa máu, hắn gầm lên và vung đao thường xuyên hơn.
 - Từ đợt thứ hai ở STATION, ray nháy vàng trong 2,4 giây trước khi có điện trong 2 giây. Rời đường ray hoặc nhảy đúng lúc. Dụ zombie vào vùng điện để hạ chúng. Đội vẫn nhận tiền cho các mạng do ray điện hạ, nhưng không ai nhận thêm điểm X.
-- **Stage 03 · GREENHOUSE** có bốn đợt với 172 zombie. Rời vòng cam trước khi Leap chạm đất. Stalker ngụy trang khi cách bạn hơn 4,5 m. Bắn trúng hoặc dùng kỹ năng trinh sát để lộ vị trí của nó. Khi thấy vệt tím, né sang bên. Stalker Alpha còn nửa máu sẽ tung hai cú lao liên tiếp.
-- Từ đợt thứ hai ở GREENHOUSE, đứng trên đĩa UV đang sáng liên tục 0,85 giây để soi cả Stalker và Alpha trong 6 giây, kể cả những con vừa xuất hiện. Hai đĩa A và B hoạt động luân phiên. Đĩa tiếp theo sẵn sàng sau 13 giây kể từ lúc kích hoạt. Bot cũng có thể bật UV.
-- Chọn **Đến GREENHOUSE** sau khi thắng STATION để mang theo tiến trình như lần chuyển màn trước. Chơi thử GREENHOUSE sẽ có $7.000, Máu và Sát thương cấp 2.
+- **Stage 03 · GREENHOUSE** có bốn đợt với 172 zombie ở mức Thường. Hoàn thành nhiệm vụ và dọn sạch từng đợt để đi tiếp.
+  1. **Bóng vô hình** — Đi theo mũi tên tím và bước lên máy phát UV A trong 0,85 giây. Khi chưa được UV soi, Stalker và Alpha ở trạng thái vô định hình, miễn mọi sát thương kể cả khi bị kỹ năng trinh sát đánh dấu. Xung UV làm chúng hiện hình trong 6 giây, kể cả quái vừa xuất hiện. Hai máy A và B hoạt động luân phiên, cách nhau ít nhất 13 giây. Bot hỗ trợ bật máy sau lượt hướng dẫn.
+  2. **Hoa đêm** — Bật UV rồi bắn vỡ ba lõi vàng. Mỗi hoa giữ lại sát thương đã nhận khi khép cánh. Lõi hoa không cho điểm sát thương hoặc tiền thưởng.
+  3. **Quang dẫn** — Chia nhau đi theo hai vòng sáng đang di chuyển. Khi một tia mất kết nối, tiến độ tạm dừng. UV tăng tốc dẫn sáng thêm 50%. Nếu chỉ còn một người sống, đi theo một trong hai vòng.
+  4. **Lõi đầu đàn** — Dùng UV để hạ Alpha. Né ngang vệt tím, chú ý cú lao thứ hai khi nó còn nửa máu. Chạy qua lõi để nhặt và mang tới thang nâng. Nếu người mang bị hạ, đồng đội có thể nhặt lại. Dọn sạch nhà kính và đưa toàn bộ người sống lên thang.
+- Chọn thẻ nâng cấp sau cảnh tàu rời STATION để mang theo tiến trình như lần chuyển màn trước. Chơi thử GREENHOUSE sẽ có $7.000, Máu và Sát thương cấp 2.
 
 **Stage 04 · HIVEMIND**
 
-- Chọn **Đến HIVEMIND** sau khi vượt GREENHOUSE để giữ toàn bộ tiến trình. Chơi riêng màn cuối bắt đầu với $9.000, 190 HP, Máu và Sát thương cấp 3.
-- Ba đợt đầu lần lượt có 48, 50 và 52 zombie, gồm Brute, Butcher và Stalker Alpha. Dùng lại đĩa UV ở đợt 3. Warden có thể gắn Q dưới hai cầu kỹ thuật.
-- Đợt cuối đối đầu với **The Hive** có 22.000 HP. Boss gọi 5, 6 rồi 7 hộ vệ khi vừa trỗi dậy, khi còn 65% và 30% máu. Dùng choáng hoặc áp chế trong lúc lấy đà để ngắt từng lần gọi. Ở pha 3, boss di chuyển nhanh hơn và ra đòn thường xuyên hơn.
-- Né ngang khỏi đường lao đỏ. Khi boss dậm đất, nấp sau cột, ra khỏi vòng cam 9 m hoặc nhảy lúc có cảnh báo. Bot cũng biết né hai đòn này.
-- Lõi vàng trên ngực nhận 1,65 lần sát thương thân người từ đạn. Vòng sáng hình lục giác báo hiệu hệ số tăng lên 2,5 trong 2,35 giây sau cú lao hoặc 2,65 giây sau cú dậm. Khi boss gục, hộ vệ còn sống cũng gục theo và không tính thêm mạng.
+- Khi toàn bộ người sống đã lên thang, cả đội hạ xuống hầm. Đặc vụ của bạn kéo cần mở cổng, hoặc một đồng đội còn sống sẽ thay bạn. Sau cảnh giới thiệu tổ The Hive, chọn một trong hai thẻ nâng cấp để vào cửa hàng HIVEMIND cùng toàn bộ tiến trình. Chơi riêng màn cuối bắt đầu với $9.000, 190 HP, Máu và Sát thương cấp 3.
+- **Khóa đường viện binh** · Giữ F trong 2,5 giây hoặc bấm G tại bảng điện để giao cho bot. Nhả F vẫn giữ tiến độ. Khóa hai trong ba cửa, cửa còn lại trên đường vàng ở minimap sẽ là lối duy nhất cho hộ vệ của The Hive.
+- **Cắt dây nuôi** · Khi Butcher nhắm bạn, đi tới dấu chân xanh bên kia dây. Để dây nằm giữa bạn và Butcher. Quạt đỏ hiện ra là lúc né theo mũi tên. Nếu Butcher gục trước, đi qua đao để nhặt và giữ F 3 giây cạnh từng dây. Khi người cầm đao ngã, người khác có thể nhặt tiếp.
+- **Đảo chiều UV** · Bước lên máy A và B luân phiên. Mỗi lần có 6 giây để bắn hai khóa đỏ của trụ tương ứng và tấn công Stalker, Alpha. Cả hai trụ phải sáng tím và Alpha phải gục. Dọn sạch từng đợt để vào shop sau 5 giây.
+- **The Hive** · Boss có 22.000 / 27.500 / 38.500 HP theo độ khó. Ở mức Thường, boss lần lượt gọi 5, 6, 7 hộ vệ tại 100%, 65%, 30% HP. Sau cảnh báo, ngắt tiếng gọi bằng choáng, áp chế hoặc gây sát thương vào lõi bằng 2% máu tối đa trong khoảng 1,2 giây vận sức.
+- Bắn lõi ngực gây sát thương ×1,65, tăng lên ×2,5 trong 2,35 giây sau cú lao hoặc 2,65 giây sau cú dậm. Theo dấu chân xanh để đứng giữa boss và trụ tím. Lúc đường lao chuyển đỏ, né ngang theo mũi tên. Va trụ gây choáng 3 giây, mở lõi 4 giây và ngắt chuỗi lao. Mỗi trụ hồi 25 giây. Khi chỉ còn một người, trụ bị đâm hồi sau 18 giây và số hộ vệ gọi ra giảm một nửa, làm tròn lên.
+- Nhảy, nấp sau cột hoặc rời vòng dậm 9 m. Từ 65% HP, rời dải tổ ong trong 1,8 giây. Từ 30%, né riêng từng cú lao liên tiếp. Khi The Hive gục, hộ vệ gục theo và không cộng thêm mạng. Phim kết 8 giây có nhạc riêng và chỉ quay những người còn sống trước cổng 04.
+- Để dựng bản thử độc lập, chạy `node tools/dock-trial/build.mjs ../HIVEMIND --hivemind`. Mở `index.html` hoặc dùng `index.html?difficulty=normal&wave=4` để thử thẳng boss. Khi bỏ qua đợt đầu, mặc định cửa trái còn mở. Bản thử không đăng nhập và không ghi thưởng vào tài khoản.
 
 Khi mở shop, kể cả khi chuyển màn, người còn sống giữ nguyên máu. Đồng đội đang gục đứng dậy với 50% máu tối đa. Khi một người ngã trong đợt, đến gần và giữ **F** trong 2 giây để cứu. Nếu cả đội cùng ngã, màn chơi kết thúc.
 

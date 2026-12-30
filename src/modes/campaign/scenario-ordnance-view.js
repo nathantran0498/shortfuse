@@ -2,6 +2,7 @@ import {campaignName} from '../../core/game-labels.js';
 import * as T from '../../../vendor/three.module.min.js';
 import {tumble} from '../../agents/throw-motion.js';
 import {demolitionModel} from './scenario-grenade.js';
+import {droneView} from './support-drone-view.js';
 import {demolition} from './scenario-ammo.js';
 
 // One instanced draw for the rolling fireballs, smoke plumes and burning targets.
@@ -93,10 +94,11 @@ function field(){
   });
   const disk=new T.Mesh(geo,material);disk.frustumCulled=false;
   disk.place=(o,s)=>{
+    const radius=material.uniforms.radius.value=o.spec?.radius??demolition.radius;
     disk.position.set(o.x,o.y-.052,o.z);
     for(let i=0;i<=192;i++){
       const a=i*Math.PI/96,dx=Math.sin(a),dz=Math.cos(a);
-      let r=demolition.radius,low=0,high=r;
+      let r=radius,low=0,high=r;
       for(let j=0;j<9;j++){
         const q={x:o.x+dx*r,z:o.z+dz*r};
         if(s.arena.open(o,q,0,o.y,1)&&!s.skills.separated(o,q)){
@@ -114,6 +116,7 @@ const hash=n=>Math.abs(Math.sin(n*143.63+1.244)*4237)%1;
 export function ordnanceView(scene,s){
   const root=new T.Group();root.name=campaignName+' · Hỏa lực';scene.add(root);
   const light=new T.PointLight(0xff8127,0,8,1.7);root.add(light);
+  const drones=droneView(root,s);
   const smoke=plumes(root),pending=new Map(),idle=[],bursts=[];
   const streaks=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({
     color:0xffc653,blending:T.AdditiveBlending,transparent:true,depthWrite:false
@@ -165,18 +168,18 @@ export function ordnanceView(scene,s){
   function burst(o,r,large){
     if(bursts.length>=24)bursts.splice(bursts.findIndex(b=>!b.large),1);
     bursts.push({o,r,large,time:s.time});
-    if(large&&pending.has(o))pending.get(o).end=s.time;
+    if(large){track(o);pending.get(o).end=s.time;}
   }
   function release(g,v){
     v.group.visible=false;idle.push(v);pending.delete(g);
   }
   function clear(){
+    drones.clear();
     for(const [g,v] of pending)release(g,v);
     bursts.length=0;light.intensity=0;smoke.reset();smoke.flush();streaks.count=0;
   }
-  function update(){
-    smoke.reset();light.intensity=0;streaks.count=0;
-    for(const g of s.grenades)if(!pending.has(g)){
+  function track(g){
+    if(!pending.has(g)){
       let v=idle.pop();
       if(!v){
         const group=new T.Group(),model=new T.Group(),body=demolitionModel(),disk=field();
@@ -185,6 +188,11 @@ export function ordnanceView(scene,s){
       }
       v.group.visible=true;v.disk.visible=false;v.end=null;pending.set(g,v);
     }
+  }
+  function update(eye){
+    drones.update(eye);
+    smoke.reset();light.intensity=0;streaks.count=0;
+    for(const g of s.grenades)track(g);
     for(const [g,v] of pending){
       if(v.end===null&&!s.grenades.includes(g)||v.end!==null&&s.time-v.end>.72){release(g,v);continue;}
       v.model.visible=v.end===null;

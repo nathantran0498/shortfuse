@@ -1,18 +1,20 @@
+import {endsRun} from '../core/checkpoint.js';
+import {ensureSession,closeSession,blockSession} from './session.js';
 import {careerKey,careerFromSave} from '../core/career.js';
-import {uid,accountKey,cacheKey,activeUser,writeCache,readCache} from './storage.js';
+import {uid,accountKey,cacheKey,activeUser,writeCache,readCache,expireLocal} from './storage.js';
 import {workerURL} from './config.js';
 import {parseSave,saveEntries} from '../core/player-save.js';
 
 export const firebase=()=>import('./firebase.js');
 export async function request(user,method='GET',data){
   if(!user?.emailVerified)throw Error('auth');
-  const token=await user.getIdToken();
+  const id=await ensureSession(user),token=await user.getIdToken();
   const response=await fetch(workerURL+'/v1/save',{
     method,cache:'no-store',redirect:'error',credentials:'omit',
-    headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},
+    headers:{'X-Shortfuse-Session':id,Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},
     body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)
   });
-  if(!response.ok)throw Error(({401:'auth',403:'forbidden',409:'conflict',422:'invalid'})[response.status]||'offline');
+  if(!response.ok)throw Error(({401:'auth',403:'forbidden',409:'conflict',422:'invalid',423:'online'})[response.status]||'offline');
   const result=await response.json();
   if(!Number.isSafeInteger(result.revision)||result.revision<0)throw Error('invalid');
   if(result.revision)result.save=parseSave(JSON.stringify(result.save));
@@ -21,7 +23,7 @@ export async function request(user,method='GET',data){
 function cache(result){
   const values=Object.fromEntries(saveEntries(result.save));
   values[careerKey]=JSON.stringify(result.career??careerFromSave(result.save));
-  return {revision:result.revision,updatedAt:result.updatedAt,queue:[],values};
+  return {revision:result.revision,updatedAt:result.updatedAt,queue:[],values,checkpoint:result.checkpoint??undefined};
 }
 export function activate(user,result){
   if(!result.save)throw Error('invalid');
@@ -33,6 +35,7 @@ export function activate(user,result){
 }
 export async function disconnect(){
   const client=await firebase();
+  await closeSession();
   await client.logout();
   releaseProfile();
 }
@@ -71,7 +74,9 @@ export function acknowledge(state,packet,result){
   if(state.flight?.batch!==packet.batch || state.revision!==packet.revision)return state;
   if(result.revision!==state.revision+1)throw Error('conflict');
   const queue=state.queue.slice(state.flight.count);
-  return queue.length?{revision:result.revision,updatedAt:result.updatedAt,values:state.values,queue}:cache(result);
+  if(!queue.length)return cache(result);
+  const checkpoint=queue.some(e=>e.type==='checkpoint'||endsRun(e))?undefined:result.checkpoint;
+  return {revision:result.revision,updatedAt:result.updatedAt,values:state.values,checkpoint,queue};
 }
 
 let timer,running,locked=false;
@@ -87,15 +92,19 @@ async function perform(pull){
     const local=readCache();
     if(activeUser()!==uid)return;
     if(!remote.save||remote.revision<local.revision)throw Error('conflict');
-    if((remote.revision>local.revision || !local.values[careerKey]) && !local.queue.length){
+    // The scheduled Worker can grant a gift without advancing the client's
+    // revision, including while the choice dialog is still on screen.
+    const lastGift=JSON.parse(local.values[careerKey]||'null')?.gifts?.last;
+    const giftChanged=remote.career?.gifts?.last?.at!==lastGift?.at;
+    if((remote.revision>local.revision || !local.values[careerKey] || giftChanged || remote.checkpoint?.savedAt!==local.checkpoint?.savedAt) && !local.queue.length){
       writeCache(uid,cache(remote));
       window.dispatchEvent(new Event('shortfuse:refresh'));
     }
   }
   while(activeUser()===uid){
-    const state=readCache(),packet=nextPacket(state);
+    const state=readCache(),sent=!!state.flight,packet=nextPacket(state);
     if(!packet)return;
-    writeCache(uid,state);
+    if(!sent)writeCache(uid,state);
     const result=await request(user,'PATCH',packet);
     if(activeUser()!==uid)return;
     const latest=readCache(),next=acknowledge(latest,packet,result);
@@ -116,7 +125,8 @@ export function sync(pull=false){
     return true;
   }).catch(error=>{
     const reason=error.message;
-    locked=['conflict','invalid'].includes(reason);
+    if(reason==='online')blockSession(reason);
+    locked=['online','conflict','invalid'].includes(reason);
     report(locked||['auth','forbidden'].includes(reason)?reason:'offline');
     if(!locked && status==='offline'){
       clearTimeout(timer);
@@ -128,12 +138,22 @@ export function sync(pull=false){
 }
 export function startSync(){
   if(!uid)return;
+  expireLocal();
+  let giftTimer;
+  function scheduleGift(){
+    clearTimeout(giftTimer);
+    const due=JSON.parse(readCache()?.values[careerKey]||'null')?.gifts?.pending?.[0]?.due;
+    if(due)giftTimer=setTimeout(()=>sync(true),due>Date.now()?due-Date.now()+250:15000);
+  }
+  window.addEventListener('shortfuse:status',event=>{
+    if(event.detail==='saved')scheduleGift();
+  });
   window.addEventListener('shortfuse:pending',event=>{
     if(locked)return;
     report('pending');
     clearTimeout(timer);
     // Batch mission counters, but send a final result or purchase immediately.
-    const wait=['match','campaign','campaignLoss','campaignStart','buy','unlockAgent','wave','openGift','giftEquip'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
+    const wait=['checkpoint','abandon','match','campaign','campaignLoss','campaignStart','buy','unlockAgent','wave','openGift','giftEquip'].includes(event.detail)?0:event.detail==='mission'?15000:1800;
     timer=setTimeout(()=>sync(),wait);
   });
   window.addEventListener('online',()=>sync(true));

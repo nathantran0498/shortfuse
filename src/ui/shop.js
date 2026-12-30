@@ -25,8 +25,8 @@ const modes={auto:'Liên thanh',semi:'Bán tự động',bolt:'Khóa nòng'};
 const number=n=>n.toLocaleString('vi-VN');
 const zones=['Pistol','SMG','Rifle','Sniper Rifle'];
 const maxDamage=Math.max(...Object.values(guns).map(gun=>gun.damage.head));
-function damageTable({damage,falloff}) {
-  const row=(range,stats)=>`<tr><th scope="row">${range}</th>${[stats.head,stats.body,stats.legs].map(value=>
+function damageTable({damage,falloff},scale=1) {
+  const row=(range,stats)=>`<tr><th scope="row">${range}</th>${[stats.head,stats.body,stats.legs].map(v=>Math.round(v*scale)).map(value=>
     `<td>${value}<div class="damageBar" style="--fill:${100*value/maxDamage}%"></div></td>`).join('')}</tr>`;
   return `<table class="damage">
     <thead><tr><th>Cự ly</th><th>Đầu</th><th>Thân</th><th>Chân</th></tr></thead>
@@ -199,8 +199,8 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       ${spec('cart',item.key?'Đang mang':'Cấp hiện tại',extras.count(id)+' / '+extras.limit(id))}
       ${item.key?spec('target','Sử dụng','Phím '+keyLabel('Digit'+item.key)):
         spec('wallet','Giá từng cấp',item.prices.slice(0,extras.limit(id)).map(money).join(' · '))}`:gun?`
-      <h3>Sát thương</h3>${damageTable(gun)}
-      ${spec('ammo','Băng / Dự trữ',magazineSize(player,gun)+' / '+(extras?.infiniteReserve?'∞':gun.reserve))}
+      <h3>Sát thương</h3>${damageTable(gun,extras?.scale?.(gun))}
+      ${spec('ammo','Băng / Dự trữ',extras?.unlimited?.(gun)?'∞ · Không cần nạp':magazineSize(player,gun)+' / '+(extras?.infiniteReserve?'∞':gun.reserve))}
       ${spec('rate','Tốc độ bắn',number(gun.rate)+' phát/s')}
       ${spec('target',modes[gun.mode],gun.mode==='auto'?'Giữ chuột':'Nhấn từng phát')}`:
       `<h3>Bảo vệ</h3>

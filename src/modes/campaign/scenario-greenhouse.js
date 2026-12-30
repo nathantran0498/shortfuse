@@ -1,3 +1,4 @@
+import {greenhouseView} from './greenhouse-view.js';
 import * as T from 'three';
 import {paint,scenery} from './scenario-scenery.js';
 import {nightSky} from './scenario-yard.js';
@@ -225,7 +226,9 @@ export function greenhouse(scene,stage){
   dots.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:450},(_,i)=>i%3===1?rnd()*6+.5:rnd()*42-21),3));
   const pollen=new T.Points(dots,new T.PointsMaterial({size:.027,color:0xffdf97,opacity:.7,transparent:true,depthWrite:false}));
   scene.add(pollen);
-  return (time,rail,lamp)=>{
+  const view=greenhouseView(scene,light);
+  return (time,rail,lamp,hive,mission)=>{
+    view(time,mission,lamp);
     for(const update of pads)update(time,lamp);
     pollen.position.set(.42*Math.cos(time*.32),.23*Math.sin(time*.65),.34*Math.sin(time*.4));
   };

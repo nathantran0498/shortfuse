@@ -64,7 +64,7 @@ export function createSettings({menu,reticle,audio,onMusic}={}) {
   const status=find('.sfBottom span'),note=find('.sfNote');
   if(menu) fullscreenControls(find('.sfFullscreen'),status);
   let pane='sound';
-  function mix() {audio?.mix(prefs.volume,controls.effects,controls.voices);}
+  function mix() {audio?.mix(prefs.volume,controls.effects,controls.voices,prefs.music?controls.musicLevel:0);}
   mix();renderSight(reticle);
   for(const el of document.querySelectorAll('[data-key-code]')) el.textContent=keyLabel(el.dataset.keyCode);
   function syncKeys() {

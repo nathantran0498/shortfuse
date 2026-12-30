@@ -1,9 +1,11 @@
 import * as T from 'three';
 import {paint,scenery} from './scenario-scenery.js';
+import {hall} from './station-layout.js';
+import {stationEquipment} from './station-equipment.js';
 import {tracks,stages} from './scenario-stages.js';
 
 const sides=[-1,1],steel=0x273342,rubber=0x101821,silver=0x99adba,ceramic=0x98aab0,
-  enamel=0x058586,cream=0xe8e3d3,amber=0xffb134,signal=0xff4025,strip=0xb4ffff;
+  enamel=0x058586,amber=0xffb134,signal=0xff4025,strip=0xb4ffff;
 
 // Static occlusion, tile wear and light spill use the same metres as navigation.
 function platform({name,layout,gates}){
@@ -100,7 +102,7 @@ function electrify(scene){
 }
 
 export function station(scene,stage){
-  const {box,light,sign,finish}=scenery(scene),lamps=[];
+  const kit=scenery(scene),{box,light,sign,finish}=kit,lamps=[];
   scene.background=new T.Color(0x0e2029);scene.fog=new T.FogExp2(0x102536,.016);
   const fill=new T.DirectionalLight(0xbbfaff,1.44);fill.position.set(-4,10,5);
   const back=new T.DirectionalLight(0xffd1a5,1.23);back.position.set(4,3,-6);
@@ -120,57 +122,23 @@ export function station(scene,stage){
         glow(x*k,5.88,z,.26,.05,2.53,x<9?strip:0xffcc88);
       }
     }
-    box(0,3.2,24.15*k,32,6.4,.3,0x445569);
-    box(16.15*k,3.2,0,.3,6.4,48,0x344457);
+    if(k>0)box(0,3.2,24.15,32,6.4,.3,0x445569);
+    else for(const j of sides)box(10.25*j,3.2,-24.15,11.5,6.4,.3,0x445569);
+    for(const j of sides)box(16.15*k,3.2,j*13.5,.3,6.4,21,0x344457);
     for(const y of [.34,2.5,4.65]){
-      box(0,y,24*k,32,.45,.09,y===2.5?enamel:steel);
-      box(16*k,y,0,.09,.45,48,y===2.5?enamel:steel);
+      if(k>0)box(0,y,24,32,.45,.09,y===2.5?enamel:steel);
+      else for(const j of sides)box(10.25*j,y,-24,11.5,.45,.09,y===2.5?enamel:steel);
+      for(const j of sides)box(16*k,y,13.5*j,.09,.45,21,y===2.5?enamel:steel);
     }
-    for(let n=-15;n<16;n+=1.5)box(n,3.18,24*k,.045,6.3,.08,steel);
-    for(let n=-23;n<24;n+=1.5)box(16*k,3.18,n,.08,6.3,.045,steel);
+    for(let n=-15;n<16;n+=1.5)if(k>0||Math.abs(n)>4.5)box(n,3.18,24*k,.045,6.3,.08,steel);
+    for(let n=-23;n<24;n+=1.5)if(Math.abs(n)>3)box(16*k,3.18,n,.08,6.3,.045,steel);
     for(const j of sides){
       sign(j*7.2,3.25,23.9*k,k>0?Math.PI:0,4,1,stage.name,'#064544','#fefed8');
       box(j*7.2,4.02,23.86*k,4.5,.16,.4,steel);glow(j*7.2,3.93,23.72*k,4,.06,.15,strip);
     }
   }
-  // Four stopped metro cars sit against the outer wall of the station.
-  function train(x,z,w,d,h){
-    const dir=-Math.sign(x),side=x+dir*w/2;
-    box(x,.26,z,w-.35,.52,d,rubber);
-    box(x,1.88,z,w,2.76,d,cream);
-    box(x,3.35,z,w-.33,.18,d-.28,silver);
-    box(x,1.01,z,w+.025,.62,d+.025,enamel);
-    box(x,1.42,z,w+.035,.08,d+.03,amber);
-    box(side,2.13,z,.07,1.13,d,rubber);
-    for(let i=0;i<8;i++){
-      const at=z-5.95+i*1.7;
-      if(i===2||i===5){
-        box(side,1.74,at,.095,2.26,1.66,steel);
-        for(const k of sides){
-          box(side+.06*dir,1.75,at+k*.39,.07,2.2,.74,silver);
-          box(side+.1*dir,2.15,at+k*.39,.07,.87,.57,rubber);
-          glow(side+.14*dir,2.15,at+k*.39,.04,.77,.48,0x376577);
-        }
-      }else{
-        glow(side+.04*dir,2.12,at,.03,.88,1.46,i%3?0x325367:0xe2984b);
-        box(side+.07*dir,2.12,at,.04,.9,.048,steel);
-        box(side+.08*dir,2.4,at,.05,.05,1.48,steel);
-      }
-    }
-    for(const k of sides){
-      const t=z+k*d/2;
-      box(x,2.12,t,w-.16,1.36,.12,rubber);
-      for(const j of sides){
-        box(x+j*.73,2.09,t+.07*k,1.32,.93,.06,0x294653);
-        glow(x+j*1.12,1.12,t+.07*k,.3,.15,.11,signal);
-        lamps.push(light(x+j*1.12,1.12,t+.13*k,signal,1.75));
-      }
-      sign(x,2.97,t+.09*k,k===1?0:Math.PI,1.72,.39,stages[0].name,'#0c1820','#ffac3c');
-      box(x,.54,t,w-.28,.21,.26,steel);
-    }
-  }
-  for(const [x,z,w,d,h,type] of stage.layout.walls){
-    if(type==='train'){train(x,z,w,d,h);continue;}
+  for(const [x,z,w,d,h,type] of hall){
+    if(type==='train')continue;
     if(type==='pillar'){
       box(x,h/2,z,w,h,d,ceramic);
       for(let y=.25;y<6.1;y+=.33)box(x,y,z,w+.008,.014,d+.008,0x53646e);
@@ -218,11 +186,12 @@ export function station(scene,stage){
     box(0,4.15,z,5.42,1.04,.25,rubber);
     for(const k of sides){
       sign(-k*1.91,4.15,z+.14*k,k===1?0:Math.PI,1.24,.81,'02','#f6b636','#081624');
-      sign(k*.7,4.15,z+.14*k,k===1?0:Math.PI,3.74,.81,k===1?'↑  LỐI RA  /  EXIT':'↓  '+stages[0].name,'#051921','#ecf9fa');
+      sign(k*.7,4.15,z+.14*k,k===1?0:Math.PI,3.74,.81,k===1?'↑  GREENHOUSE':'↓  '+stages[0].name,'#051921','#ecf9fa');
     }
     glow(0,3.63,z,5.04,.045,.28,strip);
   }
   for(const [i,[x,z]] of stage.gates.entries()){
+    if(i<3)continue;
     const side=Math.abs(x)>14,a=side?-Math.sign(x)*Math.PI/2:z>0?Math.PI:0;
     const s=Math.sin(a),c=Math.cos(a),bx=x-s,bz=z-c;
     const frame=(u,y,v,w,h,d,color,lit=false)=>box(bx+c*u+s*v,y,bz-s*u+c*v,w,h,d,color,a,0,lit);
@@ -236,9 +205,10 @@ export function station(scene,stage){
     sign(bx+.36*s,4.12,bz+.36*c,a,2.75,.65,'CỬA   0'+(i+1),'#b63523','#fff3df');
     lamps.push(light(bx+.45*s,3.48,bz+.45*c,signal,5.4));
   }
+  const update=stationEquipment(scene,kit);
   finish();
   const pulse=electrify(scene);
-  return (t,r)=>{
-    pulse(r);lamps.forEach((l,i)=>l.material.opacity=.76+.22*Math.sin(t*4+i));
+  return (t,r,uv,hive,mission)=>{
+    update(t,mission);pulse(r);lamps.forEach((l,i)=>l.material.opacity=.76+.22*Math.sin(t*4+i));
   };
 }

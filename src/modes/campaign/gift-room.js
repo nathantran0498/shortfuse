@@ -1,5 +1,5 @@
 import {giftDefs,chest} from './gift-art.js';
-import {giftLevels,giftCount,nextGift,giftTable,giftLook,hiveSkins,expiryDate} from '../../core/outbreak-gifts.js';
+import {giftLevels,giftCount,nextGift,giftTable,giftLook,hiveSkins,expiryDate,giftDeadline} from '../../core/outbreak-gifts.js';
 
 const names={normal:'Thường',hard:'Khó',nightmare:'Ác Mộng'};
 const total=gifts=>giftLevels.reduce((n,id)=>n+giftCount(gifts,id),0);
@@ -68,10 +68,13 @@ export function giftRoom({read,redeem,preview=false,sound=()=>{},onClose=()=>{}}
     selection=null;
     mode='pick';
     paintLevel(chosen?.level??preferred??'normal');
+    const due=giftDeadline(data,level);
+    const text=due?'Chọn trước '+expiryDate(due)+'. Hết giờ, hệ thống tự mở một hòm ngẫu nhiên.':
+      'Mỗi lượt mở một hòm. Cả năm hòm có cùng tỷ lệ nhận quà.';
     body.innerHTML=`<div class="giftIntro">
       <div class="giftKicker"><i></i> Chiến dịch 01 <em>/</em> ${names[level]} <i></i></div>
       <h1 id="giftHeadline">${chosen?'Chọn <span>1</span> trong <span>5</span> hòm':'Hòm quà OUTBREAK'}</h1>
-      <p>${chosen?'Mỗi lượt mở một hòm. Cả năm hòm có cùng tỷ lệ nhận quà.':'Vượt qua 4 màn và hạ The Hive để nhận một lượt mở hòm.'}</p>
+      <p>${chosen?text:'Vượt qua 4 màn và hạ The Hive để nhận một lượt mở hòm.'}</p>
       </div>
       <div class="giftShelf" role="group" aria-label="Chọn hòm">${numbers.map(n=>`
         <button class="giftPick" aria-pressed="false" aria-label="Hòm ${n}" ${chosen?'':'disabled'}>
@@ -139,7 +142,7 @@ export function giftRoom({read,redeem,preview=false,sound=()=>{},onClose=()=>{}}
     const coin=row.kind==='coins';
     const detail=coin?'Đã cộng vào ví':row.days?'Có hiệu lực đến '+expiryDate(row.until):'Đã thêm vào Kho đồ';
     body.innerHTML=`<div class="giftReveal ${row.days===0?'eternal':''}">
-      <div class="giftKicker"><i></i> ${history?'Quà gần nhất':'Đã nhận quà'} <em>/</em> Hòm 0${row.slot} <i></i></div>
+      <div class="giftKicker"><i></i> ${row.automatic?'Hệ thống đã tự mở':history?'Quà gần nhất':'Đã nhận quà'} <em>/</em> Hòm 0${row.slot} <i></i></div>
       <div class="giftDisplay">${art(row)}<span></span></div>
       <h1 id="giftHeadline">${name(row)}</h1>
       ${coin?'':`<strong class="giftDuration">${duration(row)}</strong>`}
@@ -209,6 +212,14 @@ export function giftRoom({read,redeem,preview=false,sound=()=>{},onClose=()=>{}}
     if(box.open)return;
     pick(preferred);
     box.showModal();
+    if(!chosen&&read()?.last?.automatic)reveal(read().last);
     body.querySelector('h1').focus({preventScroll:true});
+  },refresh(){
+    if(!box.open||busy||!chosen||!['pick','retry','rates'].includes(mode))return;
+    const data=read();
+    if(data?.[chosen.level]?.opened>=chosen.ticket){
+      if(data.last?.automatic)reveal(data.last);
+      else pick(level);
+    }
   },get visible(){return box.open;}};
 }

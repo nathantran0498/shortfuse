@@ -1,6 +1,7 @@
+import {runRandom} from '../../core/checkpoint.js';
 import {agents} from '../../agents/agents.js';
 import {wording} from './scenario-card-copy.js';
-import {shopItems,upgrades,upgrade} from './scenario-kit.js';
+import {shopItems,upgrades,upgrade,trait} from './scenario-kit.js';
 
 // Numeric IDs are the stable zero-based indices in the illustrated collection.
 const families=[
@@ -92,6 +93,25 @@ const families=[
     [56,'Tiếp tế','Kinh tế','Nhận ngay $2.500 để mua trang bị, vật phẩm hoặc nâng cấp trong chiến dịch này.'],
     [57,'Nâng cấp kép','Chỉ số','Nhận 2 nâng cấp ngẫu nhiên. Tăng 1 bậc cho mỗi loại trong 2 loại khác nhau chưa đạt trần. Giữ đến hết chiến dịch.'],
     [58,'Hồi phục toàn diện','Sinh tồn','Hồi đầy máu theo mức tối đa hiện tại và trang bị đủ 50 giáp. Không tiêu hao túi cứu thương.']
+  ]},
+  {name:'Drone',tint:'#ff9855',skills:'utility',cards:[
+    [trait.gunner,'Drone Khai Hoả','Sát thương','Drone tự bắn kẻ địch gần nhất trong bán kính 3,5 m. Mỗi phát gây 2 sát thương, cách nhau 0,33 giây.']
+  ]},
+  {name:'Drone',tint:'#60f5ce',skills:'utility',cards:[
+    [trait.medic,'Drone Trợ Thủ','Đồng đội','Khi sẵn sàng, drone tự hồi 2 HP mỗi 0,5 giây cho bạn và đồng đội trong bán kính 3,5 m. Vùng hồi máu kéo dài 5 giây, sau đó hồi chiêu 45 giây.']
+  ]},
+  {name:'Bộc phá',tint:'#ffa368',skills:'utility',cards:[
+    [trait.demolition,'Nâng Cấp Lựu Đạn','Sát thương','Mang tối đa 2 lựu đạn bộc phá. Lựu đạn nổ ngay khi chạm đất, gây 225 sát thương (+50%) trong bán kính 4,5 m.']
+  ]},
+  {name:'Cận chiến',tint:'#ff8391',skills:'utility',cards:[
+    [trait.assassin,'Bản Năng Sát Thủ','Sinh tồn','Tăng 50% sát thương cận chiến. Mỗi lần hạ gục kẻ địch bằng vũ khí cận chiến, bạn hồi 5 HP.']
+  ]},
+  {name:'Hoả lực',tint:'#8acbff',skills:'utility',cards:[
+    [trait.ghost,'Băng Đạn Ma','Bắn súng','Tăng ngay 1 bậc Đạn Dự Trữ. Mỗi lần hạ gục kẻ địch có 15% cơ hội hồi 20% sức chứa băng đạn của súng đang cầm.'],
+    [trait.frenzy,'Xả Đạn Điên Cuồng','Bắn súng','Súng lục không cần nạp đạn. Mỗi phát bắn từ súng lục gây ít hơn 40% sát thương.']
+  ]},
+  {name:'Kỹ năng',tint:'#cfacff',skills:'utility',cards:[
+    [trait.magic,'Ma Lực Linh Động','Hồi chiêu','Mỗi mạng hạ gục có 10% cơ hội giảm 0,5 giây hồi chiêu của một kỹ năng ngẫu nhiên. Dùng chiêu cuối để hồi ngay các kỹ năng thường.']
   ]}
 ];
 
@@ -103,12 +123,12 @@ const library=new Map();
 export function agentCards(hero){
   if(library.has(hero))return library.get(hero);
   const cards=[];
-  for(const {name,tint,skills,cards:entries} of families){
+  for(const [group,{name,tint,skills,cards:entries}] of families.entries()){
     const keys=skills==='utility'?[null]:['Q','C','E','X'].filter(k=>compatible({skills},hero,k));
     for(const key of keys)for(const [id,title,style,utility] of entries){
       const skill=key?key+' - '+agents[hero][key].name:null;
       const body=key?wording(id,hero,key,agents[hero][key].name):utility;
-      cards.push(Object.freeze({id,title,style,body,skill,key,agent:hero,group:Math.floor(id/4),family:name,tint}));
+      cards.push(Object.freeze({id,title,style,body,skill,key,agent:hero,group,family:name,tint}));
     }
   }
   library.set(hero,Object.freeze(cards));
@@ -117,6 +137,7 @@ export function agentCards(hero){
 export function dealCards(p,rng=Math.random,remaining=[]){
   const pool=agentCards(p.hero).filter(c=>{
     if(p.seenCards.has(c.id))return false;
+    if(c.id===trait.ghost)return p.upgrades.magazine<shopItems.magazine.prices.length;
     if(c.id===57)return availableStats(p).length>=2;
     if(c.id===58)return p.hp<p.maxHP||p.armor<50;
     if(!c.key)return true;
@@ -139,6 +160,9 @@ function botChoice(s,p,choices,rng){
     let score=rng()*2+(p.castCounts[c.key]||0)*.18;
     if(c.id===58)return p.hp<p.maxHP*.45?5:.6;
     if(c.id===57)return 2.4;
+    if(c.id===trait.medic&&s.party.some(q=>q.hp<q.maxHP*.7))score+=1.2;
+    if(c.id===trait.demolition&&p.grenade)score+=.8;
+    if(c.id===trait.magic&&p.kit.X>=agents[p.hero].X.max-1)score+=.7;
     if(c.id===56)return p.cash<1200?2:.6;
     if(c.style==='Sinh tồn'&&p.hp<p.maxHP*.66)score+=1.4;
     if(c.style==='Đồng đội'&&s.party.some(q=>q.hp<=0))score+=1;
@@ -158,6 +182,7 @@ export function awardCard(p,c,rng){
     c={...c,body:'Đã tăng 1 bậc cho '+shopItems[a].name+' và '+shopItems[b].name+'. Giữ đến hết chiến dịch.',stats:[a,b]};
   }
   if(c.id===58)Object.assign(p,{hp:p.maxHP,armor:50,armorTier:'heavy'});
+  if(c.id===trait.ghost&&p.upgrades.magazine<shopItems.magazine.prices.length)upgrade(p,'magazine');
   p.cards.push(c);
 }
 export function cardDraft(s,stages,rng){
@@ -166,7 +191,10 @@ export function cardDraft(s,stages,rng){
   function offer(){
     const stage=s.phase==='cards'?s.stage:s.phase==='won'?s.destination:null;
     if(!stage||s.me.cards.length>=stages.length)return null;
-    offers??=s.party.map(p=>dealCards(p,rng,stages.slice(stage.id-1)));
+    if(!offers){
+      if(s.runId)rng=runRandom(s.runId,'cards'+stage.id);
+      offers=s.party.map(p=>dealCards(p,rng,stages.slice(stage.id-1)));
+    }
     return offers[0];
   }
   function commit(choice){

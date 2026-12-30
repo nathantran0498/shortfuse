@@ -11,6 +11,12 @@ export function scenery(scene){
   const solid=[],lit=[];
   function box(x,y,z,w,h,d,color,ry=0,rz=0,glow=false){
     const g=new T.BoxGeometry(w,h,d).rotateZ(rz).rotateY(ry).translate(x,y,z);
+    batch(g,color,glow);
+  }
+  function cylinder(x,y,z,r,h,color,rx=0,rz=0,glow=false,top=r){
+    batch(new T.CylinderGeometry(top,r,h,16).rotateX(rx).rotateZ(rz).translate(x,y,z),color,glow);
+  }
+  function batch(g,color,glow){
     const col=new T.Color(color),rgb=new Float32Array(g.attributes.position.count*3);
     for(let i=0;i<rgb.length;i+=3)col.toArray(rgb,i);
     g.setAttribute('color',new T.BufferAttribute(rgb,3));(glow?lit:solid).push(g);
@@ -26,7 +32,7 @@ export function scenery(scene){
       });
       signs.set(key,new T.MeshBasicMaterial({map,color:txt.startsWith('GATE')?0xffe4dd:0xaec5e4}));
     }
-    const m=new T.Mesh(plane,signs.get(key));m.scale.set(w,h,1);m.position.set(x,y,z);m.rotation.y=rot;scene.add(m);
+    const m=new T.Mesh(plane,signs.get(key));m.scale.set(w,h,1);m.position.set(x,y,z);m.rotation.y=rot;scene.add(m);return m;
   }
   const halo=paint(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64);
@@ -39,8 +45,9 @@ export function scenery(scene){
   }
   function finish(){
     for(const [gs,mat] of [[solid,new T.MeshLambertMaterial({vertexColors:true})],[lit,new T.MeshBasicMaterial({vertexColors:true})]]){
+      if(!gs.length){mat.dispose();continue;}
       const m=new T.Mesh(mergeGeometries(gs),mat);scene.add(m);gs.forEach(g=>g.dispose());
     }
   }
-  return {box,sign,light,finish};
+  return {box,cylinder,sign,light,finish};
 }

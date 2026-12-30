@@ -1,5 +1,5 @@
 import {createShop} from '../../ui/shop.js';
-import {upgrades} from './scenario-kit.js';
+import {upgrades,pistolScale,trait,hasTrait} from './scenario-kit.js';
 import {shopItems,types} from './scenario-rules.js';
 
 // These silhouettes are also used on weapon and squad panels.
@@ -19,7 +19,10 @@ export function supplyShop(s,close,audio){
     close,canBuy:()=>s.phase==='shop',onRefund:s.restoreGun,
     buy(id){if(!s.buy(id))return false;audio.play('pick');return true;},
     extras:{
-      infiniteReserve:true,items:shopItems,art:itemArt,count:s.count,
+      infiniteReserve:true,scale:g=>pistolScale(s.me,g.slot),unlimited:g=>g.slot===2&&hasTrait(s.me,trait.frenzy),
+      items:{...shopItems,grenade:{...shopItems.grenade,get hint(){
+        return s.limit('grenade')===2?'Mang tối đa 2 quả. Nổ ngay khi chạm đất, gây 225 sát thương lên zombie trong bán kính 4,5 m.':shopItems.grenade.hint;
+      }}},art:itemArt,count:s.count,
       price:s.price,limit:s.limit,refundPrice:s.refundPrice,refund:s.refund,
       round:n=>s.difficulty.name+' · '+s.stage.name+' · Đợt '+n+' / '+s.stage.waves.length+' · '+s.stage.waves[n-1].name,
       sections:[{title:'Vật phẩm',ids:['grenade','med']},{title:'Nâng cấp',ids:upgrades}]
@@ -36,7 +39,8 @@ export function supplyShop(s,close,audio){
     open(n){
       const w=s.wavePlan;
       hint.textContent=w.tip;
-      threats.innerHTML='<strong>'+(w.final?'Tối đa '+w.maxAdds+' hộ vệ':w.total+' zombie')+'</strong>'+w.threats.map(t=>
+      const count=w.final?'Tối đa '+w.maxAdds+' hộ vệ':w.beaconPack?w.beaconPack+' zombie / nhóm':w.total+' zombie';
+      threats.innerHTML='<strong>'+count+'</strong>'+w.threats.map(t=>
         '<img src="assets/textures/outbreak/'+t+'.webp" alt="'+types[t].name+'" title="'+types[t].name+'">').join('');
       shop.open(n);
     }

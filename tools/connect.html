@@ -19,6 +19,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <small id="project"></small></section>
 <section><h2>02 &nbsp; Tạo bảng và triển khai Worker</h2>
 <p>Ở <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, tạo D1 tên <code>shortfuse</code>. Vào Console và chạy SQL. Sau đó tạo Worker <code>shortfuse-save</code>, chọn Edit code, thay mã mẫu bằng mã Worker và Deploy.</p>
+<p>Nếu đã có Shortfuse ID, chạy SQL trên D1 hiện có trước khi cập nhật Worker và web. Đặt một Cron Trigger duy nhất <code>* * * * *</code> để tự mở hòm đến hạn và dọn các phiên hết hạn mỗi phút.</p>
 <button data-copy="sql">Sao chép SQL</button><button data-copy="worker">Sao chép mã Worker</button>
 <details><summary>Xem SQL và mã Worker</summary><textarea id="sql" readonly rows="7"></textarea><textarea id="worker" readonly rows="4"></textarea></details>
 <p>Thêm binding D1 tên <code>DB</code> trỏ tới <code>shortfuse</code>. Tạo ba biến Text trong Settings → Variables and Secrets rồi triển khai lại.</p>

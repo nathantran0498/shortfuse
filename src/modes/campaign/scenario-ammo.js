@@ -1,15 +1,19 @@
+import {trait,hasTrait,pistolScale} from './scenario-kit.js';
+import {concealed} from './scenario-hunters.js';
 import {Vector3} from '../../../vendor/three.module.min.js';
 import {distance} from '../../maps/arena.js';
 import {launchThrow,advanceThrow,flightStep,throwRange,throwHeight} from '../../agents/throw-motion.js';
 
 export const demolition={damage:150,radius:3.5,fuse:1.25};
+const enhanced={damage:225,radius:4.5,fuse:0};
+export const demolitionFor=p=>hasTrait(p,trait.demolition)?enhanced:demolition;
 export const splashRadius=1.6;
 const half=.072;
 export function ammunition(s,event,hit){
   const grenades=[];
   function launch(p,yaw,pitch,aim){
     const start={x:p.x,y:s.arena.ground(p.x,p.z)+p.height+1.63-.44*p.duck,z:p.z};
-    grenades.push({...launchThrow('grenade',start,yaw,pitch,throwRange,false),yaw,owner:p,aim});
+    grenades.push({...launchThrow('grenade',start,yaw,pitch,throwRange,false),yaw,owner:p,aim,spec:demolitionFor(p)});
   }
   function travel(g,dt){
     const origin=new Vector3(g.x,g.y,g.z);
@@ -18,7 +22,7 @@ export function ammunition(s,event,hit){
     const wall=s.skills.wallHit(origin,dir,length);
     if(s.skills.barrierDistance(origin,dir)<=(wall?origin.distanceTo(wall.pos):length))return false;
     const next=origin.clone().addScaledVector(dir,length);
-    const [w,d]=s.stage.layout.bounds;
+    const [w,d]=s.layout.bounds;
     if(wall){
       next.copy(wall.pos);
       if(!wall.horizontal){
@@ -34,7 +38,7 @@ export function ammunition(s,event,hit){
     }
     const floor=wall?.horizontal?wall.pos.y:s.arena.ground(next.x,next.z);
     if(next.y<=floor+half){
-      next.y=floor+half;g.flying=false;g.fuse=demolition.fuse;
+      next.y=floor+half;g.flying=false;g.fuse=g.spec.fuse;
     }
     g.x=next.x;g.y=next.y;g.z=next.z;
     if(!g.flying)event('landGrenade',g);
@@ -51,11 +55,14 @@ export function ammunition(s,event,hit){
       hit(q,owner,damage,'body','area');
     }
   }
-  function bullet(z,p,value,zone='body'){
+  function bullet(z,p,value,zone='body',side=0){
+    if(concealed(z))return;
+    if(s.station?.switches.some(q=>q.operator===p)||s.dock?.filling(p)||s.dock?.squad.mechanic===p&&s.dock.squad.progress>0)return;
     if(!p.hp||!z.hp||s.phase!=='wave'||s.collapse)return;
     const {fire,blast:power}=p.upgrades;
     const {multiplier,bonus}=s.perks.bullet(z,p,zone);
-    hit(z,p,value*multiplier,zone,null,bonus);
+    const slot=p.slot?p.botSlot:p.motion?.slot;
+    hit(z,p,value*multiplier*pistolScale(p,slot),zone,null,bonus,side);
     if(s.collapse)return;
     if(power)blast({x:z.x,z:z.z,y:z.height+1},p,5*power,splashRadius,false);
     if(fire&&z.hp){
@@ -72,12 +79,11 @@ export function ammunition(s,event,hit){
       while(g.pending+1e-9>=flightStep){
         g.pending-=flightStep;
         if(g.flying){
-          if(travel(g,flightStep))continue;
-        }else{
-          g.fuse-=flightStep;
-          if(g.fuse>1e-8)continue;
-          blast(g,g.owner,demolition.damage,demolition.radius,true);
-        }
+          if(!travel(g,flightStep)){grenades.splice(i,1);break;}
+          if(g.flying)continue;
+        }else g.fuse-=flightStep;
+        if(g.fuse>1e-8)continue;
+        blast(g,g.owner,g.spec.damage,g.spec.radius,true);
         grenades.splice(i,1);break;
       }
     }
@@ -94,6 +100,7 @@ export function ammunition(s,event,hit){
   }
   // Aim at where a visible pack will be after the draw, flight and ground fuse.
   function aim(p,visible){
+    const demolition=demolitionFor(p);
     const lead=visible.map(z=>{
       const delay=.34+Math.min(.85,distance(p,z)/23)+demolition.fuse;
       const t=Math.min(delay,7/Math.max(.1,Math.hypot(z.vx||0,z.vz||0)));

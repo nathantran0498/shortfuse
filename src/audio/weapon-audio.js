@@ -1,3 +1,4 @@
+import {filmScore} from './film-score.js';
 import {createVoiceBank} from './voice-bank.js';
 import {createVoiceEffects} from './voice-effects.js';
 import {noiseKind} from './acoustics.js';
@@ -290,6 +291,35 @@ export function synthesize(name,rate=44100,weaponId) {
       for(let k=1;k<7;k++)metal(.053*k,.24/k,.26+k*.12);
       if(name==='hiveDown')for(const f of [158,219,224,340])layer(.13,.68,.18,f,f*.24,false,.122);
       break;
+    case 'liftMotor':
+    case 'vaultMotor': {
+      // Adjacent motor cues overlap. Fade both ends to avoid a periodic click.
+      const slide=name==='vaultMotor',f=slide?48:63;
+      end=Math.floor(rate*.8);
+      for(let i=0;i<end;i++){
+        const t=i/rate,x=2*Math.PI*f*t;
+        const env=Math.sin(Math.PI*i/end)**1.45;
+        mix[i]=env*(.24*Math.sin(x)+.103*Math.sin(2*x+Math.sin(t*25))+.045*Math.sin(5.05*x));
+      }
+      air(.02,.75,.75,60,slide?1400:680,.18);
+      if(slide)for(let j=0;j<4;j++)metal(.08+.122*j,.125,.29);
+      break;
+    }
+    case 'liftBrake':
+      air(0,.77,1.13,145,5900,.068);layer(.025,.68,.4,202,44,false,.026);
+      metal(.037,.64,.37);metal(.186,.56,.32);
+      layer(.103,.59,.15,593,364,false,.068);break;
+    case 'breakerPull':
+      metal(0,.58,.63);
+      for(let i=0;i<6;i++)metal(.095+.065*i,.21,.78-.039*i);
+      layer(.03,.47,.12,439,186,false,.052);air(.03,.46,.55,370,2850,.083);
+      metal(.51,.85,.5);layer(.515,.32,.64,165,48);break;
+    case 'hivePulse':
+      for(const t of [0,.205]){
+        layer(t,.595,.72,97,36,false,.029);air(t,.39,.81,48,532,.016);
+        layer(t,.33,.17,164,88,false,.035);
+      }
+      break;
     case 'uvScan':
       air(0,.65,.65,640,4630,.057);
       for(let j=0;j<3;j++)layer(.115*j,.45,.165,308+j*119,1970+j*370,false,.028);
@@ -300,10 +330,63 @@ export function synthesize(name,rate=44100,weaponId) {
     case 'ambush':
       for(let i=0;i<4;i++)air(i*.052,.24,.39,870+i*420,5600,.022);
       layer(.002,.34,.22,1477,439);air(.29,.39,.84,210,2430,.02);break;
+    case 'stationRelay':
+      metal(0,.42,.62);air(.02,.26,.6,120,1460);
+      layer(.035,.33,.38,108,54);metal(.168,.43,.81);break;
+    case 'stationLift':
+      for(const f of [167,182,357])layer(0,.82,.14,f,3.1*f,false,.135);
+      air(.045,.8,.48,150,1650,.16);break;
+    case 'stationHorn':
+      // A single two-chamber air horn and a short tunnel reflection.
+      for(const f of [219,277])for(let h=1;h<5;h++){
+        layer(0,.78,.45/h,1.035*f*h,f*h,false,.076);
+        layer(.118,.71,.14/h,1.01*f*h,.995*f*h,false,.08);
+      }
+      air(0,.81,.65,116,720,.082);break;
+    case 'harbourIdle':
+    case 'boatStart':
+    case 'boatDrive': {
+      const start=name==='boatStart',drive=name==='boatDrive';
+      if(start)metal(.013,.372,.38);
+      for(let i=0;i<6;i++){
+        const t=i*.108,base=drive?82:start?38+i*8:37;
+        for(const h of [1,2,3])layer(t,.305,.197/h,base*h*1.124,base*h,false,.033);
+        air(t,.294,drive?.52:.27,67,drive?1640:385,.04);
+      }
+      if(drive)air(.022,.79,.41,550,4400,.048);
+      break;
+    }
+    case 'plunge':
+      layer(0,.375,.67,124,47);air(.01,.58,.966,96,1161,.028);
+      for(let i=0;i<23;i++){
+        const t=.026+.025*i;
+        air(t,.25,.357,860,4210+.5*i*310,.011);
+        layer(t,.097,.094,311+i*43,175+i*23,false,.007);
+      }
+      break;
+    case 'stationLatch':
+      metal(0,.61,.51);layer(.006,.46,.45,125,49);
+      air(0,.4,.6,65,1600);metal(.093,.42,.63);break;
+    case 'stationRoll':
+      air(0,.845,.61,45,600,.14);layer(0,.82,.33,52,87,false,.14);
+      metal(.012,.36,.41);metal(.156,.27,.58);break;
+    case 'stationDoors':
+      air(0,.66,.72,680,5700,.031);air(.112,.68,.59,120,990,.068);
+      layer(.06,.55,.21,385,173,false,.05);metal(.585,.54,.76);metal(.639,.36,.58);break;
     case 'zArc':
       for(let i=0;i<13;i++){
         const t=i*.057;
         air(t,.08,.35,1050,9300);layer(t,.066,.22,415,91);
+      }
+      break;
+    case 'acidImpact':
+      // Wet impact, scattered drops, then the brief sizzle at the contact.
+      air(0,.17,.93,87,1320);layer(.005,.18,.37,259,61);
+      air(.051,.75,.55,1050,7910,.085);
+      for(let i=0;i<9;i++){
+        const t=i*.031+.013,f=310+((i*257)%510);
+        layer(t,.068,.14,f*.56,f*1.65,false,.008);
+        air(t,.047,.19,148,2360);
       }
       break;
     case 'zShriek':
@@ -407,7 +490,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   let muffled=false,nextStatic=0;
   const staticSounds=new Set();
   const playing=new Map();
-  let wind;
+  let wind,score,musicLevel=1;
   function hearing(deaf,jammed,nearsight=false,stormLevel=0) {
     // Re-evaluate moving listeners and sources even after a sound started.
     for(const [node,{source}] of playing) if(source && isolated(source)) {
@@ -443,7 +526,16 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     effectsBus.gain.setTargetAtTime(effectsLevel,context.currentTime,.035);
     voiceBus.gain.setTargetAtTime(voiceLevel,context.currentTime,.035);
   }
-  function mix(total,effects,lines) {
+  function stopScore(){
+    score?.dispose();score=null;
+  }
+  function prepareScore(url){
+    stopScore();
+    if(context&&!disabled&&context.decodeAudioData&&!loading.signal.aborted)
+      score=filmScore(context,output,url,musicLevel);
+  }
+  function mix(total,effects,lines,music=100) {
+    musicLevel=music/100;score?.mix(musicLevel);
     master=total/100;effectsLevel=effects/100;voiceLevel=lines/100;
     volume();
   }
@@ -591,7 +683,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   // Release gameplay audio before starting the result announcer. The output
   // bus and volume control stay available through the scoreboard.
   function endMatch() {
-    loading.abort();
+    stopScore();loading.abort();
     for(const node of playing.keys()) node.stop();
     wind?.node.stop();
     wind=null;
@@ -618,6 +710,6 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     disabled=true;
     if(context && context.state!=='closed') context.close().catch(()=>{});
   }
-  return {start,pause,mix,play,bind,announce,preloadAnnouncement,hearing,resetRound,endMatch,dispose,silence:p=>voices?.silence(p),
+  return {start,pause,mix,prepareScore,scoreAt:t=>score?.sync(t),stopScore,play,bind,announce,preloadAnnouncement,hearing,resetRound,endMatch,dispose,silence:p=>voices?.silence(p),
     get calls(){return master?voices?.active:null;}};
 }

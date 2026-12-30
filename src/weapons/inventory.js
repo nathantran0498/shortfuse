@@ -8,7 +8,7 @@ export const boltEjection=.345;
 export function reload(p) {
   if(p.kit?.disarmed && p.motion.slot===1 || p.kit?.dash || handsBusy(p)) return;
   const {motion}=p, item=p.guns[motion.slot];
-  if(item && item.reserve && !motion.busy && !p.bolt && item.ammo<magazineSize(p,currentGun(p)))
+  if(item && !item.infinite && item.reserve && !motion.busy && !p.bolt && item.ammo<magazineSize(p,currentGun(p)))
     motion.play(item.slot===1?'AKReload':'Reload');
 }
 
@@ -20,7 +20,7 @@ export function fireGun(p,held=false) {
   if(!gun || (held && gun.mode!=='auto') || !p.guns[gun.slot].ammo ||
      p.cooldown>1e-8 || (motion.fireBlocked??motion.busy) || p.bolt) return false;
   motion.play(gun.slot===1?'AKFire':'Fire');
-  p.guns[gun.slot].ammo--;
+  if(!p.guns[gun.slot].infinite) p.guns[gun.slot].ammo--;
   p.cooldown=gun.delay+(held?Math.min(0,p.cooldown):0);
   if(gun.mode==='bolt') {
     p.bolt=gun.delay;

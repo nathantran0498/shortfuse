@@ -1,3 +1,4 @@
+import {operateDock} from './dock-driver.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -24,6 +25,7 @@ function clearStage(s){
   for(let i=0;i<4;i++){
     assert(s.start());assert(!s.nextStage());
     while(s.phase==='wave'&&s.clock<70){
+      operateDock(s);
       for(const z of s.mobs)if(z.hp)s.hit(z,s.bots[0],10000);
       s.tick(1/30);
     }
@@ -56,7 +58,7 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   s.me.cash=8500;
   for(const id of ['damage','health','ak','deagle','med','grenade','rapid','heavy'])assert(s.buy(id));
   clearStage(s);
-  assert.equal(s.kills,98);assert.equal(s.stage,port);
+  assert.equal(s.kills,port.total);assert.equal(s.stage,port);
   const cash=s.cash,t=s.time;
   const beforeRevive=s.bots[0].maxHP;
   s.me.kit.X=4;s.me.hp=45;s.bots[0].hp=0;
@@ -71,7 +73,7 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   assert(!s.refund('health'));assert.equal(s.me.vestReceipt,null);
   assert.deepEqual(s.me.gunReceipts,{});
   clearStage(s);
-  assert.equal(s.kills,243);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,243);
+  assert.equal(s.kills,254);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,254);
   assert.deepEqual(seen,new Set([...port.enemies,...station.enemies]));
   assert.equal(s.destination,stages[2]);
   const gateCash=s.cash;
@@ -79,14 +81,14 @@ test('Sixteen waves share an inventory, loadout, agents, scores and X, but no ma
   assert.equal(s.cash,gateCash+2500);assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   clearStage(s);
-  assert.equal(s.kills,415);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,415);
+  assert.equal(s.kills,426);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,426);
   const earned=s.cash;
   assert.equal(s.destination,stages[3]);assert(s.nextStage());assert.equal(s.cash,earned+4000);
   assert(s.party.every((p,i)=>p===team[i]&&p.hp>0&&p.hp<=p.maxHP));assert.equal(s.me.hp,45);
   assert.deepEqual([s.me.guns[1].id,s.health,s.damage,s.med,s.me.upgrades.rapid,s.grenade],['ak',1,1,2,1,1]);
   assert.equal(s.limit('health'),5);assert.equal(s.limit('med'),3);
   clearStage(s);
-  assert.equal(s.kills,566);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,566);
+  assert.equal(s.kills,577);assert.equal(s.party.reduce((n,p)=>n+p.kills,0)+s.railKills,577);
   assert.deepEqual(seen,new Set(stages.flatMap(st=>st.enemies)));
   assert(!s.destination);assert(!s.nextStage());
   const another=simulate();assert.equal(another.cash,5000);assert.equal(another.me.kit.X,3);
@@ -105,7 +107,7 @@ test('Every new special has a matching animation, duration and authored impact',
     for(const name of ['Hit','Run','Death','Idle','AttackL',...type==='butcher'?[]:['AttackR']])
       assert(gltf.animations.some(c=>c.name===name));
   }
-  for(const name of ['hiveCall','hiveImpact','hiveRush','hiveDown','hiveTremor','zShriek','zRoar','zArc','uvScan','ambush','leapRise']){
+  for(const name of ['hiveCall','hiveImpact','hiveRush','hiveDown','hiveTremor','zShriek','zRoar','zArc','harbourIdle','boatStart','boatDrive','plunge','stationHorn','stationLatch','stationRoll','stationDoors','stationRelay','stationLift','uvScan','ambush','leapRise']){
     const data=synthesize(name,22050);
     assert(data.every(Number.isFinite)&&data.some(n=>Math.abs(n)>.02));
   }

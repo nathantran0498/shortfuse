@@ -47,7 +47,7 @@ test('Each personal pool binds its copy and effect to a real native ability, for
       }
     }
   }
-  assert.equal(ids.size,59);
+  assert.equal(ids.size,66);
 });
 
 test('The opening draw and three transfers each offer two choices, retiring eight and keeping four per agent',()=>{
@@ -87,6 +87,8 @@ test('Utility cards pay once, select two different uncapped stats and avoid usel
   p.hp=4;p.maxHP=220;
   awardCard(p,get(p,58),rng);assert.equal(p.hp,220);assert.equal(p.armor,50);
   p.seenCards.add(56);
+  assert.equal(dealCards(p,rng)[1].id,59);
+  for(const id of [59,60,61,62,64,65])p.seenCards.add(id);
   assert(dealCards(p,rng).every(c=>c.key));
 });
 
