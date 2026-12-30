@@ -1,3 +1,4 @@
+import {inspectMount} from './rewind-inspect.js';
 import * as T from '../../vendor/three.module.min.js';
 import {polishGoldsmith} from './goldsmith.js';
 
@@ -53,6 +54,7 @@ function flareGeometry() {
 // The pulse follows clip time, so pause, slow motion and replay remain in sync.
 // Each camera has its own uniforms. The GLB and static previews stay untouched.
 export function hiveEffects(rig,id) {
+  if(!inspectMount(rig)) return null;
   const rifle=id==='ak',gun=rig.getObjectByName(rifle?'AK47':'USP');
   const film=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,
     vertexColors:true,toneMapped:false});

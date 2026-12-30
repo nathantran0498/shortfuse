@@ -75,7 +75,7 @@ test('Rewind MP5 responds to automatic fire and the six left-handed reload cues'
   assert.deepEqual(events,['catch','remove','slide','seat','rack','lock']);
 });
 
-test('The two Rewind views share one meter and both magazine pivots retain the cassette',
+test('Only first-person Rewind meters animate and both magazine pivots retain the cassette',
   {skip:!module.registerHooks},async t=>{
     const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
     const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
@@ -101,9 +101,11 @@ test('The two Rewind views share one meter and both magazine pivots retain the c
     actor.motion.rewind.pulse('pistol');
     for(const rig of [hands,body]) {
       const panel=rig.getObjectByName('Signal');
-      assert(panel.material.isShaderMaterial);
-      panel.onBeforeRender();
-      assert(panel.material.uniforms.level.value>0);
+      assert.equal(!!panel.material.isShaderMaterial,rig===hands);
+      if(rig===hands) {
+        panel.onBeforeRender();
+        assert(panel.material.uniforms.level.value>0);
+      }
       for(const pivot of ['Magazine','FreshMagazine'])
         assert(rig.getObjectByName(pivot).getObjectByName('bm93rExtension'));
     }
@@ -179,10 +181,12 @@ test('The two Rewind views share one meter and both magazine pivots retain the c
       const rifle=hands.getObjectByName('AK47');
       for(const rig of [hands,body]) {
         const panel=rig.getObjectByName('Signal');
-        assert(panel.material.isShaderMaterial);
-        motion.rewind.pulse('rifle');
-        panel.onBeforeRender();
-        assert(panel.material.uniforms.level.value>.5);
+        assert.equal(!!panel.material.isShaderMaterial,rig===hands);
+        if(rig===hands) {
+          motion.rewind.pulse('rifle');
+          panel.onBeforeRender();
+          assert(panel.material.uniforms.level.value>.5);
+        }
         for(const name of ['AKMagazine','AKFreshMagazine','LeftCharge'])
           assert(rig.getObjectByName(name).children.some(o=>o.userData.variant));
       }

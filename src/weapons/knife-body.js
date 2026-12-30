@@ -1,6 +1,7 @@
 import {Vector3,Quaternion,Matrix4,MathUtils} from '../../vendor/three.module.min.js';
 import {reachArm,palm} from '../agents/hand-poses.js';
 import {hatchetGrip,hatchetPose,supportingHand,withdrawHand} from './hatchet-motion.js';
+import {fanPose,animateFan,makeFanGrip} from './war-fan.js';
 import {kerisPose} from './keris-motion.js';
 import {knifeGrips} from './knife-grips.js';
 
@@ -9,7 +10,7 @@ const ease=(t,a,b)=>MathUtils.smoothstep(t,a,b);
 function pulse(t,a,b,c) {return ease(t,a,b)*(1-ease(t,b,c));}
 
 // Use one rigid relationship for all actions, including recovery and locomotion.
-// A change in reach moves the elbow, never the fingers along the handle.
+// A change in reach moves the elbow, never the fingers at the contact surface.
 export function knifeBody(rig,root,mount,hero,rotate) {
   const waist=root.getObjectByName('Waist'),neck=root.getObjectByName('Head');
   const data=knifeGrips[hero],blade=mount.getObjectByName('Dagger');
@@ -29,7 +30,7 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     const frame=s>0?palm(axis.applyQuaternion(grip),v(0,1,0)):palm(axis,up);
     const fingers=['Index','Mid','Ring','Pinky','Thumb'].flatMap(f=>[1,2,3].map(i=>bone(f+i)));
     const axe=hatchetGrip(hero,s>0?'R':'L',fingers,false);
-    return {s,upper,fore,hand,inverse:frame.invert(),axe,shoulder:v(),reach:0,goal:v(),pose:q()};
+    return {s,upper,fore,hand,inverse:frame.invert(),axe,fingers,shoulder:v(),reach:0,goal:v(),pose:q()};
   });
   const actor=q(),aim=q(),world=q(),local=q(),pitchAxis=v(1,0,0);
   const out=v(),target=v(),elbow=v(),origin=v(),along=v(),tip=v(),scale=v();
@@ -41,24 +42,28 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     mount.matrixWorldNeedsUpdate=true;
   }
   const center=v(),haft=v(),delta=v(),face=q();
-  function swingMelee(action,t,side,factor,pump,keris) {
-    const grasp=keris?0:supportingHand(action,t),weight=arms[0].axe.reach(grasp);
+  function swingMelee(action,t,side,factor,pump,oneHanded) {
+    const grasp=oneHanded?0:supportingHand(action,t),weight=oneHanded?0:arms[0].axe.reach(grasp);
     for(const a of arms) {
       a.upper.getWorldPosition(a.shoulder);
       a.fore.getWorldPosition(elbow);
       a.reach=a.shoulder.distanceTo(elbow)+elbow.distanceTo(a.hand.getWorldPosition(target));
     }
     center.lerpVectors(arms[0].shoulder,arms[1].shoulder,.5);
-    (keris?kerisPose:hatchetPose)(action,t,side,false,haft,face);
+    const fan=blade.userData.warFan;
+    if(fan)animateFan(blade,action,t,side);
+    (fan?fanPose:oneHanded?kerisPose:hatchetPose)(action,t,side,false,haft,face);
     haft.y+=pump*.085;haft.z-=pump*.095;
     haft.multiplyScalar(arms[1].reach).applyQuaternion(aim).add(center);
     face.premultiply(aim);
     scale.setScalar(factor*data[0]);
     for(const a of arms) {
-      a.axe.target(a.goal,a.s>0?1:grasp).multiplyScalar(scale.x).applyQuaternion(face);
-      a.pose.multiplyQuaternions(face,a.axe.wrist);
+      if(a.s<0 && !weight)continue;
+      a.contact=fan?(a.fan??=makeFanGrip(hero,a.fingers,false)).follow(blade.userData.fanSpread):a.axe;
+      a.contact.target(a.goal,a.s>0?1:grasp).multiplyScalar(scale.x).applyQuaternion(face);
+      a.pose.multiplyQuaternions(face,a.contact.wrist);
     }
-    // Project the shared handle into both arms' reach before solving the
+    // Keep the contact points within reach before solving the
     // elbows. Clamping the wrists separately would detach one of the hands.
     for(let i=0;i<3;i++) for(const a of arms) {
       if(a.s<0 && !weight) continue;
@@ -73,6 +78,12 @@ export function knifeBody(rig,root,mount,hero,rotate) {
         const guard=action==='Slash'?pulse(t,0,.139,.417):0;
         out.set(-.075-.15*guard,-.22-.33*guard-.105*pump,-.74+.36*guard+.11*pump);
         if(action==='Slash' && side>0) out.lerp(delta.set(-.45,-.67,-.23),withdrawHand(t));
+        if(fan) {
+          const clear=action==='Stab'?ease(t,.015,.125)*(1-ease(t,.51,.83)):
+            action==='KnifeDraw'?1-ease(t,.19,.4):
+            action==='Slash'?ease(t,0,.055)*(1-ease(t,.275,.445)):0;
+          out.lerp(delta.set(-.41,-.66,-.28),clear);
+        }
         out.multiplyScalar(reach).applyQuaternion(aim).add(shoulder);
         target.lerp(out,1-weight);
       }
@@ -81,16 +92,19 @@ export function knifeBody(rig,root,mount,hero,rotate) {
       if(s<0 && weight<1) {
         along.subVectors(hand.getWorldPosition(target),fore.getWorldPosition(elbow));
         tip.set(.31,.89,-.29).applyQuaternion(aim);
-        world.copy(palm(along,tip)).multiply(a.inverse).slerp(a.pose,weight);
+        world.copy(palm(along,tip)).multiply(a.inverse);
+        if(weight)world.slerp(a.pose,weight);
       } else world.copy(a.pose);
       hand.quaternion.copy(fore.getWorldQuaternion(local).invert()).multiply(world);
-      a.axe.close(s>0?1:grasp);
+      if(s>0 || weight)a.contact.close(s>0?1:grasp);
     }
     desired.compose(haft,face,scale);
     placeBlade();
   }
   return function pose(action,t,pitch,swing,low,side=1) {
     if(!blade || blade.scale.x<.001) return;
+    // An older preview may still pass its local inspection to the body.
+    if(action==='KnifeInspect')action='KnifeHold';
     const slash=action==='Slash',heavy=action==='Stab';
     const draw=action==='KnifeDraw'?1-ease(t,0,.42):0;
     const wind=slash?pulse(t,0,.068,.147):heavy?pulse(t,0,.142,.29):0;
@@ -98,8 +112,8 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     const follow=slash?pulse(t,.11,.213,.45):heavy?pulse(t,.30,.473,.875):0;
     const cut=slash?follow:0,drive=heavy?strike:0;
     const brace=slash?pulse(t,0,.158,.43):heavy?pulse(t,0,.29,.78):0;
-    const {hatchet:axe,keris}=blade.userData;
-    const direction=(axe||keris)&&slash?side:1;
+    const {hatchet:axe,keris,warFan}=blade.userData;
+    const direction=(axe||keris||warFan)&&slash?side:1;
     const twist=axe && heavy?.035*wind:.114*swing*(1-brace)+direction*(-.23*wind+.285*strike+.234*cut);
     const bend=axe && heavy?.145*wind-.235*strike-.18*follow:-.088*strike;
     rotate(waist,bend,twist,-.047*cut*direction);
@@ -107,7 +121,7 @@ export function knifeBody(rig,root,mount,hero,rotate) {
     rig.getWorldQuaternion(actor);
     aim.setFromAxisAngle(pitchAxis,pitch).premultiply(actor);
     const factor=rig.getWorldScale(scale).x;
-    if(axe||keris) return swingMelee(action,t,side,factor,swing*(1-brace)*(1-.47*low),keris);
+    if(axe||keris||warFan) return swingMelee(action,t,side,factor,swing*(1-brace)*(1-.47*low),keris||warFan);
     for(const {s,upper,fore,hand,inverse} of arms) {
       const right=s>0;
       upper.getWorldPosition(origin);fore.getWorldPosition(elbow);

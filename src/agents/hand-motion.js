@@ -89,21 +89,22 @@ export function actionRate(name,id) {
     ? chamberTime[weaponClip(name,id)]/reloadSeconds[id] : 1;
 }
 
-// The left charging handle moves on both draw and reload. Let the
+// The slide and the left charging handle move during the draw. Let the
 // support hand follow the draw clock in the range, viewer and spectator.
-const leftDraws=new WeakMap();
-function leftDraw(clip) {
+const supportDraws=new WeakMap();
+function supportDraw(clip) {
   if(!clip.tracks.some(track=>track.name==='forearmL.position')) return clip;
-  if(!leftDraws.has(clip)) {
-    const clock=new NumberKeyframeTrack('AK47.userData[drawTime]',[0,clip.duration],[0,clip.duration]);
-    leftDraws.set(clip,new AnimationClip(clip.name,clip.duration,[...clip.tracks,clock]));
+  if(!supportDraws.has(clip)) {
+    const socket=clip.name==='Draw'?'USP':'AK47';
+    const clock=new NumberKeyframeTrack(socket+'.userData[drawTime]',[0,clip.duration],[0,clip.duration]);
+    supportDraws.set(clip,new AnimationClip(clip.name,clip.duration,[...clip.tracks,clock]));
   }
-  return leftDraws.get(clip);
+  return supportDraws.get(clip);
 }
 
 export function weaponAnimation(animations,name,id) {
   const clip=animations.find(c=>c.name===weaponClip(name,id));
-  if(clip?.name==='LeftDraw') return leftDraw(clip);
+  if(clip?.name==='LeftDraw' || clip?.name==='Draw') return supportDraw(clip);
   if(!clip || !name.endsWith('Reload')) return clip;
   const source=name==='AKReload' && id==='ak'?akReload(clip):clip;
   return magazineClip(refineReload(source,chamberTime[clip.name]),id);
@@ -117,13 +118,14 @@ export function createHandMotion({scene, animations}, companion) {
   const primary=scene.getObjectByName('AK47'),secondary=scene.getObjectByName('USP');
   for(const gun of [primary,secondary]) if(gun) gun.userData.magTime=0;
   if(primary) primary.userData.drawTime=0;
+  if(secondary) secondary.userData.drawTime=0;
   const blade=scene.getObjectByName('Dagger');
   const viewBlade=scene.getObjectByName('WeaponMount')?null:blade;
   let slashSide=-1;
   const actions=new Map();
   for(const clip of animations) {
     const pose=clip.name.endsWith('Reload')?refineReload(clip,chamberTime[clip.name]):clip;
-    actions.set(clip.name,mixer.clipAction(clip.name==='LeftDraw'?leftDraw(pose):pose));
+    actions.set(clip.name,mixer.clipAction(clip.name==='LeftDraw'||clip.name==='Draw'?supportDraw(pose):pose));
   }
   const reloads=new Map();
   for(const [id,profile] of Object.entries(magazines)) {
@@ -273,6 +275,7 @@ export function createHandMotion({scene, animations}, companion) {
     get lowering() { return !!lowering; },
     get slot() { return slot; },
     get slashSide() {return slashSide;},
+    get warFan() {return !!blade?.userData.warFan;},
     get keris() {return !!blade?.userData.keris;},
     get hatchet() {return !!blade?.userData.hatchet;},
     get active() { return name(); },

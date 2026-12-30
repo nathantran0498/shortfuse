@@ -1,7 +1,6 @@
 import {ShaderMaterial} from '../../vendor/three.module.min.js';
 
-// Both views of the same gun
-// read the same impulse, while other players have independent envelopes.
+// Only the first-person display pulses. A spectator may follow a player's envelope.
 export function rewindMeter() {
   let start=-Infinity,peak=0,phase=0;
   return {

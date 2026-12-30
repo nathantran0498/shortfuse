@@ -18,6 +18,23 @@ const poses={
   Warden:[36.72,38.03,1.0,-0.3558,-0.0772,0.2576,-0.6132,-0.2084,-0.354,0.26,-0.2816,-0.192]
 };
 
+// The slimmer USP.S slide needs less knuckle spread. X/Y offsets (mm)
+// then thumb through little finger corrections (rad) for each glove.
+const blossomFit={
+  Warden:[1.8,-1,0,-0.0855,-0.0200,0,-0.1082],
+  Scout:[0,0,0.0994,-0.0584,0,0,-0.0991],
+  Bastion:[1.15,-1,0,-0.0788,-0.0153,-0.0901,-0.1037],
+  Myth:[0,0,0,-0.0833,-0.0697,-0.0878,0],
+  Miro:[2,-2,0,-0.0652,0,0,0],
+  Suture:[0,0,0.053,-0.0606,-0.0108,-0.0697,0],
+  Speare:[0,0,0.049,-0.0516,0.0005,-0.0334,-0.0923],
+  Bruma:[1.6,-0.3,0.1078,0,-0.075,0,0],
+  Dune:[0,0,0.0712,-0.0788,-0.021,-0.0244,-0.0833],
+  Amore:[1,-0.5,0.1022,-0.0697,-0.0017,-0.038,0],
+  Vitra:[0,0,0.033,-0.0493,-0.0063,-0.0606,-0.1037],
+  Coda:[0,0,0.056,-0.0448,0.0051,-0.047,-0.0923]
+};
+
 export function rewindRack(hero,pistol,forearm,palm,limit) {
   const fit=poses[hero];
   if(!fit || !pistol) return;
@@ -31,25 +48,35 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
   const local=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.1);
   const ease=MathUtils.smoothstep;
   return ()=>{
-    const t=pistol.userData.magTime;
-    if(!pistol.userData.rewind || !pistol.visible || !t) return;
-    if((hero==='Myth'||hero==='Bastion') && t>.41 && t<1.43) {
+    const {blossom,rewind,drawTime,magTime}=pistol.userData;
+    const adjust=blossom && blossomFit[hero];
+    const drawing=blossom && drawTime;
+    if(!pistol.visible || !(rewind || blossom)) return;
+    // The draw and reload share the slide pose but have different approaches.
+    const t=magTime;
+    if(drawing?drawTime<.216:!t) return;
+    if(!drawing && (hero==='Myth'||hero==='Bastion') && t>.41 && t<1.43) {
       // These two original glove rigs use the short-magazine hand path.
       const weight=ease(t,.41,.57)-ease(t,1.34,1.43);
-      offset.set(hero==='Myth'?-.01125:-.0076,-.052+.022*ease(t,1.14,1.34),-.0018).multiplyScalar(weight);
+      const base=blossom?(hero==='Myth'?-.0332:-.0348):-.052;
+      offset.set(hero==='Myth'?-.01125:-.0076,base+.022*ease(t,1.14,1.34),-.0018).multiplyScalar(weight);
       offset.applyQuaternion(spare.quaternion).applyQuaternion(pistol.quaternion);
       forearm.position.add(offset);
     }
-    if(!(t>1.33 && t<1.951)) return;
-    const take=ease(t,1.45,1.54)-ease(t,1.705,1.795);
+    if(!drawing && !(t>1.33 && t<1.951)) return;
+    const take=drawing?ease(drawTime,.32,.397)-ease(drawTime,.587,.631):ease(t,1.45,1.54)-ease(t,1.705,1.795);
     // Clear the trigger guard on the way up, lift off before the slide
     // returns, then pass around the grip to meet the firing hand again.
-    const out=ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.746,1.815)-ease(t,1.846,1.951);
-    const up=ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.788,1.85);
+    const out=drawing?ease(drawTime,.22,.297)-ease(drawTime,.321,.4)+ease(drawTime,.605,.668)-ease(drawTime,.711,.78):ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.746,1.815)-ease(t,1.846,1.951);
+    const up=drawing?ease(drawTime,.267,.343)-ease(drawTime,.36,.414)+ease(drawTime,.571,.617)-ease(drawTime,.655,.712):ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.788,1.85);
     frame.copy(pistol.quaternion).multiply(local);
     offset.fromArray(fit).multiplyScalar(.001*take);
+    if(adjust) {
+      offset.x+=adjust[0]*.001*take;
+      offset.y+=adjust[1]*.001*take;
+    }
     offset.x-=.091*out;
-    offset.z-=.008*out;
+    offset.z-=(drawing && drawTime>.55?.052:.008)*out;
     offset.y+=.102*up;
     offset.applyQuaternion(frame);
     if(take>0) {
@@ -58,7 +85,7 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
         joint.copy(forearm.quaternion).multiply(palm.quaternion);
         if(bone.parent!==palm) joint.multiply(bone.parent.quaternion);
         axis.set(0,0,1).applyQuaternion(frame).applyQuaternion(joint.invert());
-        bone.quaternion.premultiply(turn.setFromAxisAngle(axis,fit[6+i]*take));
+        bone.quaternion.premultiply(turn.setFromAxisAngle(axis,(fit[6+i]+(adjust?adjust[i+2]:0))*take));
         limit(bone);
         if(i===0 && fit[11]) {
           axis.applyQuaternion(joint.copy(bone.quaternion).invert());

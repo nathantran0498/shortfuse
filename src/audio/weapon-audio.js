@@ -28,20 +28,40 @@ export const cues={
 
 const solCues={rack:'solRack',seat:'solSeat',lock:'solLock'};
 const lunaCues={rack:'lunaRack',seat:'lunaSeat',lock:'lunaLock'};
+const firecrackerCues={rifle:'firecrackerShot',seat:'firecrackerSeat',lock:'firecrackerLock'};
+const firecrackerInspect=[[.08,'firecrackerLift'],[1.15,'firecrackerFuse'],[2.09,'firecrackerTurn'],[3.91,'firecrackerSettle']];
+const blossomCues={lift:'blossomWind',pistol:'blossomShot',rack:'blossomRack',lock:'blossomLock',seat:'blossomSeat'};
+const blossomInspect=[[.18,'blossomTurn'],[1.66,'blossomTurn'],[3.33,'blossomTurn']];
 const tapeCues={catch:'tapeEject',remove:'tapeLift',slide:'tapeSlide',seat:'tapeSeat'};
 
 export function bindWeaponCues(motion,play,source=null) {
-  motion.onInspect=()=>play(motion.weaponId==='m1a'?'solWind':'lunaWind',motion.slot,source,motion.weaponId);
+  motion.onInspect=(from,to)=>{
+    if(motion.firstPerson===false) return;
+    const id=motion.weaponId;
+    const markers=id==='usp' && motion.blossom?blossomInspect:id==='acr' && motion.firecracker?firecrackerInspect:null;
+    if(markers) {
+      // Advance with the grip pose. No delayed timers survive an interruption.
+      for(const [time,cue] of markers)
+        if(from<time && time<=to) play(cue,motion.slot,source,id);
+    } else if(motion.orrery) {
+      play(motion.weaponId==='m1a'?'solWind':'lunaWind',motion.slot,source,motion.weaponId);
+    }
+  };
   motion.onInterval=(clip,from,to)=>{
     const id=motion.weaponId;
     const markers=cues[clip==='AKReload' && id==='ak'?'AKSwap':weaponClip(clip,id)];
     if(!markers) return;
+    const festival=id==='usp' && motion.blossom?blossomCues:id==='acr' && motion.firecracker?firecrackerCues:null;
+    const tape=!festival && !motion.orrery && motion.rewind && (clip.endsWith('Reload') || clip.endsWith('Fire'));
+    const accent=festival ?? (motion.orrery?(id==='m1a'?solCues:lunaCues):tape?tapeCues:null);
     for(const [time,name] of markers) {
       // Starting mid-clip (e.g. a holster transition) skips earlier contacts.
       if(from<time && time<=to && !(from<0 && time<to)) {
-        const tape=!motion.orrery && motion.rewind && (clip.endsWith('Reload') || clip.endsWith('Fire'));
+        if(motion.firstPerson===false) {
+          play(name,motion.slot,source,id);
+          continue;
+        }
         motion.orrery?.pulse(name,clip);
-        const accent=motion.orrery?(id==='m1a'?solCues:lunaCues):tape?tapeCues:null;
         const cue=accent?.[name]??name;
         if(tape) motion.rewind.pulse(cue);
         play(cue,motion.slot,source,id);
@@ -60,7 +80,7 @@ const shots={
   ak:    [1.35,240,.304,12300],m700:[1.58,175,.46,14500]
 };
 const pitchByGun={usp:1.14,p228:1.22,bm93r:1.24,deagle:.93,mp5:1.18,m1a:.88,acr:1.04,ak:.96,m700:.82};
-const isShot=name=>name==='pistol'||name==='rifle'||name==='suppressed';
+const isShot=name=>name==='pistol'||name==='rifle'||name==='suppressed'||name==='firecrackerShot'||name==='blossomShot';
 
 // Short mono samples built locally. Layer the transient, filtered air,
 // resonant metal and early reflections, then cache for automatic fire.
@@ -106,6 +126,90 @@ export function synthesize(name,rate=44100,weaponId) {
     layer(t,.041,.18*g,2330*p,1820*p);
   }
   switch(name) {
+    case 'blossomWind':
+      // First touch of cloth, a broad gust, then short flutters as the
+      // petals pass. All layers decay within the existing draw animation.
+      air(0,.16,.42,310,3500,.024);
+      air(.048,.565,1.17,121,1350,.118);
+      air(.101,.49,.68,410,3800,.099);
+      air(.16,.43,.43,1350,7400,.085);
+      for(const [i,t] of [.17,.214,.279,.31,.383,.45].entries())
+        air(t,.123,.24-.021*i,1740,7700,.016);
+      layer(.176,.405,.046,1010,756,false,.054);
+      break;
+    case 'blossomRack':
+      air(0,.149,.64,290,4850,.006);
+      metal(.008,.26,1.27);
+      air(.045,.105,.38,1700,7750,.017);
+      metal(.101,.25,1.51);
+      break;
+    case 'blossomLock':
+      metal(0,.52,1.29);metal(.014,.31,1.54);
+      layer(.002,.081,.22,362,137);
+      layer(.014,.224,.051,2988,2972,false,.002);
+      break;
+    case 'blossomShot':
+      // Same shot bus and acoustic range as the suppressed USP.
+      air(0,.044,.81,355,4380);air(.002,.142,.69,119,1770);
+      layer(0,.108,.39,383,94);layer(.001,.053,.14,816,255);
+      air(.006,.174,.25,1380,6400,.011);
+      metal(.032,.16,1.56);
+      layer(.034,.185,.042,2790,2761,false,.003);
+      break;
+    case 'blossomSeat':
+      metal(0,.39,1.21);metal(.024,.21,1.52);
+      layer(.003,.103,.26,260,76);
+      air(.019,.121,.32,915,4310);
+      break;
+    case 'blossomTurn':
+      air(0,.47,.55,139,1890,.085);
+      air(.055,.36,.27,1210,5100,.053);
+      metal(.198,.124,1.31);
+      break;
+    case 'firecrackerShot':
+      // Muted ACR body, paper snap, then a spray of smaller, fading pops.
+      // This is one cached buffer, including its tail at full auto.
+      air(0,.054,.97,390,4850);
+      air(.001,.17,1.06,78,1590);
+      layer(0,.134,.56,285,66);
+      layer(.001,.041,.25,721,209);
+      air(.003,.029,1.12,1320,11500,.00014);
+      air(.009,.196,.32,1830,8800,.004);
+      for(const [i,t] of [.018,.033,.041,.066,.103,.121,.163].entries()) {
+        const g=.54*(1-i/8);
+        air(t,.013,g,1090,11900,.00013);
+        layer(t,.011,.36*g,1920+i*157,460);
+      }
+      break;
+    case 'firecrackerSeat':
+      metal(0,.59,.78);metal(.028,.28,1.38);
+      layer(.002,.134,.42,186,83);
+      air(.024,.093,.26,1840,7700);
+      break;
+    case 'firecrackerLock':
+      metal(0,.52,1.16);metal(.018,.27,1.57);
+      layer(.021,.17,.09,3370,3358);
+      break;
+    case 'firecrackerLift':
+    case 'firecrackerTurn':
+    case 'firecrackerSettle': {
+      const lift=name==='firecrackerLift',turn=name==='firecrackerTurn';
+      air(0,.56,.42,115,turn?2350:1590,.092);
+      air(.036,.39,.28,turn?1240:570,6900,.068);
+      metal(lift?.064:turn?.225:.364,.26,turn?1.39:.92);
+      if(!turn) metal(lift?.11:.414,.185,1.45);
+      break;
+    }
+    case 'firecrackerFuse':
+      // Paper brushing across the magazine and a brief brass resonance.
+      air(0,.54,.18,1860,9450,.023);
+      for(const [i,t] of [0,.06,.109,.15,.19,.253,.349].entries()) {
+        air(t,.039,.26,1300,9400);
+        layer(t,.052,.06,1530+117*i,708+53*i);
+      }
+      metal(.389,.21,1.41);
+      layer(.389,.45,.054,3190,3183,false,.003);
+      break;
     case 'solWind':
       // Escapement starting up and a single, softly resonating bronze bowl.
       air(.012,.59,.16,560,5200,.016);
@@ -582,7 +686,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     const defusing=name==='defuseStart' || name==='defuseHalf';
     const gainAtListener=kind && worldSound?worldSound(kind,source,defusing?name:weaponId):undefined;
     if(!context||disabled||!master||gainAtListener===0 || (source && isolated(source))) return;
-    if(kind==='suppressed') name='suppressed';
+    if(kind==='suppressed' && (name==='pistol' || name==='rifle')) name='suppressed';
     let level=defusing?1.2:name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;

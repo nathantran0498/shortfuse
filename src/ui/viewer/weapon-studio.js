@@ -1,6 +1,7 @@
 import {loadHive} from '../../weapons/hive.js';
 import {outbreakPreviews} from '../../weapons/skin-choice.js';
 import {connectOrrery,orreryDial} from '../../weapons/orrery.js';
+import {fanJoints,spreadFan} from '../../weapons/war-fan.js';
 import {loadGoldsmith} from '../../weapons/goldsmith.js';
 import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
@@ -101,7 +102,7 @@ export async function createStudio() {
     if(active) {
       // The skin GLB is self-contained. Its preview doesn't need the full rig.
       if(!models.has(active.id)) {
-        const asset=outbreakPreviews.includes(active)?loadHive(loader,active):loadGoldsmith(loader,id);
+        const asset=outbreakPreviews.includes(active)?loadHive(loader,active):loadGoldsmith(loader,active);
         models.set(active.id,asset.catch(()=>null));
       }
       const skin=await models.get(active.id);
@@ -122,7 +123,10 @@ export async function createStudio() {
     if(guns[id]?.slot===2) model.rotation.y=-Math.PI/30;
     model.rotateOnWorldAxis(new T.Vector3(0,1,0),Math.PI/2);
     if(id==='dagger') {
-      if(model.name==='Keris')model.rotation.set(0,-Math.PI/2,-1.36,'ZXY');
+      if(model.name==='WarFan'){
+        model.rotation.set(0,0,0);
+        spreadFan(fanJoints(model),1);
+      }else if(model.name==='Keris')model.rotation.set(0,-Math.PI/2,-1.36,'ZXY');
       else if(active) model.rotateOnWorldAxis(new T.Vector3(0,0,1),1.1);
       else model.rotateOnWorldAxis(new T.Vector3(1,0,0),Math.PI*.42);
     }

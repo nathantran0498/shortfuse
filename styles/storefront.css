@@ -218,3 +218,75 @@
 }
 #collection .showroom[data-finish^=jadestone] h1{background-image:linear-gradient(#fffbe2 18%,#b7f6d7 58%,#6cd6ac)}
 .showroom[data-finish^=jadestone] .goldButton:enabled{background:linear-gradient(110deg,#d1fbdc,#81dcb7)}
+
+/* Gilded Spring */
+.shopTile[data-finish^=gilded-spring]{--tint:255 206 128;--glow:189 38 22}
+.showroom[data-finish^=gilded-spring]{
+  background:radial-gradient(ellipse at 70% 48%,#d6482196,transparent 57%),linear-gradient(118deg,#1c0b18,#721321 69%,#330717)
+}
+.springBanner{
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid #edba68;border-radius:10px;
+  background:url(../assets/textures/gilded-spring-scene.svg) center/100% 100% no-repeat,
+    radial-gradient(ellipse at 71% 47%,#f08d40 0,#b2241a 28%,transparent 56%),
+    linear-gradient(116deg,#240814,#740f20 45%,#9f191b 70%,#420314);
+  margin-bottom:clamp(12px,1.25vw,24px);box-shadow:inset 0 0 30px #27001288,0 12px 26px #030c164d;
+}
+.springBanner:after,.springBanner:before{content:"";inset:7px;position:absolute;pointer-events:none}
+.springBanner:before{border:1px solid #ffdb8475;border-radius:4px;z-index:-1}
+.springBanner:after{
+  --tip:linear-gradient(#ffda87,#ffda87);
+  background:var(--tip) top left,var(--tip) top right,var(--tip) bottom right,var(--tip) bottom left,
+    var(--tip) left top,var(--tip) right top,var(--tip) right bottom,var(--tip) left bottom;
+  background-repeat:no-repeat;background-size:26px 2px,26px 2px,26px 2px,26px 2px,2px 26px,2px 26px,2px 26px,2px 26px;
+}
+.springInfo{padding:clamp(26px,2.6vw,50px) 0 clamp(26px,2.6vw,50px) 4%;width:45%}
+.springLabel,.springActions,.springActions a,.springActions .ownedSkin{display:flex;align-items:center}
+.springLabel{gap:12px;color:#ffdd93;letter-spacing:.22em;font-weight:800;text-transform:uppercase;font-size:clamp(11px,.92vw,17px)}
+.springLabel:after{content:"";width:5em;height:1px;background:linear-gradient(to right,#f8bd60,transparent)}
+.springLabel:before{content:"";width:.55em;height:.55em;background:#ffdb8c;transform:rotate(45deg);outline:1px solid #fbb956;outline-offset:3px;margin-left:5px}
+#springTitle{
+  font:normal bold clamp(40px,5.15vw,100px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.048em;
+  background:linear-gradient(#fffce0 12%,#ffe6a2 46%,#efa24f 85%);background-clip:text;color:transparent;
+  margin:.11em 0;filter:drop-shadow(0 4px 6px #36000677);text-shadow:none
+}
+.springOffer,.springStatus{font-size:clamp(13px,1.13vw,20px);line-height:1.55;color:#fff1db}
+.springOffer b,.springStatus{color:#ffdb85}
+.springActions{gap:clamp(14px,2vw,38px);margin-top:clamp(16px,1.7vw,32px);flex-wrap:wrap}
+.springActions a,.springActions .ownedSkin{font-weight:700;font-size:clamp(14px,1.14vw,19px);gap:6px}
+.springActions a:hover{color:var(--gold)}
+.springActions .ownedSkin{color:var(--gold)}
+.springActions .goldButton{font-size:clamp(14px,1.17vw,22px);padding:.8em 1.2em;gap:.82em;background:linear-gradient(110deg,#ffe6a2,#ffb448);color:#391013}
+.springActions .goldButton span{margin:0;padding-left:.8em}
+.springStatus:not(:empty){margin-top:8px}
+.springArt{position:absolute;right:1.5%;top:0;bottom:0;width:54%;display:grid;place-items:center}
+.springArt:focus-visible{outline-offset:-10px}
+.springArt:before{content:"";position:absolute;left:74%;transform:translateX(-50%);height:84%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffe684,#ff961e66 80%);box-shadow:0 0 0 7px #e9913326,0 0 0 8px #ffd78999,0 0 0 26px #f5bf3e24,0 0 0 27px #ffd04e66,0 0 65px #ffac43}
+.springArt img{position:absolute;object-fit:contain;filter:drop-shadow(0 7px 6px #330315a8);pointer-events:none}
+.spring-dagger{width:47%;height:76%;right:1%;top:12%;transform:rotate(10deg)}
+.spring-acr{width:70%;height:62%;left:0;top:10%;transform:rotate(-11deg)}
+.spring-usp{width:28%;height:39%;left:44%;top:53%;transform:rotate(7deg)}
+.springBanner .bill b{white-space:nowrap}
+@media(max-width:940px){
+  .springInfo{width:49%}
+  .springArt{width:49%}
+}
+@media(max-width:740px){
+  .springBanner{background-size:auto 58%,100% 64%,cover;background-position:80% 0,top,center;background-repeat:no-repeat}
+  .springInfo{width:100%;padding:0 18px 23px;text-align:center}
+  .springArt{position:relative;margin:auto;width:93%;right:auto;aspect-ratio:2.25;max-height:255px;margin-block:16px 12px}
+  .springLabel,.springActions{justify-content:center}
+  .springLabel:after{width:1em;background:#ffda87}
+  .springLabel:before{width:1em;height:1px;transform:none;outline:none;margin:0}
+  #springTitle{font-size:clamp(35px,9vw,60px)}
+  .springActions{gap:12px}
+  .springActions .goldButton{padding:.8em}
+  .springBanner .purchase{padding:18px}
+  .springBanner .bill{font-size:13px}
+}
+
+.springLink{display:inline-flex;align-items:center;color:var(--gold);font-weight:700;gap:6px;margin-top:1em}
+.springLink:hover{text-decoration:underline}
+@media(min-width:741px){
+  .springBanner+.storeGrid:not(.sets){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .springBanner+.storeGrid .skinTile .tileArt{aspect-ratio:2.3}
+}

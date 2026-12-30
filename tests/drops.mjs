@@ -82,7 +82,8 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       let loads=0;
       const loader={loadAsync:async url=>{loads++;return {scene:await load(url.split('/').pop().split('.glb')[0])};}};
       const player={x:0,z:0},bot={x:0,z:0,team:0},opponent={x:0,z:0,team:1};
-      const rolls=matchSkins.flatMap(({weapon})=>['usp','ak'].includes(weapon)?[.05,.95]:[.95,.05]);
+      const weapons=[...new Set(matchSkins.map(s=>s.weapon))];
+      const rolls=weapons.flatMap(weapon=>['usp','ak'].includes(weapon)?[.05,.5]:[.5,.05]);
       const library=await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>rolls.shift());
       assert.equal(hasGoldsmith(),false);
       const loose=createDrops(scene,hands,{open:()=>true,clear:()=>true,dropPoint:()=>null},()=>{},library);
@@ -91,7 +92,8 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
         const rig=driver.clone();
         actor.motion={slot:2};
         actor.guns={};
-        bindArsenal(actor,library,rig);
+        if(actor===player) bindArsenal(actor,library,hands.clone(),rig);
+        else bindArsenal(actor,library,rig);
         for(const id of ['deagle','usp','deagle']) {
           actor.guns[2]=freshGun(id);
           actor.motion.onEquip(2);
@@ -153,7 +155,7 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       assert(loose.update(1,bot));
       assert.equal(bot.guns[2].skin,'goldsmith');
       assert.equal(scene.children.length,0);
-      assert.equal(loads,matchSkins.length);
+      assert.equal(loads,weapons.length);
       assert.equal(bot.skinLoadout.bm93r,'rewind-bm93r');
       assert.equal(opponent.skinLoadout.bm93r,null);
       loose.toss(bot,freshGun('bm93r'),0,1);
@@ -254,7 +256,21 @@ test('Match setup builds dropped weapons from the shipped GLBs, including interl
       wallet.equipped='goldsmith';
       await prepareMatchSkins(loader,arsenal,player,[bot,opponent],()=>.99);
       assert.equal(player.skinLoadout.deagle,'goldsmith');
-      assert.equal(loads,3*matchSkins.length);
+      // With a high roll the second bot takes the older alternative to each new finish.
+      assert.equal(loads,2*weapons.length+matchSkins.length);
+      const {gildedSpring}=await import('../src/weapons/skin-choice.js');
+      const spring=gildedSpring.items.map(s=>s.id);
+      wallet={coins:0,owned:spring,equipped:spring};
+      const mixed=await prepareMatchSkins(loader,arsenal,player,[bot],()=>.5);
+      assert.equal(mixed.variants.size,matchSkins.length);
+      assert.equal(mixed.variants.get('goldsmith-hatchet').skins.dagger.name,'Hatchet');
+      assert.equal(mixed.variants.get('gilded-spring-war-fan').skins.dagger.name,'WarFan');
+      assert.equal(mixed.variants.get('gilded-spring-acr').skins.acr.userData.gripProfile,'firecracker');
+      assert.equal(mixed.variants.get('gilded-spring-usp').skins.usp.userData.gripProfile,'cherry-blossom');
+      for(const item of gildedSpring.items){
+        assert.equal(player.skinLoadout[item.weapon],item.id);
+        assert.notEqual(bot.skinLoadout[item.weapon],item.id);
+      }
       const fallback=await prepareMatchSkins({loadAsync:async()=>{throw Error('offline');}},arsenal,player,[bot]);
       assert.equal(fallback.variants.size,0);
     });

@@ -6,6 +6,7 @@ export function noiseKind(name,id) {
   if(name==='step'||name==='jump'||name==='land'||name==='suppressed') return name;
   if(name==='smokeDrop'||name==='smokeWarning'||name==='stormWarning') return 'smoke';
   if(['tap','confirm','deploy','defuseStart','defuseHalf','defused','beep','boom'].includes(name)) return 'bomb';
+  if(name==='firecrackerShot'||name==='blossomShot') return 'suppressed';
   if(name==='pistol'||name==='rifle') return id==='usp'||id==='acr'?'suppressed':'shot';
 }
 

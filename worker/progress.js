@@ -8,7 +8,7 @@ import {careerFromSave,recordBoard,campaignXP,missionXP} from '../src/core/caree
 import {parseSave,matchRecord,matchCoins} from '../src/core/player-save.js';
 import {advanceMission,missions,newMissions} from '../src/core/missions.js';
 import {advanceProgress} from '../src/core/campaign-progress.js';
-import {finishes,newWallet,equipSkin} from '../src/weapons/skin-choice.js';
+import {finishes,newWallet,equipSkin,skinPrice,applyBundle,clearBundleGifts} from '../src/weapons/skin-choice.js';
 import {season,seasonId,freshRank,settleRank} from '../src/modes/pvp/ranked.js';
 import {campaignReward} from '../src/modes/campaign/scenario-rewards.js';
 import {averageCombatScore} from '../src/ui/scoreboard.js';
@@ -104,13 +104,18 @@ export function applyCommands(state,commands){
         equipCosmetic(career.look??=starterLook(),cmd.kind,id);
         break;
       case 'prefs':preferences(save,cmd.prefs);break;
+      case 'buyBundle':
+        check(applyBundle(wallet,id));
+        clearBundleGifts(career);
+        break;
       case 'buy':
       case 'equip':{
         const item=finishes.find(item=>item.id===id);
         check(item && typeof cmd.active==='boolean');
         if(type==='buy'){
-          check(cmd.active && !wallet.owned.includes(id) && wallet.coins>=item.price);
-          wallet.coins-=item.price;
+          const price=skinPrice(item,wallet);
+          check(cmd.active && !wallet.owned.includes(id) && wallet.coins>=price);
+          wallet.coins-=price;
           wallet.owned.push(id);
         }
         check(!cmd.active||wallet.owned.includes(id));

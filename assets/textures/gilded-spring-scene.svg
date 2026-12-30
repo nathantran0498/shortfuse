@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 332" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#f5a455" stop-opacity=".55"/><stop offset="1" stop-color="#a21f21" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="ink">
+      <stop stop-color="#89202c"/><stop offset=".7" stop-color="#32101e"/><stop offset="1" stop-color="#360914"/>
+    </linearGradient>
+    <g id="cloud" stroke="#fbd784" fill="none" stroke-width="1.5" stroke-linecap="round">
+      <path d="M0 0h52a6 6 0 0 0 0-12H31a20 20 0 0 1-5-39 29 29 0 0 1 46-18 37 37 0 0 1 69 11 27 27 0 1 1 15 51h-41a6 6 0 0 0 0 12h130"/>
+      <path d="M31-5a27 27 0 0 1-10-52 35 35 0 0 1 49-21 44 44 0 0 1 76 12 34 34 0 0 1 42 51q-7 12-24 13h49m-139-48a24 24 0 0 0-40 6c-18 0-23 25-1 25h37a13 13 0 0 0 0-26 7 7 0 0 0-2 13h9m3 17h69c14 0 22-11 19-22-3-10-18-18-31-9-5-27-39-34-55-11"/>
+    </g>
+    <path id="glint" fill="#ffe49b" d="M0-11Q1 0 8 0Q1 0 0 11Q-1 0-8 0Q-1 0 0-11"/>
+    <pattern id="waves" width="84" height="42" patternUnits="userSpaceOnUse">
+      <path d="M0 42a42 42 0 0 1 84 0m-78 0a36 36 0 0 1 72 0m-66 0a30 30 0 0 1 60 0m-54 0a24 24 0 0 1 48 0m-42 0a18 18 0 0 1 36 0" stroke="#ffcf6f" fill="none"/>
+    </pattern>
+  </defs>
+  <path d="M0 253Q58 245 94 273T237 288T441 329L0 340ZM1132 332Q1270 265 1330 263T1440 185V332M1157 0Q1350 163 1440 70V0" fill="url(#waves)" opacity=".2"/>
+  <g opacity=".42">
+    <use href="#cloud" transform="translate(488 112) scale(.96)"/>
+    <use href="#cloud" transform="translate(578 139) scale(.55)"/>
+    <use href="#cloud" transform="translate(1381 165) scale(-.9 .9)"/>
+    <use href="#cloud" transform="translate(1464 190) scale(-.62 .62)"/>
+    <use href="#cloud" transform="translate(63 85) scale(-.56 .56)"/>
+  </g>
+  <path d="m250 332 176-53 27-25 23-7 33-29 19 7 107-56 30 14 58 35 249 12 113-18 143 20 157-82 55 29v153Z" fill="url(#ridge)" stroke="#f6ac60" opacity=".54"/>
+  <path d="m353 332 133-45 20-14 28-1 45-24 36-15 16 5 55-26 90-16 20-19 23-3 137 44 57 14 127 38 95-9 77-50 33 5 95-45v161Z" fill="url(#ink)" stroke="#ffb254" opacity=".73"/>
+  <g fill="none" stroke="#f2af59" opacity=".58">
+    <path d="M319 339Q465 330 567 285T827 291T1177 315T1450 258M441 340Q581 265 679 280T888 333M1455 211Q1310 222 1237 276T997 331M505 336Q633 246 796 332"/>
+    <path d="M445 337Q633 240 803 332M927 335Q1139 329 1255 276T1450 221M360 340Q480 330 579 285T851 307"/>
+  </g>
+  <use href="#glint" x="419" y="50"/><use href="#glint" x="656" y="186"/>
+  <use href="#glint" x="721" y="52"/><use href="#glint" x="1310" y="50"/>
+  <use href="#glint" x="574" y="201"/><use href="#glint" x="1370" y="250"/>
+  <use href="#glint" x="953" y="269"/><use href="#glint" x="843" y="285"/>
+  <path fill="#ffd16c" d="m672 176 3 4-3 4-3-4zm233-113 2 3-2 3-2-3zm624 6 3 4-3 4-3-4zm-168 212 3 4-3 4-3-4zM760 123l2 3-2 3-2-3z"/>
+</svg>

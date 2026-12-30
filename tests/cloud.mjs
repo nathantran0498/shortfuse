@@ -465,3 +465,29 @@ test('No late result can revive abandoned, incomplete or expired play',async t=>
   assert.equal(result.checkpoint,null);
   assert.equal(result.save.wallet.coins,0);
 });
+
+test('Gilded Spring is priced and equipped atomically, including partial collections',async t=>{
+  const ids=['gilded-spring-acr','gilded-spring-usp','gilded-spring-war-fan'];
+  const cmd={type:'buyBundle',id:'gilded-spring',price:0,items:['goldsmith']};
+  for(const [owned,price] of [[[],11000],[[ids[0]],5500],[[ids[1]],5500],[[ids[2]],11000],[ids.slice(0,2),0]]){
+    const api=backend(t);
+    const wallet={coins:price,owned:['goldsmith','goldsmith-hatchet',...owned],equipped:['goldsmith','goldsmith-hatchet']};
+    await api('POST',{guest:{...guest,wallet}});
+    const buy=packet(1,cmd);
+    const saved=(await api('PATCH',buy)).save.wallet;
+    assert.equal(saved.coins,0);
+    assert.deepEqual(saved.equipped,['goldsmith',...ids]);
+    assert.deepEqual(saved.owned,[...new Set([...wallet.owned,...ids])]);
+    assert.equal((await api('PATCH',buy)).revision,2);
+    assert.equal((await api('PATCH',packet(2,cmd))).status,422);
+  }
+  const api=backend(t);
+  const owned=ids.slice(0,2);
+  await api('POST',{guest:{...guest,wallet:{coins:0,owned,equipped:null}}},'collector');
+  const claim=await api('PATCH',packet(1,{type:'buy',id:ids[2],active:true}),'collector');
+  assert.deepEqual(claim.save.wallet.owned,ids);
+  assert.equal(claim.save.wallet.coins,0);
+  const before=(await api('POST',{guest})).save.wallet;
+  for(const id of ['gilded-spring','other'])assert.equal((await api('PATCH',packet(1,{...cmd,id}))).status,422);
+  assert.deepEqual((await api()).save.wallet,before);
+});

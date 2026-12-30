@@ -1,3 +1,4 @@
+import {viewFan} from './war-fan.js';
 import {meleeImpact,sampleGrip,viewHatchet,withdrawHand} from './hatchet-motion.js';
 
 // The same grip frame as the hatchet, with a single hand and the tip on +Y.
@@ -42,6 +43,7 @@ export function kerisPose(action,time,side,first,position,rotation) {
   sampleGrip(ready,frames,time,first,position,rotation);
 }
 export function viewMelee(blade,action,time,side) {
+  if(blade?.userData.warFan)return viewFan(blade,action,time,side);
   if(!blade?.userData.keris)return viewHatchet(blade,action,time,side);
   if(blade.scale.x<.5)return;
   kerisPose(action,time,side,true,blade.position,blade.quaternion);

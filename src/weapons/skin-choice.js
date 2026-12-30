@@ -36,7 +36,17 @@ export const orreryM1A={
 export const jadestoneP228={
   id:'jadestone-p228',weapon:'p228',name:'Jadestone - P228',price:3500,model:'Jadestone-P228',image:'assets/textures/Jadestone-P228.webp'
 };
-export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228];
+export const gildedACR={
+  id:'gilded-spring-acr',weapon:'acr',name:'Gilded Spring - ACR | Firecracker',price:5500,model:'Gilded-Spring-ACR',image:'assets/textures/Gilded-Spring-ACR.webp'
+};
+export const gildedUSP={
+  id:'gilded-spring-usp',weapon:'usp',name:'Gilded Spring - USP.S | Cherry Blossom',price:5500,model:'Gilded-Spring-USP-S',image:'assets/textures/Gilded-Spring-USP-S.webp'
+};
+export const gildedFan={
+  id:'gilded-spring-war-fan',weapon:'dagger',name:'Gilded Spring - War Fan | Festival Dance',price:5500,model:'Gilded-Spring-War-Fan',image:'assets/textures/Gilded-Spring-War-Fan.webp'
+};
+export const gildedSpring={id:'gilded-spring',items:[gildedACR,gildedUSP,gildedFan],gift:gildedFan};
+export const finishes=[goldsmith,goldsmithAK,orientalPottery,orientalPotteryACR,goldsmithHatchet,rewindBM93R,rewindMP5,orreryM700,orreryM1A,jadestoneP228,...gildedSpring.items];
 // Campaign previews are deliberately separate from the wallet and bot catalogue.
 export const outbreakPreviews=hiveSkins;
 
@@ -97,10 +107,40 @@ export function selectGoldsmith(active,item=goldsmith) {
     return equip(wallet,item,active);
   } catch {return false;}
 }
+export function skinPrice(item,wallet) {
+  return item===gildedSpring.gift && wallet && bundleOffer(wallet).price===0?0:item.price;
+}
 export function buyGoldsmith(item=goldsmith) {
   const wallet=readWallet();
-  if(!finishes.includes(item) || wallet.owned.includes(item.id) || wallet.coins<item.price) return false;
-  wallet.coins-=item.price;
+  if(!finishes.includes(item) || wallet.owned.includes(item.id)) return false;
+  const price=skinPrice(item,wallet);
+  if(wallet.coins<price)return false;
+  wallet.coins-=price;
   wallet.owned.push(item.id);
   return equip(wallet,item,true,'buy');
+}
+
+// The Worker and the storefront derive the offer from ownership, never a client price.
+export function bundleOffer(wallet) {
+  const missing=gildedSpring.items.filter(item=>!wallet.owned.includes(item.id));
+  const price=missing.reduce((n,item)=>n+(item===gildedSpring.gift?0:item.price),0);
+  return {missing,price};
+}
+export function applyBundle(wallet,id) {
+  const {missing,price}=bundleOffer(wallet);
+  if(id!==gildedSpring.id || !missing.length || wallet.coins<price)return false;
+  wallet.coins-=price;
+  wallet.owned.push(...missing.map(item=>item.id));
+  for(const item of gildedSpring.items)equipSkin(wallet,item,true);
+  return true;
+}
+export function clearBundleGifts(career) {
+  if(career.gifts?.equipped)for(const item of gildedSpring.items)delete career.gifts.equipped[item.weapon];
+}
+export function buyBundle(quotedPrice) {
+  const wallet=readWallet();
+  if(bundleOffer(wallet).price!==quotedPrice || !applyBundle(wallet,gildedSpring.id))return false;
+  const entries=careerEntries(clearBundleGifts);
+  commit([...entries,[walletKey,JSON.stringify(wallet)]],{type:'buyBundle',id:gildedSpring.id});
+  return true;
 }

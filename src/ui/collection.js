@@ -13,7 +13,6 @@ import {guns} from '../weapons/loadout.js';
 const label=id=>agents[id].label||id;
 const weapons={...guns,dagger:{id:'dagger',name:'Dao găm',zone:'Melee'}};
 const categories={Pistol:'Súng lục',SMG:'Tiểu liên',Rifle:'Súng trường','Sniper Rifle':'Bắn tỉa',Melee:'Cận chiến'};
-const finishFor=id=>finishes.find(item=>item.weapon===id);
 function equippedImage(id) {
   try{return equippedSkin(id)?.image??image(id);}catch{return image(id);}
 }
@@ -131,17 +130,17 @@ function showSkins(root,id) {
       <div class="skinError" role="status"></div>
     </div>`;
   const choices=root.querySelector('.finishes'),container=root.querySelector('.weaponView');
-  const sale=finishFor(id),exclusive=outbreakPreviews.find(item=>item.weapon===id);
-  const options=[null,...[sale,exclusive].filter(Boolean)];
-  let unlocked=false,current,equipped,until;
+  const exclusive=outbreakPreviews.find(item=>item.weapon===id);
+  const options=[null,...finishes.filter(item=>item.weapon===id),...(exclusive?[exclusive]:[])];
+  let owned=new Set(),current,equipped,until;
   try {
     const wallet=readWallet(),career=readCareer();
-    unlocked=sale && wallet.owned.includes(sale.id);
+    owned=new Set(wallet.owned);
     until=career?.gifts?.skins?.[exclusive?.id];
     equipped=equippedSkin(id,career,wallet);
   } catch {}
   for(const item of options) {
-    const locked=item && (item===exclusive?!hasGift(until):!unlocked);
+    const locked=item && (item===exclusive?!hasGift(until):!owned.has(item.id));
     const button=document.createElement(options.length>1?'button':'div');
     button.className='skinChoice';
     const label=item?.name??name+' mặc định';
@@ -178,7 +177,7 @@ function showSkins(root,id) {
     }
     const note=root.querySelector('.skinError');
     note.textContent=campaign?(hasGift(until)?'Đã trang bị · '+expiresLabel(until):'Xem trước · Độc quyền OUTBREAK'):
-      item && !unlocked?'Xem trước · Chưa sở hữu':'';
+      item && !owned.has(item.id)?'Xem trước · Chưa sở hữu':'';
     note.title=campaign && hasGift(until)?expiryDate(until):'';
     const title=item?.name??name;
     root.querySelector('h1').textContent=title;

@@ -43,27 +43,28 @@ export function polishGoldsmith(root) {
   return root;
 }
 
-export async function loadGoldsmith(loader,weapon='deagle') {
-  const file=finishes.find(item=>item.weapon===weapon).model;
+const resolveFinish=value=>typeof value==='string'?finishes.find(item=>item.weapon===value):value;
+export async function loadGoldsmith(loader,finish='deagle') {
+  const file=resolveFinish(finish).model;
   const asset=await loader.loadAsync('./assets/models/'+file+'.glb?v=1');
-  return polishGoldsmith(asset.scene.getObjectByName('Hatchet')??asset.scene.getObjectByName('AK47')??asset.scene.getObjectByName('USP'));
+  return polishGoldsmith(asset.scene.getObjectByName('WarFan')??asset.scene.getObjectByName('Hatchet')??asset.scene.getObjectByName('AK47')??asset.scene.getObjectByName('USP'));
 }
 
 // The range and character viewer can equip several skins at once.
 // Match libraries request a single variant for each rolled finish.
-export async function goldsmithLibrary(loader,stock,active,weapon='deagle') {
+export async function goldsmithLibrary(loader,stock,active,finish='deagle') {
   let selected;
   if(active===undefined){
     try{
       const career=readCareer(),wallet=readWallet();
-      selected=finishes.map(item=>equippedSkin(item.weapon,career,wallet)).filter(Boolean);
+      selected=Array.from(new Set(finishes.map(item=>item.weapon)),id=>equippedSkin(id,career,wallet)).filter(Boolean);
     }catch{return stock;}
-  }else selected=active?[finishes.find(item=>item.weapon===weapon)]:[];
+  }else selected=active?[resolveFinish(finish)]:[];
   const skins={};
   await Promise.all(selected.map(async item=>{
     try {
       skins[item.weapon]=outbreakPreviews.includes(item)
-        ?await (await import('./hive.js')).loadHive(loader,item):await loadGoldsmith(loader,item.weapon);
+        ?await (await import('./hive.js')).loadHive(loader,item):await loadGoldsmith(loader,item);
     }
     catch {} // A missing finish should not disable the other weapon.
   }));

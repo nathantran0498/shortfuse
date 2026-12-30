@@ -13,10 +13,10 @@ const luminous={
 // A bolt-action Luna keeps its last star until the spent case ejects.
 export function orreryDial(id,inventory) {
   const solar=id==='m1a',capacity=guns[id].capacity;
-  const preview={ammo:capacity},frame={};
+  const preview={ammo:capacity},restFrame={},inspectFrame={};
   let steps=0,tick=-Infinity,flash=-Infinity,wind=-Infinity;
   return {
-    solar,inspect:0,
+    solar,
     pulse(cue,clip) {
       const now=performance.now()/1000;
       if(cue==='rifle') flash=now;
@@ -26,10 +26,12 @@ export function orreryDial(id,inventory) {
         preview.ammo=Math.max(0,preview.ammo-1);
       if(!inventory && cue==='lock' && clip==='AKReload') preview.ammo=capacity;
     },
-    read() {
+    read(t=0) {
       if(this.follow) return this.follow.read();
       const gun=inventory?.()??preview;
-      const time=performance.now()/1000,t=this.inspect;
+      // The view can present the watch while another camera samples this
+      // same gun. Ammo and shot cues are shared, the inspection clock is not.
+      const time=performance.now()/1000,frame=t?inspectFrame:restFrame;
       frame.ammo=Math.min(capacity,(gun?.ammo??capacity)+Number(!solar && !!gun?.spentCase));
       frame.turn=tau*(ease(t,.32,3.53)+(steps+ease(time-tick,0,solar?.14:.27)-1)/capacity+ease(time-wind,0,.65)-1);
       frame.glint=Math.max(1-ease(time-flash,0,.36),1-ease(time-tick,0,.52),1-ease(time-wind,0,.8));
@@ -214,9 +216,10 @@ function glints(solar) {
 }
 
 
-export function connectOrrery(body,dial) {
+export function connectOrrery(body,dial,viewMount) {
   if(!dial) return;
   const {solar}=dial;
+  const sample=()=>dial.read(viewMount?.userData.inspectTime);
   const star=body.getObjectByName(solar?'SolRays':'LunaStars');
   if(!star) return;
   if(!sets.has(solar)) sets.set(solar,{
@@ -226,7 +229,7 @@ export function connectOrrery(body,dial) {
   body.add(facets.clone());
   star.material=stars;
   star.onBeforeRender=()=>{
-    const f=dial.read(),u=stars.uniforms;
+    const f=sample(),u=stars.uniforms;
     u.ammo.value=f.ammo;
     u.phase.value=f.phase;
     u.glint.value=f.glint+.28*f.open;
@@ -236,12 +239,17 @@ export function connectOrrery(body,dial) {
   for(const [side,sign] of [['L',-1],['R',1]]) {
     const nodes=['Orbit','Node','Crown','Pinion'].map(key=>body.getObjectByName(key+side));
     if(nodes.some(n=>!n)) continue;
+    if(!viewMount) {
+      drives.push({nodes,sign});
+      continue;
+    }
     const halo=ring.clone();
+    halo.visible=false;
     halo.name=solar?'Sunlight':'Moonlight';
     halo.position.set(.040*sign,solar?.03:.04,solar?.25:.235);
     halo.rotation.y=sign*Math.PI/2;
     halo.onBeforeRender=()=>{
-      const f=dial.read(),u=halo.material.uniforms;
+      const f=sample(),u=halo.material.uniforms;
       u.open.value=f.open;
       u.spin.value=f.turn;
       u.phase.value=f.phase;
@@ -252,7 +260,7 @@ export function connectOrrery(body,dial) {
   }
   const update=body.updateMatrix;
   body.updateMatrix=function() {
-    const f=dial.read();
+    const f=sample();
     for(const {nodes:[orbit,node,crown,pinion],sign,halo} of drives) {
       orbit.rotation.x=sign*f.turn;
       node.rotation.x=-sign*2*f.turn;
@@ -260,7 +268,7 @@ export function connectOrrery(body,dial) {
       pinion.rotation.x=-sign*f.turn*5.5;
       orbit.position.x=sign*(.0368+.007*f.open);
       node.position.x=sign*(.0378+.012*f.open);
-      halo.visible=f.open>0;
+      if(halo) halo.visible=f.open>0;
     }
     update.call(this);
   };

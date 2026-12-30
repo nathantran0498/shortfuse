@@ -231,9 +231,13 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     }
     return 1;
   }
-  function mp5Support(gun,center,aim) {
+  function leftChargeSupport(gun,center,aim) {
     const {magTime,drawTime}=gun.userData;
-    const fore=support.mp5,box=carried.mp5;
+    const id=gun.userData.weaponId;
+    // Both ACR and MP5 pull the same handle. Keep the grip specific
+    // to the magazine until the fingertips move onto the handle.
+    const fore=support[id],pullGrip=carried.mp5;
+    const box=gun.userData.firecracker && carried.firecracker || carried[id];
     const ease=MathUtils.smoothstep;
     const lifting=magTime>1.714;
     const t=lifting ? magTime-1.57 : drawTime;
@@ -244,24 +248,24 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     // Keep the left palm braced on the fore-end until it can clear it.
     shift.copy(fore.shift);
     if(magTime>0) {
-      const mag=carriedMagazine(gun,'mp5',magTime);
+      const mag=carriedMagazine(gun,id,magTime);
       shift.lerp(target.copy(box.shift).applyQuaternion(mag.quaternion).add(mag.position),take);
       pose.multiplyQuaternions(mag.quaternion,box.pose);
       shift.x-=.046*Math.sin(Math.PI*take);
       shift.y-=.078*(ease(magTime,.032,.185)-ease(magTime,.24,.413));
       if(lifting) shift.x-=.081*Math.sin(Math.PI*pull);
     } else {
-      pose.copy(box.pose);
+      pose.copy(pullGrip.pose);
     }
     // Follow the moving knob and let go before the spring returns it.
     if(pull) {
-      target.copy(box.shift).add(handle.position);
+      target.copy(pullGrip.shift).add(handle.position);
       target.x-=.064;
       target.y+=.226;
       target.z-=.001*pullOffset;
       shift.lerp(target,pull);
       if(lifting) shift.z-=.024*Math.sin(Math.PI*pull);
-      pose.slerp(box.pose,pull);
+      pose.slerp(pullGrip.pose,pull);
     }
     if(!magTime) {
       shift.x-=.101*Math.sin(Math.PI*pull);
@@ -273,7 +277,12 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     center.copy(shift).applyQuaternion(gun.quaternion).add(gun.position);
     aim.copy(fore.pose).slerp(pose,curl).premultiply(gun.quaternion);
     fore.apply(1);
-    box.apply(curl);
+    if(box===pullGrip) box.apply(curl);
+    else if(!magTime) pullGrip.apply(curl);
+    else {
+      box.apply(take*(1-release));
+      pullGrip.apply(pull*(1-release));
+    }
     // Myth's thumb wraps higher on the handguard. Open it slightly
     // before lowering the palm, then close it after the return.
     if(hero==='Myth') {
@@ -409,9 +418,12 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     }
     if(mode==='rifle' && left && long?.visible && long.userData.weaponId==='m1a' &&
       long.userData.magTime && carried?.m1a && support?.m1a) return m1aSupport(long,center,aim);
-    if(mode==='rifle' && left && long?.visible && long.userData.weaponId==='mp5' &&
-      (long.userData.magTime || long.userData.drawTime) && handle && pullOffset && carried?.mp5 && support?.mp5)
-      return mp5Support(long,center,aim);
+    if(mode==='rifle' && left && long?.visible && handle && pullOffset && carried?.mp5) {
+      const {weaponId,firecracker,magTime,drawTime}=long.userData;
+      if((magTime || drawTime) && (weaponId==='mp5' || firecracker) &&
+        (carried[weaponId] || carried.firecracker) && support?.[weaponId])
+        return leftChargeSupport(long,center,aim);
+    }
     const braced=fitWeapon(mode,center,aim)||0;
     if(!left || (mode!=='rifle' && mode!=='gun')) return;
     const gun=mode==='rifle'?long:pistol;

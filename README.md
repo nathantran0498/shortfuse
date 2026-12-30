@@ -383,6 +383,16 @@ Nếu sống sót, bạn giữ đúng số điểm giáp còn lại qua ván sau
 
 Mỗi người nhận 200$ cho mạng đầu tiên trong round và 50$ cho từng mạng tiếp theo. Trong Xếp hạng, thắng nhận 2.900$ và xóa chuỗi thua. Thua lần đầu nhận 1.900$, lần hai liên tiếp nhận 2.500$, từ lần ba nhận 2.900$. Hòa giữ chuỗi và không có thưởng kết quả. Ván tiếp theo tự bắt đầu. Chơi trận mới sẽ đưa hai đội về 0–0 và mỗi người về 800$. Tải lại trang bắt đầu phiên mới.
 
+## Hiệu ứng skin theo góc nhìn
+
+Tia lửa đầu nòng, vệt đạn, VFX và âm thanh riêng của skin chỉ hoạt động khi nhìn qua tay nhân vật ở góc thứ nhất. Phím **Y** để Inspect cũng chỉ dùng ở góc này. Ở góc thứ ba, người xem thấy ngoại hình skin và động tác cầm vũ khí, với hiệu ứng và âm thanh mặc định của từng vũ khí.
+
+Khi thêm skin, chỉ gắn hiệu ứng động vào mẫu tay có `SupportHand`. Kiểm tra cả phòng xem, bot, súng rơi và lúc đổi súng. Giữ nguyên tầm nghe, đường đạn và thời gian thao tác của vũ khí gốc.
+
+Trong Cửa hàng → Collection, Featured Bundle Gilded Spring gồm ACR | Firecracker, USP.S | Cherry Blossom và War Fan | Festival Dance. Giá lẻ mỗi món là 5.500 xu. Giá bộ bằng tổng giá hai súng chưa sở hữu, tối đa 11.000 xu. Quạt được tặng kèm, kể cả khi người chơi mua riêng hai súng rồi nhận quạt sau. Mua bộ sẽ trang bị cả ba món. Worker tự tính giá và xử lý cả bộ trong một giao dịch.
+
+Ở bộ Gilded Spring, cánh hoa của Cherry Blossom và dải năng lượng đỏ vàng của Firecracker chạy dọc thân súng về phía đầu nòng khi rút súng, thay băng và Inspect. Gắn hiệu ứng vào `uspBody` hoặc `acrBody` để đường đi xoay theo súng. Khi Inspect, dùng thời gian của tư thế xem súng trong `rewindInspect` và tắt hiệu ứng khi khôi phục tư thế. Tia lửa đầu nòng của Firecracker chỉ phát khi bắn.
+
 ## Dùng lại bản đồ và mẫu Scout
 
 Mở [Phòng trưng bày](./scout.html) từ **Đặc vụ → Xem mô hình 3D**. Chọn chân dung để đổi đặc vụ, bấm vào tranh lớn để xem trọn ảnh. Trong **Động tác**, chọn kỹ năng bằng Q, C, E hoặc X và chuyển giữa **Cầm** và **Sử dụng**. Kỹ năng tức thì phát ngay khi chọn. Có thể xem toàn thân hoặc góc nhìn thứ nhất, đổi vũ khí bằng 1, 2, 3, xem di chuyển và phản ứng trúng đạn, tạm dừng hoặc phát chậm. Khi xem toàn thân, kéo để xoay, cuộn để thu phóng, bật viền đối thủ và khung xương. Nút **Tải rig** lưu GLB gốc theo góc nhìn. Trang phục và phụ kiện được ghép vào rig khi hiển thị.

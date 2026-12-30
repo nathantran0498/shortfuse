@@ -1,5 +1,5 @@
 import {campaignName} from '../core/game-labels.js';
-import {readWallet,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from '../weapons/skin-choice.js';
+import {gildedSpring,skinPrice,bundleOffer,buyBundle,readWallet,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from '../weapons/skin-choice.js';
 
 const coin='<img class="coin" src="coin.svg" alt="xu">';
 export const lockIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>';
@@ -46,15 +46,64 @@ function collectionCard({name,key,items},owned) {
   </a>`;
 }
 
-function skinCard(item,path,owned,equipped) {
+function skinCard(item,path,wallet,equipped) {
+  const price=skinPrice(item,wallet);
   const [series,model]=item.name.split(' - ');
-  const status=owned.has(item.id)?
+  const status=wallet?.owned.includes(item.id)?
     `<span class="ownedSkin">${check}${equipped.has(item.id)?'Đang dùng':'Đã sở hữu'}</span>`:
-    `<span class="tilePrice">${coin}${formatCoins(item.price)}</span>`;
+    `<span class="tilePrice">${price?coin+formatCoins(price):'Miễn phí'}</span>`;
   return `<a draggable="false" class="shopTile skinTile" data-finish="${item.id}" href="${path}/${item.id}">
     <div class="tileArt"><img draggable="false" loading="lazy" src="${item.image}" alt=""></div>
     <div class="tileInfo"><small>${series}</small><h2>${model}</h2>${status}</div>
   </a>`;
+}
+
+function featuredBundle(wallet,detail) {
+  const {items,gift,id}=gildedSpring;
+  const {price,missing}=bundleOffer(wallet??{owned:[]});
+  const complete=!missing.length;
+  const label=complete?'Đã sở hữu trọn bộ':price===0?'Nhận quạt miễn phí':missing.length<items.length?'Mua phần còn lại':'Mua trọn bộ';
+  const destination='#store/collection/'+id+(detail?'/'+items[0].id:'');
+  const shortfall=price-(wallet?.coins??0);
+  return `<section class="springBanner" aria-labelledby="springTitle">
+    <a class="springArt" href="${destination}" aria-label="Xem bộ Gilded Spring" draggable="false">
+      ${items.map(s=>`<img draggable="false" class="spring-${s.weapon}" src="${s.image}" alt="">`).join('')}
+    </a>
+    <div class="springInfo">
+      <div class="springLabel">Featured Bundle</div>
+      <h2 id="springTitle">Gilded Spring</h2>
+      <div class="springOffer">${missing.includes(gift)?'Mua ACR và USP.S, tặng quạt <b>Festival Dance</b>':'Firecracker · Cherry Blossom · Festival Dance'}</div>
+      <div class="springActions">
+        ${complete?`<span class="ownedSkin">${check}${label}</span>`:`<button class="goldButton" type="button" aria-haspopup="dialog"${wallet?'':' disabled'}>${label}${price?`<span>${coin}${formatCoins(price)}</span>`:''}</button>`}
+        <a href="${destination}">${detail?'Xem ACR':'Xem bộ'} ${arrow}</a>
+      </div>
+      <div class="springStatus" role="status">${wallet?'':'Không đọc được ví xu.'}</div>
+    </div>
+    ${complete?'':`<dialog class="purchase" aria-labelledby="springBill">
+      <div class="eyebrow">Xác nhận mua</div><h2 id="springBill">Gilded Spring</h2>
+      ${items.map(s=>`<div class="bill">${s.name.split(' - ')[1]}<b>${!missing.includes(s)?'Đã sở hữu':s===gift?'Miễn phí':coin+formatCoins(s.price)}</b></div>`).join('')}
+      <div class="bill">Tổng cộng <b>${coin}${formatCoins(price)}</b></div>
+      <div class="bill">${shortfall>0?'Còn thiếu':'Số dư sau khi mua'} <b>${coin}${formatCoins(Math.abs(shortfall))}</b></div>
+      <div class="confirmActions"><button type="button" autofocus>Hủy</button>
+        <button class="goldButton" type="button"${shortfall>0?' disabled':''}>${price?'Mua':'Nhận'} và trang bị</button></div>
+    </dialog>`}
+  </section>`;
+}
+
+function bindBundle(root,wallet,refresh){
+  const dialog=root.querySelector('.springBanner dialog');
+  if(!dialog || !wallet)return;
+  const {price}=bundleOffer(wallet);
+  root.querySelector('.springActions button').onclick=()=>dialog.showModal();
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.querySelector('.goldButton').onclick=()=>{
+    dialog.close();
+    try{
+      const bought=buyBundle(price);
+      refresh();
+      root.querySelector('.springStatus').textContent=bought?'Đã trang bị cả 3 skin.':'Ví xu đã thay đổi. Hãy kiểm tra lại trước khi mua.';
+    }catch{root.querySelector('.springStatus').textContent='Không lưu được giao dịch. Vui lòng thử lại.';}
+  };
 }
 
 export function showStore(root,preview,route='') {
@@ -71,8 +120,9 @@ export function showStore(root,preview,route='') {
   const wallet=updateWallet();
   const owned=new Set(wallet?.owned),equipped=new Set(wallet?equippedIds(wallet):[]);
   const bySet=!all && !group;
-  const cards=bySet?Array.from(collections.values(),set=>collectionCard(set,owned)):
-    items.map(skin=>skinCard(skin,path,owned,equipped));
+  const featured=bySet || group?.key===gildedSpring.id;
+  const cards=bySet?[...collections.values()].filter(set=>set.key!==gildedSpring.id).map(set=>collectionCard(set,owned)):
+    items.map(skin=>skinCard(skin,path,wallet,equipped));
   root.innerHTML=`<div class="showcase catalog">
     <div class="storeTop">
       ${group?`<a class="shopBack" href="#store">${arrow}Collection</a>`:''}
@@ -82,14 +132,20 @@ export function showStore(root,preview,route='') {
         <a href="#store/skins"${all?' aria-current="page"':''}>${tiles}Từng skin</a>
       </div>
     </div>
+    ${featured?featuredBundle(wallet,!!group):''}
     <div class="storeGrid${bySet?' sets':''}">${cards.join('')}</div>
   </div>`;
+  if(featured)bindBundle(root,wallet,()=>showStore(root,preview,route));
 }
 
 function showProduct(root,preview,item,path,backLabel) {
-  const {name,image,price,id,weapon}=item;
+  const {name,image,id,weapon}=item;
+  const price=skinPrice(item,updateWallet());
   const [series,model]=name.split(' - ');
   const descriptions={
+    'gilded-spring-acr':'Dải lửa đỏ vàng chạy dọc thân súng khi rút, thay băng và ngắm nghía. Mỗi phát bắn tung một chùm pháo sáng ở đầu nòng.',
+    'gilded-spring-usp':'Cành đào dát vàng trên nền sơn đỏ. Khi rút súng, thay băng hay ngắm nghía, những cánh hoa theo gió lướt dọc thân súng.',
+    'gilded-spring-war-fan':'Mười hai nan quạt mạ vàng mở ra bức tranh dê trắng giữa núi non. Quạt xòe khi chém chéo, khép lại khi lấy đà đánh mạnh.',
     p228:'Thanh trượt thon tròn bằng ngọc bích đánh bóng. Ánh sáng lướt trên những vân xanh sữa, từ đường mây khảm vàng đến mặt ngọc trên tay cầm.',
     m1a:'Mặt trời hổ phách trên nền gỗ óc chó sơn đỏ rượu, viền đồng hồng. Mỗi phát bắn làm tắt một trong mười hai tia nắng. Xem súng để mở các vòng quỹ đạo quanh mặt trời.',
     m700:'Trăng khảm xà cừ trên nền men xanh đêm. Năm ngôi sao trên ống ngắm cho biết số đạn còn lại. Xem súng để mở các vòng quỹ đạo và chuyển động bánh răng.',
@@ -114,20 +170,21 @@ function showProduct(root,preview,item,path,backLabel) {
           <div class="rotationTip" hidden><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M10 16c8 1 16-2 16-6s-6-6-12-6S2 6 2 10q0 3 5 5m-1-5 2 5-6 1"/></svg>Kéo để xoay</div>
         </div>
         <div class="productInfo">
-          <div class="productType">${weapon==='dagger'?'Skin dao':weapon==='m700'?'Skin súng bắn tỉa':weapon==='mp5'?'Skin tiểu liên':weapon==='ak'||weapon==='acr'||weapon==='m1a'?'Skin súng trường':'Skin súng lục'}</div>
+          <div class="productType">${weapon==='dagger'?'Skin cận chiến':weapon==='m700'?'Skin súng bắn tỉa':weapon==='mp5'?'Skin tiểu liên':weapon==='ak'||weapon==='acr'||weapon==='m1a'?'Skin súng trường':'Skin súng lục'}</div>
           <h1>${series}</h1>
           <h2>${model}</h2>
           <div class="storeAction"></div>
           <div class="purchaseNote" role="status"></div>
-          <p>${descriptions[weapon]}</p>
+          ${gildedSpring.items.includes(item)?`<a class="springLink" href="#store/collection/${gildedSpring.id}">Xem trọn bộ Gilded Spring ${arrow}</a>`:''}
+          <p>${descriptions[id]??descriptions[weapon]}</p>
         </div>
       </div>
       <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua. TDM <b>5% ACS</b>.<br>PvP thưởng thêm <b>25 xu</b> cho MVP đội thắng và <b>10 xu</b> cho MVP đội thua. Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.<br>Hoàn thành 4 màn trong chế độ ${campaignName} để nhận <b>1% sát thương cá nhân</b>. Hạng 1, 2, 3 lần lượt thêm <b>25, 15, 10 xu</b>.</span></div>
       <dialog class="purchase" aria-labelledby="purchaseName">
         <div class="eyebrow">Xác nhận mua</div><h2 id="purchaseName">${name}</h2>
-        <div class="bill">Giá bán <b>${coin}${formatCoins(price)}</b></div>
+        <div class="bill">Giá bán <b>${price?coin+formatCoins(price):'Miễn phí'}</b></div>
         <div class="bill">Số dư sau khi mua <b>${coin}<span></span></b></div>
-        <div class="confirmActions"><button type="button" autofocus>Hủy</button><button class="goldButton" type="button">Mua và trang bị</button></div>
+        <div class="confirmActions"><button type="button" autofocus>Hủy</button><button class="goldButton" type="button">${price?'Mua':'Nhận'} và trang bị</button></div>
       </dialog>
     </div>`;
   const find=s=>root.querySelector(s);
@@ -146,8 +203,8 @@ function showProduct(root,preview,item,path,backLabel) {
       return;
     }
     const missing=price-wallet.coins;
-    action.innerHTML=`<button type="button" class="goldButton" aria-haspopup="dialog" aria-label="Mua skin ${name} với ${formatCoins(price)} xu">
-      Mua skin <span>${coin}${formatCoins(price)}</span></button>`;
+    action.innerHTML=`<button type="button" class="goldButton" aria-haspopup="dialog" aria-label="${price?'Mua skin '+name+' với '+formatCoins(price)+' xu':'Nhận quạt miễn phí'}">
+      ${price?`Mua skin <span>${coin}${formatCoins(price)}</span>`:'Nhận quạt miễn phí'}</button>`;
     const buy=action.firstElementChild;
     if(missing>0) {
       buy.disabled=true;
@@ -161,7 +218,7 @@ function showProduct(root,preview,item,path,backLabel) {
   find('.confirmActions button').onclick=()=>dialog.close();
   find('.confirmActions .goldButton').onclick=()=>{
     dialog.close();
-    try {render(buyGoldsmith(item)?'Đã mua và trang bị '+name+'.':'');}
+    try {render(buyGoldsmith(item)?(price?'Đã mua':'Đã nhận')+' và trang bị '+name+'.':'');}
     catch {note.textContent=error;}
   };
   render();

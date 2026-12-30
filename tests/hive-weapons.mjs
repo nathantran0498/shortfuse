@@ -64,14 +64,11 @@ test('The Hive keeps the animation pivots and isolates effects across cameras an
     const shot=ak?'AKFire':'Fire';
     fx[0].sample(shot,.03);
     assert(hands.scene.getObjectByName('HiveBurst').visible);
-    assert(!body.scene.getObjectByName('HiveBurst').visible);
+    assert(!body.scene.getObjectByName('HiveBurst'));
     fx[0].sample(shot,.17);
     assert(!hands.scene.getObjectByName('HiveBurst').visible);
-    fx[1].sample(shot,.04);
-    assert(body.scene.getObjectByName('HiveBurst').visible);
-    fx[1].sample(ak?'AKReload':'Reload',0);
-    assert(!body.scene.getObjectByName('HiveBurst').visible);
-    for(const effect of fx) effect.dispose();
+    assert.equal(fx[1],null);
+    fx[0].dispose();
     assert(!hands.scene.getObjectByName('HiveBurst'));
     if(ak) {
       assert.equal(actionRate('AKReload','ak')*2.5,2.216);

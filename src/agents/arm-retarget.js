@@ -1,3 +1,4 @@
+import {makeFanGrip} from '../weapons/war-fan.js';
 import {rewindRack} from '../weapons/rewind-rack.js';
 import {hatchetGrip} from '../weapons/hatchet-motion.js';
 import {gripContacts,thumbMotion} from './grip-contacts.js';
@@ -104,7 +105,9 @@ class ArmPose extends Group {
       return {joint,driver:live[i],poses};
     });
     const digits=joints.filter(j=>/^Glove_(thumb|index|middle|ring|little)0[123]/.test(j.name));
-    const axeGrip=hatchetGrip(hero,side,[...digits,...joints.filter(b=>b.name.endsWith('meta'+side))],true);
+    const gripBones=[...digits,...joints.filter(b=>b.name.endsWith('meta'+side))];
+    const axeGrip=hatchetGrip(hero,side,gripBones,true);
+    let fanGrip;
     const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig);
     // These left gloves have a different palm plane from the animation rig.
     // Distribute its rotation at the wrist instead of folding the back of
@@ -129,10 +132,10 @@ class ArmPose extends Group {
       // forearm before limiting wrist bend. Never scale or move a finger joint.
       center.copy(hand.position).applyQuaternion(driver.quaternion).add(driver.position);
       aim.multiplyQuaternions(driver.quaternion,palm.quaternion);
-      const axe=mode==='knife' && (knife.userData.hatchet||knife.userData.keris);
-      const keris=mode==='knife' && side==='R' && knife.userData.keris;
-      const grasp=axe?(side==='R'?1:knife.userData.support||0):0;
-      const braced=axe?0:fitGrip(mode,center,aim);
+      const customMelee=mode==='knife' && (knife.userData.hatchet||knife.userData.keris||knife.userData.warFan);
+      const shortGrip=mode==='knife' && side==='R' && (knife.userData.keris||knife.userData.warFan);
+      const grasp=customMelee?(side==='R'?1:knife.userData.support||0):0;
+      const braced=customMelee?0:fitGrip(mode,center,aim);
       // Keep the elbow on its own side while the wrist rolls the pistol outward.
       const inspect=side==='R' && mode==='gun'?presentation.userData.inspect:0;
       if(alignPalm && (mode!=='utility'||hero==='Warden'||hero==='Bruma'||hero==='Vitra')) {
@@ -140,13 +143,14 @@ class ArmPose extends Group {
         aim.multiply(palmTurn);
         for(const joint of bridge) joint.quaternion.premultiply(counter);
       }
-      if(axe && side==='L' && knife.userData.withdraw)
+      if(customMelee && side==='L' && knife.userData.withdraw)
         center.lerp(point.set(-.43,-.43,-.235),knife.userData.withdraw);
       if(grasp) {
-        const reach=axeGrip.reach(grasp);
-        center.lerp(axeGrip.target(point,grasp).applyQuaternion(knife.quaternion).add(knife.position),reach);
-        aim.slerp(turn.multiplyQuaternions(knife.quaternion,axeGrip.wrist),reach);
-        axeGrip.close(grasp);
+        const contact=knife.userData.warFan?(fanGrip??=makeFanGrip(hero,gripBones,true)).follow(knife.userData.fanSpread??1):axeGrip;
+        const reach=contact.reach(grasp);
+        center.lerp(contact.target(point,grasp).applyQuaternion(knife.quaternion).add(knife.position),reach);
+        aim.slerp(turn.multiplyQuaternions(knife.quaternion,contact.wrist),reach);
+        contact.close(grasp);
       }
       // The magazine solve can fold the support hand well past the
       // imported glove's range, even when both end poses are valid.
@@ -158,7 +162,7 @@ class ArmPose extends Group {
       const bend=palm.quaternion.angleTo(identity);
       const limit=pivot && mode==='knife'?.56:fit.flexion;
       if(bend>limit) palm.quaternion.slerp(identity,1-limit/bend);
-      if(pivot && mode==='knife' && !axe) {
+      if(pivot && mode==='knife' && !customMelee) {
         // Rotate blade and hand around the same pivot through the slash.
         root.quaternion.copy(driver.quaternion).multiply(roll.invert());
         pivot.quaternion.multiplyQuaternions(root.quaternion,palm.quaternion).multiply(inverse.copy(aim).invert());
@@ -174,20 +178,22 @@ class ArmPose extends Group {
         // a primary. Blend back to the authored elbow on release. The
         // counter-rotation preserves every contact in weapon space.
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
-        if(keris)target.x+=.155;
+        if(shortGrip)target.x+=knife.userData.warFan?.083:.155;
+        if(shortGrip && knife.userData.warFan)
+          target.y-=.327*MathUtils.smoothstep(-center.z,.44,.625);
         // At full knife extension the elbow should drop toward the ribs.
         // Keep the end of a long sleeve below the near edge of the view.
         if(upper && side==='L' && mode==='gun' && hero==='Miro')
           target.y-=.09*MathUtils.smoothstep(-center.z,.29,.46);
-        if(upper && mode==='knife' && !keris && (side==='R'||grasp))
+        if(upper && mode==='knife' && !shortGrip && (side==='R'||grasp))
           target.y-=.46*MathUtils.smoothstep(-center.z,.44,.63);
         elbow.copy(root.position).applyMatrix4(presentation.matrix);
         const lift=MathUtils.clamp((elbow.y-.58*elbow.z+.045)/.17,0,1);
-        const swing=keris?1:Math.max(braced||0,inspect||0,upper ? .64*lift*lift*(3-2*lift) : 0);
+        const swing=shortGrip?1:Math.max(braced||0,inspect||0,upper ? .64*lift*lift*(3-2*lift) : 0);
         if(swing>0) {
           point.copy(palm.position).applyQuaternion(root.quaternion).normalize();
           direction.copy(center).sub(target).normalize();
-          if(keris) {
+          if(shortGrip && !knife.userData.warFan) {
             // The hooked end needs clearance on the return from a diagonal cut.
             direction.applyQuaternion(inverse.copy(knife.quaternion).invert());
             direction.x=Math.min(direction.x,-.12);

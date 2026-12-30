@@ -5,8 +5,8 @@ import {finishes,equippedSkin,readWallet,outbreakPreviews} from './skin-choice.j
 
 // Register one entry per skin. A loader returns an arsenal compatible with
 // fitWeapon for that weapon. Bot ownership is independent of the local save.
-export const matchSkins=finishes.map(({id,weapon})=>({
-  id,weapon,load:(loader,stock)=>goldsmithLibrary(loader,stock,true,weapon)
+export const matchSkins=finishes.map(item=>({
+  id:item.id,weapon:item.weapon,load:(loader,stock)=>goldsmithLibrary(loader,stock,true,item)
 }));
 
 // Roll once for each weapon, not for each equip. If everyone rolled the
@@ -34,7 +34,7 @@ export async function prepareMatchSkins(loader,stock,player,bots,random=Math.ran
   player.skinLoadout={};
   try {
     const career=readCareer(),wallet=readWallet();
-    for(const {weapon} of matchSkins){
+    for(const weapon of new Set(matchSkins.map(item=>item.weapon))){
       const skin=equippedSkin(weapon,career,wallet);
       if(skin)player.skinLoadout[weapon]=skin.id;
     }

@@ -78,7 +78,7 @@ test('Sol counts twelve shots, restores rays only at lock and keeps the standard
 for(const item of [orreryM700,orreryM1A]) {
   const id=item.weapon,solar=id==='m1a',capacity=solar?12:5;
   const light=solar?'SolGlints':'LunaGlints';
-  test(item.name+' shares an ammo dial between rigs and clears it on a stock pickup',
+  test(item.name+' limits animated dials to the hands and clears it on a stock pickup',
   {skip:!module.registerHooks},async t=>{
     const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
     const hook=module.registerHooks({resolve(id,context,next){return next(id==='three'?three:id,context);}});
@@ -103,9 +103,17 @@ for(const item of [orreryM700,orreryM1A]) {
     bindWeaponCues(motion,cue=>sounds.push(cue));
     motion.equip(1,true);
     motion.advance(2);
+    // Sample both cameras at the same instant after the normal bolt pulse.
+    const now=performance.now()+1500;
+    t.mock.method(performance,'now',()=>now);
     function checkAmmo(n) {
       for(const rig of [hands,body]) {
         const stars=rig.getObjectByName(solar?'SolRays':'LunaStars');
+        if(rig===body) {
+          assert(!rig.getObjectByName(light));
+          assert(!stars.material.isShaderMaterial);
+          continue;
+        }
         assert(rig.getObjectByName(light).isPoints);
         stars.onBeforeRender();
         assert.equal(stars.material.uniforms.ammo.value,n);
@@ -114,15 +122,40 @@ for(const item of [orreryM700,orreryM1A]) {
     checkAmmo(capacity);
     const mount=hands.getObjectByName('Presentation');
     const start=mount.quaternion.clone();
-    inspect.begin(motion);
+    const halo=solar?'Sunlight':'Moonlight';
+    // Both rigs use the same inventory. Sample the world *during* the
+    // local render, before restore, so a shared inspect clock cannot pass.
+    const world=rewindInspect(body);
+    assert.equal(world.begin(motion),false);
+    assert.equal(world.pose(1.5,id),undefined);
+    body.updateMatrixWorld(true);
+    const wheels=['OrbitL','OrbitR','NodeL','NodeR','PinionL','PinionR','CrownL','CrownR'];
+    hands.updateMatrixWorld(true);
+    const resting=wheels.map(key=>hands.getObjectByName(key).matrix.clone());
+    const neutral=wheels.map(key=>body.getObjectByName(key).matrix.clone());
+    assert(inspect.begin(motion));
     inspect.advance(motion,1.5,false);
     assert.equal(sounds.at(-1),solar?'solWind':'lunaWind');
     const restore=inspect.show();
     hands.updateMatrixWorld(true);
-    assert(hands.getObjectByName(solar?'Sunlight':'Moonlight').visible);
+    assert(hands.getObjectByName(halo).visible);
+    assert(!body.getObjectByName(halo));
+    body.updateMatrixWorld(true);
+    for(const [i,key] of wheels.entries())assert(body.getObjectByName(key).matrix.equals(neutral[i]),key);
+    assert(!hands.getObjectByName('OrbitL').matrix.equals(resting[0]));
+    assert.equal(motion.orrery.read().open,0);
+    assert.equal(motion.active,'AKHold');
+    checkAmmo(capacity);
+    const stars=solar?'SolRays':'LunaStars';
+    assert(!body.getObjectByName(stars).material.isShaderMaterial);
+    hands.getObjectByName(stars).onBeforeRender();
+    assert(hands.getObjectByName(stars).material.uniforms.glint.value>0);
     assert(!mount.quaternion.equals(start));
     restore();
     assert(mount.quaternion.equals(start));
+    hands.updateMatrixWorld(true);
+    assert(!hands.getObjectByName(halo).visible);
+    for(const [i,key] of wheels.entries())assert(hands.getObjectByName(key).matrix.equals(resting[i]),key);
     assert(fireGun(actor));
     inspect.advance(motion,.01,false);
     assert.equal(inspect.show(),undefined);

@@ -330,7 +330,7 @@ test('Both Goldsmith weapons can be bought, transferred and equipped independent
 test('Oriental Pottery costs 3500 and equips independently alongside both Goldsmith skins',async t=>{
   const {orientalPottery,finishes}=await import('../src/weapons/skin-choice.js');
   const values=storage(t);
-  const other=finishes.filter(item=>item!==orientalPottery).map(item=>item.id);
+  const other=finishes.filter((item,i)=>item.weapon!==orientalPottery.weapon && finishes.findIndex(s=>s.weapon===item.weapon)===i).map(item=>item.id);
   const balance=coins=>values.set(walletKey,JSON.stringify({coins,owned:other,equipped:other}));
   balance(3499);
   assert(!buyGoldsmith(orientalPottery));
@@ -363,4 +363,19 @@ test('Oriental Pottery ACR keeps USP.S equipped across purchases and save transf
   assert(hasGoldsmith(orientalPottery) && hasGoldsmith(acr));
   assert(selectGoldsmith(false,acr));
   assert(hasGoldsmith(orientalPottery) && !hasGoldsmith(acr));
+});
+
+test('Gilded Spring grants all three variants once and keeps prior finishes selectable',async t=>{
+  const {buyBundle,gildedSpring,gildedFan,orientalPottery,equippedSkin}=await import('../src/weapons/skin-choice.js');
+  const values=storage(t);
+  values.set(walletKey,JSON.stringify({coins:11000,owned:[orientalPottery.id],equipped:orientalPottery.id}));
+  assert(!buyBundle(5500));
+  assert(buyBundle(11000));
+  assert.equal(readWallet().coins,0);
+  assert(!buyBundle(0));
+  for(const item of gildedSpring.items)assert.equal(equippedSkin(item.weapon),item);
+  assert(selectGoldsmith(true,orientalPottery));
+  assert.equal(equippedSkin('usp'),orientalPottery);
+  assert.equal(equippedSkin('dagger'),gildedFan);
+  assert.deepEqual(parseSave(exportSave()).wallet,readWallet());
 });
