@@ -80,6 +80,7 @@ export function fitWeapon(root,id,library,meter) {
     }
     const parts=skin || (id==='bm93r'?machinePistol(library):library);
     const extension=id==='bm93r'?'bm93rExtension':skin?.getObjectByName('uspRim')?.name;
+    pistol.userData.porcelainRim=extension==='uspRim';
     for(const name of ['Magazine','FreshMagazine']) mount(find(name),extension,parts);
     pistolFinish(pistol,skin);
     mount(pistol,variant?id+'Body':null,parts);

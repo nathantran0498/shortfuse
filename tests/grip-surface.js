@@ -48,7 +48,7 @@ export function gripSurface(gun,region='default') {
     }
   }
   gun.traverseVisible(mesh=>register(mesh));
-  return (glove,side='R')=>{
+  return (glove,side='R',onIntersection)=>{
     const {geometry:g,skeleton}=glove,mat=inv.clone().multiply(glove.matrixWorld);
     const {skinIndex,skinWeight,position}=g.attributes;
     const native=skeleton.bones.some(b=>b.name==='R_Hand');
@@ -72,6 +72,8 @@ export function gripSurface(gun,region='default') {
         if(box.intersectsBox(e.box) && (intersects(tri,e.tri)||intersects(e.tri,tri))) {
           const key=digits[index]+' on '+e.name;
           collisions[key]=(collisions[key]||0)+1;
+          // 'hit' is reused by the next triangle. Copy before returning.
+          onIntersection?.(key,hit.clone());
         }
         const digit=digits[index];
         if(e.support && digit==='thumb') continue;

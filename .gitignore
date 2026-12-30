@@ -5,3 +5,6 @@ dist/
 .env*
 wrangler.jsonc
 dist-cloud/
+
+/.model-build/
+/tools/__pycache__/

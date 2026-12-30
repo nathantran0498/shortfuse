@@ -7,11 +7,15 @@
   },
   "scripts": {
     "test": "node --test tests/*.mjs",
+    "model:cv": "python3 -B tools/model_cv.py",
+    "model:rig": "sh tools/model-rig.sh",
     "build": "node tools/build.mjs",
     "cloud:package": "node tools/cloud-package.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "three": "0.160.0",
+    "three-mesh-bvh": "0.10.1",
     "wrangler": "4.177.0"
   },
   "dependencies": {

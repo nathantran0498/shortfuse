@@ -426,6 +426,8 @@ Bản Godot hiện chỉ có Trường Tập Bắn. Mở `godot/project.godot` b
 
 ## Mẫu tay và chuyển động
 
+Dùng [công cụ OpenCV cho model](docs/model-cv.md) để so mặt cắt của tay giữa dáng nghỉ và lúc cầm súng, kiểm tra giao lưới, dựng khối nháp và đọc texture.
+
 Mở [trang xem tay](./hands.html) qua máy chủ web để thử từng ngón, cổ tay và khung xương. Chọn **Xem tay cầm USP** để phát từng động tác ở tốc độ thực hoặc chậm 4 lần.
 
 - `assets/models/Hands-Base.glb` chứa hai tay mở, mỗi bên có 21 xương đã gắn trọng số. Dùng mẫu này để thiết kế tay mới.

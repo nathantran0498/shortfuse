@@ -125,7 +125,9 @@ function fittedGrip(poses,side,palm,pistol) {
   return result;
 }
 
-export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
+// Clearance over the raised porcelain magazine trim, in local degrees.
+const trimLift={Scout:1,Bastion:.5,Myth:.5,Suture:1};
+export function gripContacts(side,palm,pistol,long,knife,hero,rig,pressure) {
   const left=side==='L';
   const hand=fittedGrip(pistolPoses[hero+side],side,palm,pistol);
   const support=fittedGrip(left?supportPoses[hero]:weaponGrips[hero],side,palm);
@@ -214,6 +216,7 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     const fore=support.m1a,box=carried.m1a,t=gun.userData.magTime;
     const mag=carriedMagazine(gun,'m1a',t),ease=MathUtils.smoothstep;
     const take=ease(t,.14,.426)-ease(t,1.714,1.94);
+    pressure.amount=1-take;
     const lower=ease(t,.056,.179)-ease(t,.22,.412)+ease(t,1.72,1.849)-ease(t,1.918,2.03);
     shift.copy(fore.shift).lerp(target.copy(box.shift).applyQuaternion(mag.quaternion).add(mag.position),take);
     shift.x-=.061*Math.sin(Math.PI*take);
@@ -245,6 +248,7 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     const pull=ease(t,lifting?.144:.222,.427);
     const release=ease(t,.55,.758);
     const curl=(lifting?1:take+pull)*(1-release);
+    pressure.amount=magTime?1-curl:release;
     // Keep the left palm braced on the fore-end until it can clear it.
     shift.copy(fore.shift);
     if(magTime>0) {
@@ -336,6 +340,9 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
       center.lerp(target.copy(contact.shift).applyQuaternion(gun.quaternion).add(gun.position),weight);
       aim.slerp(turn.multiplyQuaternions(gun.quaternion,contact.pose),weight);
       contact.apply(weight);
+      if(!blade) pressure.amount=weight;
+      if(left && !rifle && !blade && trimLift[hero] && id==='usp' && pistol.userData.porcelainRim)
+        fingers[3].base.rotateZ(MathUtils.degToRad(trimLift[hero])*weight);
       if(cycling) clearStock(gun,center,aim,distance);
       return rifle && left?weight:0;
     }
@@ -404,6 +411,7 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     }
   }
   return (mode,center,aim)=>{
+    pressure.amount=0;
     if(mode==='utility') {
       const mount=deviceContact(rig);
       const grip=mount && devices?.[mount.key];
@@ -431,6 +439,7 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig) {
     const {weaponId=mode==='rifle'?'ak':'usp',magTime}=gun.userData;
     if(magTime>0 && magazines[weaponId]) {
       holdMagazine(gun,weaponId,magTime,center,aim);
+      pressure.amount*=1-grasp(weaponId,magTime);
       return braced*(1-grasp(weaponId,magTime));
     }
     return braced;

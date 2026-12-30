@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortfuse · Kiểm tra tay cầm súng</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1119;color:#e7edf5;font:14px/1.5 system-ui, sans-serif;margin:0;--teal:#65e7cc;--orange:#ffb16d;--line:#283745;--muted:#a2b5c8}
+main{max-width:1360px;margin:auto;padding:24px clamp(14px,3.3vw,50px) 52px}header,.row,.legend,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,35px);letter-spacing:-1px;font-weight:690}
+h2{font-size:17px}small,.tag,label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+.tag{color:var(--teal);display:block;margin-bottom:4px}label{display:grid;gap:6px}nav{margin:22px 0 14px;align-items:end}
+button,select{font:inherit;letter-spacing:0;text-transform:none;background:#162330;color:inherit;border:1px solid #344555;padding:9px 13px;border-radius:7px;cursor:pointer}
+select{color:#eaf2fb;font-size:14px;max-width:100%;width:100%}button:hover,select:hover{border-color:var(--teal)}button[aria-pressed=true]{background:var(--teal);color:#0a1e24;border-color:transparent}
+#choices{flex:1;min-width:200px}#choices select{min-width:0}button{font-weight:580;font-size:13px}#agent{min-width:140px}
+#status{font-size:14px;color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(345px,1fr);gap:15px}
+.panel,.box{border:1px solid var(--line);border-radius:13px;background:#101b26;overflow:hidden;min-width:0}
+#viewport{height:400px;position:relative;background:radial-gradient(ellipse at 48% 38%,#2e4356,#14202d 74%)}
+#canvas{display:block;touch-action:none;width:100%;height:100%;cursor:grab}#canvas:active{cursor:grabbing}
+#caption{position:absolute;left:16px;top:14px;text-shadow:0 1px 5px #000;font-weight:600;pointer-events:none}
+#notice{position:absolute;bottom:10px;left:16px;color:#e6eef7;font-size:12px;background:#0d151ec9;padding:4px 8px;border-radius:4px;pointer-events:none}
+.tools{padding:12px;display:flex;gap:7px;flex-wrap:wrap}.pad{padding:17px}#compare{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:9px;margin:10px 0}
+#chart{width:100%;max-height:186px}#value{font-size:32px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+#value,.accent{color:var(--teal)}#chartLabel,#about,details,#scale,.note{font-size:13px;color:var(--muted)}
+#chartLabel{min-height:42px}.legend{font-size:12px;margin:10px 0;gap:6px}.ghost{color:#cddcea}.legend span:before{content:"";display:inline-block;width:14px;margin:3px 4px 3px 0;border-bottom:2px solid currentColor}.ghost:before{border-bottom-style:dashed!important}
+#zone{width:100%}#stats{display:grid;grid-template-columns:repeat(3,1fr);font-size:18px;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:640}
+#stats small{display:block;letter-spacing:.5px;font-size:10px}#warning{margin-top:12px;padding:10px 12px;color:var(--orange);background:#2d2421;border-radius:6px}
+.box{margin-top:16px}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:left}
+th,td{border-top:1px solid var(--line);padding:10px 17px}th{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+tr.active,tbody tr:hover{background:#1d3240}td button{padding:0;background:none;border:none;color:var(--teal)}tbody tr{cursor:pointer}
+.details{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}summary{cursor:pointer;color:#c9dae6}details{margin:20px 3px;max-width:970px}details p{margin-top:9px}
+.warn{color:var(--orange)}[hidden]{display:none!important}#summary{font-size:13px;color:var(--muted);max-width:665px;margin-top:6px}
+@media(max-width:895px){.grid{grid-template-columns:1fr}#viewport{height:335px}#compare{grid-template-columns:1fr 1fr}nav{gap:8px}main{padding-top:16px}}
+@media(max-width:500px){#choices{min-width:100%}#viewport{height:280px}#stats{font-size:15px}button{padding:8px 9px}.tools{gap:5px}#notice{font-size:11px}#value{font-size:26px}}
+</style></head>
+<body><main>
+<header><div><div class="tag">SHORTFUSE &nbsp; / &nbsp; OpenCV + Three.js</div><h1>Kiểm tra tay cầm súng</h1><p id="summary">Đang đọc số đo…</p></div><div id="status"></div></header>
+<nav><label>Đặc vụ<select id="agent"></select></label><label id="choices">Vũ khí và skin<select id="weapon"></select></label>
+<label>Bàn tay<select id="side"><option value="R">Phải</option><option value="L">Trái</option></select></label>
+<label>Động tác<select id="phase"><option value="0">Cầm súng</option><option value="1">Khi bắn</option></select></label></nav>
+<div class="grid"><div class="panel">
+<div id="viewport"><canvas id="canvas"></canvas><div id="caption"></div><div id="notice">Kéo để xoay · Cuộn để phóng to · Giữ Shift và kéo để di chuyển</div></div>
+<div class="tools"><button id="rest" aria-pressed="false">Dáng nghỉ</button><button id="showGun" aria-pressed="true">Hiện súng</button><button id="closeup" aria-pressed="true">Cận cảnh</button><button id="reset">Đặt lại góc</button></div>
+</div>
+<div class="panel pad">
+<div class="details"><h2>Mặt cắt</h2><small id="scale"></small></div>
+<div id="compare"><svg id="chart" viewBox="-60 -60 120 120" aria-label="Đường bao lúc nghỉ và lúc cầm súng"></svg>
+<div><div id="value"></div><p id="mm"></p><div class="legend"><span class="ghost">Dáng nghỉ</span><span class="accent">Đang cầm</span></div>
+<p id="chartLabel"></p></div></div>
+<select id="zone" aria-label="Chọn vùng đo"></select>
+<p id="warning" hidden></p><div id="stats"></div>
+</div></div>
+<div class="box">
+<div class="pad details"><div><h2>Vị trí cần xem kỹ</h2><p class="note">Chọn một hàng để mở đúng tư thế. Dấu * chỉ vùng nối, số đo mang tính tham khảo.</p></div>
+<select id="filter" style="width:auto" aria-label="Lọc"><option value="full">Mặt cắt kín mỗi đặc vụ</option><option value="patch">Kể cả vùng nối</option><option value="collision">Giao với vật thể</option></select></div>
+<div class="table"><table><thead><tr><th>Đặc vụ</th><th>Súng</th><th>Tay</th><th>Vị trí</th><th>Động tác</th><th>Biến đổi</th></tr></thead><tbody id="list"></tbody></table></div></div>
+<details open><summary>Đọc kết quả thế nào?</summary>
+<p>Khung hình 3D dựng lại lưới của một tay và khẩu súng trong game. Màu xanh ngọc đánh dấu phần lưới chịu ảnh hưởng chính của xương đã chọn. Bản xem dùng vật liệu đơn sắc để dễ thấy khớp. Khi cầm súng lục, vài ngón trái có thể tì vào bàn tay phải đã được ẩn.</p>
+<p>OpenCV chiếu các điểm trên cùng một lát cắt của lưới lên mặt phẳng phù hợp nhất ở mỗi tư thế. Số mm là đường kính vòng tròn có cùng diện tích với bao lồi. Dấu âm chỉ độ thu hẹp tại lát cắt. Đây là một tín hiệu để kiểm tra bằng mắt, không cho biết chiều dài ngón hoặc thể tích cả bàn tay.</p>
+<p>Dấu * xuất hiện khi mặt cắt hở, thường ở chỗ ngón nối vào lòng bàn tay. Kết quả lúc đó mô tả phần lưới được tách theo trọng số xương. Một số đo tại vùng nối có thể thay đổi mạnh khi bàn tay xoay. Cẳng tay được đo ở 75% và 95% quãng đường từ khuỷu đến cổ tay. Phần tay áo rời nằm ngoài phép đo.</p>
+<p>Góc khớp là góc xoay cục bộ lớn nhất của các đốt ngón theo quy ước của Shortfuse. Khe hở là giá trị lớn nhất trong các khoảng cách gần nhất của năm ngón được bộ kiểm tra tiếp xúc ghi nhận. Góc nhìn là góc nhọn giữa trục cẳng tay và tia từ camera tới trung điểm cẳng tay. Giá trị nhỏ làm tay dễ trông ngắn hơn.</p>
+<p>Hai mẫu được lấy khi cầm và ở mốc 25 ms của clip bắn súng lục hoặc 55 ms của clip bắn súng chính. Mốc đối chiếu là dáng nghỉ trong GLB hiện dùng. Bảng chỉ xếp theo mức thu hẹp lớn nhất được đo, không kết luận mức độ lỗi thẩm mỹ.</p>
+</details></main>
+<script>const packed=/* DATA */;</script><script>/* VIEW */</script></body></html>

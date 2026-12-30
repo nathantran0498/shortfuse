@@ -1,6 +1,7 @@
 import {makeFanGrip} from '../weapons/war-fan.js';
 import {rewindRack} from '../weapons/rewind-rack.js';
 import {hatchetGrip} from '../weapons/hatchet-motion.js';
+import {gripVolume} from './grip-volume.js';
 import {gripContacts,thumbMotion} from './grip-contacts.js';
 import {MathUtils,Bone,Group,Quaternion,Skeleton,SkinnedMesh,Vector3,Euler} from '../../vendor/three.module.min.js';
 
@@ -61,7 +62,8 @@ class ArmPose extends Group {
     }
     const fore=driven.findIndex(b=>b.name==='forearm'+side);
     const wrist=driven.findIndex(b=>b.name==='wrist'+side);
-    const glove=new SkinnedMesh(source.geometry,source.material);
+    const volume=gripVolume(source.geometry);
+    const glove=new SkinnedMesh(volume.geometry,source.material);
     glove.name=source.name;
     glove.bind(new Skeleton(joints,source.skeleton.boneInverses),source.bindMatrix);
     glove.frustumCulled=false;
@@ -108,7 +110,8 @@ class ArmPose extends Group {
     const gripBones=[...digits,...joints.filter(b=>b.name.endsWith('meta'+side))];
     const axeGrip=hatchetGrip(hero,side,gripBones,true);
     let fanGrip;
-    const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig);
+    const pressure={amount:0},sight=new Vector3(),lateral=new Vector3();
+    const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig,pressure);
     // These left gloves have a different palm plane from the animation rig.
     // Distribute its rotation at the wrist instead of folding the back of
     // the hand in half at the base of the metacarpals.
@@ -136,6 +139,8 @@ class ArmPose extends Group {
       const shortGrip=mode==='knife' && side==='R' && (knife.userData.keris||knife.userData.warFan);
       const grasp=customMelee?(side==='R'?1:knife.userData.support||0):0;
       const braced=customMelee?0:fitGrip(mode,center,aim);
+      const holding=mode==='gun'||mode==='rifle'?pressure.amount:0;
+      volume.apply(mode,holding,mode==='rifle'?long.userData.weaponId:pistol?.userData.weaponId);
       // Keep the elbow on its own side while the wrist rolls the pistol outward.
       const inspect=side==='R' && mode==='gun'?presentation.userData.inspect:0;
       if(alignPalm && (mode!=='utility'||hero==='Warden'||hero==='Bruma'||hero==='Vitra')) {
@@ -206,6 +211,40 @@ class ArmPose extends Group {
           palm.quaternion.copy(root.quaternion).invert().multiply(aim);
           root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
         }
+      }
+      if(holding) {
+        // Open the elbow in proportion to the individual wrist bend. The
+        // supporting arm of a rifle stays nearly collinear with the shoulder.
+        // Rotate around the wrist, preserving the complete hand transform.
+        const bracing=side==='L' && mode==='rifle';
+        const share=bracing?.023:side==='L'?.215:.16;
+        aim.multiplyQuaternions(root.quaternion,palm.quaternion);
+        point.copy(palm.position).normalize().applyQuaternion(root.quaternion);
+        direction.copy(axis).applyQuaternion(aim);
+        // Remove the component that would point the forearm into the
+        // lens, then ease the elbow out a little more on foreshortened arms.
+        sight.copy(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert())
+          .add(center).addScaledVector(point,-.5*palm.position.length()).normalize();
+        const along=sight.dot(point);
+        lateral.copy(sight).addScaledVector(point,-along).normalize();
+        direction.sub(point).multiplyScalar(share);
+        const depth=direction.dot(lateral);
+        if(depth*along>0 || Math.abs(along)<.08) direction.addScaledVector(lateral,-depth);
+        direction.addScaledVector(lateral,-along*(bracing?.018:.078));
+        direction.add(point).normalize();
+        turn.setFromUnitVectors(point,direction);
+        // A short upper arm amplifies a small change at the wrist. Bound
+        // the elbow angle using the available shoulder-to-wrist reach.
+        if(bracing) {
+          const reach=Math.max(.001,center.distanceTo(target));
+          const limit=.021*Math.max(0,1-palm.position.length()/reach);
+          const change=turn.angleTo(identity);
+          if(change>limit) turn.slerp(identity,1-limit/change);
+        }
+        turn.slerp(identity,1-holding);
+        root.quaternion.premultiply(turn);
+        palm.quaternion.copy(root.quaternion).invert().multiply(aim);
+        root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
       }
       if(upper) {
         point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());

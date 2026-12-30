@@ -1,0 +1,5 @@
+# Use this set instead of requirements-models.txt in the isolated pose environment.
+numpy>=1.26,<3
+scipy>=1.12,<2
+opencv-contrib-python>=4.10,<6
+mediapipe==1.5.0
