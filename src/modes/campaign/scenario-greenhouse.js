@@ -128,8 +128,8 @@ export function pad(scene,p,i){
     column.material.opacity=.74+.24*Math.sin(time*5);
     fill.visible=ready&&lamp.progress>0;
     if(fill.visible)fill.geometry.setDrawRange(0,6*Math.ceil(96*lamp.progress/uv.charge));
-    const age=lamp?uv.expose-lamp.active:Infinity;
-    wave.visible=age<1.1&&lamp.index!==i;
+    const age=lamp?.active?uv.expose-lamp.active:Infinity;
+    wave.visible=age<1.1&&lamp.index===i;
     if(wave.visible){wave.scale.setScalar(r+age*34);wave.material.opacity=1-age/1.1;}
   };
 }

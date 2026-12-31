@@ -804,7 +804,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       s.intermission=decay(s.intermission,elapsed);
       if(s.intermission<1e-8)return finish(true);
     }
-    scan(s,dt,event);
+    scan(s,dt,event,random);
     skills.advance(dt);if(s.collapse)return;
     perks.advance(dt);if(s.collapse)return;
     ammo.advance(dt);if(s.collapse)return;

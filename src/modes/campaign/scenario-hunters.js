@@ -7,21 +7,29 @@ export const hunter=z=>types[z.type]?.cloak;
 export const concealed=z=>!!(hunter(z)&&z.hp>0&&!z.uvField?.active);
 export const onPad=(p,pad)=>p.hp>0&&p.height<.12&&distance(p,pad)<=uv.radius;
 
-export function scan(s,dt,event){
+export function scan(s,dt,event,random=Math.random){
   const lamp=s.uv;
   if(!lamp)return;
-  lamp.active=Math.max(0,lamp.active-dt);
-  lamp.cooldown=Math.max(0,lamp.cooldown-dt);
+  // Cooldown counts down to the next charge, including the live scan.
+  const remaining=lamp.cooldown;
+  lamp.active=lamp.active>dt+1e-8?lamp.active-dt:0;
+  lamp.cooldown=remaining>dt+1e-8?remaining-dt:0;
   lamp.helper=null;
-  // Move into position before the next pulse, but never bank charge while cooling.
-  if(lamp.cooldown<=4){
+  if(!lamp.cooldown){
+    if(remaining){
+      lamp.index=random()<.5?0:1;
+      // Never spend a scan on a completed tower while the other still has locks.
+      if(s.nest?.needsLight&&s.nest.towers[lamp.index].charge===2)lamp.index=1-lamp.index;
+      if(s.garden?.seekUV||s.nest?.needsLight||s.mobs.some(concealed)){
+        event(s.nest?'nest':'garden','Bước lên máy UV '+(lamp.index?'B':'A')+' để quét');
+      }
+    }
     const pad=uv.pads[lamp.index];
     const teaching=s.garden?.tutorial&&s.me.hp;
-    const inside=!lamp.cooldown&&(teaching?onPad(s.me,pad):s.party.some(p=>onPad(p,pad)));
-    lamp.progress=inside?Math.min(uv.charge,lamp.progress+dt):0;
+    const inside=teaching?onPad(s.me,pad):s.party.some(p=>onPad(p,pad));
+    lamp.progress=inside?Math.min(uv.charge,lamp.progress+Math.max(0,dt-remaining)):0;
     if(lamp.progress>=uv.charge-1e-8){
-      lamp.progress=0;lamp.cooldown=uv.cycle;lamp.active=uv.expose;
-      lamp.index=1-lamp.index;
+      lamp.progress=0;lamp.active=uv.expose;lamp.cooldown=uv.expose+uv.recharge;
       if(s.garden)s.garden.tutorial=false;
       event('scan',pad);
     }else if(!teaching&&!inside&&((s.garden?.needsLight||s.nest?.needsLight)&&s.clock>=1.6||s.mobs.some(concealed))){

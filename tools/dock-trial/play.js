@@ -50,10 +50,10 @@ if(difficulty){
   const tips=entry.id===4?[
     'Chọn hai trong ba cửa để khóa. Giữ F 2,5 giây ở bảng điện hoặc bấm G để giao cho bot. Viện binh của The Hive chỉ đến từ cửa còn lại.',
     'Khi Butcher nhắm bạn, đến dấu chân xanh để dây nằm giữa hai bên. Né theo mũi tên khi quạt đỏ hiện ra. Nếu Butcher gục, đi qua đao để nhặt và giữ F 3 giây bên từng dây.',
-    'Bước lên máy UV A và B luân phiên. Trong 6 giây, bắn hai khóa đỏ ở trụ cùng phía và săn Stalker Alpha. Khóa đã vỡ được giữ nguyên.',
+    'Bước lên máy UV đang sáng. Trong 8 giây, bắn hai khóa đỏ ở trụ cùng phía và săn Stalker Alpha. Sau 3,5 giây hồi, hệ thống chọn ngẫu nhiên máy còn mục tiêu. Khóa đã vỡ được giữ nguyên.',
     'Đứng ở dấu chân xanh giữa The Hive và trụ tím. Khi vệt đỏ hiện ra, né ngang rồi bắn lõi ngực. Ngắt gọi đàn bằng sát thương vào lõi, nhảy tránh dậm đất và rời dải tổ ong. Hạ boss để xem phim kết.'
   ]:entry.id===3?[
-    'Đi theo mũi tên tím, bước lên máy UV A trong 0,85 giây. Stalker và Alpha vô định hình, miễn sát thương cho tới khi UV bật. Mỗi xung kéo dài 6 giây. Máy A và B hoạt động luân phiên.',
+    'Đi theo mũi tên tím, bước lên máy UV A trong 0,85 giây. Stalker và Alpha vô định hình, miễn sát thương cho tới khi UV bật. Mỗi xung kéo dài 8 giây. Sau 3,5 giây hồi, máy A hoặc B sẽ sáng ngẫu nhiên.',
     'Bật UV và bắn vào ba lõi vàng khi hoa mở cánh. Lõi vẫn giữ phần sát thương đã nhận khi xung UV tắt.',
     'Chia nhau theo vòng sáng xanh và cam. Hai tia phải kết nối cùng lúc để tiến về phía thang. UV tăng tốc dẫn sáng.',
     'Né vệt tím, bật UV để tập trung hạ Alpha. Chạy qua lõi để nhặt rồi mang đến thang nâng. Dọn sạch nhà kính và tập hợp tất cả người còn sống trên thang để xem cảnh mở cổng HIVEMIND.'

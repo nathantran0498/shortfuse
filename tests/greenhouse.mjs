@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scenario,stages,types} from '../src/modes/campaign/scenario-rules.js';
 import {uv} from '../src/modes/campaign/scenario-stages.js';
-import {concealed,threatened} from '../src/modes/campaign/scenario-hunters.js';
+import {concealed,threatened,scan} from '../src/modes/campaign/scenario-hunters.js';
 
 const garden=stages[2];
 const simulate=event=>scenario('Warden',event,()=>.43,null,garden);
@@ -84,7 +84,7 @@ test('Alpha attacks twice at half health and does not chain indefinitely',()=>{
   assert.equal(me.hp,114);assert(!z.combo);assert(z.special>1.8);
 });
 
-test('UV capture needs uninterrupted contact. Reinforcements are revealed, then pads alternate',()=>{
+test('UV capture needs uninterrupted contact. Reinforcements are revealed for the remaining pulse',()=>{
   let pulses=0;
   const s=simulate((kind,z)=>{if(kind==='scan')pulses++;if(kind==='spawn')z.recover=99;});
   s.wave=1;s.start();
@@ -94,10 +94,10 @@ test('UV capture needs uninterrupted contact. Reinforcements are revealed, then 
   Object.assign(me,uv.pads[1]);step(s,.5);assert(s.uv.progress>.48);
   me.x=0;s.tick(1/60);assert.equal(s.uv.progress,0);
   Object.assign(me,uv.pads[1]);step(s,.8);assert(!s.uv.active);
-  step(s,.1);assert(s.uv.active>5.9);assert.equal(s.uv.index,0);assert.equal(pulses,1);
+  step(s,.1);assert(s.uv.active>7.9);assert.equal(s.uv.index,1);assert.equal(pulses,1);
   step(s,1);const z=s.mobs[0];assert.equal(z.type,'stalker');assert(z.kit.reveal>4.8);
-  assert(!concealed(z,me));step(s,5.2);assert(!s.uv.active);assert(concealed(z,me));
-  assert(s.uv.cooldown>6.6);step(s,7);assert.equal(s.uv.cooldown,0);
+  assert(!concealed(z,me));step(s,7.2);assert(!s.uv.active);assert(concealed(z,me));
+  assert(s.uv.cooldown>3.2);step(s,3.5);assert.equal(s.uv.cooldown,0);assert.equal(s.uv.index,0);
   Object.assign(me,uv.pads[0]);step(s,.9);assert.equal(pulses,2);
   for(const p of s.party)p.hp=0;s.tick(1/60);assert.equal(s.phase,'lost');assert(!s.uv);
 });
@@ -107,5 +107,26 @@ test('Bot can reach and operate a UV switch without help',()=>{
   s.wave=1;s.start();
   for(const b of s.bots)b.fireIn=b.kit.wait=999;
   step(s,2);assert(s.bots.includes(s.uv.helper));
-  step(s,5);assert(s.uv.active>0);assert.equal(s.uv.index,0);
+  step(s,5);assert(s.uv.active>0);assert.equal(s.uv.index,1);
+});
+
+test('GREENHOUSE picks one pad only after 8 s on and 3.5 s off, including repeat picks',()=>{
+  const s=simulate();s.wave=1;s.start();
+  const rolls=[.76,.23],requests=[];
+  const advance=dt=>scan(s,dt,(kind,text)=>{if(kind==='garden')requests.push(text);},()=>rolls.shift());
+  const u=s.uv;
+  for(const [i,next] of [1,0].entries()){
+    Object.assign(s.me,uv.pads[1]);
+    advance(.85);assert.equal(u.active,8);
+    advance(7.99);assert(u.active>0);
+    advance(.01);assert.equal(u.active,0);assert(Math.abs(u.cooldown-3.5)<1e-8);
+    advance(3.49);assert.equal(rolls.length,2-i);
+    assert.equal(u.helper,null);assert.equal(u.progress,0);assert.deepEqual(s.garden.markers(),[]);
+    advance(.01);assert.equal(u.cooldown,0);assert.equal(u.index,next);
+    assert.equal(rolls.length,1-i);assert.equal(requests.length,i+1);
+    assert.match(requests[i],next?/UV B/:/UV A/);
+    assert.deepEqual(s.garden.markers().map(m=>m.id),['uv'+next]);
+    assert(u.progress<1e-8);
+  }
+  advance(1);assert.equal(u.progress,0);assert.equal(u.active,0);
 });

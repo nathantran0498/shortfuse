@@ -17,15 +17,15 @@ export function gardenTask(s){
     hint:'Đi theo mũi tên tím. '+immune};
   if(d.needsLight)return {icon:'flower',title:u.active?'Bắn lõi vàng':'Đánh thức hoa',count:d.flowers.filter(f=>!f.hp).length,total:3,
     hint:u.active?'Ngắm vào tâm hoa đang mở. Mỗi lõi giữ lại sát thương đã nhận.':
-      u.cooldown?'Hoa khép cánh. Chuẩn bị tới '+pad+'.':'Bước lên '+pad+' để hoa mở trong 6 giây.'};
+      u.cooldown?'Hoa đã khép. Chờ máy UV tiếp theo sáng lên.':'Bước lên '+pad+' để hoa mở trong '+uv.expose+' giây.'};
   if(d.wave===2&&!d.done)return {icon:'beam',title:'Dẫn sáng tới thang',stat:d.linked+' / '+d.required+' tia kết nối',bar:d.progress,
     hint:d.required===1?'Còn một mình, chỉ cần theo một vòng sáng.':d.linked===2?'Theo hai vòng sáng đang di chuyển. UV giúp tăng tốc.':'Mỗi người đứng một vòng. Lạc nhịp chỉ tạm dừng tiến độ.'};
   if(d.wave===3){
     if(d.core)return {icon:'seed',title:'Nhặt lõi Alpha',hint:'Chạy qua tinh thể rơi tại nơi Alpha bị hạ.'};
     if(d.carrier)return {icon:'lift',title:'Đưa lõi tới thang',hint:d.carrier===s.me?'Bước vào vòng tròn ở cuối nhà kính để gắn lõi.':'Yểm trợ '+d.carrier.hero+' mang lõi tới thang nâng.'};
     if(d.arrived)return {icon:'lift',title:'Tập kết trên thang',count:d.aboard,total:s.party.filter(p=>p.hp).length,hint:'Tất cả người còn sống cần lên thang để xuống HIVEMIND.'};
-    if(!d.powered)return {icon:'seed',title:'Hạ Stalker Alpha',hint:u.active?'Tập trung bắn Alpha. Né ngang khi thấy vệt tím.':'Alpha miễn sát thương ngoài xung UV. Bật '+pad+' khi nó xuất hiện.'};
+    if(!d.powered)return {icon:'seed',title:'Hạ Stalker Alpha',hint:u.active?'Tập trung bắn Alpha. Né ngang khi thấy vệt tím.':u.cooldown?'Chờ máy UV tiếp theo sáng lên. Alpha đang miễn sát thương.':'Alpha miễn sát thương ngoài xung UV. Bật '+pad+' khi nó xuất hiện.'};
   }
   if(s.mobs.some(concealed))return {icon:'uv',title:u.cooldown?'Chờ UV hồi':'Bước lên '+pad,hint:immune};
-  return {icon:'clear',title:'Dọn sạch nhà kính',hint:u.active?'Bắn quái vừa hiện hình trước khi UV tắt.':'Né đường lao màu tím. Hai máy UV hoạt động luân phiên.'};
+  return {icon:'clear',title:'Dọn sạch nhà kính',hint:u.active?'Bắn quái vừa hiện hình trước khi UV tắt.':'Né đường lao màu tím. Sau khi hồi, một máy UV sẽ sáng ngẫu nhiên.'};
 }

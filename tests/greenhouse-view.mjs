@@ -26,7 +26,9 @@ test('Fire intersects the illuminated cores, limited by cover, range and the UV 
   assert(Math.abs(hit.d-shot.origin.distanceTo(center)+f.radius)<1e-6);
   assert(!view.trace(shot,hit.d-.01));assert(!view.trace(shot,10,true));
   assert(!view.trace(aim(new T.Vector3(0,1.63,4))));
-  s.garden.shoot(hit.bloom,300,s.me);assert(!view.trace(shot));
+  s.garden.shoot(hit.bloom,300,s.me);assert.equal(view.trace(shot).bloom,f);
+  s.uv.active=0;assert(!view.trace(shot));
+  s.uv.active=8;s.garden.shoot(f,800,s.me);assert(!view.trace(shot));
 });
 
 test('The mist, not the skinned body, renders outside the UV pulse even during Ambush',()=>{
@@ -52,10 +54,10 @@ test('All three flower models open together, hide on expiry and pop individually
     return n;
   };
   draw(30,s.garden,s.uv);assert.equal(count(),0);
-  s.uv.active=6;draw(31,s.garden,s.uv);assert.equal(count(),3);
-  s.time=31;s.garden.shoot(s.garden.flowers[0],200,s.me);
+  s.uv.active=8;draw(31,s.garden,s.uv);assert.equal(count(),3);
+  s.time=31;s.garden.shoot(s.garden.flowers[0],800,s.me);
   draw(32,s.garden,s.uv);assert.equal(count(),2);
-  s.uv.active=0;draw(37,s.garden,s.uv);assert.equal(count(),0);
+  s.uv.active=0;draw(39,s.garden,s.uv);assert.equal(count(),0);
   draw(40,null,null);assert.equal(count(),0);
 });
 

@@ -237,9 +237,10 @@ export function display(s,camera){
       const u=s.uv,indicator=$('uv');
       const state=u.active?'active':u.cooldown?'cooling':'ready';
       if(indicator.dataset.state!==state)indicator.dataset.state=state;
-      const progress=u.active?u.active/uv.expose:u.cooldown?1-u.cooldown/(uv.cycle-uv.expose):u.progress?u.progress/uv.charge:1;
+      const progress=u.active?u.active/uv.expose:u.cooldown?1-u.cooldown/uv.recharge:u.progress?u.progress/uv.charge:1;
       indicator.style.setProperty('--scan',progress.toFixed(3));
-      label('uv',u.active?'UV · Hiện hình '+Math.ceil(u.active)+' s':u.cooldown?'UV · Hồi '+Math.ceil(u.cooldown)+' s':
+      const cooling=(Math.ceil(u.cooldown*10-1e-8)/10).toString().replace('.',',');
+      label('uv',u.active?'UV · Hiện hình '+Math.ceil(u.active-1e-8)+' s':u.cooldown?'UV · Hồi '+cooling+' s':
         u.progress?'Đang bật UV · '+Math.floor(100*u.progress/uv.charge)+'%':(s.garden&&!s.garden.seekUV?'UV sẵn sàng · ':'Bước lên máy UV ')+(u.index?'B':'A'));
     }
     const aim=me.hp&&s.mobs.find(z=>z.action&&!z.action.fired&&threatened(z.action,me));

@@ -481,7 +481,7 @@ function respond(kind,p,q,amount,zone){
     case 'silenced':hud.notify('Đã ngắt tiếng gọi đàn');audio.play('confirm');break;
     case 'quake':case 'crash':audio.play('hiveImpact',0,p);break;
     case 'collapse':hud.announce('THE HIVE ĐÃ GỤC',1.72);audio.play('hiveDown');break;
-    case 'scan':hud.notify(game.nest?.lock?'Đã lộ khóa đỏ · Nhắm trụ '+game.nest.towers[1-game.uv.index].sign:game.garden?.needsLight?'Hoa đã mở · Bắn lõi vàng!':'UV đang bật · Bắn quái vừa hiện hình!');audio.play('uvScan');break;
+    case 'scan':hud.notify(game.nest?.lock?'Đã lộ khóa đỏ · Nhắm trụ '+game.nest.towers[game.uv.index].sign:game.garden?.needsLight?'Hoa đã mở · Bắn lõi vàng!':'UV đang bật · Bắn quái vừa hiện hình!');audio.play('uvScan');break;
     case 'landed':audio.play('ground',0,p);break;
     case 'slice':audio.play('cut',0,p);break;
     case 'enrage':hud.announce('ALPHA · LAO KÉP',1.5);audio.play('zRoar',0,p);break;
