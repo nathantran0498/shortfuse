@@ -598,6 +598,10 @@ export function synthesize(name,rate=44100,weaponId) {
     case 'wall':
       metal(0,.78,1.32);
       layer(0,.36,.14,2100,2025);air(.007,.2,.46,270,4400);break;
+    case 'landingPulse':
+      layer(0,.36,.85,230,58);air(0,.18,.76,220,4700);
+      layer(.018,.28,.26,1170,290);air(.035,.44,.72,460,6700,.046);
+      break;
     case 'ground':
       layer(0,.19,.48,160,72);air(0,.23,1.26,60,2300);
       metal(.003,.79,.74);

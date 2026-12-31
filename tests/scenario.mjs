@@ -90,10 +90,16 @@ test('Brute slam can be dodged and acid is delayed and expires',()=>{
   }
 });
 test('Play all waves, keep upgrades, count one bounty per kill, empty wave entities',()=>{
-  let total=0;
-  const seen=new Set(),s=sim('Myth',(kind,z)=>{if(kind==='spawn'){seen.add(z.type);total++;}});
+  let total=0,bounty=0;
+  const seen=new Set(),s=sim('Myth',(kind,z)=>{
+    if(kind==='spawn')seen.add(z.type);
+    // Refuelling can end the wave with survivors. Only lethal hits pay.
+    if(kind==='hit'&&!z.hp){total++;bounty+=types[z.type].bounty;}
+  });
   s.buy('damage');
   for(let i=0;i<4;i++){
+    const wallet=s.cash;
+    bounty=0;
     assert.equal(s.wave,i);assert(s.start());assert.equal(s.damage,1);
     for(let frame=0;frame<60*120&&s.phase==='wave';frame++){
       operateDock(s);
@@ -109,8 +115,9 @@ test('Play all waves, keep upgrades, count one bounty per kill, empty wave entit
     }
     assert.equal(s.phase,i<3?'shop':'won');
     assert.equal(s.remaining,0);assert.equal(s.mobs.length,0);assert.equal(s.pools.length,0);
+    assert.equal(s.cash,wallet+bounty+(i<3?s.stage.waveBonus:0));
     if(i===0){assert.equal(s.cash,430);assert(!s.buy('m700'));}
-    if(i===1){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
+    if(i===2){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
   }
   assert.equal(seen.size,4);assert.equal(s.kills,total);assert.equal(s.cleared,4);
   assert(s.bots.every(b=>b.kills>0));

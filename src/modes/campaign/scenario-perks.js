@@ -115,10 +115,15 @@ export function wavePerks(s,hit,event,random=Math.random){
       const size=magazineSize(q,guns[gun.id]);
       gun.ammo=Math.min(size,gun.ammo+Math.ceil(size*.3));
     }
-    if(has(p,6,'E'))for(const z of nearby(q,3)){
-      damage(z,p,55);
-      const f=1.25/(distance(z,q)||1);
-      if(z.hp&&!boss(z))s.arena.move(z,(z.x-q.x)*f,(z.z-q.z)*f);
+    if(has(p,6,'E')){
+      const pulse={...center(q),r:3};
+      event('landingPulse',pulse);
+      event('sound','landingPulse',pulse);
+      for(const z of nearby(q,pulse.r)){
+        damage(z,p,55);
+        const f=1.25/(distance(z,q)||1);
+        if(z.hp&&!boss(z))s.arena.move(z,(z.x-q.x)*f,(z.z-q.z)*f);
+      }
     }
     if(has(p,7,'E'))shield(q,q.hp<q.maxHP*.4?45:30,4);
   }

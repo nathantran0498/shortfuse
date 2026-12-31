@@ -213,11 +213,14 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     event('start',s);return true;
   }
   function endDefense(){
-    // The last kill is final. Expire pools, temporary walls, active casts
-    // and the rail hazard before choosing the surviving passengers.
+    // Expire hazards and active casts before choosing surviving passengers.
     for(const p of bots)skills.cancelBot(p);
     skills.clear();ammo.grenades.length=0;s.pools.length=0;s.rail=null;s.interact=false;
-    for(const z of s.mobs)event('remove',z);
+    clearMobs();
+  }
+  function clearMobs(){
+    // Delayed card damage and melee attacks may still reference these targets.
+    for(const z of s.mobs){z.hp=0;event('remove',z);}
     s.mobs.length=0;units.length=party.length;
   }
   function beginBoarding(){
@@ -282,7 +285,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     const scale=secondary?1:(1+.2*(source?.upgrades?.damage||0))*(z.kit.weak?2:1);
     const amount=Math.min(z.hp,Math.round(value*scale+extra));
     z.hp-=amount;if(source)source.damage+=amount;
-    if(amount>0&&(!secondary||!z.hp||secondary==='area'&&s.time-(z.wound?.at??-1)>.18)){
+    if(amount>0&&(!secondary||!z.hp||(secondary==='area'||secondary==='card')&&s.time-(z.wound?.at??-1)>.18)){
       const lateral=source?(source.x-z.x)*Math.cos(z.yaw)-(source.z-z.z)*Math.sin(z.yaw):0;
       z.wound={at:s.time,zone,side:side||Math.sign(lateral)||(z.id%2?1:-1),force:Math.min(1.22,.66+amount/120)};
     }
@@ -820,6 +823,12 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       bot(p,dt,p===rescuer?down:null);p.travel=distance(p,{x,z});
     }
     for(const p of party)if(!p.reviver)p.revive=0;
+    // Either operator can finish refuelling. Retire the current pack and
+    // queued arrivals without awarding kills or cancelling player abilities.
+    if(!s.intermission&&s.dock?.wave===1&&s.dock.done){
+      spawns=null;s.remaining=0;clearMobs();
+      complete();return;
+    }
     for(const mob of s.mobs){
       if(mob.hp){
         const {x,z}=mob;mob.life+=dt;hunt(mob,dt);mob.travel=distance(mob,{x,z});

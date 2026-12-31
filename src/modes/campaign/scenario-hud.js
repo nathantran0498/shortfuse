@@ -176,8 +176,8 @@ export function display(s,camera){
   function announce(msg,time=2){$('alert').textContent=msg;banner=s.time+time;}
   function damage(p,num,zone){
     hit=s.time+.47;
-    $('hitmark').style.color=!p.hp?'#ff7050':zone==='core'?'#ffe550':zone==='head'?'#ffbe64':'#fff';
-    $('pop').textContent=(zone==='core'?'LÕI  ':zone==='head'?'ĐẦU  ':'')+num+(!p.hp?'  ×  '+types[p.type].name:'');
+    $('hitmark').style.color=!p.hp?'#ff7050':zone==='core'?'#ffe550':zone==='head'?'#ffbe64':zone==='card'?'#6debd9':'#fff';
+    $('pop').textContent=(zone==='core'?'LÕI  ':zone==='head'?'ĐẦU  ':zone==='card'?'THẺ  ':'')+num+(!p.hp?'  ×  '+types[p.type].name:'');
   }
   function tag(p,eye){
     if(!tags.has(p)){

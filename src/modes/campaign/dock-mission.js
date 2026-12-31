@@ -10,7 +10,6 @@ export function dockMission(s,event){
   // the generator even when its operator leaves, fights or gets downed.
   const cans=[at.fuelA,at.fuelB].map((c,i)=>({...c,port:i?at.tankB:at.tankA,
     filled:0,connected:false,delivered:false,owner:null,worker:null,filling:null}));
-  const waiting={...at.generator,label:'Máy phát'};
   const pins=new Set([at.pinA,at.pinB]);
   const rig=wave===2;
   const device=rig?at.winch:at.beacon;
@@ -30,7 +29,6 @@ export function dockMission(s,event){
     if(d.done)return [];
     if(wave===0)return [at.radio];
     if(wave===1){
-      if(d.delivered===2)return [at.generator];
       if(d.carried)return [d.carried.port];
       const free=cans.filter(c=>!c.delivered&&!c.owner&&(!c.filling||c.filling===me));
       return free.sort((a,b)=>Number(b.connected)-Number(a.connected)).map(c=>c.connected?c.port:c);
@@ -43,7 +41,7 @@ export function dockMission(s,event){
   function markers(){
     const goals=targets();
     if(d.defending&&!goals.length)return [target];
-    if(wave===1&&!d.done&&!goals.length)return [waiting];
+    if(wave===1&&!d.done&&!goals.length)return [at.generator];
     return goals;
   }
   const close=(p,q)=>distance(p,q)<=(q===at.tankA||q===at.tankB?1.55:2.05)&&arena.open(p,q);
@@ -80,7 +78,8 @@ export function dockMission(s,event){
     if(c.filled+1e-8<c.port.seconds)return;
     c.filled=c.port.seconds;c.delivered=true;c.worker=null;
     interrupt(p);
-    event('dock','Bình '+c.id.at(-1)+' đã đầy · '+d.delivered+'/2');
+    d.done=d.delivered===cans.length;
+    event('dock',d.done?'Đã nạp đủ hai bình · Nguồn điện đã khôi phục':'Bình '+c.id.at(-1)+' đã đầy · 1/2');
   }
   // One bot can service its inlet independently of the player. Only a
   // completed interaction frame spends time here, never a shooting frame.
@@ -99,8 +98,6 @@ export function dockMission(s,event){
       d.done=true;event('dock','Đã gửi SOS · Đội cứu hộ cần đèn dẫn đường');
     }else if(cans.includes(q)){
       releaseOther(q,me);q.owner=me;event('dock','Đưa can về máy phát','carry');
-    }else if(q===at.generator){
-      d.done=true;event('dock','Nguồn điện đã khôi phục');
     }else if(pins.has(q)){
       pins.delete(q);event('dock',pins.size?'Đã tháo một chốt':'Đã mở cả hai chốt');
     }else if(q===device){

@@ -33,10 +33,10 @@ const html=(el,value)=>{
 
 export function dockTask(s){
   const d=s.dock;
+  if(d.wave===1&&d.done)return {icon:'generator',title:'Đã khôi phục nguồn điện',hint:'Cả hai bình đã đầy',count:d.delivered};
   if(d.done||d.arrived&&s.remaining)return {icon:'clear',title:'Dọn sạch bầy còn lại',hint:'Còn '+s.remaining+' zombie'};
   if(d.wave===0)return {icon:'radio',title:'Gửi tín hiệu SOS',hint:'Dùng bộ đàm trong phòng trực'};
   if(d.wave===1){
-    if(d.delivered===2)return {icon:'generator',title:'Khởi động máy phát',hint:'Đã nạp đủ nhiên liệu'};
     const mine=d.cans.find(c=>c.worker===s.me),carry=d.carried;
     const ally=d.cans.find(c=>c.owner&&c.owner!==s.me||c.worker&&c.worker!==s.me);
     const title=carry?'Mang can '+carry.id.at(-1)+' về máy phát':mine?'Nạp bình '+mine.id.at(-1):

@@ -114,9 +114,13 @@ export function actors(scene,game,assets,library,audio,legacy){
     }else if(kind==='reload')p.motion.play('AKReload');
     else if(kind==='save'&&p.slot){p.model.reaction.reset();p.motion.equip(1,true);}
     else if(kind==='hurt'&&p.slot)p.model.reaction.play('HitBody',p.hp?null:'Back');
-    else if(kind==='hit'&&who?.slot){
+    else if(kind==='hit'&&(zone==='card'||who?.slot)){
       const bone=live.get(p)?.nodes[zone==='head'?'Head':zone==='legs'?(p.wound?.side<0?'R_Calf':'L_Calf'):'Spine02'];
-      if(bone)sparks.burst(P.setFromMatrixPosition(bone.matrixWorld),zone,p.yaw,.56);
+      if(bone){
+        P.setFromMatrixPosition(bone.matrixWorld);
+        if(zone==='card')sparks.burst(P,'body',p.yaw,1.35);
+        else sparks.burst(P,zone,p.yaw,.56);
+      }
     }
   }
   function update(dt,eye=game.me){
