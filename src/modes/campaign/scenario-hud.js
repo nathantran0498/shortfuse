@@ -1,3 +1,4 @@
+import {cardMark,cardBuff,linked,rescueHint} from './scenario-card-status.js';
 import {acidFootprint} from './acid-footprint.js';
 import {dockGuidance} from './dock-hud.js';
 import {campaignXP} from '../../core/career.js';
@@ -150,7 +151,7 @@ export function display(s,camera){
   }
   const pocketIds=Object.keys(shopItems).filter(id=>shopItems[id].key);
   $('pockets').innerHTML=pocketIds.map(id=>'<div data-supply="'+id+'" aria-label="'+shopItems[id].name+'"><kbd></kbd>'+itemArt(id)+'<strong></strong></div>').join('');
-  $('kit').before($('pockets'));
+  $('kit').before($('rescue'),$('pockets'));
   const icons=new Map();
   const hover=cardHover(s);
   function scoreboard(show){
@@ -179,6 +180,7 @@ export function display(s,camera){
     $('hitmark').style.color=!p.hp?'#ff7050':zone==='core'?'#ffe550':zone==='head'?'#ffbe64':zone==='card'?'#6debd9':'#fff';
     $('pop').textContent=(zone==='core'?'LÕI  ':zone==='head'?'ĐẦU  ':zone==='card'?'THẺ  ':'')+num+(!p.hp?'  ×  '+types[p.type].name:'');
   }
+  const badges=[];
   function tag(p,eye){
     if(!tags.has(p)){
       const el=document.createElement('small');$('labels').append(el);tags.set(p,el);
@@ -188,6 +190,9 @@ export function display(s,camera){
     el.hidden=v.z>1||v.z<0||Math.abs(v.x)>1||Math.abs(v.y)>1||eye===p||
       (!ally&&(!p.hp||concealed(p)||(!p.kit.reveal&&(!s.arena.open(eye,p)||s.skills.blocked(eye,p)))));
     if(el.hidden)return;
+    const badge=ally?(linked(s,p)?'Sát cánh':''):cardMark(p,s.time);
+    if(badge)badges.push({el,badge,ally,x:v.x,y:v.y,order:v.x*v.x+v.y*v.y});
+    else if(el.dataset.card)delete el.dataset.card;
     el.style.left=(50+50*v.x)+'%';el.style.top=(50-50*v.y)+'%';
     el.style.color=ally?(p.hp?'#97deff':'#ffcc75'):p.kit.reveal?'#ffd095':'#ff8666';
     const status=!ally&&(p.burns?.size?'Đang cháy':p.kit.stun?'Choáng':p.kit.disarmed?'Tước khí giới':p.kit.flash?'Mù':p.kit.weak?'Suy yếu':p.kit.suppressed?'Áp chế':p.kit.magnet?'Trói chân':p.kit.slow||p.kit.chill||p.kit.gateSlow?'Chậm':p.rage?'Cuồng nộ':'');
@@ -219,6 +224,7 @@ export function display(s,camera){
     label('enemyLabel',final?'Hộ vệ':clearing?'Còn lại':'Hiện có');
     label('clock',showTime(s.time));
     $('clock').classList.toggle('long',s.time>=6000);
+    badges.length=0;
     for(const [p,row] of rows){
       set(row.querySelector('strong'),p.hp?String(Math.ceil(p.hp)):'✚');
       const bar=row.querySelector('i');
@@ -277,6 +283,24 @@ export function display(s,camera){
       set($('boss').querySelector('strong'),boss.hp+' / '+boss.maxHP);
     }
     for(const z of s.mobs)tag(z,eye);
+    // Keep the four closest to the reticle, excluding overlapping labels.
+    badges.sort((a,b)=>a.order-b.order);
+    let shown=0;
+    for(const item of badges){
+      const {el,badge,ally,x,y}=item;
+      let keep=shown<4&&!board;
+      for(let i=0;i<shown&&keep;i++){
+        if(Math.abs(badges[i].x-x)*innerWidth<156&&Math.abs(badges[i].y-y)*innerHeight<92)keep=false;
+      }
+      if(keep){
+        badges[shown++]=item;
+        if(el.dataset.card!==badge)el.dataset.card=badge;
+        el.toggleAttribute('data-ally',ally);
+      }else if(el.dataset.card)delete el.dataset.card;
+    }
+    const buff=cardBuff(s);
+    $('cardBuff').hidden=!buff;
+    if(buff)label('cardBuff',buff);
     for(const [p,el] of tags)if(p.team&&!s.mobs.includes(p)){tags.delete(p);el.remove();}
     showVitals(me);showWeapon(me);
     const cycle=me.medicCycle,gunner=me.perk.gunner,active=cycle<medicDuration;
@@ -317,7 +341,7 @@ export function display(s,camera){
     const help=!s.station?.boarding&&me.hp&&s.nearestDown(me);
     $('rescue').hidden=!help;
     dockPanel(s,camera,eye,help,scope||board||!!me.remote);
-    if(help)label('rescue','Giữ '+key('KeyF')+' cứu '+help.hero+' &nbsp; '+Math.floor(help.revive*50)+'%');
+    if(help)label('rescue','Giữ '+key('KeyF')+' cứu '+help.hero+' &nbsp; '+Math.floor(help.revive*50)+'%'+rescueHint(s,help));
   }
   function end(reward,choosing=false){
     hit=ouch=toast=banner=0;

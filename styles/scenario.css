@@ -28,7 +28,7 @@ a:hover{color:var(--warm)}
 #waveComplete::after{top:auto;bottom:0;opacity:.55}
 #waveResult{display:block;font-size:clamp(21px,min(6vw,4.3vh),40px);line-height:1.2;font-weight:800;font-style:italic;letter-spacing:-.035em;color:var(--mint);margin-bottom:.2em}
 #waveSeconds{display:inline-block;min-width:.8em;font-size:1.25em;font-weight:800;color:var(--warm);font-variant-numeric:tabular-nums}
-#down,#rescue{top:62%;border-left:3px solid var(--mint)}
+#down{top:62%;border-left:3px solid var(--mint)}
 #ouch{inset:0;box-shadow:inset 0 0 16vmin #ff2600c2;opacity:0}
 #hitmark{left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:29px;height:29px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;mask-image:radial-gradient(transparent 7px,black 8px);opacity:0}
 #pop{top:calc(50% - 3em);left:calc(50% + 1.6em);color:#ffd394;font-weight:800;font-size:1.08em;white-space:nowrap}
@@ -69,7 +69,7 @@ a:hover{color:var(--warm)}
 }
 .over,#boss b{color:var(--mint);font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:800}
 #over footer{border-top:1px solid var(--rule);padding-top:18px;margin-top:22px;display:flex;align-items:center;justify-content:space-between}
-#hud>:is(#roster,#labels,#alert,#hitmark,#pop,#ouch,#down,#rescue){position:absolute;text-shadow:0 1px 4px #000c}
+#hud>:is(#roster,#labels,#alert,#hitmark,#pop,#ouch,#down){position:absolute;text-shadow:0 1px 4px #000c}
 #hud #alert:empty{display:none}
 #hud:has(#board:not([hidden])) #abilityStack{visibility:hidden}
 #failure{position:fixed;inset:0;display:grid;place-content:center;background:#091824}
@@ -124,7 +124,7 @@ body[data-stage] #draft::before{background-image:var(--stage-art)}
   #abilityStack{bottom:calc(var(--base) + 92px);transform:translateX(-50%) scale(.79);transform-origin:bottom center}
 }
 #roster>div,#alert,#rescue,#down{background:var(--glass);border:1px solid #bce4f42e;padding:.73em 1em}
-#alert,#down,#rescue{left:50%;transform:translateX(-50%)}
+#alert,#down{left:50%;transform:translateX(-50%)}
 /* Keep alerts in flow below the clock as the boss and UV field change. */
 #missionHUD{
   --wing:polygon(0 0,100% 0,100% 77%,calc(100% - .86em) 100%,.86em 100%,0 77%);
@@ -446,7 +446,17 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 #cardChoices button{display:block;transition:transform .18s;padding:0}
 #cardChoices button:hover,#cardChoices button:focus-visible{transform:translateY(-.45vh);filter:brightness(1.18)}
 .face{display:block;width:100%;height:auto}
-#cardShield{position:absolute;left:var(--edge,2vw);bottom:145px;padding:.22em .65em;border-left:3px solid #75ffda;color:#95ffe1;background:#09212dd9;font-size:14px;font-weight:800}
+#cardStatus{display:flex;flex-wrap:wrap;gap:3px;max-width:clamp(215px,25vw,365px)}
+#cardStatus span{margin-bottom:4px;padding:.3em .55em;font-size:clamp(11px,1vw,13px);color:#95ffe1;background:#091926e6;border-left:3px solid currentColor}
+#cardStatus #cardBuff{color:#a3eaff}
+#hud:has(#board:not([hidden])) #cardStatus{visibility:hidden}
+#labels small[data-card]::after{content:attr(data-card);font-size:.9em;padding:1px 4px;background:#081827e6;color:#ffe19e;border-radius:3px}
+#labels small[data-ally]::after{color:var(--mint)}
+#rescue{border-left:3px solid var(--mint);text-shadow:0 1px 4px #000c}
+#rescue b{color:var(--mint)}
+@media(max-width:740px){
+  #abilityStack:has(#rescue:not([hidden])){bottom:var(--base)}
+}
 #hud.shopping{z-index:1200;background:#04101dac;pointer-events:auto}
 #hud.shopping>:not(#board){display:none!important}
 #hud #board:not([hidden]){width:min(96%,1140px);max-width:none;pointer-events:auto;z-index:990}
@@ -478,8 +488,8 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 .nestCoils span.live{border-color:#d495ff;background:#ab4bff36;color:#ecdaff}
 
 #xpResult[data-pending]::after{content:' · Chờ đồng bộ';color:#ffbc86}
-#droneStatus{position:absolute;left:var(--edge,2vw);bottom:calc(var(--base) + 79px);padding:.28em .65em;font-size:clamp(11px,1vw,13px);font-weight:700;white-space:pre;color:#ffcf8e;background:#091926da;border-left:3px solid currentColor}
-#droneStatus.healing{color:#7dffe0}
+#cardStatus #droneStatus{color:#ffcf8e}
+#cardStatus #droneStatus.healing{color:#7dffe0}
 #droneHeal{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,transparent 62%,#35f5b52b)}
 #droneHeal b{position:absolute;bottom:calc(var(--base) + 17px);left:calc(var(--edge) + 218px);padding:3px 6px;border-radius:3px;background:#041d24bd;font-size:14px;color:#98ffda;text-shadow:0 1px 3px #001914,0 0 8px #00ffb188}
 @media(max-width:800px){#droneHeal b{left:calc(var(--edge) + 185px);font-size:12px}}

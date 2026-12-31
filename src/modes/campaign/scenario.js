@@ -349,6 +349,7 @@ function pause(){
   if(state!=='play')return;
   state='paused';release();audio.pause();settings.open(resume,campaignName+' · '+game.difficulty.name+' · '+game.stage.name+' · Đợt '+(game.wave+1));
 }
+let nextCardKill=0;
 function respond(kind,p,q,amount,zone){
   cast.receive(kind,p,q,zone);
   switch(kind){
@@ -370,6 +371,7 @@ function respond(kind,p,q,amount,zone){
       hud.notify(p);audio.play(q==='alarm'?'stormWarning':'confirm');
       break;
     case 'start':
+      nextCardKill=0;
       if(skills!==game.skills){
         skills=game.skills;
         visual.changeArena(game.layout,game.arena);
@@ -440,7 +442,13 @@ function respond(kind,p,q,amount,zone){
       else if(types[p.type].boss){hud.announce(types[p.type].name.toUpperCase()+' ĐÃ XUẤT HIỆN');audio.play('stormWarning');}
       break;
     case 'hit':
-      if(q===me){hud.damage(p,amount,zone);if(!p.hp)audio.play('tap');}
+      if(q===me){
+        hud.damage(p,amount,zone);
+        if(!p.hp&&(zone!=='card'||game.time>=nextCardKill)){
+          if(zone==='card')nextCardKill=game.time+.16;
+          audio.play('tap');
+        }
+      }
       break;
     case 'hurt':
       if(!p.hp)voices.onDeath(p);

@@ -366,7 +366,10 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(p.via)move(p,p.via,speed*dt);
   }
   function restore(p,q,dt){
-    if(!q.revive)q.fastRescue=!!perks.value(p,'revive');
+    if(!q.revive){
+      q.fastRescue=!!perks.value(p,'revive');
+      if(q.fastRescue)event('cardFx',{kind:'rescue',x:q.x,z:q.z,target:q,owner:p});
+    }
     p.yaw=angle(p,q);q.reviver=p;q.revive+=dt*(q.fastRescue?2/1.25:1);
     if(q.revive>=2){
       skills.onRespawn(q);

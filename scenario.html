@@ -49,8 +49,6 @@
 <section id="failure" hidden><p></p><a href="scenario.html">Thử lại</a> · <a href="./#modes">Chọn chế độ</a></section>
 <div id="hud" hidden>
   <div id="droneHeal" hidden><b></b></div>
-  <span id="droneStatus" hidden></span>
-  <span id="cardShield" hidden></span>
   <div class="hudLeft">
     <div class="map"><canvas id="radar" width="360" height="360"></canvas></div>
     <aside id="dockTask" aria-label="Mục tiêu hiện tại" hidden></aside>
@@ -91,7 +89,13 @@
   <div id="pockets" aria-label="Vật phẩm"></div>
   <div id="board" hidden></div>
   <footer>
-    <div class="vitalStack"><div id="effects"></div>
+    <div class="vitalStack">
+      <div id="cardStatus">
+        <span id="droneStatus" hidden></span>
+        <span id="cardShield" hidden></span>
+        <span id="cardBuff" hidden></span>
+      </div>
+      <div id="effects"></div>
       <div class="vitals">
         <div class="health" aria-label="Máu"><svg viewBox="0 0 24 24"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/></svg><b id="hp"></b><div class="bar"></div></div>
         <div class="protection" aria-label="Giáp"><svg viewBox="0 0 24 24"><path d="M12 1 22 5v6q0 7-10 12Q2 18 2 11V5zM12 5v14q6-3 6-8V8z" fill-rule="evenodd"/></svg><b id="armor"></b><div class="bar"></div></div>

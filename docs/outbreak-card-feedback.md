@@ -2,23 +2,23 @@
 
 Đối chiếu 66 mã thẻ trên 12 đặc vụ qua danh sách thẻ, mô tả, logic kích hoạt, HUD, hiệu ứng chiến đấu và âm thanh. Các biến thể theo kỹ năng dùng chung một dòng. Đây là đánh giá từ mã nguồn và kiểm thử mô phỏng. Cần chơi thử để chốt độ sáng và âm lượng khi nhiều hiệu ứng cùng xuất hiện.
 
-## Nên làm gì trước?
+## Đã triển khai cho 17 thẻ ưu tiên cao
 
-1. **Cho người chơi biết nên đứng ở đâu.** Ưu tiên Trạm tiếp sức, Bẫy nhiệt và Rào thứ hai. Vẽ đúng biên và thời gian còn lại vì người chơi có thể bỏ lỡ cả vùng hồi máu hoặc dẫn bầy sai hướng.
-2. **Cho thấy đòn nào vừa kích hoạt.** Dội âm cần báo trước một giây. Chốt nổ và Mồi nổ cần xác định rõ tâm nổ. Sức hút và Đứt đội hình phải cho thấy hướng hoặc phạm vi tác động.
-3. **Chỉ rõ mục tiêu nên bắn.** Hiện dấu trên thanh máu cho Rạn giáp, Phản công và Bắn tập trung. Khi nhiều dấu trùng nhau, ưu tiên dấu có hạn dùng ngắn nhất.
-4. **Giữ tiếng cảnh báo dễ nghe.** Phát một tiếng tại nguồn mỗi lần kích hoạt. Tránh phát đồng loạt theo số zombie hoặc theo từng nhịp mất máu. Dùng hình dạng và chuyển động để phân biệt vùng có lợi với vùng nguy hiểm, đặc biệt khi có cảnh báo của trùm.
+- **Vùng tác dụng.** Bẫy nhiệt và Trạm tiếp sức có viền mờ dần theo thời gian. Hầm trú và Điểm tựa dùng chung một đường biên nhưng hết hạn riêng. Tuyến lửa lóe lên khi dựng tường. Rào thứ hai hiện lưới sau khi tường mất.
+- **Thời điểm kích hoạt.** Sức hút có vệt hướng tâm. Dội âm báo trước một giây trên mục tiêu đầu tiên. Chốt nổ và Mồi nổ phát xung tại tâm nổ. Đứt đội hình đánh dấu mục tiêu chậm. Kích sóng chớp điện trên tối đa bốn mục tiêu mất máu.
+- **Nhắm bắn và hỗ trợ.** Phản công, Rạn giáp và Bắn tập trung dùng một nhãn cho mỗi mục tiêu, ưu tiên hiệu ứng sắp hết hạn. Cấp cứu hiện thời gian cứu nhanh. Sát cánh đánh dấu đồng đội gần và nối hai người khi nhận khiên.
+- **Khi nhiều thẻ cùng kích hoạt.** Các vụ nổ cách nhau dưới 0,85 m và 0,2 giây dùng chung vòng lớn nhất. Khi có từ bốn vùng hoặc xung trong 18 m, viền giảm sáng. Mỗi khung hình hiện tối đa sáu vùng, bốn xung, tám hiệu ứng ngắn trên mục tiêu và bốn nhãn thẻ gần tâm ngắm. Âm thanh thẻ cách nhau ít nhất 160 ms, cùng âm cách nhau ít nhất 380 ms. Âm bị bỏ qua không phát bù.
 
 ## Hiện trạng và điểm cần kiểm tra
 
 - **Đã sửa trong bản này.** Sóng đáp phát vòng xung xanh và tiếng va trầm ở đích. Mọi lần gây sát thương riêng qua thẻ có tia trúng đòn trên mục tiêu và phản ứng cơ thể có giới hạn tần suất. Người sở hữu thấy chữ THẺ bên số sát thương. Sát thương cộng vào viên đạn vẫn dùng phản hồi của súng.
-- **Đã có sẵn.** Nổ Phụ và Bẫy nhiệt có hiệu ứng nổ ngắn. HUD có số lá chắn, trạng thái drone và hồi máu của drone. Các thẻ đánh dấu dùng chung cơ chế lộ diện. Phần lớn thẻ thay đổi chỉ số chưa có dấu riêng cho biết lúc bắt đầu, kết thúc hoặc số lần còn lại.
+- **Đã có sẵn.** Nổ Phụ có hiệu ứng nổ ngắn. HUD có số lá chắn, trạng thái drone và hồi máu của drone. Các thẻ đánh dấu dùng chung cơ chế lộ diện. Phần lớn thẻ thay đổi chỉ số chưa có dấu riêng cho biết lúc bắt đầu, kết thúc hoặc số lần còn lại.
 - **Cọc mốc và Bám dấu.** Mô tả hứa hiện vị trí ngay cả khi ngụy trang. Hiện HUD và radar đều loại Stalker và Alpha khi chưa có UV. Đề xuất thống nhất mô tả với luật UV, hoặc chỉ hiện vị trí bằng biểu tượng kèm chữ “Miễn sát thương” nếu muốn giữ khả năng trinh sát.
-- **Dội âm.** Mô tả chỉ đề cập làm chậm zombie thường, nhưng hàm xử lý hiện áp dụng chậm 15% cho cả trùm. Cần thống nhất trước khi thêm dấu làm chậm. Các đề xuất này chưa thay đổi luật chơi.
+- **Dội âm.** Chỉ zombie thường nhận hiệu ứng làm chậm từ xung này. Trùm vẫn nhận sát thương.
 
 ## Chi tiết từng thẻ
 
-Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng có thể thay đổi ngay quyết định di chuyển, nhắm bắn hoặc hỗ trợ đội. **Vừa** là dấu hiệu giúp tận dụng hiệu ứng có thời hạn. **Thấp** là điều chỉnh nhỏ hoặc đã có phản hồi đủ dùng. Ngoài dòng “Đã sửa”, các cột bên phải là đề xuất.
+Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng có thể thay đổi ngay quyết định di chuyển, nhắm bắn hoặc hỗ trợ đội. **Vừa** là dấu hiệu giúp tận dụng hiệu ứng có thời hạn. **Thấp** là điều chỉnh nhỏ hoặc đã có phản hồi đủ dùng. Các dòng **Cao** và **Đã sửa** mô tả bản đã triển khai. Các dòng còn lại ghi nhận hiện trạng và đề xuất bổ sung.
 
 | Mã | Thẻ | Ưu tiên | Hình ảnh hoặc HUD | Âm thanh |
 |---:|---|---|---|---|
@@ -36,7 +36,7 @@ Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng c
 | 11 | Cắt nhịp | Vừa | Biểu tượng móng vuốt gãy trong 4 giây | Không cần |
 | 12 | Trọng lực | Vừa | Vệt siết trên thân theo mỗi nhịp mất máu, dừng ngay khi hết giữ chân | Không lặp theo nhịp |
 | 13 | Đứt đội hình | Cao | Vòng 3 m từ nạn nhân đầu tiên, dấu chậm trên các mục tiêu lân cận | Một tiếng xung thấp |
-| 14 | Bắn tập trung | Cao | Năm vạch dùng chung cạnh máu mục tiêu, giảm theo số phát trúng trong 3 giây | Không phát theo viên |
+| 14 | Bắn tập trung | Cao | Bộ đếm 5/5 cạnh máu mục tiêu, giảm theo số phát trúng của đội trong 3 giây | Tiếng khóa mục tiêu một lần |
 | 15 | Cọc mốc | Vừa | Ghim 4 giây trên mục tiêu rời vùng, xử lý ngoại lệ UV như trên | Không cần |
 | 16 | Khói ăn mòn | Vừa | Vệt ăn mòn bám mục tiêu 4 giây kể cả khi ra khỏi khói | Tiếng xèo nhẹ khi kích hoạt, giới hạn theo vùng |
 | 17 | Dấu xuyên màn | Thấp | Giữ viền lộ diện 3 giây, báo vật cản khi bão chặn đạn | Không cần |
@@ -46,7 +46,7 @@ Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng c
 | 21 | Lan tín hiệu | Vừa | Nối nhanh từ mục tiêu đầu đến tối đa 3 vị trí mới lộ | Một tiếng quét |
 | 22 | Thưởng săn | Thấp | Hiện −2 giây trên chiêu được giảm hồi | Không cần |
 | 23 | Bám dấu | Vừa | Dấu theo dõi xuyên vật cản, làm rõ miễn sát thương khi thiếu UV | Không cần |
-| 24 | Chốt nổ | Cao | Xung 3,5 m từ điểm kích hoạt đầu tiên, giữ thiết bị sáng sau nổ | Tiếng chốt bật rồi nổ gọn |
+| 24 | Chốt nổ | Cao | Xung 3,5 m từ điểm kích hoạt đầu tiên và tia trên mục tiêu trúng đòn | Tiếng chốt bật rồi nổ gọn |
 | 25 | Đèn báo | Vừa | Quét 6 m từ điểm kích hoạt và giữ dấu lộ diện 4 giây | Một tiếng quét ngắn |
 | 26 | Kíp dự phòng | Thấp | Dấu −5 giây ở chiêu, hiển thị chờ nếu thiết bị đang khóa | Không cần |
 | 27 | Trạm tiếp sức | Cao | Vòng 4 m có dấu cộng và thời gian 6 giây. Đổi dấu riêng sau khi từng người nhận hồi máu | Một tiếng mở trạm, tiếng nhận hồi máu cho người được hồi |
@@ -54,14 +54,14 @@ Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng c
 | 29 | Dư lực | Vừa | Sáu vạch trên băng đạn trong 5 giây, chỉ trừ khi trúng | Không cần |
 | 30 | San sẻ | Vừa | Đường truyền ngắn đến đồng đội được chọn, hiện khiên bên cạnh HP | Tiếng bật khiên tại người nhận |
 | 31 | Hồi phục | Vừa | Dấu cộng 4 giây, hiện HP thực hồi. Myth X bắt đầu ngay khi dùng | Một tiếng hồi lúc bắt đầu |
-| 32 | Hầm trú | Cao | Dải 3 m dọc tường trong 8 giây, dấu khiên cận chiến khi đứng trong vùng | Không cần |
-| 33 | Tuyến lửa | Cao | Chớp dọc toàn tuyến khi dựng, lan 2,5 m hai bên rồi tắt | Một tiếng va kim loại chạy dọc tường |
-| 34 | Điểm tựa | Cao | Dùng chung biên 3 m với Hầm trú, dấu băng đạn tồn tại riêng 10 giây | Không cần |
+| 32 | Hầm trú | Cao | Dải 3 m dọc tường trong 8 giây, tên thẻ trên HUD và vệt khiên khi chặn sát thương cận chiến | Tiếng khiên ngắn lúc dựng |
+| 33 | Tuyến lửa | Cao | Chớp dọc toàn tuyến khi dựng, lan 2,5 m hai bên rồi tắt | Chuỗi va kim loại ngắn ở tường |
+| 34 | Điểm tựa | Cao | Dùng chung biên 3 m với Hầm trú, tên thẻ trên HUD khi đứng trong vùng trong 10 giây đầu | Tiếng kim loại ngắn, dùng chung âm khi có Hầm trú |
 | 35 | Rào thứ hai | Cao | Khi tường mất, giữ vệt lưới rộng 2 m đúng 4 giây, thêm dấu chậm ở chân | Tiếng bung lưới khi tường vỡ |
 | 36 | Xuyên phá | Vừa | Tia trúng mạnh hơn từ mục tiêu thứ tư để phân biệt +65 với +35 | Không phát theo mục tiêu |
 | 37 | Chớp thời cơ | Vừa | Dấu tăng tốc bắn 5 giây khi đủ 3 mục tiêu hoặc trúng trùm | Một tiếng lên nòng nhẹ |
 | 38 | Dội âm | Cao | Vòng co trên mục tiêu đầu tiên trong 1 giây rồi bung xung 3,5 m từ vị trí đó | Tiếng tích năng và một nhịp dội |
-| 39 | Rạn giáp | Cao | Giáp nứt và +8% cạnh thanh máu cho cả đội trong 5 giây | Một tiếng nứt ngắn cho mỗi lượt quét |
+| 39 | Rạn giáp | Cao | Dấu +8% cạnh thanh máu trong 5 giây, lóe khi bắn trúng | Tiếng nứt ngắn khi đánh dấu |
 | 40 | Mồi nổ | Cao | Mồi sáng khi đã dụ thành công, nổ 3,5 m ở vị trí cuối khi biến mất | Tiếng nổ tại mồi, chỉ khi đã dụ được zombie |
 | 41 | Âm vang | Vừa | Giữ bóng mờ mồi 2 giây tại nơi zombie thường còn tìm kiếm | Tiếng vọng nhỏ, tránh âm giống bước chân thật |
 | 42 | Săn theo đàn | Thấp | Hiện một nhịp quét từ mồi, dùng lại dấu lộ diện trên tối đa 6 mục tiêu | Dùng chung âm quét, chỉ phát một lần |
@@ -95,4 +95,4 @@ Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng c
 - Thử ở hai phía tường, tại mép vùng và khi bot là người kích hoạt. Giữ cảnh báo đỏ hoặc cam của địch rõ hơn hiệu ứng của đồng đội.
 - Đặt hai vùng cùng chỗ và kết thúc đợt giữa hiệu ứng. Kiểm tra đồng hồ tắt đúng lúc, không còn tia hoặc âm lặp sang đợt kế tiếp.
 
-Nguồn đối chiếu chính gồm [danh sách thẻ](../src/modes/campaign/scenario-cards.js), [mô tả](../src/modes/campaign/scenario-card-copy.js), [logic thẻ](../src/modes/campaign/scenario-perks.js), [HUD](../src/modes/campaign/scenario-hud.js) và [luật giao tranh](../src/modes/campaign/scenario-rules.js).
+Nguồn đối chiếu chính gồm [hiệu ứng và giới hạn âm thanh](../src/modes/campaign/scenario-card-effects.js), [nhãn thẻ](../src/modes/campaign/scenario-card-status.js), [danh sách thẻ](../src/modes/campaign/scenario-cards.js), [mô tả](../src/modes/campaign/scenario-card-copy.js), [logic thẻ](../src/modes/campaign/scenario-perks.js), [HUD](../src/modes/campaign/scenario-hud.js) và [luật giao tranh](../src/modes/campaign/scenario-rules.js).

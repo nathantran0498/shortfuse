@@ -598,6 +598,46 @@ export function synthesize(name,rate=44100,weaponId) {
     case 'wall':
       metal(0,.78,1.32);
       layer(0,.36,.14,2100,2025);air(.007,.2,.46,270,4400);break;
+    // OUTBREAK card accents sit below weapon fire and enemy warnings.
+    case 'cardHeat':
+      air(0,.32,.64,550,6200,.012);air(.04,.55,.32,1800,9000,.03);break;
+    case 'cardPull':
+      air(0,.58,1.35,180,2400,.29);layer(.29,.19,.48,330,68);break;
+    case 'cardSpread':
+      layer(0,.26,.45,360,98);air(.02,.26,.46,480,5000,.022);break;
+    case 'cardCharge':
+      layer(0,.51,.23,265,870,false,.045);air(.02,.51,.3,740,5500,.08);break;
+    case 'cardEcho':
+      for(const t of [0,.11])layer(t,.29,t?.19:.5,520,104);
+      air(0,.24,.55,330,4600);break;
+    case 'cardTrap':
+      metal(0,.37,1.63);layer(.028,.28,.65,211,74);air(.028,.23,.56,115,3900);break;
+    case 'cardDecoy':
+      air(0,.33,.68,105,3400);layer(0,.38,.61,189,54);layer(.052,.23,.18,1130,176);break;
+    case 'cardLine':
+      for(let i=0;i<3;i++)metal(i*.042,.34-i*.05,1.19-i*.13);
+      air(0,.29,.47,180,3400);break;
+    case 'cardFence':
+      metal(0,.34,.76);air(.033,.35,.58,1100,6800,.01);layer(.03,.24,.19,455,195);break;
+    case 'cardCover':
+      layer(0,.3,.35,310,142);metal(0,.21,.78);break;
+    case 'cardSupport':
+      metal(0,.26,1.32);metal(.045,.18,1.57);break;
+    case 'cardAid':
+      layer(0,.36,.25,490,830,false,.014);air(0,.34,.28,800,4000,.02);break;
+    case 'cardHeal':
+      layer(0,.23,.22,620,1140,false,.012);break;
+    case 'cardLink':
+      layer(0,.29,.25,365,704);layer(.052,.23,.19,1040,704);break;
+    case 'cardRescue':
+      layer(0,.21,.3,370,610);air(0,.19,.32,700,2900);break;
+    case 'cardShock':
+      for(let i=0;i<4;i++)air(i*.027,.072,.64,900,8200);
+      layer(0,.22,.38,1510,145);break;
+    case 'cardBreak':
+      metal(0,.38,1.68);air(.015,.15,.5,1200,8500);break;
+    case 'cardFocus':
+      layer(0,.11,.24,1220,740);metal(0,.12,1.4);break;
     case 'landingPulse':
       layer(0,.36,.85,230,58);air(0,.18,.76,220,4700);
       layer(.018,.28,.26,1170,290);air(.035,.44,.72,460,6700,.046);

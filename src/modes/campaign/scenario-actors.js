@@ -1,3 +1,4 @@
+import {cardEffects} from './scenario-card-effects.js';
 import {infectedEffects} from './infected-effects.js';
 import {infectedMotion} from './infected-motion.js';
 import {concealed} from './scenario-hunters.js';
@@ -68,6 +69,7 @@ export function actors(scene,game,assets,library,audio,legacy){
   ];
   let bounds=walls();
   const fx=new T.Group();scene.add(fx);
+  const cards=cardEffects(fx,game,audio),lastImpact=new WeakMap();
   const updateCharges=chargePaths(fx),effects=infectedEffects(fx,game);
   for(const p of game.bots){
     const model=p.model=createScout(assets.WeaponDriver);
@@ -83,6 +85,7 @@ export function actors(scene,game,assets,library,audio,legacy){
   }
   function receive(kind,p,who,zone){
     effects.receive(kind,p,who);
+    cards.receive(kind,p);
     if(kind==='spawn'){
       if(!idle.has(p.type))idle.set(p.type,[]);
       const actor=idle.get(p.type).pop()||enemy(assets[types[p.type].model||p.type],legacy,p.type,game);
@@ -118,7 +121,11 @@ export function actors(scene,game,assets,library,audio,legacy){
       const bone=live.get(p)?.nodes[zone==='head'?'Head':zone==='legs'?(p.wound?.side<0?'R_Calf':'L_Calf'):'Spine02'];
       if(bone){
         P.setFromMatrixPosition(bone.matrixWorld);
-        if(zone==='card')sparks.burst(P,'body',p.yaw,1.35);
+        if(zone==='card'){
+          if(game.time-(lastImpact.get(p)??-1)<.1)return;
+          lastImpact.set(p,game.time);
+          sparks.burst(P,'body',p.yaw,1.15);
+        }
         else sparks.burst(P,zone,p.yaw,.56);
       }
     }
@@ -145,7 +152,7 @@ export function actors(scene,game,assets,library,audio,legacy){
     for(const [z,actor] of live){
       actor.pose(z,dt);actor.skin?.(z,eye.remote||eye);
     }
-    effects.update(dt,live);
+    effects.update(dt,live);cards.update(eye);
   }
   function trace(ray,reach=75,knife=false,waterShot){
     let best=reach,hit;
