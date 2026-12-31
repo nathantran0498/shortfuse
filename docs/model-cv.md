@@ -2,6 +2,18 @@
 
 Công cụ chạy ở máy làm asset, tách khỏi trang game và quy trình phát hành Pages. Dùng Python 3.12, Node 24 trở lên và các gói npm của dự án. Từ thư mục gốc chạy `python3 -m pip install -r tools/requirements-models.txt` trong môi trường Python dùng để dựng model. Nếu chưa có các gói npm, chạy `npm ci`. Kết quả mặc định nằm trong `.model-build/`. Có thể đặt `--output` riêng cho từng lần đo để giữ hai phiên bản.
 
+## Kiểm tra tay bằng Bob
+
+Khi đã cài [Bob](https://github.com/bndrwe/bob) và có lệnh `bob` trong PATH, dùng Node 24 để kiểm tra tất cả đặc vụ hoặc chỉ định từng người.
+
+```sh
+npm run --silent model:bob
+npm run --silent model:bob -- Vitra Warden
+node --test tests/scout-arms.mjs
+```
+
+Bob kiểm tra mỗi bàn tay có một khối kín, không có cạnh hở hoặc cạnh nối quá hai mặt. Công cụ đọc riêng bộ xương và trọng số trong GLB để kiểm tra năm chuỗi ngón, mỗi chuỗi ba đốt. Trường `tipVerticesOverHalfWeight` đếm số đỉnh chịu hơn 50% ảnh hưởng của từng đốt cuối. Cấu trúc đúng vẫn có thể bị chồng bề mặt khi gập ngón. Dùng bài kiểm thử chuyển động và kiểm tra vùng tiếp xúc bên dưới để rà tư thế thực tế. Bob chỉ dùng khi kiểm tra ngoại tuyến.
+
 ## Kiểm tra sau khi rig hoặc thay skin
 
 ```sh

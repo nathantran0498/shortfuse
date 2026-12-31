@@ -37,7 +37,7 @@ export function akReload(source) {
   if(variants.has(source)) return variants.get(source);
   const firstPerson=source.tracks.some(track=>track.name==='forearmL.position');
   const rotation=source.tracks.find(track=>track.name==='AK47.quaternion').createInterpolant();
-  const offset=new Vector3(),turn=new Quaternion();
+  const offset=new Vector3(),turn=new Quaternion(),tilt=new Quaternion(),up=new Vector3(0,1,0),forward=new Vector3(0,0,-1);
   const tracks=source.tracks.map(track=>{
     const old=track.name.startsWith('AKMagazine.');
     const fresh=track.name.startsWith('AKFreshMagazine.');
@@ -65,8 +65,17 @@ export function akReload(source) {
           turn.setFromAxisAngle(axis,5.5*d).toArray(value);
         }
       }
+      // Angle the leading corner into the old magazine while keeping
+      // the trailing edge outside the firing hand and trigger guard.
+      const tap=firstPerson?MathUtils.smoothstep(t,.81,contact)-MathUtils.smoothstep(t,release,1.24):0;
+      if(tap && track.name==='AKFreshMagazine.quaternion')
+        turn.fromArray(value).multiply(tilt.setFromAxisAngle(up,-.15*tap))
+          .multiply(tilt.setFromAxisAngle(forward,.24*tap)).toArray(value);
       if(track.name==='AKFreshMagazine.position'||track.name==='forearmL.position') {
         sweepOffset(t,offset);
+        offset.x-=.038*tap;
+        offset.y-=.025*tap;
+        offset.z-=.0185*tap;
         if(!fresh) offset.applyQuaternion(turn.fromArray(rotation.evaluate(reloadPose(t))));
         value[0]+=offset.x;value[1]+=offset.y;value[2]+=offset.z;
       }

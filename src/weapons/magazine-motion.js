@@ -84,9 +84,8 @@ export function magazineClip(source,id) {
       tracks[index]=new VectorKeyframeTrack(name,change,on.flatMap(x=>[x,x,x]),InterpolateDiscrete);
       // Spent pistol magazines fall freely. Only the spare is carried.
       if(rifle || part===fresh) move(part+'.position',(t,p)=>p.add(arc(profile,t,offset)));
-      // Carry the extended pistol magazine clear of the hand reaching
-      // for the spare below the camera. Preserve the release and lock times.
-      else if(arm && id==='bm93r') move(part+'.position',(t,p)=>{p.x+=.19*smooth(t,.39,.62);});
+      // Eject to the right, away from the forearm reaching for the spare.
+      else if(arm) move(part+'.position',(t,p)=>{p.x+=.19*smooth(t,.39,.62);});
     }
   }
   if(arm) {
@@ -100,7 +99,16 @@ export function magazineClip(source,id) {
     });
     // A seekable clock for the glove solve, including paused spectator
     // playback and the model viewer. The mixer restores it on interruption.
-    tracks.push(new NumberKeyframeTrack(gun+'.userData[magTime]',[0,source.duration],[0,source.duration]));
+    if(id==='ak') {
+      // Once the spare locks in, start releasing the right grip earlier.
+      // Map the glove clock too, so the left hand still follows the box.
+      const timing=t=>t-.039*(smooth(t,1.714,1.835)-smooth(t,1.835,1.99));
+      for(let i=0;i<tracks.length;i++) {
+        const track=tracks[i]=tracks[i].clone();
+        track.times=track.times.map(timing);
+      }
+      tracks.push(new NumberKeyframeTrack(gun+'.userData[magTime]',times.map(timing),times));
+    } else tracks.push(new NumberKeyframeTrack(gun+'.userData[magTime]',[0,source.duration],[0,source.duration]));
   }
   const result=new AnimationClip(source.name,source.duration,tracks);
   cache.set(id,result);

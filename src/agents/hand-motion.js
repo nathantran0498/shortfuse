@@ -89,23 +89,55 @@ export function actionRate(name,id) {
     ? chamberTime[weaponClip(name,id)]/reloadSeconds[id] : 1;
 }
 
-// The slide and the left charging handle move during the draw. Let the
-// support hand follow the draw clock in the range, viewer and spectator.
-const supportDraws=new WeakMap();
-function supportDraw(clip) {
-  if(!clip.tracks.some(track=>track.name==='forearmL.position')) return clip;
-  if(!supportDraws.has(clip)) {
-    const socket=clip.name==='Draw'?'USP':'AK47';
-    const clock=new NumberKeyframeTrack(socket+'.userData[drawTime]',[0,clip.duration],[0,clip.duration]);
-    supportDraws.set(clip,new AnimationClip(clip.name,clip.duration,[...clip.tracks,clock]));
+// These clocks belong to the first-person driver only. Keying them on
+// the clip keeps the viewer, live mixer and spectator seeks identical.
+const viewClips=new WeakMap();
+function viewClip(clip) {
+  if(viewClips.has(clip)) return viewClips.get(clip);
+  const draw=clip.name.endsWith('Draw') && clip.name!=='KnifeDraw';
+  if(!(draw || strikes[clip.name]) || !clip.tracks.some(track=>track.name==='forearmL.position')) return clip;
+  // Zero means the gun is at rest. Bind the support hand even on frame 0.
+  const key=draw?(clip.name==='Draw'?'USP':'AK47')+'.userData[drawTime]':'Dagger.userData[stroke]';
+  const end=clip.name==='Stab'?-clip.duration:clip.duration;
+  const tracks=clip.tracks.slice();
+  let clock=new NumberKeyframeTrack(key,[0,clip.duration],[draw?1e-8:0,end]);
+  if(['Draw','AKDraw','BoltDraw'].includes(clip.name)) {
+    // Spend more of the free approach on releasing the grip. Retime
+    // the entire assembly together and finish before the first rack cue.
+    const pistol=clip.name==='Draw',peak=pistol?.212:.273;
+    function timing(t) {
+      const approach=MathUtils.smoothstep(t,0,peak)-MathUtils.smoothstep(t,peak,pistol?.401:.389);
+      return t-(pistol?.046:.061)*approach;
+    }
+    for(let i=0;i<tracks.length;i++) {
+      const track=tracks[i]=tracks[i].clone();
+      track.times=track.times.map(timing);
+    }
+    const times=clip.tracks.find(track=>track.name==='forearmL.position').times;
+    const phase=times.slice();
+    phase[0]=1e-8;
+    clock=new NumberKeyframeTrack(key,times.map(timing),phase);
   }
-  return supportDraws.get(clip);
+  if(clip.name==='Draw') {
+    const i=tracks.findIndex(track=>track.name==='Presentation.position');
+    if(i!==-1) {
+      // Ease the slide back towards the chest before pushing out to aim.
+      const track=tracks[i];
+      track.times.forEach((t,k)=>{
+        const tuck=MathUtils.smoothstep(t,.30,.49)-MathUtils.smoothstep(t,.606,.78);
+        track.values[3*k+1]-=.032*tuck;
+        track.values[3*k+2]+=.026*tuck;
+      });
+    }
+  }
+  const result=new AnimationClip(clip.name,clip.duration,[...tracks,clock]);
+  viewClips.set(clip,result);
+  return result;
 }
 
 export function weaponAnimation(animations,name,id) {
   const clip=animations.find(c=>c.name===weaponClip(name,id));
-  if(clip?.name==='LeftDraw' || clip?.name==='Draw') return supportDraw(clip);
-  if(!clip || !name.endsWith('Reload')) return clip;
+  if(!clip || !name.endsWith('Reload')) return clip && viewClip(clip);
   const source=name==='AKReload' && id==='ak'?akReload(clip):clip;
   return magazineClip(refineReload(source,chamberTime[clip.name]),id);
 }
@@ -121,11 +153,12 @@ export function createHandMotion({scene, animations}, companion) {
   if(secondary) secondary.userData.drawTime=0;
   const blade=scene.getObjectByName('Dagger');
   const viewBlade=scene.getObjectByName('WeaponMount')?null:blade;
+  if(viewBlade) viewBlade.userData.stroke=0;
   let slashSide=-1;
   const actions=new Map();
   for(const clip of animations) {
     const pose=clip.name.endsWith('Reload')?refineReload(clip,chamberTime[clip.name]):clip;
-    actions.set(clip.name,mixer.clipAction(clip.name==='LeftDraw'||clip.name==='Draw'?supportDraw(pose):pose));
+    actions.set(clip.name,mixer.clipAction(viewClip(pose)));
   }
   const reloads=new Map();
   for(const [id,profile] of Object.entries(magazines)) {

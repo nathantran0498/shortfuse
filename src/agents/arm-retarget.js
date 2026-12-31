@@ -33,6 +33,7 @@ const axis=new Vector3(0,1,0);
 const blades=new WeakMap();
 function bladePivot(knife) {
   if(!blades.has(knife)) {
+    knife.userData.stroke??=0;
     const pivot=new Group();
     knife.parent.add(pivot);pivot.add(knife);
     blades.set(knife,pivot);
@@ -148,6 +149,11 @@ class ArmPose extends Group {
         aim.multiply(palmTurn);
         for(const joint of bridge) joint.quaternion.premultiply(counter);
       }
+      // The off hand tucks behind the cutting plane before the blade crosses it.
+      const stroke=mode==='knife' && !customMelee?knife.userData.stroke:0;
+      const ease=MathUtils.smoothstep;
+      if(stroke>0 && side==='L')
+        center.lerp(point.set(-.32,-.34,-.19),ease(stroke,.025,.155)-ease(stroke,.29,.44));
       if(customMelee && side==='L' && knife.userData.withdraw)
         center.lerp(point.set(-.43,-.43,-.235),knife.userData.withdraw);
       if(grasp) {
@@ -159,8 +165,7 @@ class ArmPose extends Group {
       }
       // The magazine solve can fold the support hand well past the
       // imported glove's range, even when both end poses are valid.
-      if(!originalGrip || mode==='gun' || side==='R' && (mode==='knife'||mode==='rifle'))
-        for(const joint of digits) limitFingerRotation(joint);
+      for(const joint of digits) limitFingerRotation(joint);
       palm.quaternion.copy(driver.quaternion).invert().multiply(aim);
       roll.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize();
       palm.quaternion.premultiply(roll.invert());
@@ -171,13 +176,37 @@ class ArmPose extends Group {
         // Rotate blade and hand around the same pivot through the slash.
         root.quaternion.copy(driver.quaternion).multiply(roll.invert());
         pivot.quaternion.multiplyQuaternions(root.quaternion,palm.quaternion).multiply(inverse.copy(aim).invert());
+        // Rotate the hand and blade as one rigid unit. Aim the thrust
+        // along the view axis before extension, reversing it on recovery.
+        if(stroke<0) {
+          const extend=ease(-stroke,.105,.27)-ease(-stroke,.362,.616);
+          point.set(0,1,0).applyQuaternion(knife.quaternion).applyQuaternion(pivot.quaternion);
+          direction.set(.085,.105,-1).normalize();
+          turn.setFromUnitVectors(point,direction);
+          // Roll the edge over during the wind-up so the elbow stays
+          // below the hand instead of crossing the centre of the view.
+          turn.premultiply(roll.setFromAxisAngle(direction,2.14)).slerp(identity,1-extend);
+          root.quaternion.premultiply(turn);
+          pivot.quaternion.premultiply(turn);
+        }
         pivot.position.copy(center).sub(point.copy(center).applyQuaternion(pivot.quaternion));
+        if(stroke) {
+          if(stroke<0) point.set(-.031,-.067,.048).multiplyScalar(ease(-stroke,.12,.30)-ease(-stroke,.35,.57));
+          else point.set(.061,-.009,-.027).multiplyScalar(ease(stroke,.065,.14)-ease(stroke,.15,.26));
+          pivot.position.add(point);
+          center.add(point);
+        }
       } else {
         if(pivot) {pivot.quaternion.identity();pivot.position.set(0,0,0);}
         root.quaternion.copy(aim).multiply(inverse.copy(palm.quaternion).invert());
       }
       root.position.copy(center).add(point.copy(shift).applyQuaternion(aim))
         .sub(point.copy(palm.position).applyQuaternion(root.quaternion));
+      // Apply the slide grip before aiming the elbow and joining the sleeve.
+      if(rack && mode==='gun') {
+        rack();
+        center.copy(palm.position).applyQuaternion(root.quaternion).add(root.position);
+      }
       if(upper || braced || inspect) {
         // Keep the forearm on the shoulder-to-grip line while supporting
         // a primary. Blend back to the authored elbow on release. The
@@ -246,6 +275,24 @@ class ArmPose extends Group {
         palm.quaternion.copy(root.quaternion).invert().multiply(aim);
         root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
       }
+      if(stroke || mode==='gun' && pistol.userData.weaponId || mode==='rifle' && long.userData.weaponId) {
+        // The support solve can add bend after the initial wrist limit.
+        // Transfer the excess to the elbow without moving any contact.
+        const flex=palm.quaternion.angleTo(identity);
+        const cap=stroke && pivot ? .78 : 1.18;
+        if(flex>cap) {
+          center.copy(palm.position).applyQuaternion(root.quaternion).add(root.position);
+          aim.multiplyQuaternions(root.quaternion,palm.quaternion);
+          const q=palm.quaternion;
+          roll.set(0,q.y,0,q.w).normalize();
+          roll.slerp(identity,1-ease(flex,cap,cap+.26));
+          q.premultiply(roll.invert());
+          const bend=q.angleTo(identity);
+          if(bend>cap) q.slerp(identity,1-cap/bend);
+          root.quaternion.copy(aim).multiply(inverse.copy(palm.quaternion).invert());
+          root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
+        }
+      }
       if(upper) {
         point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());
         sleeve.quaternion.setFromUnitVectors(axis,point);
@@ -260,7 +307,7 @@ class ArmPose extends Group {
       if(braced) direction.lerp(point.copy(axis).applyQuaternion(root.quaternion).negate(),braced).normalize();
       sleeve.quaternion.setFromUnitVectors(axis,direction);
     };
-    this.sample=rack?()=>{sample();rack();}:sample;
+    this.sample=sample;
   }
   updateMatrix() {
     if(this.visible) this.sample();

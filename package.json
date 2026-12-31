@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test": "node --test tests/*.mjs",
+    "model:bob": "node tools/inspect-arms.mjs",
     "model:cv": "python3 -B tools/model_cv.py",
     "model:rig": "sh tools/model-rig.sh",
     "build": "node tools/build.mjs",

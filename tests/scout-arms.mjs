@@ -70,6 +70,13 @@ for(const [hero,offset,skills,kinds] of [
       const glove=rig.getObjectByName(hero+'Glove'+side);
       assert(!rig.getObjectByName('Hand'+side).visible);
       assert.equal(glove.skeleton.bones.length,fullSleeve?23:21);
+      const tips=glove.skeleton.bones.filter(b=>b.name.endsWith('03'+side));
+      assert.deepEqual(tips.map(b=>b.name.slice(6,-3)).sort(),['index','little','middle','ring','thumb']);
+      for(const tip of tips) {
+        const digit=tip.name.slice(0,-3);
+        assert.equal(tip.parent.name,digit+'02'+side);
+        assert.equal(tip.parent.parent.name,digit+'01'+side);
+      }
       assert(!glove.frustumCulled && glove.material.map && glove.material.normalMap);
       assert.notEqual(glove.skeleton.bones[1],observer.getObjectByName(glove.name).skeleton.bones[1]);
       const lengths=arms.scene.getObjectByName(glove.name).skeleton.bones.map(b=>b.position.length());
@@ -251,7 +258,7 @@ for(const [hero,offset,skills,kinds] of [
       mixer.clipAction(clip).play();
       for(let i=0;i<clip.duration*60;i++) {
         mixer.update(1/60);verify(clip.name);
-        if(calibrated) checkFingerLimits(clip.name);
+        checkFingerLimits(clip.name);
       }
       mixer.stopAllAction();
     }
@@ -320,12 +327,18 @@ for(const [hero,offset,skills,kinds] of [
         }
         const wrist=gloves[0].glove.skeleton.getBoneByName('Glove_wristR');
         assert(Math.abs(wrist.quaternion.w)>.95,'knife wrist');
-        for(const [action,time] of [['KnifeDraw',.28],['Slash',.14],['Stab',.3],['Stab',.55]]) {
+        for(const [action,time] of [['KnifeDraw',.28],['Slash',.14],['Slash',.235],['Stab',.3],['Stab',.55]]) {
           motion.play(action,time);rig.updateMatrixWorld(true);
           const {collisions,gap}=gripSurface(gun,'rear')(gloves[0].glove);
           assert.deepEqual(collisions,{},hero+' '+action+' blade intersections');
           for(const digit of ['thumb','index','middle','ring','little'])
             assert(gap[digit]<.002,hero+' '+action+' '+digit+' gap '+gap[digit]);
+          if(action==='Slash' && time===.235)
+            assert.deepEqual(gripSurface(gun,'device')(gloves[1].glove).collisions,{},hero+' off hand in blade path');
+          if(action==='Stab' && time===.3) {
+            const tip=gun.localToWorld(new Vector3(0,.236,0));
+            assert(tip.z<-.8 && Math.hypot(tip.x,tip.y)<.12,hero+' thrust direction');
+          }
           checkFingerLimits(action);
           checkPalm(action);
         }
@@ -389,12 +402,27 @@ for(const [hero,offset,skills,kinds] of [
           }
         }
       }
+      if(!knife) {
+        // Sample the same draw clock as gameplay, including the first
+        // frame. A free support hand used to jump into place on frame 1.
+        const wrist=gloves[1].glove.skeleton.getBoneByName('Glove_wristL');
+        const before=new Vector3(),after=new Vector3();
+        motion.play(pistol?'Draw':'AKDraw');
+        for(let i=0;i<95 && motion.active?.endsWith('Draw');i++) {
+          verify(id+' draw');
+          checkFingerLimits(id+' draw');
+          after.setFromMatrixPosition(wrist.matrixWorld);
+          if(i) assert(after.distanceTo(before)<.05,id+' draw wrist jump '+motion.time);
+          before.copy(after);
+          motion.advance(1/120);
+        }
+      }
       motion.play(pistol?'Reload':'AKReload');
       const contacts=pistol?[.83,1.08,1.3]:[.55,.71,.95,1.02,1.35,1.6,1.71];
       let previous;
       for(let frame=0;frame<370 && motion.active?.endsWith('Reload');frame++) {
         verify(id+' reload');
-        if(pistol || calibrated) checkFingerLimits(id+' reload');
+        checkFingerLimits(id+' reload');
         if(motion.time>=contacts[0]) {
           contacts.shift();
           const fresh=pistol || id==='ak' || motion.time>.975;
@@ -426,7 +454,7 @@ for(const [hero,offset,skills,kinds] of [
         if(!gesture.advance(1/60,()=>true)) break;
         if(!gesture.lowering) hold(kind,0,1/60,gesture.sample());
         verify(kind);
-        if(calibrated) checkFingerLimits(kind);
+        checkFingerLimits(kind);
         if(i===41 && ['satchel','drone','trap','laser','footdisc','interrupter','sensor','aftershock',
           'atomizer','perfume','wild','alarm','grenade','camera','lock','flash','wall','cyclone','pressure','mistJet','scrambler','echo'].includes(kind)) {
           const mount=hero==='Bruma'?rig.getObjectByName('Bruma_'+{cyclone:'X',pressure:'C',mistJet:'Q'}[kind]):

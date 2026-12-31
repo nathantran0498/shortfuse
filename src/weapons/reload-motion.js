@@ -68,6 +68,13 @@ function followThrough(clip,times,lock) {
     const push=pulse(t,seat-.055,seat+.017,seat+.142)-.27*pulse(t,seat+.065,seat+.155,rack);
     const pull=pulse(t,rack,lock-.054,lock+.049);
     const settle=pulse(t,lock-.025,lock+.027,clip.duration);
+    if(pistol) {
+      // Pull the pistol in and down to rack it, then drive the sights
+      // forward again. Preserve all hand-to-slide positions in the pull.
+      const tuck=ease(t,1.28,1.49)-ease(t,1.762,clip.duration);
+      p.y-=.091*tuck+.074*pulse(t,1.40,1.53,1.68);
+      p.z+=.074*tuck+.029*pulse(t,1.40,1.53,1.68);
+    }
     p.x+=-.009*lift+.006*dip-.004*knock+.004*pull;
     p.y+=.009*lift-.009*dip-.004*knock+.01*push-.003*settle;
     p.z+=.012*dip-.006*knock+.013*pull-.006*settle;

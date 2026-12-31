@@ -20,7 +20,7 @@ const poses={
 
 // The slimmer USP.S slide needs less knuckle spread. X/Y offsets (mm)
 // then thumb through little finger corrections (rad) for each glove.
-const blossomFit={
+const slimFit={
   Warden:[1.8,-1,0,-0.0855,-0.0200,0,-0.1082],
   Scout:[0,0,0.0994,-0.0584,0,0,-0.0991],
   Bastion:[1.15,-1,0,-0.0788,-0.0153,-0.0901,-0.1037],
@@ -48,17 +48,24 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
   const local=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.1);
   const ease=MathUtils.smoothstep;
   return ()=>{
-    const {blossom,rewind,drawTime,magTime}=pistol.userData;
-    const adjust=blossom && blossomFit[hero];
-    const drawing=blossom && drawTime;
-    if(!pistol.visible || !(rewind || blossom)) return;
+    const {drawTime,magTime,weaponId}=pistol.userData;
+    const slim=weaponId!=='bm93r' && weaponId!=='deagle';
+    const adjust=slim && slimFit[hero];
+    const drawing=drawTime;
+    if(!weaponId || !pistol.visible || pistol.scale.x<.5) return;
     // The draw and reload share the slide pose but have different approaches.
     const t=magTime;
-    if(drawing?drawTime<.216:!t) return;
+    if(drawing?drawTime<.158:!t) return;
+    if(!drawing && t<.26) {
+      // Unlace the support hand before dropping it to the belt.
+      const leave=ease(t,.028,.115)-ease(t,.115,.26);
+      forearm.position.add(offset.set(-.026,-.005,-.027).multiplyScalar(leave).applyQuaternion(pistol.quaternion));
+    }
     if(!drawing && (hero==='Myth'||hero==='Bastion') && t>.41 && t<1.43) {
       // These two original glove rigs use the short-magazine hand path.
       const weight=ease(t,.41,.57)-ease(t,1.34,1.43);
-      const base=blossom?(hero==='Myth'?-.0332:-.0348):-.052;
+      const base=weaponId==='bm93r'?-.052:(hero==='Myth'?-.0332:-.0348)+
+        (weaponId==='deagle'?.006:weaponId==='p228'?(hero==='Myth'?.001:.003):0);
       offset.set(hero==='Myth'?-.01125:-.0076,base+.022*ease(t,1.14,1.34),-.0018).multiplyScalar(weight);
       offset.applyQuaternion(spare.quaternion).applyQuaternion(pistol.quaternion);
       forearm.position.add(offset);
@@ -67,13 +74,18 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
     const take=drawing?ease(drawTime,.32,.397)-ease(drawTime,.587,.631):ease(t,1.45,1.54)-ease(t,1.705,1.795);
     // Clear the trigger guard on the way up, lift off before the slide
     // returns, then pass around the grip to meet the firing hand again.
-    const out=drawing?ease(drawTime,.22,.297)-ease(drawTime,.321,.4)+ease(drawTime,.605,.668)-ease(drawTime,.711,.78):ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.746,1.815)-ease(t,1.846,1.951);
-    const up=drawing?ease(drawTime,.267,.343)-ease(drawTime,.36,.414)+ease(drawTime,.571,.617)-ease(drawTime,.655,.712):ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.788,1.85);
+    const out=drawing?ease(drawTime,.158,.297)-ease(drawTime,.321,.4)+ease(drawTime,.605,.668)-ease(drawTime,.711,.78):ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.737,1.82)-ease(t,1.856,1.94);
+    const up=drawing?ease(drawTime,.267,.343)-ease(drawTime,.373,.428)+ease(drawTime,.571,.617)-ease(drawTime,.655,.712):ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.776,1.875);
     frame.copy(pistol.quaternion).multiply(local);
     offset.fromArray(fit).multiplyScalar(.001*take);
     if(adjust) {
       offset.x+=adjust[0]*.001*take;
       offset.y+=adjust[1]*.001*take;
+    }
+
+    if(weaponId==='deagle') {
+      if(hero==='Miro') offset.x+=.0011*take;
+      if(hero==='Vitra') offset.x+=.0006*take;
     }
     offset.x-=.091*out;
     offset.z-=(drawing && drawTime>.55?.052:.008)*out;
