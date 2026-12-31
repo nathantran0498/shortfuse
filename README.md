@@ -91,7 +91,7 @@ Bot cân nhắc thông tin đồng đội đã thấy, thời gian còn lại v�
 
 Khi đang mua, đội công đến gần rào theo hướng đã chọn. Nếu đổi bài, bot tìm lối qua phần sân còn mở. Bot có thể đổi dao, nhảy, bước ngang hay chém rào khi chờ rồi rút súng trước khi rào hạ. Đội thủ chuẩn bị thiết bị và quan sát ở góc được giao. Trong TDM trên DOCK, A, B và Mid là các hướng di chuyển.
 
-Chạy `node tools/arena/coordination.mjs` để kiểm tra phản hồi, hướng đi và vị trí chờ của 10 bậc trên cả bốn bản đồ đặt bom. [Xem cách đo và kết quả](docs/coordination.md).
+Chạy `node tools/arena/coordination.mjs` để kiểm tra phản hồi, hướng đi và vị trí chờ của 10 bậc trên cả năm bản đồ đặt bom. [Xem cách đo và kết quả](docs/coordination.md).
 
 ## Shortfuse ID và trang cá nhân
 
@@ -253,7 +253,7 @@ Khi tạo hoặc sửa bản đồ, áp dụng [quy chuẩn thiết kế bản �
 
 ## Xếp hạng 5v5
 
-[Vào trận xếp hạng](./defuse.html?mode=ranked) để chơi Đặt Bom với 9 bot. Mỗi trận, kể cả khi chọn Chơi tiếp, hệ thống bốc ngẫu nhiên một trong bốn bản đồ Đặt Bom.
+[Vào trận xếp hạng](./defuse.html?mode=ranked) để chơi Đặt Bom với 9 bot. Mỗi trận, kể cả khi chọn Chơi tiếp, hệ thống bốc ngẫu nhiên một trong năm bản đồ Đặt Bom.
 
 - Đội thắng cần ít nhất 9 ván và dẫn trước 2 ván. Ván 6 là ván cuối trước khi đổi phe ở ván 7. Trong Xếp hạng, cả hai đội bắt đầu ván 1 và ván 7 với 0 điểm chiêu cuối. Khi hòa 8–8, bắt đầu **OVERTIME**. Từ ván 17, đổi phe mỗi ván và bắt đầu lượt mua mới với USP, 5.000$ và 5 điểm chiêu cuối. Ví dụ, 9–8 vẫn đấu tiếp, 10–8 hoặc 11–9 sẽ kết thúc trận.
 - Mùa 1 kết thúc lúc 23:59 ngày 14/01/2027 theo giờ Việt Nam (GMT+7). Từ 00:00 ngày 15/01/2027 bắt đầu Mùa 2. Ba trận đầu gặp đối thủ có trình độ ngẫu nhiên. Trình độ đối thủ, cách biệt tỉ số và ACS cá nhân quyết định Elo ban đầu. Trận thứ ba công bố bậc đầu tiên. Từ trận tiếp theo, thắng nhận tối đa 30 RR, thua mất tối đa 20 RR. Mức thay đổi còn phụ thuộc chênh lệch giữa Elo, bậc hiện tại và trình độ đội địch.
@@ -270,6 +270,8 @@ Tiếng bắt đầu gỡ bom và tiếng gỡ tiếp từ nửa thanh có cao �
 Mỗi người có một mạng mỗi ván. Đội công có thể đánh nhanh, đi bộ thăm dò, cử người vòng sau hoặc chia 2–1–2 qua A, Mid và B. Khi có dấu hiệu đối thủ tập trung phòng ngự, đội có thể đổi hướng cùng người cầm bom. Đội thủ thay đổi vị trí kê và góc đặt thiết bị mỗi ván, điều người hỗ trợ khi đồng đội bị hạ hoặc có tín hiệu địch áp sát.
 
 Bot dựa vào tầm nhìn, tiếng động trong tầm nghe, thông tin từ kỹ năng và dấu trên bản đồ của đội. Khi khuất tầm mắt, bot dự đoán hướng đi dựa vào lần quan sát cuối. Bot cần nhìn thấy thiết bị đủ lâu trước khi phản ứng. Đi chậm giúp phát hiện bẫy sớm hơn để phá, lùi lại hoặc đi vòng. Khi chạy nhanh, bot dễ lọt vào bẫy.
+
+[QUARTERS](./defuse.html?map=quarters) nằm giữa phố cổ Hà Nội. Từ Đầu Phố, đội công theo Phố Vải vào Sân Lụa (A), qua Ngõ Chảo tới Chợ Thiếc (B) hoặc rẽ dưới Vòm Cầu ở Mid để đổi hướng. Chữ A đỏ và B xanh sơn trên tường chỉ đường đến hai điểm đặt bom.
 
 [LAB](./defuse.html?map=lab) là bunker rộng tối đa 56,5 m và dài 89 m. Từ hành lang xuất phát, đội công chọn Long A qua kho lạnh hoặc Short A qua phòng sạch để vào khu cách ly. Long B men theo bến hàng, còn Short B đi qua buồng khử nhiễm vào phòng nghiên cứu. Vạch liền chỉ đường Long, vạch đứt chỉ đường Short. Vạch xanh lam chạy dọc Mid rồi tách thành hai lối riêng vào A và B. Từ đây có thể đi vòng ra cửa bunker nơi đội thủ xuất phát. Hai site khuất tầm nhìn của nhau. Myth có thể dùng Phi Bộ để lên tám vị trí cao.
 

@@ -35,9 +35,9 @@ const entrances={
   ]
 };
 export function doorways(layout) {
-  return entrances[layout.name]?.map(([x,z,u,v,a,b,c,d],i)=>({
+  return (layout.doors??entrances[layout.name])?.map(([x,z,u,v,a,b,c,d],i)=>({
     site:i===4?null:layout.sites[i%2],inner:i>=2,smoke:{x,z},edge:{x:u,z:v},
-    posts:[{x:a,z:b},{x:c,z:d}]
+    posts:[{x:a,z:b},{x:c,z:d}],support:layout.supportPosts?.[i]
   }));
 }
 
@@ -80,9 +80,9 @@ export function stationDefense(layout,order,arena,random) {
   for(const door of doors.slice(0,2)) {
     const pair=c.bots.map(p=>order.assignments.get(p)).filter(t=>t.door?.site===door.site);
     const first=pair.find(t=>t.door===door),second=pair.find(t=>t.door.inner);
-    // Lab and Temple have two independent entry corridors into each site. Keep a
+    // Separate Main and Short entrances need independent coverage. Keep a
     // gun on each until a contact tells us which side to reinforce.
-    if(!first || !second || c.style==='balanced' || layout.name==='Temple' || layout.name==='Lab') continue;
+    if(!first || !second || c.style==='balanced' || layout.name==='Temple' || layout.name==='Lab' || layout.doors) continue;
     const other=door.posts.find(q=>distance(q,first.hold)>2 && arena.clear(q.x,q.z) && arena.open(q,door.edge));
     if(!other) continue;
     if(arena.open(second.hold,door.edge) && distance(second.hold,first.hold)>3) {
@@ -333,8 +333,8 @@ export function deployDefense(order,bots,allies,now,left) {
     // starting assignment. Reserve both live positions and incoming helpers.
     const available=q=>!allies.some(a=>a!==p && (distance(a,q)<1.35 ||
       a.brain && distance(task(a)?.reinforce||task(a)?.hold||a,q)<1.35));
-    const posts=c.doors.filter(d=>d.site===hot.site && d!==lane.door).flatMap(d=>d.posts);
-    const post=[...lane.door.posts,hot.site,...posts].find(available);
+    const posts=c.doors.filter(d=>d.site===hot.site && d!==lane.door).flatMap(d=>d.support??d.posts);
+    const post=[...(lane.door.support??lane.door.posts),hot.site,...posts].find(available);
     // A local support player already covering the entry can turn in
     // place. Running across the opening exposes both players together.
     const local=t.door.site===hot.site && distance(t.hold,goal)<11 && c.floor.open(t.hold,goal);

@@ -20,7 +20,7 @@ function setup(map,rank=8) {
   return {...d,...f,task,allies,tick,mission,c:order.calls[0]};
 }
 
-for(const map of ['quay','bank','temple','lab']) for(const rank of [0,9]) {
+for(const map of ['quay','bank','temple','lab','quarters']) for(const rank of [0,9]) {
   test(map+' rank '+rank+': damage at either site dispatches help before the plant, even with a stale Hold',()=>{
     for(const side of [0,1]) {
       const {player,bots,task,tick,mission,layout,order,bomb}=setup(map,rank);
@@ -125,8 +125,8 @@ test('A floor-level case can be hidden by low cover, smoke or the edge of the le
   assert.ok(!cameraSeesPoint(lens,false,[],{...point,z:7}));
 });
 
-test('Defenders reach the support posts on all eight site routes before returning, even after a single distress call',()=>{
-  for(const map of ['quay','bank','temple','lab']) for(const side of [0,1]) {
+test('Defenders reach the support posts on all ten site routes before returning, even after a single distress call',()=>{
+  for(const map of ['quay','bank','temple','lab','quarters']) for(const side of [0,1]) {
     const {arena,layout,player,order,bots,roster,bomb,task,mission,tick}=setup(map);
     const site=layout.sites[side];
     Object.assign(player,site);

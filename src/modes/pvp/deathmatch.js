@@ -120,16 +120,21 @@ const score=tdm?.total??[0,0];
 let portHud,showScoreStrip;
 const size=teamSize(defuse);
 const params=new URLSearchParams(location.search);
-const competitive=defuse && params.get('mode')==='ranked';
+// Only the standalone tour build skips account rules and the party screen.
+const trial=typeof __QUARTERS_TRIAL__!=='undefined' && __QUARTERS_TRIAL__;
+const competitive=!trial && defuse && params.get('mode')==='ranked';
 const solo=defuse && !competitive && location.hash==='#solo';
-if(!solo&&!reconnect){
+const party=pvpParty(defuse,competitive,params.get('map'),size);
+if(!trial&&!solo&&!reconnect){
   $('#menu').open=false;
-  await enterParty(pvpParty(defuse,competitive,params.get('map'),size));
+  await enterParty(party);
 }
 if(competitive) document.body.dataset.ranked='';
-const mapKey=reconnect?.map??(competitive?blindMap():defuse && params.get('map'));
-const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
-if(temple || bank || lab) {
+// Draw only after leaving the blind lobby. A resumed match keeps its original map.
+const mapKey=trial?'quarters':reconnect?.map??(competitive?blindMap():party.art);
+const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab',quarters=mapKey==='quarters';
+document.body.dataset.mapId=mapKey;
+if(defuse && mapKey!=='quay') {
   document.body.dataset[mapKey]='';
   document.body.dataset.map=maps[mapKey];
   document.title='Shortfuse · '+document.body.dataset.map;
@@ -148,7 +153,7 @@ const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,!!tdm);
 const report=createCombatReport(player,$('#hud'));
 let order,objective,caseView,match,barriers,clickToAim=false;
-const tasks=solo?null:trackMissions(notify,!!uid);
+const tasks=solo?null:trial?{completed:[],add(){},flush(){}}:trackMissions(notify,!!uid);
 if(!solo && uid)player.runId=reconnect?.id??crypto.randomUUID();
 let registered=!!reconnect,portTimer=0,portDirty=false;
 function checkpoint(){
@@ -156,7 +161,7 @@ function checkpoint(){
   clearTimeout(portTimer);portTimer=0;
   try{
     tasks.flush();
-    const c=matchSnapshot(player.runId,tdm?'port':temple||bank||lab?mapKey:'quay',match??tdm,roster,tasks.completed);
+    const c=matchSnapshot(player.runId,mapKey,match??tdm,roster,tasks.completed);
     const events=registered?[]:[{type:'matchStart',mode:c.mode,map:c.map,runId:c.id,at:Date.now()}];
     registered=true;
     saveBoundary(player,c,events);
@@ -226,15 +231,15 @@ function setupLights(map) {
 }
 
 function setupMapSun(map) {
-  if(!temple && !bank) world.background=new T.Color(0xb4def2);
-  if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,tdm?30:21,tdm?91:77);
+  if(!temple && !bank && !quarters) world.background=new T.Color(0xb4def2);
+  if(!temple && !bank && !quarters) world.fog=new T.Fog(0xc6e3ec,tdm?30:21,tdm?91:77);
   const sky=temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63);
   world.add(sky);
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
   if(temple) {
     map.userData.illuminate(sky,sun);
-  } else if(bank) map.userData.illuminate(world,sky,sun);
+  } else if(bank || quarters) map.userData.illuminate(world,sky,sun);
   else if(defuse) dockLighting(world,sky,sun);
   sun.castShadow=true;
   const extent=defuse?50:44;
@@ -274,7 +279,7 @@ function spawn(p,respawning=false) {
     contributors:new Set(),hp:100,duck:0,duckTime:0,ground:0,headroom:Infinity,height:0,rise:0,stride:0,lastPosition:null,cooldown:0,shield:effectDuration.shield,goal,target:null,waypoint:null,plan:0,dead:0
   });
   p.ground=arena.ground(p.x,p.z);
-  if(bank || lab || tdm) p.headroom=arena.ceiling(p.x,p.z)-p.ground-1.88;
+  if(bank || lab || quarters || tdm) p.headroom=arena.ceiling(p.x,p.z)-p.ground-1.88;
   if(respawning) arena.separate(p);
   p.chest.rotation.x=0;
   p.pulse=null;
@@ -363,7 +368,7 @@ function reset(restoring=null) {
     order=callRound(objective.layout,roster,arena,match.staff);
   }
   if(match) prepareBuy(order,roster,arena);
-  if(defuse) voices.openRound(roster,round,temple||bank||lab?mapKey:'quay',announcer.duration);
+  if(defuse) voices.openRound(roster,round,mapKey,announcer.duration);
   hud();
 }
 
@@ -453,7 +458,7 @@ function pause(end=false) {
     clearTimeout(portTimer);portDirty=false;
     tasks.flush();
     try{flushRun(player);}catch{notify('Chưa lưu được trận đấu.');}
-    showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio,match?.profile,tasks.completed);
+    showResults(player,roster,match?.score??score,match?.round??tdm?.phase??1,resume,audio,match?.profile,tasks.completed,trial);
     releaseMatch();
     return;
   }
@@ -1316,6 +1321,7 @@ function frame(now) {
     if(!player.hp) deathCamera(frameTime);
     // Keep a visible impact frame even when several simulation ticks are due.
     if(lab || temple) architecture.userData.animate(now/1000);
+    if(quarters) architecture.userData.animate(now/1000,camera);
     sparks.update(Math.min(frameTime,.09));
     closeSparks.update(Math.min(frameTime,.09));
     const pov=following||player;
@@ -1634,9 +1640,9 @@ function closeShop() {
 
 let stage='webgl';
 try {
-  player.name=savedName();
+  player.name=trial?'Hà Nội':savedName();
   $('#menu').open=false;
-  selection=await chooseRoster(player.name,defuse,solo,audio,null,reconnect);
+  selection=await chooseRoster(player.name,defuse,solo,audio,null,reconnect,trial);
   // Paint the reveal before synchronous WebGL initialization.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   player.team=selection.team;
@@ -1653,8 +1659,9 @@ try {
   renderer.shadowMap.enabled=renderer.capabilities.isWebGL2;
   renderer.shadowMap.type=T.PCFShadowMap;
   const loader=new GLTFLoader();
-  const map=lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
+  const map=quarters?'Quarters':lab?'Lab':bank?'Bank':temple?'Temple':defuse?'Quay':'Port';
   function asset(name) {
+    if(name==='Quarters')return import('../../maps/quarters.js').then(m=>m.createQuarters());
     if(name==='Lab') return import('../../maps/lab.js').then(m=>m.createLab());
     if(name==='Bank') return import('../../maps/bank.js').then(m=>m.createBank());
     if(name==='Temple') return import('../../maps/temple.js').then(m=>m.createTemple(world));
@@ -1702,14 +1709,14 @@ try {
   if(defuse) {
     // Static texture labels only get painted once.
     await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
-    if(!lab && !temple && !bank) signs(world,layout);
+    if(mapKey==='quay') signs(world,layout);
     objective=new Objective(layout,arena);
-    barriers=createBarriers(world,layout.bounds[0],bank?layout.ground:undefined);
+    barriers=createBarriers(world,layout.bounds[0],bank||quarters?layout.ground:undefined);
     caseView=createCase(world,device,objective,player,arena);
   }
   for(const b of arena.boxes) wallBoxes.push(new T.Box3(
     new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
-  firstShotBox=lab || temple || bank?wallBoxes.length:0;
+  firstShotBox=lab || temple || bank || quarters?wallBoxes.length:0;
   if(models.includes('Speare')) {
     dashView=createDashView(cloneRig(grip.scene),armAssets.get('Speare'));
     view.add(dashView.rig);

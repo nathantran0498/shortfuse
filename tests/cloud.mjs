@@ -287,6 +287,7 @@ import {scenario} from '../src/modes/campaign/scenario-rules.js';
 import {campaignSnapshot} from '../src/modes/campaign/scenario-checkpoint.js';
 import {lifetime,stamp} from '../src/core/checkpoint.js';
 import {matchSnapshot} from '../src/modes/pvp/match-checkpoint.js';
+import {DefuseMatch} from '../src/modes/pvp/rounds.js';
 import {TeamDeathmatch} from '../src/modes/pvp/tdm.js';
 import {newAccount} from '../src/weapons/loadout.js';
 
@@ -540,4 +541,24 @@ test('Expired bundles and pending deals cannot charge money or block sync. All s
   const three=await api('PATCH',packet(4,buy(ids[1])));
   assert.equal(three.save.wallet.owned.length,3);
   assert.equal(three.save.wallet.coins,0);
+});
+
+
+for(const ranked of [false,true])test('QUARTERS | Worker saves a '+(ranked?'ranked':'normal')+' checkpoint and settles the same map',async t=>{
+  const api=backend(t),runId=crypto.randomUUID(),map='quarters';
+  await api('POST',{name:'Alice'});
+  const party=Array.from({length:10},(_,i)=>({...newAccount(),startTeam:i%2,hero:'Scout',name:'Bot '+i,rating:1050}));
+  const c=stamp(matchSnapshot(runId,map,new DefuseMatch(ranked),party,[]));
+  const start={type:'matchStart',runId,mode:c.mode,map,at:Date.now()};
+  const saved=await api('PATCH',packet(1,start,{type:'checkpoint',checkpoint:c}));
+  assert.equal(saved.checkpoint.map,map);
+  assert.equal(saved.checkpoint.mode,ranked?'ranked':'defuse');
+  const match={map,time:Date.now(),rounds:ranked?14:8,scores:ranked?[9,5]:[5,3],viewer:0,roster:c.party};
+  if(ranked)match.ranked={season:season(),games:1,elo:1050,points:null,delta:null};
+  const result=await api('PATCH',packet(2,{type:'match',runId,match}));
+  assert.equal(result.checkpoint,null);
+  assert.equal(result.save.history[0].map,map);
+  assert.equal(!!result.save.history[0].ranked,ranked);
+  assert.equal(result.save.wallet.coins,matchCoins(match));
+  assert(result.career.xp>0);
 });

@@ -1,0 +1,21 @@
+SHORTFUSE    /    QUARTERS    •    PHỐ CỔ HÀ NỘI
+
+Chạy trên máy tính với Chrome hoặc Edge và WebGL.
+1. Giải nén cả thư mục QUARTERS.
+2. Nếu máy có Python 3, mở QUARTERS.py hoặc chạy lệnh sau trong thư mục vừa giải nén.
+   Windows     py QUARTERS.py
+   macOS       python3 QUARTERS.py
+   Linux       python3 QUARTERS.py
+3. Giữ cửa sổ lệnh mở khi chơi. Nếu trình duyệt chưa hiện, mở địa chỉ 127.0.0.1 mà chương trình in ra.
+4. Đóng cửa sổ lệnh khi chơi xong. Máy chủ chỉ chạy trên máy của bạn.
+
+Đặt bom 5v5
+Chọn phe xuất phát rồi bấm Đặt bom 5v5 và khóa đặc vụ. Chín bot sẽ điền vào những chỗ trống. Áp dụng luật đặt bom thường của Shortfuse. Bấm vào sân để khóa chuột nếu cần.
+B mua đồ, Tab xem bảng điểm, 1 / 2 / 3 đổi súng và dao. Đội công chạy qua bom rồi giữ 4 tại A hoặc B để đặt. Đội thủ giữ 4 bên cạnh bom để gỡ. Esc mở tạm dừng.
+Tập kỹ năng
+Đi một mình từ Đầu Phố, dùng Q / C / E / X để kiểm tra vị trí đặt, hướng ném và trần nhà.
+Đi xem bản đồ
+Dùng chuột và WASD. Giữ Shift để đi chậm, Ctrl để ngồi, Space để nhảy. 1 tới Sân Lụa, 2 tới Vòm Cầu, 3 tới Chợ Thiếc. 4 và 5 tới điểm xuất phát công và thủ, 6 tới giếng trời. Bấm 7 để xem xe máy, 8 để xem lụa bay ở sân A. Esc quay về.
+Nếu chỉ muốn khảo sát, mở trực tiếp QUARTERS-3D.html. Tệp này tự chạy không cần Python.
+
+Bản dựng thử, không có đăng nhập hoặc phần thưởng tài khoản. Tiến trình được bỏ khi tải lại. Bản đồ chưa có trong danh sách ghép trận chính thức.

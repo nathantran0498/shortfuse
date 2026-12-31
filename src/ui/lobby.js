@@ -77,7 +77,7 @@ function selectMode() {
   const {name}=mode.dataset;
   const defuse=key==='defuse';
   document.title='Shortfuse · '+(defuse?'Đặt Bom 5v5':name);
-  el('lab').hidden=el('bank').hidden=el('temple').hidden=!defuse;
+  for(const option of maps.querySelectorAll('#mapChoices .card:not(#map)'))option.hidden=!defuse;
   el('mapChoices').classList.toggle('options',defuse);
   map.href=defuse?'defuse.html':'deathmatch.html';
   map.querySelector('img').src=mode.dataset.map;

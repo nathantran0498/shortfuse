@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {maps as labels} from '../src/core/game-labels.js';
 import {simulate,maps} from '../tools/arena/match.mjs';
 
 test('Bot scrims use the ranked win condition and reproduce a full game without leaking RNG or actors',()=>{
@@ -22,7 +23,7 @@ test('Bot scrims use the ranked win condition and reproduce a full game without 
   assert.equal(Math.random,random);
 });
 test('Only bomb sites and supported simulation steps are accepted',()=>{
-  assert.equal(maps.length,4);
+  assert.deepEqual(maps,Object.keys(labels).filter(id=>id!=='port'));
   for(const args of [{map:'port'},{seed:NaN},{dt:0},{dt:.2},{ratings:[-1,3000]}])
     assert.throws(()=>simulate(args),RangeError);
 });

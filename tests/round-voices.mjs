@@ -151,6 +151,7 @@ test('Missing map dialogue falls back to one eligible interaction and spends it 
     voices.advance(4);
   }
   assert.deepEqual(heard.map(h=>h.name),['round/coda-enemy-scout']);
+  assert.deepEqual(openingOptions(roster,0,1,'quarters').map(o=>o.name),['round/coda-enemy-scout']);
   assert.deepEqual(openingOptions(roster,0,1,'bank').map(o=>o.name),['round/coda-map-bank']);
 });
 

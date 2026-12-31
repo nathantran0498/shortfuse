@@ -5,6 +5,7 @@ import {clearMatchAI,adjustConfidence} from '../../src/bots/bot-profile.js';
 import {prepareBuy,caseRunner,stageAttacker,releaseBuy} from '../../src/modes/pvp/buy-phase.js';
 import {readFileSync} from 'node:fs';
 import {Ray,Box3,Vector3,Quaternion,Euler,PerspectiveCamera} from '../../vendor/three.module.min.js';
+import {quartersLayout} from '../../src/maps/quarters-layout.js';
 import {labLayout} from '../../src/maps/lab-layout.js';
 import {bankLayout} from '../../src/maps/bank-layout.js';
 import {templeLayout} from '../../src/maps/temple-layout.js';
@@ -39,7 +40,7 @@ function quayLayout() {
   const json=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
   return json.nodes.find(n=>n.name==='Quay').extras;
 }
-export const builders={quay:quayLayout,temple:templeLayout,bank:bankLayout,lab:labLayout};
+export const builders={quay:quayLayout,temple:templeLayout,bank:bankLayout,lab:labLayout,quarters:quartersLayout};
 export const maps=Object.keys(builders);
 const worlds=new Map();
 function world(map) {

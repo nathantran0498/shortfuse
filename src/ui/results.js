@@ -51,10 +51,9 @@ export function createStandings(viewer,ranked,bomb,standing) {
   return board;
 }
 
-export function showResults(viewer,roster,scores,rounds,play,audio,profile,completed=[]) {
-  const {mode,map,temple,bank}=document.body.dataset;
+export function showResults(viewer,roster,scores,rounds,play,audio,profile,completed=[],trial=false) {
+  const {mode,map,mapId}=document.body.dataset;
   const bomb=mode==='defuse';
-  const mapId=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':bomb?'quay':'port';
   const ranked=rankMatch(roster,rounds);
   const team=ranked.filter(row=>row.p.team===viewer.team);
   const standing=profile && settleRank(profile,viewer,roster,scores,team.find(row=>row.p===viewer).acs);
@@ -109,7 +108,8 @@ export function showResults(viewer,roster,scores,rounds,play,audio,profile,compl
   const standings=createStandings(viewer,ranked,bomb,standing);
   standings.hidden=true;
   root.append(standings);
-  try {
+  if(trial) el('.rules').prepend('Bản thử QUARTERS · Không lưu kết quả. ');
+  else try {
     const earned=recordMatch(viewer,roster,scores,rounds,mapId,standing);
     const reward=document.createElement('span');
     reward.className='coinReward';

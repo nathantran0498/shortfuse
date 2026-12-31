@@ -60,6 +60,7 @@ test('Regular defuse still ends at 5 with a single sudden death buy and 5 ultima
 
 test('Blind draw covers the entire bomb pool and never draws TDM',()=>{
   const pool=Object.keys(maps).filter(k=>k!=='port');
+  assert.deepEqual(pool,['quay','temple','bank','lab','quarters']);
   assert.deepEqual(pool.map((_,i)=>blindMap(()=>i/pool.length)),pool);
 });
 test('Season 1 includes the last minute of January 14 in Vietnam, including after the UTC quarter changes',()=>{

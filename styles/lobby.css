@@ -74,15 +74,18 @@ button:focus-visible{outline:2px solid #ffad75;outline-offset:4px}
 
 @media(min-width:1160px){
   main:has(#maps:not([hidden]) #mapChoices.options){width:min(100%,1880px);padding-inline:var(--gutter)}
-  #mapChoices.options{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mapChoices.options{grid-template-columns:repeat(5,minmax(0,1fr))}
   #mapChoices.options .card{--space:clamp(15px,1.3vw,28px)}
   #mapChoices.options .copy h2{font-size:clamp(20px,1.67vw,32px)}
-  #mapChoices.options p{min-height:6em}
+  #mapChoices.options p{min-height:7.5em;font-size:clamp(14px,.94vw,18px)}
+  #mapChoices.options .bottom{font-size:clamp(13px,1vw,18px)}
+  #mapChoices.options .card .copy{padding-top:clamp(86px,13vh,165px)}
 }
 @media(min-width:551px) and (max-width:1159px){
   main:has(#maps:not([hidden]) #mapChoices.options){width:100%}
   #mapChoices.options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mapChoices.options .card:last-child{grid-column:1/-1}
   #mapChoices.options .card{min-height:255px}
-  #mapChoices.options .card .copy{padding-top:40px}
+  #mapChoices.options .card .copy{padding-top:64px}
   #mapChoices.options p{min-height:3em}
 }

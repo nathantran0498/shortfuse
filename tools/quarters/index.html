@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="@logo"><title>Shortfuse · QUARTERS</title>
+<style>
+@fonts
+*{box-sizing:border-box}html,body{margin:0;background:#0e2128;color:#fff4db;font-family:'Be Vietnam',sans-serif;overflow:hidden;height:100%;user-select:none}
+[hidden]{display:none!important}
+button,a{font:inherit;cursor:pointer;text-decoration:none;color:inherit;padding:0;border:none;background:none}
+button:hover,a:hover{color:#ffcc83}button:focus-visible,a:focus-visible{outline:3px solid #faba65;outline-offset:4px}
+#view{display:block;width:100%;height:100%;touch-action:none}
+#home{position:absolute;inset:0;display:flex;align-items:center;padding:5vh 5.6vw;background:linear-gradient(90deg,#061922f5,#0e2229de 21%,#0b262b85 39%,transparent 68%),linear-gradient(0deg,#061b21aa,transparent 22%)}
+main{width:min(39vw,616px)}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:.18em;font-weight:800;font-size:clamp(11px,1.1vw,17px)}
+.brand img{width:2.15em;height:2.15em;object-fit:contain}
+.brand em{font-style:normal;letter-spacing:.11em;color:#ffc68c;font-weight:700;border-left:1px solid #fdf4e39c;padding-left:12px}
+h1{font-weight:800;letter-spacing:-.065em;font-style:italic;line-height:1;font-size:clamp(62px,7.2vw,120px);margin:3.6vh 0 1.7vh -.22vw}
+.sub{display:flex;align-items:center;gap:.52em;font-weight:600;font-size:clamp(15px,1.4vw,23px)}.sub svg{width:1em}
+.intro{color:#deebe5;font-size:clamp(13px,1.14vw,20px);line-height:1.7;margin:2vh 0 4.5vh;max-width:24em;text-wrap:pretty}
+.go{display:flex;align-items:center;justify-content:space-between;background:#ff7645;color:#152427;font-weight:800;padding:.92em 1.4em;letter-spacing:.035em;clip-path:polygon(0 0,100% 0,100% 74%,96% 100%,0 100%);transition:background .15s}
+.go:hover{background:#ffad65;color:#0a2027}.go svg{height:1.4em}
+.menu{font-size:clamp(14px,1.3vw,21px);max-width:21em}
+.menu nav,.actions{display:flex;gap:.5em;margin-top:.6em}
+.menu nav a,.menu nav button,.actions button{display:flex;justify-content:center;text-align:center;align-items:center;flex:1;gap:.6em;background:#0f252a9e;border:1px solid #a7bcaf88;padding:.93em .25em;font-weight:700;font-size:.86em}
+.menu nav a:hover,.menu nav button:hover,.actions button:hover{background:#184249}
+.actions{align-items:center;margin:0 0 .75em;font-size:.91em}
+.actions b{white-space:nowrap;font-weight:600;font-size:.88em;margin-right:.5em}.actions button{padding:.6em}
+.actions button[aria-pressed=true]{color:#fff2c8;border-color:#ffbd84;background:#a4613c59}
+.disclaimer{margin-top:2.2vh;color:#cfddd7;font-size:clamp(11px,.91vw,15px)}
+#places{position:absolute;right:4vw;bottom:5.7vh;display:flex;gap:.6rem;background:#10272fbd;padding:.54rem .65rem}
+#places button{padding:.46rem 1rem;font-size:clamp(12px,1.05vw,19px);font-weight:700;border-bottom:2px solid transparent}
+#places button[aria-pressed=true]{border-color:#ffad66;color:#ffce94}
+#hud{position:absolute;inset:0;pointer-events:none}
+#compass{width:clamp(130px,15vw,250px);height:auto;display:block}
+#nav{position:absolute;left:2vw;top:2vw;border:1px solid #efdfad88;background:#0b242ade;text-align:center}
+#current{font-size:14px;margin:0;padding:4px 0 8px}
+#help{position:absolute;bottom:2.8vh;left:50%;transform:translateX(-50%);background:#0b2129de;font-size:clamp(11px,1vw,16px);white-space:nowrap;padding:.86em 1.45em}
+#help b{color:#ffc981;margin-left:.8em}
+#dot{position:absolute;top:50%;left:50%;width:6px;height:6px;border-radius:50%;background:#fffbe3;box-shadow:0 0 2px 1px #132627;transform:translate(-50%,-50%)}
+#status{position:absolute;right:3vw;top:3vh;color:#fff1d4;font-weight:600;padding:.58em 1em;background:#12212cd7;max-width:35vw}
+body.offline .online{display:none}
+@media(max-height:580px){.intro{display:none}h1{margin:3vh 0;font-size:11vh}.menu{margin-top:4vh}#places button{padding:.28rem .55rem}.brand{font-size:10px}}
+@media(max-aspect-ratio:1/1){#home{align-items:flex-end;padding-bottom:7vh;background:linear-gradient(0deg,#0b2128 6%,#0b2128df 32%,transparent 90%)}main{width:88vw}.menu{max-width:100%}.intro{display:none}h1{font-size:14vw;margin:2vh 0}.sub{margin:1vh 0 3vh}#places{top:4vh;bottom:auto;left:5vw;right:auto}#places button{padding:.2rem .4rem}#help{white-space:normal;width:90%}}
+</style>
+<body class="@body">
+<canvas id="view"></canvas>
+<div id="home">
+<main>
+<div class="brand"><svg width="31" height="25" viewBox="0 0 52 40" fill="#ff8656"><path d="M0 40V14h8V9H3V4H0V0h52v4h-3v5h-5v5h8v26h-9C43 11 9 11 9 40Z"/><path d="M13 40C13 17 39 17 39 40H13" fill="#f4db9c"/></svg> SHORTFUSE <em>BẢN THỬ 04</em></div>
+<h1>QUARTERS</h1>
+<div class="sub"><svg viewBox="0 0 24 30" fill="none" stroke="#ffb363" stroke-width="2.3"><path d="M22 11Q22 17 12 28Q2 17 2 11a10 10 0 1 1 20 0"/><circle cx="12" cy="11" r="3.4"/></svg>Phố cổ Hà Nội</div>
+<p class="intro">Ba tiếng chuông tàu điện vang lên sau vòm cầu đã xây kín. Tín hiệu dẫn tới một kiện lụa đỏ và quầy hàng thiếc bên kia phố.</p>
+<div class="menu">
+<div class="actions online"><b>Vào trận bên</b><button aria-pressed="true" data-team="attack">Tấn công</button><button aria-pressed="false" data-team="defense">Phòng thủ</button></div>
+<a id="fight" class="go online" href="./play.html?side=attack">ĐẶT BOM 5V5 <svg viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M0 12H36M25 2L36 12L25 22"/></svg></a>
+<nav><a class="online" href="./play.html#solo">Tập kỹ năng</a><button id="walk" disabled>Đang dựng phố…</button></nav>
+<div class="disclaimer online">Bạn và 9 bot &nbsp; · &nbsp; 12 đặc vụ &nbsp; · &nbsp; Không lưu tiến trình</div>
+</div>
+</main>
+<div id="places"><button data-spot="0">A · Sân Lụa</button><button data-spot="1" aria-pressed="true">Mid · Vòm Cầu</button><button data-spot="2">B · Chợ Thiếc</button></div>
+</div>
+<div id="hud" hidden>
+<div id="nav"><canvas id="compass" width="374" height="462"></canvas><h3 id="current">QUARTERS</h3></div>
+<div id="dot"></div>
+<div id="help"><b>WASD</b> Di chuyển <b>Chuột</b> Nhìn <b>Space</b> Nhảy <b>1–3</b> A / Mid / B <b>4–6</b> Công / Thủ / Giếng trời <b>7</b> Xe máy <b>8</b> Lụa <b>Esc</b> Trở về</div>
+</div>
+<div id="status" hidden></div>
+<script>@code</script>
+</body></html>

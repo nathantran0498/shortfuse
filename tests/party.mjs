@@ -18,7 +18,7 @@ test('Party reserves only the local seat, keeping the leader first in draft orde
 
 test('Public parties keep the selected map and ranked keeps the draw blind',()=>{
   const defuse=map=>pvpParty(true,false,map,teamSize(true));
-  for(const [id,name] of Object.entries({quay:'DOCK',lab:'LAB',temple:'TEMPLE',bank:'HEIST'})){
+  for(const [id,name] of Object.entries({quay:'DOCK',lab:'LAB',temple:'TEMPLE',bank:'HEIST',quarters:'QUARTERS'})){
     assert.equal(defuse(id).detail,name);
     assert.equal(defuse(id).art,id);
     assert.equal(defuse(id).back,'./#defuse');

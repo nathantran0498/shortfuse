@@ -135,7 +135,7 @@ test('The path to another entry stays entirely inside spawn until the gates go d
 });
 
 test('Across maps attackers regroup, retrieve the case, stay behind barriers and have guns ready before live',()=>{
-  for(const map of ['quay','temple','lab','bank']) {
+  for(const map of ['quay','bank','temple','lab','quarters']) {
     const f=field(map);
     const low=trial(f,0,445),high=trial(f,9,448);
     for(const t of [low,high]) {

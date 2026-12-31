@@ -95,12 +95,12 @@ function loadingScreen(view,{names,picks,team,defuse,mode,map}) {
   };
 }
 
-export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
+export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null,trial=false) {
   const size=coop?.size??teamSize(defuse);
   const oneSide=solo||!!coop;
   const copy=(h,k)=>coop?coop.description(h,k):skill(h,k,defuse);
-  const {map,bank,temple}=document.body.dataset;
-  const background=document.body.dataset.lab!==undefined?'lab':bank!==undefined?'bank':temple!==undefined?'temple':defuse||coop?'quay':'port';
+  const {map,mapId}=document.body.dataset;
+  const background=mapId??(defuse||coop?'quay':'port');
   const mode=coop?coop.mode:solo?'Tập một mình':document.body.hasAttribute('data-ranked')?'Xếp hạng 5v5':defuse?'Đặt Bom 5v5':'TDM 3v3';
   const view=document.createElement('main');
   view.id='draft';
@@ -119,10 +119,10 @@ export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
   const names=[name,...(solo?[]:nextBots(name,(oneSide?size:2*size)-1))];
   const picks=[[],[]];
   let selected=null,locked=false;
-  let {order,owned}=agentRoster(readCareer());
+  let {order,owned}=agentRoster(trial?{unlockedAgents:heroes}:readCareer());
   let purchase;
   const start=performance.now();
-  const times=names.map((_,i)=>i?2+i*1.2+Math.random()*3:60);
+  const times=names.map((_,i)=>i?(trial?0:2+i*1.2+Math.random()*3):60);
   const roles=['',...new Set(heroes.map(h=>agents[h].role))];
   const lineup=side=>`<div class="lineups ${side?'other':'ours'}">
     <div class="teamLabel">${icon(side?'hidden':'Defender')}<b>${side?'Đối thủ':'Đội bạn'}</b><span></span></div>
@@ -170,7 +170,7 @@ export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
   const buttons=view.querySelectorAll('[data-hero]');
   const events=new AbortController();
   function refreshAccess(){
-    if(locked)return;
+    if(trial||locked)return;
     const next=agentRoster(readCareer());
     if(next.owned.size===owned.size && next.order.every((id,i)=>id===order[i]))return;
     ({order,owned}=next);
@@ -273,6 +273,8 @@ export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
       const now=(performance.now()-start)/1000;
       let changed=false;
       for(let i=0;i<names.length;i++) {
+        // In a map trial let the player test any kit before bots fill the team.
+        if(trial && i && !locked)continue;
         const t=+(i>=size),slot=i%size;
         if(!picks[t][slot] && now>=times[i]) {
           if(i) {
@@ -292,7 +294,7 @@ export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
       }
       if(changed) updateTeams();
       if(!end && picks.flat().length===names.length) {
-        end=now+5;
+        end=now+(trial?1:5);
         lastCount=0;
         music.countdown();
         el('.pickHeading small').textContent='Vào trận sau';
@@ -312,7 +314,7 @@ export function chooseRoster(name,defuse,solo,audio,coop=null,checkpoint=null) {
       if(end && now>=end) {
         clearInterval(timer);
         music.stop();
-        const team=coop?0:solo?1:Math.floor(Math.random()*2);
+        const team=coop?0:solo?1:trial?Number(new URLSearchParams(location.search).get('side')!=='defense'):Math.floor(Math.random()*2);
         const loading=loadingScreen(view,{names,picks,team,defuse,mode,map});
         resolve({team,names,picks,...loading});
       }

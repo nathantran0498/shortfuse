@@ -64,10 +64,10 @@ function fighters(size){
     return p;
   });
 }
-for(const ranked of [false,true])test('Buy checkpoint preserves both sides across '+(ranked?'ranked overtime':'switch and sudden death'),()=>{
+for(const [map,ranked] of [['bank',false],['lab',true],['quarters',false],['quarters',true]])
+test(map+' | Buy checkpoint preserves both sides across '+(ranked?'ranked overtime':'switch and sudden death'),()=>{
   const id=crypto.randomUUID();
   let game=new DefuseMatch(ranked),players=fighters(5);
-  const map=ranked?'lab':'bank';
   for(let i=1;i<=(ranked?22:9);i++){
     for(const p of players)p.team=game.sideFor(p.startTeam);
     game.startEconomy(players);
@@ -83,6 +83,7 @@ for(const ranked of [false,true])test('Buy checkpoint preserves both sides acros
     game.award(game.sideFor(i%2),players,players[0],{site:'A'});
     const c=copy(stamp(matchSnapshot(id,map,game,players,['kills'])));
     assert(validCheckpoint(c));
+    assert.equal(c.map,map);
     assert.equal(currentCheckpoint({queue:[],checkpoint:c},c.expiresAt-1),c);
     assert.equal(currentCheckpoint({queue:[],checkpoint:c},c.savedAt+lifetime),null);
     game.advance(5);
