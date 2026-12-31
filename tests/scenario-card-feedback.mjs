@@ -1,3 +1,4 @@
+import {tile} from '../src/modes/campaign/card-sprites.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -13,7 +14,7 @@ function trial(hero,ids,key){
   const s=scenario(hero,(kind,e,...data)=>{
     if(kind==='cardFx')cues.push(e);
     if(kind==='hit')hits.push([e,...data]);
-    view?.receive(kind,e);
+    view?.receive(kind,e,data[2]);
   },()=>.42);
   const p=s.me;
   for(const id of ids){
@@ -42,7 +43,7 @@ test('Heat ticks only three times. Pull starts at the burst and bosses take dama
   step(.34);assert(batch.visible);assert.equal(hits.length,0);
   step(.01);assert.equal(boss.hp,340);assert(near.x<p.x+1);
   assert.equal(cues.at(-1).kind,'drag');
-  step(.65);step(1);step(1);step(.1);
+  step(.65);step(1);step(1);step(.23);
   assert.deepEqual(hits.map(h=>h.slice(2)),[[60,'card'],[18,'card'],[18,'card'],[18,'card']]);
   assert(!batch.visible);
 });
@@ -150,7 +151,7 @@ test('A crowd of simultaneous cues is bounded, respects cover, and leaves no del
   const emit=(kind,data={})=>view.receive('cardFx',{kind,x:p.x,z:p.z,r:3,...data});
   for(let i=0;i<80;i++)emit('trigger',{x:i%12,z:i%7});
   for(let i=0;i<20;i++)emit('crack',{target:enemy(i)});
-  draw();assert.equal(audio.length,1);assert(batch.count>0&&batch.count<=4*44+8*6);
+  draw();assert.equal(audio.length,1);assert(batch.count>0&&batch.count<=batch.instanceMatrix.count);
   assert(batch.instanceMatrix.array.every(Number.isFinite));
   s.time+=.1;emit('heat');draw();assert.equal(audio.length,1);
   view.receive('waveComplete');draw();assert(!batch.visible);assert.equal(batch.count,0);
@@ -165,11 +166,14 @@ test('Overlapping blasts keep the widest front, while a local rescue wins the so
   emit('trigger',3);emit('decoy',3.5);emit('spread',3);emit('rescue',undefined,p);
   s.time+=.15;draw();
   assert.deepEqual(audio,['cardRescue']);
-  assert.equal(batch.count,44+34);
-  const merged=batch.instanceMatrix.array.slice(0,44*16);
+  const merged=batch.instanceMatrix.array.slice(0,batch.count*16);
   view.receive('end');
   emit('decoy',3.5);s.time+=.15;draw();
-  assert.deepEqual(batch.instanceMatrix.array.slice(0,44*16),merged);
+  const single=batch.count;
+  assert(merged.length>single*16); // Rescue still visible alongside the wave.
+  assert.deepEqual(batch.instanceMatrix.array.slice(0,single*16),merged.slice(0,single*16));
+  emit('rescue',undefined,p);draw();
+  assert.equal(batch.count*16,merged.length);
   s.time+=.2;emit('decoy',3.5);draw();
   assert.deepEqual(audio,['cardRescue','cardDecoy']);
   s.time+=.2;emit('decoy',3.5);draw();
@@ -194,7 +198,51 @@ test('Every high priority card has a playable, short spatial sound and finite tr
     assert.equal(audio.length,n+1,kind);
     const samples=synthesize(audio.at(-1));
     assert(samples.length<44100*.7&&samples.every(Number.isFinite)&&samples.some(x=>Math.abs(x)>.05),kind);
-    if(kind!=='heal')assert(batch.visible&&batch.instanceMatrix.array.every(Number.isFinite),kind);
+    if(kind!=='heal'){
+      assert(batch.visible,kind);
+      const style=batch.geometry.getAttribute('style');
+      // A missing floor direction once shifted an RGB value into the quad width.
+      const matrix=new T.Matrix4();
+      for(let i=0;i<batch.count;i++){
+        batch.getMatrixAt(i,matrix);
+        assert(matrix.elements.every(Number.isFinite)&&matrix.getMaxScaleOnAxis()<12,kind);
+        assert(style.getY(i)>0&&style.getY(i)<2,kind);
+        assert(Object.values(tile).includes(style.getX(i)),kind);
+      }
+    }
     view.receive('end');
   }
+});
+
+test('Card impacts flash once per target, yield to a dedicated shock and expire after 220 ms',()=>{
+  const {s,p,enemy,draw,step,batch,view}=trial('Scout',[],'C');
+  const z=enemy(1);
+  const styles=batch.geometry.getAttribute('style');
+  const icons=()=>Array.from({length:batch.count},(_,i)=>styles.getX(i));
+  s.hit(z,p,12,'body','card');s.hit(z,p,12,'body','card');draw();
+  assert.deepEqual(icons(),[tile.impact,tile.glow]);
+  view.receive('cardFx',{kind:'shock',target:z,owner:p,x:z.x,z:z.z});
+  draw();assert(icons().includes(tile.bolt));assert(!icons().includes(tile.impact));
+  step(.5);assert(!batch.visible);
+  s.hit(z,p,12,'body','card');draw();assert(batch.visible);
+  step(.23);assert(!batch.visible);
+});
+
+test('Crowds retain readable boundaries without stacking coals and blast dust over the floor',()=>{
+  const {s,p,view,draw,batch}=trial('Scout',[],'C');
+  s.arena.open=()=>true;
+  const emit=(kind,x)=>view.receive('cardFx',{kind,x:p.x+x,z:p.z,r:2.5,life:3});
+  const styles=batch.geometry.getAttribute('style');
+  const count=kind=>Array.from({length:batch.count},(_,i)=>styles.getX(i)).filter(t=>t===kind).length;
+  emit('heat',0);draw();
+  assert(count(tile.coals)>0);
+  const flames=count(tile.flame);
+  for(let i=1;i<8;i++)emit('heat',i);
+  for(let i=1;i<7;i++)emit('trigger',-i);
+  s.time+=.1;draw();
+  assert(!count(tile.coals)&&!count(tile.dust));
+  assert.equal(count(tile.embers),6*32);assert.equal(count(tile.rim),4*32);
+  assert(count(tile.flame)>0&&count(tile.flame)<6*flames);
+  assert(styles.array.every(Number.isFinite));
+  assert(batch.count<batch.instanceMatrix.count);
 });

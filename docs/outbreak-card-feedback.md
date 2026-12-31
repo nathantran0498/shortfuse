@@ -1,13 +1,13 @@
 # OUTBREAK · Hiệu ứng và âm thanh cho 66 thẻ
 
-Đối chiếu 66 mã thẻ trên 12 đặc vụ qua danh sách thẻ, mô tả, logic kích hoạt, HUD, hiệu ứng chiến đấu và âm thanh. Các biến thể theo kỹ năng dùng chung một dòng. Đây là đánh giá từ mã nguồn và kiểm thử mô phỏng. Cần chơi thử để chốt độ sáng và âm lượng khi nhiều hiệu ứng cùng xuất hiện.
+Đối chiếu 66 mã thẻ trên 12 đặc vụ qua danh sách thẻ, mô tả, logic kích hoạt, HUD, hiệu ứng chiến đấu và âm thanh. Các biến thể theo kỹ năng dùng chung một dòng. Đã kiểm tra bằng mô phỏng và cảnh dựng trong DOCK 07. Cần chơi thử trong trận có đủ tổ đội để đánh giá âm lượng và độ sáng khi nhiều thẻ cùng kích hoạt.
 
 ## Đã triển khai cho 17 thẻ ưu tiên cao
 
 - **Vùng tác dụng.** Bẫy nhiệt và Trạm tiếp sức có viền mờ dần theo thời gian. Hầm trú và Điểm tựa dùng chung một đường biên nhưng hết hạn riêng. Tuyến lửa lóe lên khi dựng tường. Rào thứ hai hiện lưới sau khi tường mất.
 - **Thời điểm kích hoạt.** Sức hút có vệt hướng tâm. Dội âm báo trước một giây trên mục tiêu đầu tiên. Chốt nổ và Mồi nổ phát xung tại tâm nổ. Đứt đội hình đánh dấu mục tiêu chậm. Kích sóng chớp điện trên tối đa bốn mục tiêu mất máu.
 - **Nhắm bắn và hỗ trợ.** Phản công, Rạn giáp và Bắn tập trung dùng một nhãn cho mỗi mục tiêu, ưu tiên hiệu ứng sắp hết hạn. Cấp cứu hiện thời gian cứu nhanh. Sát cánh đánh dấu đồng đội gần và nối hai người khi nhận khiên.
-- **Khi nhiều thẻ cùng kích hoạt.** Các vụ nổ cách nhau dưới 0,85 m và 0,2 giây dùng chung vòng lớn nhất. Khi có từ bốn vùng hoặc xung trong 18 m, viền giảm sáng. Mỗi khung hình hiện tối đa sáu vùng, bốn xung, tám hiệu ứng ngắn trên mục tiêu và bốn nhãn thẻ gần tâm ngắm. Âm thanh thẻ cách nhau ít nhất 160 ms, cùng âm cách nhau ít nhất 380 ms. Âm bị bỏ qua không phát bù.
+- **Khi nhiều thẻ cùng kích hoạt.** Các vụ nổ cách nhau dưới 0,85 m và 0,2 giây dùng chung vòng lớn nhất. Khi có từ bốn vùng hoặc xung trong 18 m, viền giảm sáng, số hạt giảm và lớp họa tiết phủ sàn được lược bớt. Xoáy của Sức hút vẫn giữ hướng kéo. Mỗi khung hình hiện tối đa sáu vùng, bốn xung, tám hiệu ứng ngắn trên mục tiêu và bốn nhãn thẻ gần tâm ngắm. Âm thanh thẻ cách nhau ít nhất 160 ms, cùng âm cách nhau ít nhất 380 ms. Âm bị bỏ qua không phát bù.
 
 ## Hiện trạng và điểm cần kiểm tra
 
@@ -88,6 +88,17 @@ Mã theo thư viện trong game, bắt đầu từ 0. **Cao** là hiệu ứng c
 | 63 | Băng Đạn Ma | Vừa | Nháy số viên thực nhận khi xác suất hồi đạn kích hoạt | Một tiếng gài nhẹ nếu có thêm đạn |
 | 64 | Xả Đạn Điên Cuồng | Thấp | Hiện ký hiệu vô hạn và nhắc giảm 40% sát thương ở thông tin súng lục | Không cần |
 | 65 | Ma Lực Linh Động | Vừa | Nháy −0,5 giây trên chiêu được chọn và sáng các chiêu đã hồi khi dùng chiêu cuối | Chỉ một tiếng khi có chiêu sẵn sàng trở lại |
+
+## Dựng lại hiệu ứng
+
+Bob 1.4 dựng năm biểu tượng từ [card-glyphs.pipe](../tools/outbreak/card-glyphs.pipe). Vết nứt gồm hai mảnh tách rời có chủ ý. OpenCV chiếu cạnh vát và tạo các họa tiết động cho lửa, xung, xoáy và tia điện. Khi có lệnh `bob` trong PATH và đã cài [các gói Python](../tools/requirements-models.txt), chạy từ thư mục gốc của dự án.
+
+```sh
+python3 tools/outbreak/card_atlas.py
+node --test tests/scenario-card-feedback.mjs
+```
+
+Bản game dùng trực tiếp [ảnh ghép 20 họa tiết](../assets/textures/outbreak/card-fx.png). [Bộ vẽ](../src/modes/campaign/card-sprites.js) dùng một lần vẽ cho cả nhóm. Mỗi lần gây sát thương riêng qua thẻ tạo chớp trong 0,22 giây trên thân mục tiêu. Nếu có tia điện của Kích sóng cùng lúc, ưu tiên tia điện. Khi thêm họa tiết, giữ thứ tự trong biến `tile` khớp với thứ tự các ô trong ảnh.
 
 ## Cách kiểm tra trong trận
 

@@ -85,7 +85,7 @@ export function actors(scene,game,assets,library,audio,legacy){
   }
   function receive(kind,p,who,zone){
     effects.receive(kind,p,who);
-    cards.receive(kind,p);
+    cards.receive(kind,p,zone);
     if(kind==='spawn'){
       if(!idle.has(p.type))idle.set(p.type,[]);
       const actor=idle.get(p.type).pop()||enemy(assets[types[p.type].model||p.type],legacy,p.type,game);
