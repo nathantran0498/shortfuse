@@ -101,14 +101,15 @@ export function trial(field,rank,seed) {
 // Use the same seeds for each division to compare reactions to the same inputs.
 export function audit() {
   const rows=ranks.map(rank=>({rank}));
-  for(const map of Object.keys(builders)) {
+  const maps=Object.keys(builders),seeds=[432,445,448];
+  for(const map of maps) {
     const f=field(map);
-    for(const [i,row] of rows.entries()) for(const seed of [432,445,448]) {
+    for(const [i,row] of rows.entries()) for(const seed of seeds) {
       const m=trial(f,i,seed);
       for(const [key,value] of Object.entries(m)) row[key]=(row[key]??0)+value;
     }
   }
-  for(const row of rows) row.reply=+(row.reply/12).toFixed(2);
+  for(const row of rows) row.reply=+(row.reply/(maps.length*seeds.length)).toFixed(2);
   return rows;
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
