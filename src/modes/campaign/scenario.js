@@ -60,6 +60,7 @@ import {dockDeparture} from './dock-film.js';
 import {core} from './scenario-core.js';
 import {greenhouse} from './scenario-greenhouse.js';
 import {actors} from './scenario-actors.js';
+import {spectatorHands} from './scenario-spectator.js';
 import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
 import {vectorCard} from './scenario-card-view.js';
@@ -73,7 +74,7 @@ const camera=new T.PerspectiveCamera(68,1,.025,145),viewCamera=new T.Perspective
 const world=new T.Scene(),view=new T.Scene(),brass=createCasings(view,20),ray=new T.Ray(),recoil=new Recoil();
 const scope=createScope(camera,canvas);
 let skills,visual,caster,operator,smoke,concussion,voices;
-let hero,state='draft',shop,comms,banter,game,me,audio,settings,renderer,cast,hud,hands,inspect,animateMap;
+let hero,state='draft',shop,comms,banter,game,me,audio,settings,renderer,cast,hud,hands,observer,inspect,animateMap;
 let yaw=0,pitch=0,bob=0,step=0,pressed=false,drag=false,previous=0,locked=false,eye;
 function resize(){
   renderer.setSize(innerWidth,innerHeight,false);
@@ -171,6 +172,8 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     const moon=new T.DirectionalLight(0xbcd9ff,1.65);moon.position.set(-3,4,1);
     view.add(new T.HemisphereLight(0xbfe0ff,0x886857,1.22),moon);
     library=await prepareMatchSkins(loader,assets.Arsenal.scene,me,game.bots,runRandom(game.runId,'skins'));
+    observer=spectatorHands(assets.Hands,library,h=>loadModel(loader,renderer,armModel(h)));
+    view.add(observer.hands);
     hands=assets.Hands.scene;view.add(hands);me.motion=createHandMotion(assets.Hands);
     me.onEject=id=>brass.emit(hands,id);
     sleeves(hands,hero,assets[armModel(hero)]);inspect=rewindInspect(hands);
@@ -454,7 +457,7 @@ function respond(kind,p,q,amount,zone){
       if(!p.hp)voices.onDeath(p);
       if(p===me){
         hud.hurt();audio.play('cut');
-        if(!p.hp){caster.cancel();scope.update(false);pressed=false;keys.clear();recoil.reset();}
+        if(!p.hp){brass.clear();caster.cancel();scope.update(false);pressed=false;keys.clear();recoil.reset();}
       }else if(!p.hp)hud.notify(p.hero+' cần được cứu');
       break;
     case 'save':hud.notify(q.hero+' đã cứu '+p.hero);audio.play('confirm');break;
@@ -697,15 +700,18 @@ function frame(){
   else renderer.render(world,camera);
   if(eye!==me)eye.model.scene.visible=true;
   for(const b of game.bots)b.model.reaction.restore();
-  if(me.hp&&!game.nest?.action&&!game.station?.boarding&&!scope.active&&!me.remote){
+  const mine=eye===me;
+  hands.visible=mine;
+  observer.follow(mine?null:eye,dt);
+  if(eye.hp&&!game.nest?.action&&!game.station?.boarding&&!scope.active&&!(mine&&me.remote)){
     renderer.clearDepth();
-    const k=me.kit;
-    updateGloves(hands,k,dt);alloyCoat(hands,hero==='Bastion'?k.armor:0,true);
-    const restore=k.mythGesture?showMythHands(hands,k.mythGesture):
-      hero==='Amore'?showCalm(hands,duration.calm-k.calm):
-      hero==='Vitra'&&k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
-      handsBusy(me)?showAlloyHands(hands,alloyAge(k)):null;
-    const grip=inspect.show();
+    const rig=mine?hands:observer.hands,k=eye.kit;
+    updateGloves(rig,k,dt);alloyCoat(rig,eye.hero==='Bastion'?k.armor:0,true);
+    const restore=k.mythGesture?showMythHands(rig,k.mythGesture):
+      eye.hero==='Amore'?showCalm(rig,duration.calm-k.calm):
+      eye.hero==='Vitra'&&k.lightKey?showVitraHands(rig,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
+      handsBusy(eye)?showAlloyHands(rig,alloyAge(k)):null;
+    const grip=mine?inspect.show():null;
     try{renderer.render(view,viewCamera);}finally{grip?.();restore?.();}
   }
   if(effects.stun)concussion(effects.stun);

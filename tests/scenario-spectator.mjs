@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+
+test('OUTBREAK follows the living teammate’s hands and weapon without changing their animation',async t=>{
+  const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
+  const hooks=registerHooks({resolve(id,ctx,next){return next(id==='three'?three:id,ctx);}});
+  globalThis.self=globalThis;
+  globalThis.createImageBitmap=async()=>({width:1,height:1});
+  t.after(()=>{hooks.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
+  const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
+  const {castMotion}=await import('../src/agents/cast-motion.js');
+  const {createScout}=await import('../src/agents/scout.js');
+  const {usesArmRig}=await import('../src/agents/arm-retarget.js');
+  const {bindArsenal}=await import('../src/weapons/armory-models.js');
+  const {spectatorHands}=await import('../src/modes/campaign/scenario-spectator.js');
+  const loader=new GLTFLoader();
+  async function load(id){
+    const b=readFileSync(new URL('../assets/models/'+id+'.glb',import.meta.url));
+    return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  }
+  const [grip,driver,stock,arms]=await Promise.all(['Hands','WeaponDriver','Arsenal','BastionArms'].map(load));
+  const library={stock:stock.scene};
+  function bot(hero,id){
+    const model=createScout(driver),motion=model.motion;
+    const p={hero,model,motion,x:0,z:0,duck:0,guns:{1:{id},2:{id:'usp'}}};
+    bindArsenal(p,library,model.scene);
+    motion.equip(1,true);
+    motion.play('AKHold');
+    return p;
+  }
+  const a=bot('Bastion','mp5'),b=bot('Myth','ak');
+  const pending=Promise.withResolvers();
+  const {hands,follow}=spectatorHands(grip,library,hero=>hero==='Bastion'?pending.promise:Promise.reject());
+  const wrist=hands.getObjectByName('wristL'),rifle=hands.getObjectByName('AK47');
+  assert.notEqual(wrist,grip.scene.getObjectByName('wristL'));
+  assert.equal(hands.visible,false);
+  follow(a,.01);
+  assert.equal(hands.visible,true);
+  assert.equal(rifle.userData.weaponId,'mp5');
+  const hold=wrist.quaternion.clone();
+  a.motion.play('AKReload',.64);
+  follow(a,.05);
+  assert.equal(a.motion.time,.64);
+  assert.ok(wrist.quaternion.angleTo(hold)>.01);
+  follow(b,.01);
+  assert.equal(rifle.userData.weaponId,'ak');
+  pending.resolve(arms);
+  await pending.promise;
+  assert.equal(hands.userData.sleeve,'Myth');
+  assert.equal(usesArmRig(hands,'Bastion'),false);
+  b.motion.equip(2,true);
+  follow(b,.01);
+  assert.equal(hands.getObjectByName('USP').userData.weaponId,'usp');
+  follow(a,.01);
+  assert.ok(usesArmRig(hands,'Bastion'));
+  const gesture=castMotion('grenade');
+  gesture.advance(.32);
+  a.action={kind:'grenade',gesture,launch:()=>true};
+  follow(a,.01);
+  assert.ok(hands.getObjectByName('Shortfuse · Bộc phá'));
+  a.action=null;
+  follow(a,.01);
+  assert.equal(hands.getObjectByName('Shortfuse · Bộc phá'),undefined);
+  assert.equal(a.motion.time,.64);
+  follow(null,.01);
+  assert.equal(hands.visible,false);
+  assert.equal(grip.scene.visible,true);
+});
