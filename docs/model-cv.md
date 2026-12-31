@@ -94,3 +94,47 @@ npm run model:cv -- textures assets/models/*.glb
 ```
 
 Xem `textures.json` để kiểm tra kích thước, số kênh, ảnh không đọc được, ảnh nằm ngoài GLB hoặc trong suốt hoàn toàn. Tuỳ chọn `--preview-size` ghi bản PNG xem thử trong thư mục kết quả. Lệnh không ghi đè GLB, không sửa UV hay thay đổi vật liệu PBR.
+
+## Thiết bị và bề mặt LAB
+
+Chạy từ thư mục gốc với Bob 1.4 và môi trường Python đã cài các gói của `tools/requirements-models.txt`.
+
+```sh
+bob eval --scene --out assets/models/LabKit.glb tools/lab/hardware.pipe
+bob inspect --json assets/models/LabKit.glb
+python3 tools/lab/materials.py
+node --test tests/lab-art.mjs tests/temple.mjs tests/skill-contact.mjs
+```
+
+- `LabKit.glb` là thư viện mười chi tiết rời. Các chi tiết dùng chung gốc cục bộ để lắp ráp trong `lab-equipment.js`. Kiểm tra độ kín của từng phần trong Bob. Các mặt lắp thẳng đứng xoay quanh trục X khi nạp. Giá và nắp ống giữ trục Y dọc.
+- OpenCV tạo bốn ảnh WebP trong `assets/textures/lab/`. Các vùng của ảnh `instruments` được khai báo bằng pixel từ góc trái trên trong `lab-equipment.js`. Ảnh xám `deck` điều khiển độ nổi và độ tối tại các khe sàn. Màu và vạch đường được vẽ theo tọa độ bản đồ.
+- Mặt kính ngoài là bề mặt va chạm. Chỉ lớp sau của bình ghi độ sâu để che đối thủ. Bề mặt chất lỏng, sinh vật, bọt khí và chi tiết trang trí bỏ qua phép dò tia. Khi đổi chiều cao nước, kiểm tra lại cả mực nước sát kính, mặt nước, vị trí bọt và giới hạn chuyển động trong `tests/lab-art.mjs`.
+- Trong bản phát hành, đóng gói sẵn GLB và WebP. Chỉ LAB nạp chúng. Sau khi thay nội dung, tăng phiên bản URL tương ứng để trình duyệt tải lại.
+
+### TEMPLE
+
+Dựng lại bộ phụ kiện và vật liệu từ thư mục gốc bằng Bob 1.4, NumPy và OpenCV.
+
+```sh
+bob eval --scene --out assets/models/TempleKit.glb tools/temple/fittings.pipe
+python3 -B tools/temple/materials.py
+node --test tests/temple-art.mjs tests/temple.mjs tests/skill-contact.mjs tests/radio-strategy.mjs
+```
+
+- File GLB chứa thân chuông rỗng, gờ miệng, quai, núm đồng, chụp đèn và miệng máng nước. Vị trí, tỉ lệ và vật liệu được gán trong `src/maps/temple-art.js`.
+- Các ảnh `*-n.webp` lưu pháp tuyến ở không gian tiếp tuyến. Giữ chúng ở chế độ dữ liệu tuyến tính. Những ảnh màu còn lại dùng sRGB. Đổi mã phiên bản tải trong `temple-materials.js` khi xuất lại tài nguyên.
+- Dùng chung tọa độ trong `temple-layout.js` cho tường, cửa hầm, cầu và vùng va chạm. Sau khi thay kích thước mái cổng, kiểm tra cả mặt dưới và độ vươn của mái với đồ ném.
+
+### HEIST
+
+Từ thư mục gốc, dùng Bob 1.4, NumPy và OpenCV để dựng lại các chi tiết của ngân hàng Aurelia.
+
+```sh
+bob eval --scene --out assets/models/HeistKit.glb tools/heist/fittings.pipe
+python3 -B tools/heist/materials.py
+node --test tests/heist-art.mjs tests/temple.mjs tests/skill-contact.mjs tests/radio-strategy.mjs
+```
+
+- HEIST dùng mã bản đồ `bank`. Mô hình GLB gồm mười chi tiết. Khi lắp cửa két, hướng các chốt, tay quay và vành thép theo trục nghiêng chung trong `bank-art.js`. Các thỏi vàng và bó tiền có mặt chắn đạn riêng.
+- Tám ảnh WebP trong `assets/textures/heist/` dùng cho bề mặt kiến trúc, đồ gỗ và thảm. `bank-print.js` tạo chứng từ, màn hình và kính. Đổi phiên bản tải trong `bank-materials.js` sau khi thay GLB hoặc WebP. Nếu thay ảnh bìa, đồng bộ phiên bản trong `index.html`, `map-art.js` và bài kiểm tra phát hành.
+- Khi thay đèn chùm, kiểm tra cả phần trần treo và khoảng trống dưới đèn trong `bank-layout.js`. Từng tầng đèn dùng các dải va chạm nằm trong đĩa tròn để vật ném vẫn lướt qua góc ngoài. Dùng `bankGround` khi kiểm tra cao độ vì hai site cách nhau 9,2 đơn vị theo trục Y.

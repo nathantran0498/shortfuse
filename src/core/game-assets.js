@@ -5,7 +5,8 @@ export function modelURL(name) {
   if(name==='WardenArms') return './assets/models/WardenArms.glb?v=warden2';
   if(name==='Warden') return './assets/models/'+name+'.glb?v=warden1';
   if(name==='Bruma') return './assets/models/'+name+'.glb?v=bruma1';
-  if(name==='Port'||name==='Quay') return './assets/models/'+name+'.glb?v=roof1';
+  if(name==='Quay') return './assets/models/Quay.glb?v=dock3';
+  if(name==='Port') return './assets/models/'+name+'.glb?v=roof1';
   if(name==='MythArms') return './assets/models/MythArms.glb?v=jersey2';
   if(name==='BastionArms') return './assets/models/BastionArms.glb?v=brass1';
   if(name.endsWith('Arms')) return './assets/models/'+name+'.glb?v=palms4';

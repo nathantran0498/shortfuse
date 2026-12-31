@@ -45,6 +45,11 @@ export const galleryBeams=[-20,-16,-12,-8,-4,0,4.9],tunnelBeams=[-19,-15,-11,-7,
 const overhangs=portals.flatMap(([x,z,w,h])=>[
   [x,z,w+1,.82,h+.5,h],[x,z,w+1.5,1.15,h+.715,h+.51]
 ]);
+// The glazed hips are wider than the lintel. Two finite slabs catch throws
+// from either side, leaving the playable opening below the stone beam intact.
+for(const [x,z,w,h] of portals) if(Math.abs(x)>10)
+  overhangs.push([x,z,w+1.55,1.76,h+.91,h+.585],[x,z,w+.95,.94,h+1.43,h+.91]);
+overhangs.push([21,23.6,8.78,4.55,10.04,9.375],[21,23.6,7.2,2.55,11.1,10.04]);
 for(const z of galleryBeams) overhangs.push([4.5,z,7.15,.36,galleryRoof[5]+.02,galleryRoof[5]-.04]);
 for(const z of tunnelBeams) overhangs.push([-4.5,z,7.2,.52,3.15,3.125]);
 
@@ -75,7 +80,13 @@ export function templeLayout() {
 
   // The covered gallery ascends beside the low aqueduct.
   wall(0,-7.5,2,25,7.45);
-  wall(-9,-7,2,26,5.5);wall(9,-7.5,2,25,7.45);
+  // Unbroken outer cloister walls shield both Main lanes, even at the
+  // highest boost. After the roof, step the abutments out to keep the
+  // crossing and the turns into the courts wide enough for team rotations.
+  const flank=(left,right,near,far)=>wall((left+right)/2,(near+far)/2,right-left,far-near,8.45);
+  flank(-10,-8,-27,8.6);
+  flank(-10.6,-9.65,8.6,9.65);
+  flank(8,10,-20,8.6);
   pillar(-7.25,-13,1.5,3.14);pillar(-1.75,-5,1.5,3.14);
   wall(-3,-16.9,4,1.45,2.18,'screen');
   wall(-6,-9.5,4,1.65,2.58,'screen');
@@ -155,6 +166,9 @@ export function templeLayout() {
   pillar(-24,24.6,1.8,5.6);
   wall(-18.7,33.2,6.6,3.4,4.3);
   shrine(-10.5,35.5,4.6,3.1,4.8);
+  // Step back at the foot of the bridge so attackers can still regroup
+  // along the east edge of the buy barrier before it drops.
+  flank(9.45,10,-29,-20);
   return {name:'Temple',bounds,outline,walls,sites:[{name:'A',x:21,z:16},{name:'B',x:-18.7,z:19.5}],
     bomb:[0,-35.5],spawns:[0,3,-3,6,-6].map(x=>[x,40]),attackSpawns:[0,3,-3,6,-6].map(x=>[x,-40]),
     ground:templeGround,overhead,canopies,overhangs,roof:tunnelRoof,occludes:bridgeOccludes};

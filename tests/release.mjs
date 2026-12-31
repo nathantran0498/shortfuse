@@ -71,5 +71,9 @@ test('One download for two clips, no delayed speech after death, URLs revoked on
 test('Map art follows the project prefix even from a nested stylesheet',t=>{
   globalThis.document={baseURI:'https://example.test/shortfuse/defuse.html?map=lab'};
   t.after(()=>delete globalThis.document);
-  assert.equal(mapArt('lab'),'url("https://example.test/shortfuse/assets/textures/lab.webp?v=port3")');
+  assert.equal(mapArt('temple'),'url("https://example.test/shortfuse/assets/textures/temple.webp?v=cloister2")');
+  assert.equal(mapArt('bank'),'url("https://example.test/shortfuse/assets/textures/bank.webp?v=aurelia2")');
+  assert.equal(mapArt('quay'),'url("https://example.test/shortfuse/assets/textures/quay.webp?v=dock3")');
+  assert.equal(mapArt('port'),'url("https://example.test/shortfuse/assets/textures/port.webp?v=port3")');
+  assert.equal(mapArt('lab'),'url("https://example.test/shortfuse/assets/textures/lab.webp?v=lab07")');
 });

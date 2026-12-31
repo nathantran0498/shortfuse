@@ -88,8 +88,9 @@ def truss(x1,x2,z,y,h,n):
         a=x1+(x2-x1)*i/n
         b=a+(x2-x1)/n
         beam((a,y+.1+(i%2)*h,z),(b,y+.1+(1-i%2)*h,z),.126,yellow)
-# One indexed primitive and one tileable, neutral texture for the whole dock.
-def save(name,layout):
+# Port uses the default finish. Quay batches additional faces by material
+# and shares the vertex buffers, with no extra runtime texture requests.
+def save(name,layout,finishes=()):
     rng=np.random.default_rng(314)
     noise=np.full((512,512),243,dtype='f')
     for count,amplitude in [(16,6),(64,5),(256,4),(512,5)]:
@@ -118,8 +119,29 @@ def save(name,layout):
         images=[dict(bufferView=add(stream.getvalue()),mimeType='image/jpeg')],textures=[dict(source=0)],
         materials=[dict(name='Salt and steel',pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=.07,roughnessFactor=.87))],
         bufferViews=views,accessors=accessors,buffers=[dict(byteLength=len(data))])
+    def texture(pixels):
+        index=len(gltf['textures'])
+        gltf['images'].append(dict(bufferView=add(pixels),mimeType='image/jpeg'))
+        gltf['textures'].append(dict(source=index))
+        return dict(index=index)
+    triangles=len(indices)//3
+    for label,faces,diffuse,normal,metal,rough in finishes:
+        triangles+=len(faces)//3
+        mat=dict(name=label,pbrMetallicRoughness=dict(baseColorTexture=texture(diffuse),
+                 metallicFactor=metal,roughnessFactor=rough))
+        if normal: mat['normalTexture']=texture(normal)
+        primitive=dict(attributes=gltf['meshes'][0]['primitives'][0]['attributes'],
+                       indices=len(accessors),material=len(gltf['materials']))
+        accessors.append(dict(bufferView=add(np.asarray(faces,dtype='<u4').tobytes()),
+                              componentType=5125,count=len(faces),type='SCALAR'))
+        gltf['materials'].append(mat)
+        gltf['meshes'][0]['primitives'].append(primitive)
+    gltf['buffers'][0]['byteLength']=len(data)
     meta=json.dumps(gltf,separators=(',',':')).encode()
     meta+=b' '*(-len(meta)%4)
     glb=struct.pack('<4sIII4s',b'glTF',2,28+len(meta)+len(data),len(meta),b'JSON')+meta+struct.pack('<I4s',len(data),b'BIN\0')+data
-    (root/'assets'/'models'/(name+'.glb')).write_bytes(glb)
-    print(len(layout['walls']),'colliders,',len(indices)//3,'triangles,',len(glb),'bytes')
+    target=root/'assets'/'models'/(name+'.glb')
+    tmp=target.with_suffix('.glb.tmp')
+    tmp.write_bytes(glb)
+    tmp.replace(target)
+    print(len(layout['walls']),'colliders,',triangles,'triangles,',len(glb),'bytes')

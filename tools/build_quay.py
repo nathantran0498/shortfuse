@@ -1,5 +1,6 @@
-"""Bake the Quay level and its gameplay metadata. Run with Python, numpy and Pillow."""
-from dock_mesh import box, face, beam, stripe, freight, truss, save, seed, ink, iron, rust, yellow, white, sea
+"""Bake the Quay level and its gameplay metadata. See README for bake dependencies."""
+from dock_mesh import beam, stripe, truss, save, seed, ink, iron, rust, yellow, white
+from quay_materials import box, finish_maps, freight, part
 
 U = 1.82 / 1.70
 W, L = 29*U, 40*U
@@ -23,8 +24,14 @@ block(W-.45,W,-13,-5,5,'edge')
 
 # Freight intake and Mid, broken up by two alternating stacks.
 block(-4,3,-28,-25,3.9,'office')
-block(8,13,-25,1.8,7,'warehouse')
-block(-13,-8,-28,-3.5,6.5,'brick')
+# Two continuous spines separate both outer approaches from Mid. The rail wall
+# bends around the orange boost stack, leaving the short exit at x=15.5 open.
+ridge=8.55
+block(8,13,-28.5,1.8,ridge,'warehouse')
+block(13,15,-2,1,ridge,'bulkhead')
+block(13,17,1,1.8,ridge,'bulkhead')
+block(16.4,17,1.8,11.4,ridge,'bulkhead')
+block(-13,-8,-28.5,-3.5,ridge,'brick')
 block(-8,.5,-19.3,-16.4,4.9,'teal')
 block(-1,8,-11,-8,4.6,'rust')
 block(-8,-4,-6.5,-3.5,2.70*U,'crate',True)
@@ -52,7 +59,7 @@ block(-15.7,-13,-14,-10,1.3,'crate')
 block(-28,-23,-13,-9.5,3.4,'office')
 block(-21.5,-17,-8.7,-5.8,2.6*U,'teal',True)
 block(-25.6,-23.1,-4.1,2.7,2.2,'crate')
-block(-18,-13,-2,3.4,6.2,'brick')
+block(-18,-12.9,-3.5,3.4,ridge,'brick')
 block(-26,-19,7.1,10,4.3,'office')
 # Customs house, between the sites. A 9 m ridge separates even elevated positions.
 block(-4.8,5.6,7.7,24.6,9,'tower')
@@ -60,7 +67,7 @@ block(-9.8,-4.8,11.8,16,7,'brick')
 block(5.6,10.5,8.2,13,6.8,'warehouse')
 block(-9,-6.5,2.8,6.8,3.2,'teal')
 block(8.3,11,4,6.2,1.25,'crate')
-block(-16,-13,6.6,11.4,4.2,'brick')
+block(-16,-13,3.4,11.4,ridge,'brick')
 block(9.5,12,17,22.7,4,'office')
 # Site A: a yellow gantry, sunken rail tracks, two climbable freight loads.
 block(22.6,27,13.5,16.4,2.55*U,'rust',True)
@@ -92,14 +99,13 @@ layout=dict(name='Quay',bounds=[W,L],outline=outline,walls=walls,
     sites=[dict(name='A',x=18,z=16),dict(name='B',x=-20,z=18)],bomb=[0,-35.5])
 
 for z1,z2,l,r in bands:
-    box((l+r)/2,-.65,(z1+z2)/2,r-l,.65,z2-z1,'828984')
-    for x in range(-30,31,4):
-        if l<x<r: stripe(x,(z1+z2)/2,.027,z2-z1,'545d5b',.003)
-    for z in range(-40,41,4):
-        if z1<=z<z2: stripe((l+r)/2,z,r-l,.026,'545d5b',.003)
-# Different ground finishes for the bonded warehouse and the loading rails.
-stripe(-19,-7,11,20,'646c69',.006)
-stripe(-19,18,12,12,'727574',.006)
+    box((l+r)/2,-.65,(z1+z2)/2,r-l,.65,z2-z1,'9b9d96',finish='quayside')
+# Covered lanes and drop zones share the same slab joints as the rest of the apron.
+for x,z,w,d,c in [(-19,-7,11,20,'788484'),(-19,18,12,12,'949b98')]:
+    box(x,-.024,z,w,.03,d,c,finish='quayside')
+for x in (-16.5,-21.9,14.5,24.7):
+    for z in (-23,-11,-4,4,12,20):
+        box(x,-.01,z,1.28,.029,.24,'697378',finish='drain')
 for x in (15.2,16.8,22.6,24.2):
     stripe(x,1, .24,47,ink)
     stripe(x,1,.085,47,'c3b598',.014)
@@ -107,7 +113,7 @@ for x in (15.2,16.8,22.6,24.2):
 for site in layout['sites']:
     x,z=site['x'],site['z']
     color=yellow if x>0 else '70f6e9'
-    stripe(x,z,6,6,'74654c' if x>0 else '436269',.017)
+    box(x,-.012,z,6,.029,6,'967c53' if x>0 else '487880',finish='quayside')
     for s in [-1,1]:
         stripe(x+3*s,z,.14,6.1,color,.023)
         stripe(x,z+3*s,6.1,.14,color,.023)
@@ -116,29 +122,38 @@ for site in layout['sites']:
 for x in (-16,6,18):
     for z in range(-30,11,2):
         stripe(x,z,.105,1.14,'d4b475',.021)
-for i in range(540):
-    x,z=seed.uniform(-28,28),seed.uniform(-34,36)
-    if any(l+1<x<r-1 and z1<z<z2 for z1,z2,l,r in bands):
-        stripe(x,z,seed.uniform(.03,.44),seed.uniform(.025,.12),seed.choice(['8b8d84','6a716d','959991']),.008)
+# Solid return at the short bend. Uniform panels meet at the corner with
+# the same endpoints as the collision boxes, without shutters in the passage.
+def bulkhead(x,z,w,d,h):
+    box(x,0,z,w,h,d,'507386',.65,finish='steel')
+    box(x,.015,z,w+.054,.79,d+.054,'898d86',.7,finish='concrete')
+    for y,c,t in [(.69,yellow,.14),(h-.24,ink,.24),(h-.46,'e8a653',.12)]:
+        box(x,y,z,w+.084,t,d+.084,c)
+    if d>3:
+        for i in range(6):
+            box(x,.1,z-d/2+.07+(d-.14)*i/5,w+.13,h-.26,.135,iron)
+    if w>=4:
+        for i in range(4):
+            box(x-w/2+.06+(w-.12)*i/3,.1,z,.13,h-.26,d+.129,iron)
 
 def structure(x,z,w,d,h,kind):
     # Local frontage runs along U. V points out of the wall.
     brick=kind=='brick'
     edge=kind=='edge'
     office=kind in ('office','tower')
-    base=seed.choice(['93948b','909996','a4a798']) if edge else 'a15d44' if brick else '487482' if office else '70898c'
-    box(x,0,z,w,h,d,base,.5)
-    box(x,.03,z,w+.048,.55,d+.048,'4b5757')
+    base=seed.choice(['aaa99b','9caeaa','bcb8a6']) if edge else 'c37956' if brick else '538a99' if office else '879fa4'
+    box(x,0,z,w,h,d,base,.67,finish='brick' if brick else 'concrete' if edge else 'steel')
+    box(x,.03,z,w+.048,.55,d+.048,'5c696e',.5,finish='concrete')
     box(x,h-.21,z,w+.14,.21,d+.14,ink,bottom=True)
     box(x,h-.33,z,w+.10,.08,d+.10,'c98b56' if brick else 'cad0c0')
     for axis in [0,1]:
         span,depth=(w,d) if not axis else (d,w)
         if span<1:continue
         for side in [-1,1]:
-            def f(u,y,length,height,thick,color,offset=0,fade=1):
+            def f(u,y,length,height,thick,color,offset=0,fade=1,finish=None):
                 v=side*(depth/2+offset)
-                if not axis: box(x+u,y,z+v,length,height,thick,color,fade)
-                else: box(x+v,y,z+u,thick,height,length,color,fade)
+                if not axis: box(x+u,y,z+v,length,height,thick,color,fade,finish=finish)
+                else: box(x+v,y,z+u,thick,height,length,color,fade,finish=finish)
             if edge and (abs(x if axis else z)>20 and side*(x if axis else z)>0):continue
             n=max(1,round(span/3.3))
             for i in range(n+1):
@@ -147,9 +162,6 @@ def structure(x,z,w,d,h,kind):
             if kind=='pillar':
                 for y in [.8,1.2,3.8,4.2]:f(0,y,span,.18,.08,yellow)
                 continue
-            if brick:
-                for i in range(1,int(h/.27)):
-                    f(0,i*.27,span,.022,.024,'734b3c')
             for i in range(n):
                 u=span*((i+.5)/n-.5)
                 width=span/n-.43
@@ -158,18 +170,27 @@ def structure(x,z,w,d,h,kind):
                     y=h-1.68
                     f(u,y-.08,width+.14,1.05,.081,ink,.03)
                     for j in range(3):
-                        f(u+width*(j-1)/3,y,width/3-.052,.85,.045,seed.choice(['57737b','405969','263e4a','94ada8']),.07,.56)
+                        f(u+width*(j-1)/3,y,width/3-.052,.85,.045,seed.choice(['86aeba','618da3','4c7386','a8c9c4']),.07,1,'glass')
                     f(u,y+.54,width,.053,.08,ink,.079)
                     f(u,y-.19,width+.30,.13,.24,iron,.04)
                 if (i%3==0 or office) and width>1.35 and h>3.6:
                     f(u,.045,width,2.49,.07,ink,.02)
-                    f(u,.12,width-.2,2.29,.04,'58656a' if x<0 else '806055',.045,.6)
-                    for j in range(13):f(u,.22+j*.17,width-.2,.041,.04,'384b53',.07)
-                    f(u,2.59,width+.28,.1,.28,iron,.06)
-                    f(u,2.72,.74,.094,.09,'ffdc9c',.04)
-                elif not brick and width>1.0:
-                    for j in range(int(width/.33)):
-                        f(u-width/2+.18+.33*j,.84,.05,min(1.93,h-1.4),.035,'646f70')
+                    f(u,.12,width-.2,2.29,.04,'778e99' if x<0 else 'ae7561',.042,.76,'roller')
+                    f(u,.09,width-.07,.09,.1,iron,.082)
+                    f(u,.865,.41,.075,.06,ink,.092)
+                    f(u,.885,.29,.037,.078,'aeb1a9',.099)
+                    f(u,2.49,width+.24,.14,.24,iron,.045)
+                    f(u,2.494,width+.1,.098,.042,'ffc355',.155,1,'hazard')
+                    if edge:
+                        f(u,2.72,.74,.094,.09,'ffdc9c',.04)
+                    else:
+                        px,pz=(x+u,z+side*depth/2) if not axis else (x+side*depth/2,z+u)
+                        for name,col,off in [('shade',ink,.068),('lens','ffe5b0',.114)]:
+                            part(name,px+side*off*axis,2.77,pz+side*off*(1-axis),col,'y' if not axis else 'side')
+                elif not edge and width>1.2 and i%2:
+                    f(u,.94,.90,.56,.088,ink,.044)
+                    for j in range(5):
+                        f(u,1+j*.091,.81,.04,.07,'76919a',.079)
     if not edge and w>3 and d>2 and h>4:
         box(x,h,z,1.86,.68,1.4,iron)
         for i in range(6):box(x,h+.08+.092*i,z,1.61,.043,1.46,ink)
@@ -180,6 +201,7 @@ for x,z,w,d,h,_,base,kind in walls:
         stripe(x,z,w+.44,d+.44,'676d69',.009)
         stripe(x,z,w+.19,d+.19,'444f52',.011)
     if kind in ['rust','teal','crate','gold']: freight(x,z,w,d,h,kind)
+    elif kind=='bulkhead': bulkhead(x,z,w,d,h)
     else: structure(x,z,w,d,h,kind)
 
 # A: a disused gantry spanning the rail heads, with its legs on solid cover.
@@ -199,6 +221,26 @@ canopy(23,8.05,19,2.34,1.18,2.17,'e4972f')
 box(23,8.42,19,2.38,.61,2.21,ink)
 for x in (17.68,18.32):beam((x,9.74,19),(x,8.36,19),.049,ink)
 canopy(18,8.04,19,1.18,.4,.68,yellow)
+# Profiled pulleys and striped trolley fascia around the existing gantry.
+for x in (17.69,18.31,22.52,23.48):
+    part('wheel',x,9.14,18.24,iron,'z')
+    part('wheel',x,9.14,19.50,iron,'z')
+    box(x,9.055,19,.16,.17,1.66,'efae42')
+box(23,8.11,19,2.39,.246,2.203,'ffbe47',finish='hazard')
+for x in (10.72,25):
+    for y in (4.56,6.04,7.52):
+        box(x,y,19,1.41,.21,1.54,'d88b21',bottom=True)
+    for z in (18.31,19.69):
+        beam((x-.48,4.66,z),(x+.43,6.02,z),.115,iron)
+        beam((x+.43,6.1,z),(x-.48,7.54,z),.115,iron)
+# Maintenance handrail and a suspended glazed cab on the rail crane.
+for z in [18.5,19.5]:
+    for y in (10.23,10.67):box(21,y,z,26,.056,.058,'f5c270',bottom=True)
+    for x in range(8,35,2):box(x,9.81,z,.059,.91,.059,iron)
+for x in (22.16,22.72,23.28,23.84):
+    box(x,8.45,19,.49,.5,2.24,'8bb2bd',finish='glass')
+for x in (21.79,24.21):
+    box(x,8.45,19,.03,.5,1.88,'80a6af',finish='glass')
 # B main: a roof of spaced steel ribs, skylights and exposed pipework.
 for z in [-19,-14,-9,-4]:
     # The east truss is bolted to the customs hall. Reinforced cross-beams
@@ -219,12 +261,24 @@ for z in [-19,-14,-9,-4]:
             canopies.append([x,z+2.385,.12,5.13,y+.03,y-.09])
     canopy(-19,8.41,z,2.25,.1,.29,'ffe6a9')
 for x in [-21.6,-21,-16]:
-    canopy(x,8.17,-10,.24,.21,20,'bb673b')
+    part('duct',x,8.275,-10,'db7941','z',20)
+    canopies.append([x,-10,.24,20,8.38,8.17])
+    for z in (-19,-14,-9,-4,-.2):
+        part('flange',x,8.275,z,iron,'z')
 # Warehouse B faces the customs gate. Industrial vent stacks mark it from a distance.
 for x in (-22.7,-21,-19.3):
-    box(x,5.4,23.4,1.1,3.2,1.1,'947369')
-    for y in [6.6,8.27]:box(x,y,23.4,1.18,.19,1.18,white)
+    part('stack',x,5.4,23.4,'b26147')
+    for y in (6.52,7.87,8.76):part('collar',x,y,23.4,white if y<8 else iron)
 canopy(-20,5.36,23.42,7.8,.25,3.8,'466464')
+for x in (-23.6,-21.8,-20,-18.2,-16.4):
+    box(x,5.55,21.69,.059,.82,.059,iron)
+for y in (5.94,6.31):box(-20,y,21.69,7.25,.055,.057,white)
+# Service pipes along the high warehouse fascia.
+for x,z in [(12.78,-14),(-12.78,-23)]:
+    for y in (5.2,5.59):
+        part('duct',x*1.025,y,z,'bd8055' if y>5.5 else 'a6bdc0','z',7.4)
+        for delta in (-3.68,-1.83,0,1.82,3.57):
+            part('flange',x*1.025,y,z+delta,iron,'z')
 # Navigation tower at the split.
 box(.4,9,14.5,6.7,2.37,6,'b0afa3')
 box(.4,9.48,14.5,6.86,1.4,6.17,'2a4856')
@@ -235,21 +289,6 @@ for x,h in [(-1,3),(1,5.3)]:
     box(x,11.6+h,14,.22,.18,.22,'ff6e45')
     for i in [1,2]:box(x,11.5+h-i*.63,14,1.5,.08,.09,'b6bcb0')
 # Sea, distant breakwater, cargo cranes and abandoned port skyline.
-# Worn paint and damp seams collect along the feet of the older structures.
-for x,z,w,d,h,_,base,kind in walls:
-    if kind not in ('brick','rust','warehouse','edge','office'):continue
-    for side in (-1,1):
-        for axis in (0,1):
-            length,depth=(w,d) if axis==0 else (d,w)
-            for i in range(int(length*2.6)):
-                u=seed.uniform(-.47,.47)*length
-                v=(depth/2+.034)*side
-                hue=seed.choice(['5d6548','455640','595745','6a603e','836744'])
-                size=seed.uniform(.045,.42)
-                height=seed.uniform(.04,.27)
-                if kind=='rust':hue=seed.choice(['713624','824737','995438'])
-                if axis==0:box(x+u,.04,z+v,size,height,.012,hue)
-                else:box(x+v,.04,z+u,.012,height,size,hue)
 stripe(0,0,205,210,'417a85',-1.38)
 for s in [-1,1]:
     for i in range(22):
@@ -269,4 +308,4 @@ for x,z in [(38,-11),(-38,16),(-34,-32),(19,47)]:
     box(x+8,5,z,1.2,.57,.6,rust,bottom=True)
 
 if __name__=='__main__':
-    save('Quay',layout)
+    save('Quay',layout,finish_maps())

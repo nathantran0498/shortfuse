@@ -6,7 +6,7 @@
 .careerBanner{
   --pad:clamp(18px,2.2vw,38px);
   grid-template-columns:1.35fr 1fr 1.17fr;
-  background:linear-gradient(109deg,#112935fa 18%,#0b2332dd 46%,#071626fa),url(../assets/textures/quay.webp) center 45%/cover;
+  background:linear-gradient(109deg,#112935fa 18%,#0b2332dd 46%,#071626fa),url(../assets/textures/quay.webp?v=dock3) center 45%/cover;
   padding:var(--pad);border-top:3px solid var(--orange);overflow:hidden
 }
 .careerIdentity,.heroName,.rankLine>div,.careerTabs,.xpText{display:flex;align-items:center}

@@ -67,7 +67,7 @@ import {Recoil} from '../../weapons/recoil.js';
 import {Objective,fusePulse} from './objective.js';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js';
 import {createBarriers} from '../../maps/barriers.js';
-import {createCase,signs} from '../../maps/quay.js';
+import {createCase,dockLighting,signs} from '../../maps/quay.js';
 import {createBombCamera,spectateTarget} from './bomb-camera.js';
 import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from '../../core/movement.js';
 import {createScope,normalFov,scopeFov} from '../../ui/scope.js';
@@ -228,26 +228,14 @@ function setupLights(map) {
 function setupMapSun(map) {
   if(!temple && !bank) world.background=new T.Color(0xb4def2);
   if(!temple && !bank) world.fog=new T.Fog(0xc6e3ec,tdm?30:21,tdm?91:77);
-  world.add(temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63));
+  const sky=temple?new T.HemisphereLight(0xffe6e1,0x8885af,1.42):new T.HemisphereLight(0xf4fcff,0xc5d0ef,1.63);
+  world.add(sky);
   const sun=new T.DirectionalLight(0xffecd2,2.01);
   sun.position.set(-20,32,12);
   if(temple) {
-    sun.position.set(-34,26,43);
-    sun.color.setHex(0xffb273);sun.intensity=2.55;
-  }
-  if(defuse && !temple && !bank) {
-    sun.position.set(-22,34,-18);
-    sun.color.setHex(0xffdcaf);
-    sun.intensity=2.45;
-    world.background=new T.Color(0xb1d6e5);
-    world.fog=new T.Fog(0xcadce1,18,76);
-  }
-  if(bank) {
-    sun.position.set(7,36,-12);
-    sun.intensity=1.55;
-    world.fog=new T.FogExp2(0x566071,.019);
-    world.background=new T.Color(0x212b37);
-  }
+    map.userData.illuminate(sky,sun);
+  } else if(bank) map.userData.illuminate(world,sky,sun);
+  else if(defuse) dockLighting(world,sky,sun);
   sun.castShadow=true;
   const extent=defuse?50:44;
   sun.position.multiplyScalar(1.5);
@@ -1327,7 +1315,7 @@ function frame(now) {
     }
     if(!player.hp) deathCamera(frameTime);
     // Keep a visible impact frame even when several simulation ticks are due.
-    if(lab) architecture.userData.animate(now/1000);
+    if(lab || temple) architecture.userData.animate(now/1000);
     sparks.update(Math.min(frameTime,.09));
     closeSparks.update(Math.min(frameTime,.09));
     const pov=following||player;

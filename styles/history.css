@@ -70,7 +70,7 @@ a.matchCardRow:hover,a.matchCardRow:focus-visible{border-color:var(--tone);backg
 .matchAcs b{color:#ffda8c}
 .matchCardRow time{font-size:.85em;font-weight:650;color:#d2e2e7}
 .matchCardRow time small{margin:4px 0 0;font-size:.9em}
-.emptyMatches{background:linear-gradient(90deg,#091a29f5,#091a2977),url(../assets/textures/quay.webp) center/cover;
+.emptyMatches{background:linear-gradient(90deg,#091a29f5,#091a2977),url(../assets/textures/quay.webp?v=dock3) center/cover;
   border:1px solid var(--line);border-radius:10px;padding:clamp(26px,5vw,74px)}
 .emptyMatches h2{font-size:clamp(26px,2.4vw,40px)}
 .emptyMatches p{margin-bottom:22px}

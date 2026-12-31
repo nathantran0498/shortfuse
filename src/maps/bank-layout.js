@@ -22,6 +22,8 @@ export function bankOccludes(a,b) {
 // The roof follows the same landings and slopes as the floor. The lobby
 // steps up one unit. Keep the padded camera limits separate from the mesh.
 export const bankRoof=(x,z)=>bankGround(x,z)+(z<-25?9:8);
+// Radius and top of each drum, measured from the lobby floor.
+export const chandelier=[[2.6,7.6],[1.96,6.93],[1.32,6.26]];
 export const coffers=[];
 for(const x of [-26,-6,6,26]) for(let z=-20;z<33;z+=6)
   coffers.push([x,bankGround(x,z)+6.8,z,Math.abs(x)>10?13.5:5.8,5.6]);
@@ -34,6 +36,16 @@ const canopies=[
     [x,z,w,d,y+.09,y-.09],[x,z,w-.38,d-.38,y-.065,y-.195]
   ])
 ];
+// Inscribe strips in the round diffusers. Throws can still skim past their
+// curved edges. These finite volumes never enter the pathfinding graph.
+for(const [r,y] of chandelier) {
+  const n=7,step=r/(n+.61);
+  for(let j=-n;j<=n;j++) {
+    const half=Math.sqrt(r*r-((Math.abs(j)+.5)*step)**2);
+    canopies.push([0,-32+j*step,2*half,step,y+.07,y-.72]);
+  }
+}
+canopies.push([0,-32,.38,.38,5.54,5.19]);
 for(const s of [-1,1]) {
   const y=s*storey;
   canopies.push([25.5*s,5.9,5.55,1.68,y+7.915,y+3.965],
@@ -46,14 +58,25 @@ export function bankCeiling(x,z) {
   if(u<9.2 && Math.abs(z+25.55)<.55) return 3.17;
   if(Math.abs(u-25.5)<3.05 && Math.abs(z-5.9)<1.15) return y+3.91;
   if(Math.abs(u-26)<2.85 && Math.abs(z-25.5)<1.36) return y+staffLintel;
-  return y+6.35;
+  let top=y+6.35;
+  if(z< -28) {
+    const r=Math.hypot(x,z+32);
+    if(r<2.17) top=6.16;
+    if(r<1.55) top=5.49;
+    if(r<.43) top=5.15;
+  }
+  // The last few steps of a flight rise towards a horizontal ceiling panel.
+  if(u>19 && z> -12 && z<1)
+    for(const [cx,cy,cz,w,d] of coffers)
+      if(Math.abs(x-cx)<w/2+.15 && Math.abs(z-cz)<d/2+.15) top=Math.min(top,cy-.24);
+  return top;
 }
 
 export function bankLayout() {
   const walls=[];
   // Heights in the collision graph are absolute. The final field records
   // the prop, allowing each perch to use its own silhouette and material.
-  const wall=(x,z,w,d)=>walls.push([x,z,w,d,12,'wall',-5]);
+  const wall=(x,z,w,d)=>walls.push([x,z,w,d,13,'wall',-5]);
   function item(kind,x,z,w,d,h,land=false) {
     const base=bankGround(x,z);
     walls.push([x,z,w,d,base+h,land?'perch':kind,base,kind]);

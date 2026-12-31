@@ -15,41 +15,121 @@ function panel(width,height,pixels=512) {
   return {mesh,map,ctx:canvas.getContext('2d')};
 }
 
-export function signs(world,layout) {
-  function label(text,x,y,z,w,h,color,angle=Math.PI,floor=false) {
-    const {mesh,ctx}=panel(w,h);
-    const {width,height}=ctx.canvas;
-    if(!floor) {
-      ctx.fillStyle='#102632';
-      ctx.fillRect(0,0,width,height);
-      ctx.fillStyle=color;
-      ctx.fillRect(0,height*.91,width,height*.09);
+// Keep the horizon in the scene background so remote cameras and vision effects
+// can replace it. A wrapped cloud layer avoids a seam when looking down Main.
+function dockSky() {
+  const canvas=document.createElement('canvas');
+  canvas.width=1024;canvas.height=512;
+  const ctx=canvas.getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,269);
+  gradient.addColorStop(0,'#3976a3');
+  gradient.addColorStop(.53,'#6aaed4');
+  gradient.addColorStop(.93,'#d0e0e5');
+  gradient.addColorStop(1,'#c6d7df');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
+  let seed=701;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<21;i++) {
+    const x=random()*1024,y=124+random()*116,r=14+random()*41;
+    for(let j=0;j<15;j++) {
+      const u=x+(random()-.5)*r*2.1,v=y-r*random()*.32;
+      const scale=r*(.09+random()*.39);
+      ctx.fillStyle='rgba(255,250,237,.095)';
+      for(const wrap of [-1024,0,1024]) {
+        ctx.beginPath();ctx.ellipse(u+wrap,v,scale*1.36,scale*.46,0,0,2*Math.PI);ctx.fill();
+      }
     }
-    ctx.textAlign='center';
-    ctx.fillStyle=color;
-    ctx.font='800 '+height*(floor?.98:.78)+'px "Be Vietnam", sans-serif';
-    ctx.fillText(text,width/2,height*.76,width*.92);
+  }
+  const sky=new T.CanvasTexture(canvas);
+  sky.colorSpace=T.SRGBColorSpace;
+  sky.mapping=T.EquirectangularReflectionMapping;
+  return sky;
+}
+
+export function dockLighting(world,sky,sun) {
+  world.background=dockSky();
+  world.fog=new T.Fog(0xcbdce3,23,83);
+  sky.color.setHex(0xe5f4ff);sky.groundColor.setHex(0xd4d2c8);sky.intensity=1.92;
+  sun.position.set(-26,32,-14);
+  sun.color.setHex(0xffdfb6);sun.intensity=2.62;
+  // The two inner light bars under the customs canopy soften the transition
+  // from daylight. Their falloff stays inside the warehouse.
+  for(const z of [-14,-4]) {
+    const light=new T.PointLight(0xffebce,24,9.6,1.6);
+    light.position.set(-19,8.08,z);
+    world.add(light);
+  }
+}
+
+export function signs(world,layout) {
+  const a='#ffcb5a',b='#76f5df',cream='#fff1cf',ink='#0e2631';
+  function plate(x,y,z,w,h,angle,paint,floor=false) {
+    const {mesh,ctx,map}=panel(w,h,w>6?1024:512);
+    map.anisotropy=4;
+    const {width,height}=ctx.canvas;
+    // Work in units of panel height, so the bolts and insets stay round.
+    ctx.scale(height/100,height/100);
+    const span=width*100/height;
+    const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+    function text(value,x,y,size,color,max) {
+      ctx.font='800 '+size+'px "Be Vietnam", sans-serif';
+      ctx.textAlign='center';ctx.fillStyle=color;
+      ctx.fillText(value,x,y,max);
+    }
+    if(!floor) {
+      rect(0,0,span,100,'#132127');
+      rect(1,1,span-2,96,'#87969a');
+      rect(2,2,span-4,93,ink);
+      for(const x of [6,span-6]) for(const y of [7,91]) {
+        ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fillStyle='#b5bbb7';ctx.fill();
+      }
+      mesh.material.transparent=false;
+    }
+    paint(span,rect,text);
     mesh.rotation.y=angle;
     if(floor) mesh.rotateX(-Math.PI/2);
     mesh.position.set(x,y,z);
     world.add(mesh);
   }
-  const a='#ffca56',b='#73f7e4';
-  // World +X is left when approaching the sites from the freight entrance.
-  label('← A    MID ↑    B →',-.5,3.12,-28.18,6.5,1.02,a);
-  label('← B      QUAI  07      A →',-1.1,3.28,33.18,10.1,1.13,b,0);
-  label('← A    07    B →',.45,4.3,7.51,8.1,1.74,'#ffe4bc');
-  label('← A       B →',.5,3.28,-1.58,4.5,.87,'#f2e8c9');
-  label('A   /   RAIL',17,4.06,-21.67,5.1,1.16,a);
-  label('B   /   DOUANE',-20.5,3.38,-20.19,5.85,1.12,b);
-  label('A',19.45,3.62,5.82,2.01,2.07,a);
-  label('B',-22.55,3.34,6.91,1.71,1.75,b);
-  label('A    01',18.65,2.5,20.52,5.1,1.66,a);
-  label('B    02',-20.3,3.33,22.12,5.8,1.77,b);
-  label('A   ↑',18.65,2.38,23.63,4.6,1.37,a,0);
-  label('B   ↑',-20.3,3.33,25.03,5.3,1.7,b,0);
+  function route(x,y,z,w,h,title,back=false) {
+    plate(x,y,z,w,h,back?0:Math.PI,(s,rect,text)=>{
+      const n=s*.24;
+      for(const [i,c,label] of [[0,back?b:a,back?'← B':'← A'],[s-n,back?a:b,back?'A →':'B →']]) {
+        rect(i+11,10,n-22,78,c);text(label,i+n/2,68,54,ink,n-34);
+      }
+      if(title) text(title,s/2,69,51,cream,s-2*n-14);
+    });
+  }
+  function bay(id,caption,x,y,z,w,h,angle=Math.PI) {
+    const c=id==='A'?a:b;
+    plate(x,y,z,w,h,angle,(s,rect,text)=>{
+      const size=caption?81:s-22;
+      rect(11,10,size,78,c);
+      text(id,11+size/2,76,74,ink,size-12);
+      if(!caption) return;
+      const centre=(s+size+11)/2,span=s-size-45;
+      text(caption,centre,64,51,cream,span);
+      rect(centre-span/2,75,span,4,c);
+    });
+  }
+  route(-.5,3.2,-28.18,6.5,1.02,'MID ↑');
+  route(-1.1,3.28,33.18,10.1,1.13,'QUAI   07',true);
+  route(.45,4.3,7.51,8.1,1.74,'QUAI 07');
+  route(.5,3.28,-1.58,4.5,.87,'MID');
+  bay('A','RAIL',17,4.06,-21.67,5.1,1.16);
+  bay('B','DOUANE',-20.5,3.47,-20.19,5.85,1.12);
+  bay('A','',19.45,3.62,5.82,2.01,2.07);
+  bay('B','',-22.55,3.34,6.91,1.71,1.75);
+  bay('A','01   /   RAIL',18.65,2.48,20.52,5.1,1.66);
+  bay('B','02   /   DOUANE',-20.3,3.6,22.12,5.8,1.59);
+  bay('A','RAIL  ↑',18.65,2.38,23.63,4.6,1.37,0);
+  bay('B','DOUANE  ↑',-20.3,3.6,25.18,5.3,1.59,0);
+  bay('A','←  RAIL',17.13,3.36,3.77,3.94,1.06,Math.PI/2);
+  bay('B','DOUANE  →',-18.14,3.78,-.05,4.43,1.12,-Math.PI/2);
+  bay('B','02  →',-16.14,3.67,5.35,3.56,1.05,-Math.PI/2);
   for(const {name,x,z} of layout.sites)
-    label(name,x,.047,z,3.64,3.64,name==='A'?a:b,Math.PI,true);
+    plate(x,.047,z,3.64,3.64,Math.PI,(s,rect,text)=>{
+      text(name,s/2,83,100,name==='A'?a:b,s*.86);
+    },true);
 }
 
 export function createCase(world,asset,o,player,arena) {

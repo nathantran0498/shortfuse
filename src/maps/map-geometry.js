@@ -32,6 +32,7 @@ export function batch(scene,material,solid=true,shade=true) {
     if(!solid) mesh.raycast=()=>{};
     mesh.userData.unlit=!shade;
     scene.add(mesh);
+    return mesh;
   }
   return {shape,quad,finish};
 }
