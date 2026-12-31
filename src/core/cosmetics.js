@@ -2,7 +2,10 @@ import {giftLook,hasGift} from './outbreak-gifts.js';
 
 // Only the Worker grants ownership. The browser sends the selected ID.
 export const catalog={
-  avatar:{shortfuse:{name:'Shortfuse',image:'shortfuse.png'},outbreak:giftLook.avatar},
+  avatar:{
+    shortfuse:{name:'Shortfuse',image:'shortfuse.png',banner:'assets/textures/player-cards/shortfuse.webp'},
+    outbreak:{...giftLook.avatar,banner:'assets/textures/player-cards/the-hive.webp'}
+  },
   frame:{outbreak:giftLook.frame}
 };
 export const starterLook=()=>({avatar:'shortfuse',frame:null,owned:{avatar:['shortfuse'],frame:[]}});

@@ -93,6 +93,16 @@
 #cosmeticChoices button{font-size:14px;border:1px solid #6a8a9b;background:#102733;padding:16px 10px;border-radius:8px}
 #cosmeticChoices button[aria-pressed=true]{border-color:#77e4d4}
 #cosmeticChoices button:hover{border-color:var(--accent)}
+#cosmeticChoices button:has(.cosmeticBanner){
+  position:relative;isolation:isolate;overflow:hidden;justify-self:center;
+  width:min(100%,188px);padding:0 5px 16px;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;aspect-ratio:1/2;background:#061321
+}
+#cosmeticChoices .cosmeticBanner{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;
+  mask-image:linear-gradient(black 51%,transparent 84%)
+}
+#cosmeticChoices .cosmeticBanner+.avatarSample{width:34%;border-radius:50%;border:1px solid #dbebf394;margin:0 0 9px}
 #cosmeticChoices small{display:block;color:#81eada;margin-top:6px}
 .avatarSample{display:block;width:min(90%,105px);margin:0 auto 13px}
 #cosmeticNote{min-height:0;margin:14px 0 0;text-align:center}

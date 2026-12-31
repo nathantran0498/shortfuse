@@ -36,10 +36,12 @@ const sigils=[
   'M32 33 44 42 50 26 56 42 68 33 61 52 39 52ZM40 55H60L50 62Z'
 ];
 
-export function crest(points) {
+export function crest(points,{iconOnly=false}={}) {
   const {index:i,label,rr}=division(points);
   const title=i<0?label:label+' · '+rr+' RR';
-  const svg='<svg class="rankCrest" viewBox="0 0 100 100" role="img" aria-label="'+title+'"><title>'+title+'</title>';
+  const alt=iconOnly?'Huy hiệu xếp hạng':title;
+  const svg=`<svg class="rankCrest" viewBox="0 0 100 100" role="img" aria-label="${alt}">`+
+    (iconOnly?'':'<title>'+title+'</title>');
   if(i<0) return svg+'<path fill="#142532" stroke="#b5c4ce" stroke-width="4" d="M50 8 85 27 78 65 50 92 22 65 15 27Z"/><path fill="#88abb8" stroke="none" d="M16 36 3 27 10 49 19 55ZM84 36 97 27 90 49 81 55ZM28 62 50 77 72 62 50 85Z"/><path fill="none" stroke="#f0fafc" stroke-width="8" d="M39 38a11 11 0 1 1 16 10l-5 4v2m0 9v1"/></svg>';
   const [edge,mid,dark,core]=metals[i].map(c=>'#'+c);
   const half=right=>`<g transform="${right?'translate(100 0) scale(-1 1)':'translate(0 0)'}">

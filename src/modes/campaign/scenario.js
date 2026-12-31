@@ -25,6 +25,7 @@ import {campaignName} from '../../core/game-labels.js';
 import {actionCode} from '../../core/controls.js';
 import {createSettings} from '../../ui/settings.js';
 import {chooseRoster} from '../../ui/draft.js';
+import {enterParty} from '../../ui/party.js';
 import {savedName} from '../../ui/profile.js';
 import {createComms} from '../../ui/comms.js';
 import {teamBanter} from './scenario-voices.js';
@@ -108,6 +109,12 @@ async function loadEnemy(id){
   assets[id]=a;
 }
 export async function deploy({entry,difficulty,requested,singleStage=false,checkpoint=null}){
+  const size=4;
+  if(!checkpoint)await enterParty({
+    size,mode:'outbreak',title:'OUTBREAK',format:difficulty.name,art:'outbreak/'+difficulty.id,
+    detail:entry.id>1?'Chơi thử · '+entry.name:'Chiến dịch · 4 màn',
+    back:outbreakURL(requested),backLabel:'Đổi độ khó'
+  });
   const selection=createWeaponAudio(null,camera);
   let draft;
   try{
@@ -116,7 +123,7 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     $('levelName').textContent=difficulty.name;
     $('failure').querySelector('a').href=location.href;
     const pick=chooseRoster(savedName(),false,false,selection,{
-      size:4,mode:'OUTBREAK · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
+      size,mode:'OUTBREAK · '+difficulty.name+' · Stage 0'+entry.id,description:scenarioDescription,
       back:singleStage?'index.html':outbreakURL(requested)
     },checkpoint);
     const nav=document.querySelector('#draft .pickMap');

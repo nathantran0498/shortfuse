@@ -25,11 +25,19 @@ export function mountPortrait(root,look=starterLook()){
     const choices=el('cosmeticChoices'),note=el('cosmeticNote');
     choices.replaceChildren();
     const owned=look.owned[kind].filter(id=>Object.hasOwn(catalog[kind],id));
-    note.textContent=owned.length?'':'Bạn chưa sở hữu khung avatar nào.';
+    note.textContent=avatar?'Thẻ trong tổ đội sẽ đổi theo avatar bạn chọn.':
+      owned.length?'':'Bạn chưa sở hữu khung avatar nào.';
     if(!avatar)owned.unshift(null);
     for(const id of owned){
       const button=document.createElement('button');
       button.type='button';
+      if(avatar){
+        const banner=new Image();
+        banner.className='cosmeticBanner';
+        banner.src=catalog.avatar[id].banner;
+        banner.alt='';
+        button.append(banner);
+      }
       const icon=document.createElement('span');
       icon.className='avatarSample';
       icon.append(art('avatar',avatar?id:look.avatar));

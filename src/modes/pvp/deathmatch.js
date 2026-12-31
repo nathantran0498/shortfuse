@@ -47,6 +47,7 @@ import {casting,remoteView} from '../../agents/casting.js';
 import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from '../../agents/agents.js';
 import {prepareDefense} from '../../bots/tactics.js';
 import {chooseRoster,teamSize} from '../../ui/draft.js';
+import {enterParty,pvpParty} from '../../ui/party.js';
 import {dress,sleeves} from '../../agents/uniforms.js';
 import {audibility} from '../../audio/acoustics.js';
 import {createRadar} from '../../ui/radar.js';
@@ -120,6 +121,11 @@ let portHud,showScoreStrip;
 const size=teamSize(defuse);
 const params=new URLSearchParams(location.search);
 const competitive=defuse && params.get('mode')==='ranked';
+const solo=defuse && !competitive && location.hash==='#solo';
+if(!solo&&!reconnect){
+  $('#menu').open=false;
+  await enterParty(pvpParty(defuse,competitive,params.get('map'),size));
+}
 if(competitive) document.body.dataset.ranked='';
 const mapKey=reconnect?.map??(competitive?blindMap():defuse && params.get('map'));
 const temple=mapKey==='temple',bank=mapKey==='bank',lab=mapKey==='lab';
@@ -141,9 +147,7 @@ const announcer=createAnnouncer($('#hud'),audio,voices.onAnnouncement);
 const feed=createKillFeed($('#feed'),player);
 const board=createBoard(player,roster,!!tdm);
 const report=createCombatReport(player,$('#hud'));
-let order,objective,caseView,match,barriers,solo=false,clickToAim=false;
-
-solo=defuse && !competitive && location.hash==='#solo';
+let order,objective,caseView,match,barriers,clickToAim=false;
 const tasks=solo?null:trackMissions(notify,!!uid);
 if(!solo && uid)player.runId=reconnect?.id??crypto.randomUUID();
 let registered=!!reconnect,portTimer=0,portDirty=false;
