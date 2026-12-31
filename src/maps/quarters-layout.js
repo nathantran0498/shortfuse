@@ -61,7 +61,7 @@ function covers() {
   return joined;
 }
 function lanes(){
-  const link=paths.flank.slice(1);
+  const flank=[...paths.teaB,...paths.bs.slice(0,3),...paths.flank];
   const posts=[
     [8.8,26.1,8,33,8,30,5.2,27.3],
     [60,25.4,60.7,33,60.7,30,62.1,28.4],
@@ -72,13 +72,13 @@ function lanes(){
   const doors=posts.map(([u,v,w,y,e,f,c,d])=>[...worldPoint([w,y]),...worldPoint([e,f]),...worldPoint([u,v]),...worldPoint([c,d])]);
   const routes={
     A:path([[13,71],...paths.am.slice(0,-1)]),B:path([[54.7,71],...paths.bm.slice(0,-1)]),
-    short:{A:path([[13,71],[13,65],...paths.linka,...paths.as.slice(6,-1)]),
-      B:path([[54.7,71],[54.7,65],...paths.linkb.slice().reverse(),...paths.bs.slice(6,-1)])},
-    mid:path([[33,71],...paths.bs.slice(0,5)]),
-    links:{A:path(paths.as.slice(5,-1)),B:path(paths.bs.slice(5,-1))},
+    short:{A:path([[13,71],[13,65],...paths.linka,...paths.as.slice(0,-1)]),
+      B:path([[54.7,71],[54.7,65],...paths.linkb,...paths.bs.slice(0,-1)])},
+    mid:path(paths.mid),
+    links:{A:path([...paths.teaA,...paths.as.slice(0,-1)]),B:path([...paths.teaB,...paths.bs.slice(0,-1)])},
     rear:{
-      A:path([...paths.bs.slice(5,9),...link,...paths.rot.slice(2,6).reverse(),[12.3,16.5]]),
-      B:path([...paths.bs.slice(5,9),...link,...paths.rot.slice(6,8),[53.4,8.3],[53.4,19.8]])
+      A:path([...flank,...paths.rot.slice(2,6).reverse(),[12.3,16.5]]),
+      B:path([...flank,...paths.rot.slice(6,8),[53.4,8.3],[53.4,19.8]])
     },
     posts:doors.map(([a,b,,,x,z])=>[x,z,a,b])
   };
@@ -103,12 +103,12 @@ export const streetTrees=[
   [-23.64,-8.25, -1.32,1.42,.91],
   [4.47,-26.73, -1.85,-1.65,1.12],
   [-10.73,36.03, 1.88,-1.5,.96],
-  [-4.7,-14.62, 1.82,.3,.86]
+  [-9.92,-13.36, -.28,.56,.86]
 ];
 export function quartersLayout(){
   const walls=partition(streets,true).map(r=>[...at(...r),8.8,'wall']);
   cover.forEach(([a,b,c,d,tall],i)=>{
-    const h=tall?2.62:[7,10,13,15,16,20,24,25].includes(i)?1.03:1.51;
+    const h=tall?2.62:[7,10,13,15,16,20,24,25,26].includes(i)?1.03:1.51;
     walls.push([...at(a,b,c,d),h,'perch',0,i]);
   });
   // Central face of the loading platform. The adjacent flights are nav floor.

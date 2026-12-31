@@ -8,6 +8,7 @@ import {roseDevice} from '../agents/amore/amore-gear.js';
 import {warpFlight} from '../agents/suture/suture-flight.js';
 import {warpOrb,riftLights} from '../agents/suture/suture-light.js';
 import {alloyBreak} from './alloy-view.js';
+import {ultimateWarnings} from '../ui/ultimate-warnings.js';
 import {laserEffect,laserWarning} from './laser-view.js';
 import {laserHands,laserGun} from '../agents/scout/scout-gear.js';
 import {sphericalBlast,circuitIndicator} from './blast-view.js';
@@ -501,6 +502,7 @@ export function createDevice(o,createEcho,ground) {
       const pod=gadget('echo',c);g.add(pod);pod.position.y=.055;
       const ring=circle(g,.32,violet);
       let clone;
+      g.userData.dispose=()=>clone?.dispose?.();
       g.userData.animate=dt=>{
         pod.visible=ring.visible=!o.active;
         if(!o.active) {ring.scale.setScalar(.12+o.age*.22);return;}
@@ -543,32 +545,11 @@ export function placementProjector(world,ground,color=0x13ffca) {
   return placementView(world,kind=>gadget(kind,ice),color,ground);
 }
 
-export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
+// Rehearsals and matches share the same world-space devices and impacts.
+// The gallery has no match HUD, combat prompts or ability inventory.
+export function skillVisuals(world,player,arena,{createEcho,depthSmoke=false,hud,zones}={}) {
   let insideStatic=false;
-  const hud=document.getElementById('hud');
-  const warnLaser=laserWarning(hud);
-  hud.insertAdjacentHTML('beforeend',`
-    <div id="abilityStack">
-      <div id="status"></div><div id="zones"></div><div id="kit" hidden></div>
-    </div>
-    <div id="debuffEdges"></div><div id="glare"></div>
-    <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
-  const el=id=>document.getElementById(id),tab=el('tablet');
-  el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
-  let map;
-  function changeArena(nextLayout,nextArena) {
-    arena=nextArena;
-    map=tacticalMap(tab.querySelector('canvas'),nextLayout,player,roster,hands,viewCamera,arena);
-  }
-  changeArena(layout,arena);
-  const faces=faceEffects(world),bodies=bodyEffects(world);
-  const updateBar=abilityBar(el('kit'));
-  const warning=warningIcon();
-  const updateEffects=effectBar(el('effects'));
-  const project=placementProjector(world,arena.ground);
-  const projectNear=placementProjector(world,arena.ground,0xd5baff);
-  const devices=new Map(),effects=[],showFeed=cameraOverlay(hud);
-  const ice='#8bf6ec';
+  const devices=new Map(),effects=[];
   function effect(kind,o,r) {
     if(kind==='depart'||kind==='arrive') {
       const g=refraction(o,kind==='arrive');
@@ -578,7 +559,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     if(kind==='alloyBreak') {
       const g=alloyBreak(o);
       world.add(g);effects.push({g,age:0,sparks:[]});
-      if(o===player && o.hp) hud.animate([
+      if(hud && o===player && o.hp) hud.animate([
         {boxShadow:'inset 0 0 65px #95dfff80'},
         {boxShadow:'inset 0 0 28px #ffcb7680',offset:.16},
         {boxShadow:'inset 0 0 0 transparent'}
@@ -657,17 +638,13 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     world.add(g);effects.push({g,age:0,shock,beam,flare,sparks});
   }
   function clear() {
-    project();
-    projectNear();
     for(const g of devices.values()) {world.remove(g);g.userData.dispose?.();}
     devices.clear();
     for(const e of effects) {world.remove(e.g);e.g.userData.dispose?.();}
     effects.length=0;
-    showFeed(null);warnLaser([],null);
   }
-  function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
+  function update(skills,pov,camera,dt,remote,buying=false,zonesActive=true) {
     insideStatic=false;
-    warnLaser(skills.objects,pov);
     for(const [o,g] of devices) if(!skills.objects.has(o)||o.flying!==g.userData.flying||o.kind!==g.userData.kind) {
       devices.delete(o);
       if(zonesActive && (o.kind==='warp' && o.traveled>=o.length || o.expired && g.userData.sample)) {
@@ -680,7 +657,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       if(!devices.has(o)) {
         const g=createDevice(o,createEcho,arena.ground);
         g.userData.flying=o.flying;g.userData.kind=o.kind;
-        if(isZone(o)) attachZone(g,o,el('zones'));
+        if(isZone(o)) attachZone(g,o,zones);
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();
         world.add(g);devices.set(o,g);
       }
@@ -743,6 +720,44 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
       }
       if(t>=1) {world.remove(e.g);e.g.userData.dispose?.();effects.splice(i,1);}
     }
+  }
+  return {update,effect,clear,devices,setArena(next){arena=next;},get insideStatic(){return insideStatic;}};
+}
+
+export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
+  const hud=document.getElementById('hud');
+  const warnLaser=laserWarning(hud);
+  hud.insertAdjacentHTML('beforeend',`
+    <div id="abilityStack">
+      <div id="status"></div><div id="zones"></div><div id="ultWarnings" hidden></div><div id="kit" hidden></div>
+    </div>
+    <div id="debuffEdges"></div><div id="glare"></div>
+    <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
+  const el=id=>document.getElementById(id),tab=el('tablet');
+  el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
+  const visuals=skillVisuals(world,player,arena,{createEcho,depthSmoke,hud,zones:el('zones')});
+  let map;
+  function changeArena(nextLayout,nextArena) {
+    arena=nextArena;visuals.setArena(arena);
+    map=tacticalMap(tab.querySelector('canvas'),nextLayout,player,roster,hands,viewCamera,arena);
+  }
+  changeArena(layout,arena);
+  const faces=faceEffects(world),bodies=bodyEffects(world);
+  const updateBar=abilityBar(el('kit'));
+  const warnUlt=ultimateWarnings(el('ultWarnings'));
+  const warning=warningIcon();
+  const updateEffects=effectBar(el('effects'));
+  const project=placementProjector(world,arena.ground);
+  const projectNear=placementProjector(world,arena.ground,0xd5baff);
+  const showFeed=cameraOverlay(hud);
+  function clear() {
+    project();projectNear();visuals.clear();
+    showFeed(null);warnLaser([],null);warnUlt(null,null);
+  }
+  function update(skills,pov,camera,dt,active,remote,buying,zonesActive=true) {
+    warnLaser(skills.objects,pov);
+    warnUlt(zonesActive && !buying?skills:null,pov);
+    visuals.update(skills,pov,camera,dt,remote,buying,zonesActive);
     for(const p of roster) {
       p.kit.lockWarning=zonesActive?lockWarning(skills.objects,p):0;
       if(!p.lockIcon) {p.lockIcon=warning.clone();world.add(p.lockIcon);}
@@ -791,7 +806,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     return preview?.kind?preview:null;
   }
   function markUtilities(outlines,eye) {
-    for(const [o,g] of devices) outlines.addUtility(o,g,eye);
+    for(const [o,g] of visuals.devices) outlines.addUtility(o,g,eye);
   }
-  return {update,effect,clear,markUtilities,get insideStatic(){return insideStatic;},changeArena,get cursor(){return map.cursor;},get beginMap(){return map.begin;}};
+  return {update,effect:visuals.effect,clear,markUtilities,get insideStatic(){return visuals.insideStatic;},changeArena,get cursor(){return map.cursor;},get beginMap(){return map.begin;}};
 }

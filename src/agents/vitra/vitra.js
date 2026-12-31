@@ -25,6 +25,12 @@ export function fieldContact(o,p,effect,inside) {
   return applied;
 }
 
+// Distance to the nearest point on the target's vertical hit segment.
+export function opticalDistance(center,y,p) {
+  const bottom=feet(p);
+  return Math.hypot(distance(center,p),Math.max(0,bottom-y,y-bottom-1.86+.44*p.duck));
+}
+
 export function opticsKit({onAbility,arena,blasts,roster,remove,pings,onPing,fx,sound}) {
   function recall(p,o) {
     // A new fortification can occupy a previously clear return point.
@@ -40,8 +46,7 @@ export function opticsKit({onAbility,arena,blasts,roster,remove,pings,onPing,fx,
     for(const q of roster) {
       if(!q.hp || q.team===wave.owner.team || wave.hit.has(q)) continue;
       const y=feet(q);
-      const dy=Math.max(0,y-wave.y,wave.y-y-1.86+.44*q.duck);
-      if(Math.hypot(distance(wave,q),dy)>radius+1e-8) continue;
+      if(opticalDistance(wave,wave.y,q)>radius+1e-8) continue;
       wave.hit.add(q);onAbility?.('beam',wave,q);onAbility?.('detect',wave,q);
       if(!reflected(q,'weak')) q.kit.weak=duration.weak;
       const ping={x:q.x,y,z:q.z,team:wave.owner.team,slot:q.slot,life:1};
@@ -66,7 +71,7 @@ export function opticsKit({onAbility,arena,blasts,roster,remove,pings,onPing,fx,
     p.kit.channel=0;
     const wave={kind:'optic',owner:p,x:p.x,y:feet(p)+.95,z:p.z,radius:optics.range*metre,
       age:Math.max(0,o.age-duration.channel),sweep:optics.sweep,duration:optics.sweep+optics.fade,hit:new Set()};
-    blasts.add(wave);sweep(wave,wave.age);fx('burst',wave,wave.radius);sound('surge',wave);remove(o);
+    blasts.add(wave);sweep(wave,wave.age);fx('burst',wave,wave.radius);sound('opticBurst',wave);remove(o);
   }
   return {recall,advance,update};
 }

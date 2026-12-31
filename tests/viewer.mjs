@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import * as module from 'node:module';
 import {voiceLibrary,createAbilityVoices} from '../src/audio/ability-voices.js';
 import {openingOptions} from '../src/audio/round-voices.js';
-import {heroes,keys} from '../src/agents/agents.js';
+import {agents,heroes,keys} from '../src/agents/agents.js';
 
 test('The gallery lists each active voice take exactly once, including both ultimate calls',()=>{
   const all=[],speakers=heroes;
@@ -33,9 +33,19 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
     globalThis.self=globalThis;
     globalThis.createImageBitmap=async()=>({width:1,height:1});
     t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
-    const {Scene}=await import('three');
+    const {Scene,Vector3,Group,PerspectiveCamera}=await import('three');
+    const {skillIntro}=await import('../src/ui/viewer/skill-intro.js');
+    const {wardenTake}=await import('../src/agents/warden/warden-motion.js');
+    const {wardenStage}=await import('../src/ui/viewer/warden-stage.js');
+    const {cloneRig}=await import('../src/agents/scout.js');
+    const camera=new PerspectiveCamera(36,1,.015,120);
+    const focus=new Vector3(0,.92,-.1);
+    // Exercise the same sprite and status paths as the browser.
+    const context=new Proxy({},{get:(target,name)=>target[name]??(()=>context)});
+    globalThis.document={createElement:()=>({getContext:()=>context})};
+    t.after(()=>{delete globalThis.document;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {skillStage,rehearsal}=await import('../src/ui/viewer/viewer-motion.js');
+    const {skillStage,rehearsal,studioEcho}=await import('../src/ui/viewer/viewer-motion.js');
     const {dress,sleeves}=await import('../src/agents/uniforms.js');
     const {showMythHands}=await import('../src/modes/pvp/case-motion.js');
     const loader=new GLTFLoader();
@@ -43,34 +53,62 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
       const b=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
       return loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
     };
-    const body=(await load('WeaponDriver')).scene,grip=await load('Hands'),hands=grip.scene;
+    const driver=await load('WeaponDriver'),body=cloneRig(driver.scene),grip=await load('Hands'),hands=grip.scene;
     const {armModel}=await import('../src/core/game-assets.js');
-    const scene=new Scene();
-    scene.add(body,hands);
-    const studio=skillStage(scene,body,hands,grip.animations);
+    const scene=new Scene(),lift=new Group();
+    lift.add(body);scene.add(lift,hands);
+    let outfit;
+    const studio=skillStage(scene,body,hands,grip.animations,o=>studioEcho(driver,outfit,o));
+    const baseline=scene.children.length;
     for(const hero of heroes) {
-      dress(body,await load(hero),hero);
+      outfit=await load(hero);
+      dress(body,outfit,hero);
       const arms=armModel(hero)?await load(armModel(hero)):null;
       sleeves(hands,hero,arms);
       if(hero==='Speare') studio.setDashArms(arms);
       for(const key of keys) for(const first of [true,false]) {
         const id=hero+'_'+key;
-        const hold=rehearsal(hero,key,false);
-        if(hold.gesture) {
-          for(let i=0;i<80;i++) assert(!hold.advance(.05));
-          assert(!hold.gesture.spent && !hold.finished);
+        const info=skillIntro(hero,key);
+        assert.equal(info.name,agents[hero][key].name);
+        assert.match(info.text,/\d/);
+        if(id==='Vitra_X')assert.match(info.text,/12,5 m/);
+        assert(!info.text.includes('undefined'));
+        lift.position.set(0,0,0);lift.quaternion.identity();
+        body.visible=!first;hands.visible=first;body.userData.deform.reset();
+        if(hero==='Warden') {
+          for(const perform of [false,true]) {
+            const take=wardenTake(key,perform),stage=wardenStage(scene,body,hands,first,take);
+            for(let i=0;i<340 && !take.advance(.04);i++)stage.update(.04);
+            stage.dispose();
+            assert.equal(scene.children.length,baseline);
+          }
+          continue;
         }
+        const hold=rehearsal(hero,key,false);
+        for(let i=0;i<80;i++) assert(!hold.advance(.05));
+        studio.show(hold,hero,first,.05);
+        assert(!hold.gesture?.spent && !hold.finished && hold.time<0);
+        assert.deepEqual(hold.sounds,[]);
+        studio.clear();
         const act=rehearsal(hero,key,true);
         body.visible=!first;hands.visible=first;body.userData.deform.reset();
         let loop=false;
-        for(let i=0;i<(act.kind==='armor'?175:145);i++) {
+        // Miro's countdown alone takes 10 seconds before the impact.
+        for(let i=0;i<350;i++) {
           if(act.advance(.04)) {loop=true;break;}
-          studio.show(act,hero,first,.04);
+          studio.show(act,hero,first,.04,lift);
+          if(first && (act.kind==='drone'||act.kind==='camera') && i===65) {
+            assert(body.visible && !hands.visible);
+          }
+          camera.position.set(2,1,-3);
+          camera.lookAt(focus);
+          if(!first) studio.follow(camera,focus);
+          studio.draw(camera,.04);
+          assert(camera.position.toArray().every(Number.isFinite),id);
           if(act.kind==='warp' && act.gesture.spent) {
             const flight=scene.getObjectByName('WarpFlight');
-            assert(flight);
-            if(i===33) assert(flight.visible && flight.getObjectByName('WarpTrail').visible);
-            if(i===44) assert(!flight.visible);
+            if(i===33) assert(flight?.visible && flight.getObjectByName('WarpTrail').visible);
+            if(i===44) assert(!flight?.visible);
           }
           if(hero==='Speare' && key==='E' && first && i===2) {
             const gloves=[];
@@ -112,8 +150,13 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
             }
           }
         }
-        assert(loop && act.finished,id);
+        assert(loop && act.finished && act.time>0,id);
+        if(act.kind==='lock') assert(act.sounds.includes('boom'));
+        if(act.kind==='trap') assert.equal(act.reply,'e-detect');
+        if(act.kind==='echo') assert.equal(act.reply,'x-first-detect');
+        if(act.kind==='sensor') assert.equal(act.reply,'e-first-detect');
         studio.clear();
+        assert.equal(scene.children.length,baseline,id);
       }
     }
   });

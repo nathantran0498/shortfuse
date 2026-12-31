@@ -4,6 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import {bladePath,indexSurfaces,projectMark,meleeCuts,cutDirection} from '../src/effects/surface-marks.js';
 import {cues,synthesize} from '../src/audio/weapon-audio.js';
 import {audibility,noiseKind} from '../src/audio/acoustics.js';
+import {connectHearing} from '../src/audio/hearing.js';
 import test from 'node:test';
 import {heroes} from '../src/agents/agents.js';
 
@@ -280,11 +281,66 @@ test('Both defuse cues cut through existing gunfire without disclosing inaudible
   audio.endMatch();
 });
 
+function hearingNodes() {
+  const node=()=>({outputs:[],connect(dest){this.outputs.push(dest);return dest;}});
+  const filters=[],rooms=[];
+  return {node,filters,rooms,sampleRate:48000,
+    createBiquadFilter(){
+      const filter={...node(),frequency:{},gain:{},Q:{}};
+      filters.push(filter);
+      return filter;
+    },
+    createConvolver(){
+      const room=node();
+      rooms.push(room);
+      return room;
+    },
+    createBuffer(channels,length,rate) {
+      const data=new Float32Array(length);
+      return {numberOfChannels:channels,duration:length/rate,getChannelData:()=>data,copyToChannel(){}};
+    }
+  };
+}
+
+test('Reduced hearing filters the stereo mix, has a short diffuse tail and returns to the clean path',()=>{
+  const ctx=hearingNodes(),input=ctx.node(),out=ctx.node();
+  ctx.currentTime=1;
+  ctx.createGain=()=>({...ctx.node(),gain:{events:[],setTargetAtTime(...e){this.events.push(e);}}});
+  const change=connectHearing(ctx,input,out);
+  change(false);
+  assert.equal(ctx.filters.length,0);
+  change(true);
+  const [dry,wet]=input.outputs,[low,body]=ctx.filters,[room]=ctx.rooms,tail=room.outputs[0];
+  assert(dry.outputs.includes(out) && wet.outputs.includes(low));
+  assert.equal(low.type,'lowpass');
+  assert(low.frequency.value>=400 && low.frequency.value<950 && low.outputs.includes(body));
+  assert(body.type==='peaking' && body.gain.value>0 && body.frequency.value<low.frequency.value);
+  assert(body.outputs.includes(out) && body.outputs.includes(room) && tail.outputs.includes(out));
+  assert.equal(room.buffer.numberOfChannels,1);
+  assert(room.buffer.duration<.16 && !room.normalize);
+  const ir=room.buffer.getChannelData(0);
+  assert(ir.slice(0,240).every(x=>x===0));
+  assert(Math.abs(ir.reduce((sum,x)=>sum+x*x,0)-1)<.001);
+  const levels=()=>[dry,wet,tail].map(node=>node.gain.events.at(-1)[0]);
+  const affected=levels();
+  assert(affected[0]===0 && affected[1]===1 && affected[2]>0 && affected[2]<.5);
+  for(let i=0;i<300;i++)change(true);
+  assert.equal(wet.gain.events.length,1);
+  ctx.currentTime=3;
+  change(false);
+  assert.deepEqual(levels(),[1,0,0]);
+  assert(wet.gain.events[1][2]>wet.gain.events[0][2] && wet.gain.events[0][2]>0);
+  change(true);
+  assert.deepEqual(levels(),affected);
+  assert.equal(ctx.rooms.length,1);
+  assert.equal(ctx.filters.length,2);
+});
+
 test('Side switch clears static, shot ducking and old announcements while preserving mix levels',async t=>{
   const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const original={AudioContext:globalThis.AudioContext,Audio:globalThis.Audio};
   t.after(()=>Object.assign(globalThis,original));
-  const gains=[],sounds=[];
+  const gains=[],sounds=[],nodes=hearingNodes();
   let limiter;
   globalThis.Audio=class {
     paused=true;
@@ -296,15 +352,16 @@ test('Side switch clears static, shot ducking and old announcements while preser
   globalThis.AudioContext=class {
     currentTime=20;
     state='running';
+    constructor(){Object.assign(this,nodes);}
     createGain(){
       const events=[];
-      gains.push(events);
-      return {connect:x=>x,gain:{cancelScheduledValues(){events.length=0;},
+      const node={...this.node(),events,gain:{cancelScheduledValues(){events.length=0;},
         setTargetAtTime(...event){events.push(event);}}};
+      gains.push(node);
+      return node;
     }
     createWaveShaper(){return limiter={connect:x=>x};}
     createDynamicsCompressor(){return {threshold:{},ratio:{},attack:{},connect:x=>x};}
-    createBuffer(){return {copyToChannel(){}};}
     createMediaElementSource(){return {connect(){},disconnect(){}};}
     createBufferSource(){
       return {playbackRate:{},connect(){},start(){sounds.push(this);},stop(at){this.stopAt=at;}};
@@ -315,13 +372,18 @@ test('Side switch clears static, shot ducking and old announcements while preser
   audio.mix(75,82,61);
   const past=audio.announce('last-round');
   audio.hearing(true,true);
+  const level=node=>node.events.at(-1)[0];
+  const hearing=[...gains[0].outputs,nodes.rooms[0].outputs[0]];
+  assert.equal(level(gains[0]),.75);
+  assert.deepEqual(hearing.slice(0,2).map(level),[0,1]);
   audio.play('defuseStart');
   assert.equal(sounds.length,2);
   audio.resetRound();
   assert.ok(past.paused);
   assert.ok(sounds.every(s=>s.stopAt>20 && s.stopAt<20.05));
-  assert.deepEqual(gains.slice(0,4).map(e=>e.at(-1)[0]),[.75,.82,1,.61]);
-  assert.equal(gains[2].length,1);
+  assert.deepEqual(gains.slice(0,4).map(level),[.75,.82,1,.61]);
+  assert.deepEqual(hearing.map(level),[1,0,0]);
+  assert.equal(gains[2].events.length,1);
   const current=audio.announce('switching-side');
   assert.ok(!current.paused);
   audio.hearing(false,false);

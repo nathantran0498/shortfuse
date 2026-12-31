@@ -1,4 +1,4 @@
-# QUARTERS · playtest 04
+# QUARTERS · playtest 05
 
 The trial uses the existing 5v5 defuse loop, solo practice, a separate 3D walking tour and an in-memory profile. The build flag is set only by this tool. The main release also includes QUARTERS in normal defuse and the ranked draw. Only the standalone build has unrestricted agent selection and no rewards.
 
@@ -49,3 +49,7 @@ Red A and blue B tags on the plaster use freehand strokes in `quarters-art.js`. 
 The tree positions in `quarters-layout.js` drive trunk collision, the procedural trunk and crown geometry and the baked shadows. The workshop shutter is recessed within its former footprint. Press 7 during the walking tour to view the motorcycle.
 
 The tour and match share the wind animation in `quarters-fabric.js`. Press 8 in the tour to see the silk gallery. The upper edges follow fixed cables and the canvas awnings are secured along their back and front rails. Neither moving surface participates in collision or the cached reflection.
+
+## Mid in playtest 05
+
+The tea house splits the attack into two lanes that meet the side connectors behind the building. The approach from Vòm Cầu narrows before it opens onto that street. Press 9 and 0 in the walking tour to view the two approaches. The QUARTERS tests time unobstructed runs from the barrier with normal movement, without ability boosts.

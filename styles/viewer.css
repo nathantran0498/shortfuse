@@ -95,3 +95,10 @@ input{accent-color:var(--accent);width:17px;height:17px}
 .line{display:flex;align-items:center;gap:4px;margin:5px 0;font-size:13px}
 .line span{margin-right:auto;font-weight:600}
 .line button{width:30px;flex:none;font-size:12px}
+/* Leave room for the fourth line of a skill description on short displays. */
+@media(max-height:720px){
+  .panel:has(#skillPanel:not([hidden])) .tabs{margin-bottom:8px}
+  #abilities button{padding:6px 0 4px;gap:4px}
+  #skillPanel #desc{line-height:1.43;margin-bottom:8px;min-height:4.29em}
+  #motionPanel:has(#skillPanel:not([hidden])) #settings .section{margin:8px 0 6px}
+}

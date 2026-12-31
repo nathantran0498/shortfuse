@@ -1,7 +1,8 @@
 import {filmScore} from './film-score.js';
 import {createVoiceBank} from './voice-bank.js';
 import {createVoiceEffects} from './voice-effects.js';
-import {noiseKind} from './acoustics.js';
+import {connectHearing} from './hearing.js';
+import {noiseKind,ultimateImpacts} from './acoustics.js';
 import {contact,release} from '../weapons/ak-reload.js';
 import {weaponClip,chamberTime} from '../agents/hand-motion.js';
 
@@ -289,6 +290,51 @@ export function synthesize(name,rate=44100,weaponId) {
       air(0,.33,.84,180,3100,.023);layer(0,.27,.51,590,76);break;
     case 'surge':
       for(let i=0;i<5;i++) layer(i*.092,.33,.26,220*1.3**i,390*1.3**i,false,.028);
+      break;
+    case 'surgeBurst':
+      // Give the electrical crack a hard leading edge before deafness sets in.
+      air(0,.095,1.08,880,10200);
+      layer(0,.16,.45,1540,240);
+      layer(.003,.76,.81,213,48);
+      air(.006,.69,.96,74,1780,.01);
+      for(const t of [.019,.055,.118,.21]) {
+        air(t,.047,.52,2100,10400);
+        layer(t,.062,.16,2330,580);
+      }
+      break;
+    case 'opticCharge':
+      air(0,.63,.38,900,6800,.052);
+      layer(0,.76,.29,390,1040,false,.045);
+      layer(.053,.62,.13,2090,2170,false,.068);
+      break;
+    case 'opticBurst':
+      // One dry lens snap, a short pressure wave and a fading glass fringe.
+      air(0,.075,.92,1550,12000);
+      layer(0,.14,.41,2480,880);
+      layer(.002,.42,.58,310,83);
+      air(.006,.32,.6,320,4540,.008);
+      for(const [at,hz,g] of [[.009,1370,.32],[.018,2260,.19],[.039,3610,.105],[.097,1850,.11]]) {
+        layer(at,.61,g,hz*1.03,hz,false,.002);
+      }
+      air(.047,.64,.35,2200,9100,.061);
+      break;
+    case 'echoScan':
+    case 'echoBeat': {
+      // Shorter, higher return at the midpoint of Coda's targeting window.
+      const f=name==='echoScan'?630:935;
+      layer(0,.32,.36,f*1.28,f);
+      layer(.072,.31,.16,f*1.12,f);
+      air(0,.13,.25,490,3400);
+      break;
+    }
+    case 'echoBurst':
+      // Damp two distinct reflections without stacking copies per target.
+      for(const [at,g] of [[0,1],[.108,.48],[.218,.24]]) {
+        layer(at,.42,.62*g,354,93);
+        layer(at,.34,.35*g,975,620);
+        air(at,.215,.68*g,420,4700);
+      }
+      layer(.013,.78,.44,128,59);
       break;
     case 'staticOpen':
       air(0,.57,.77,200,3000);layer(.03,.42,.35,1030,126);break;
@@ -591,7 +637,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   const buffers=new Map();
   let master=.65,effectsLevel=1,voiceLevel=1,effectsBus,shotBus,voiceBus;
   const paused=new Set();
-  let muffled=false,nextStatic=0;
+  let setHearing,muffled=false,nextStatic=0;
   const staticSounds=new Set();
   const playing=new Map();
   let wind,score,musicLevel=1;
@@ -614,7 +660,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       wind.node.stop(context.currentTime+.09);wind=null;
     }
     voices?.update();
-    if(muffled!==!!deaf) {muffled=!!deaf;volume();}
+    muffled=!!deaf && !loading.signal.aborted;
+    setHearing?.(muffled);
     // Minimap interference is visual only, even when a scrambler overlaps it.
     if(nearsight) {
       for(const sound of staticSounds) sound.stop();
@@ -626,7 +673,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   }
   function volume() {
     if(!output) return;
-    output.gain.setTargetAtTime(master*(muffled?.17:1),context.currentTime,.035);
+    output.gain.setTargetAtTime(master,context.currentTime,.035);
     effectsBus.gain.setTargetAtTime(effectsLevel,context.currentTime,.035);
     voiceBus.gain.setTargetAtTime(voiceLevel,context.currentTime,.035);
   }
@@ -668,7 +715,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         limiter.threshold.value=-12;
         limiter.ratio.value=6;
         limiter.attack.value=.002;
-        output.connect(limiter);
+        setHearing=connectHearing(context,output,limiter);
+        setHearing(muffled);
         connectOutput(context,limiter);
         volume();
       }
@@ -687,11 +735,14 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     const gainAtListener=kind && worldSound?worldSound(kind,source,defusing?name:weaponId):undefined;
     if(!context||disabled||!master||gainAtListener===0 || (source && isolated(source))) return;
     if(kind==='suppressed' && (name==='pistol' || name==='rifle')) name='suppressed';
-    let level=defusing?1.2:name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
+    const impact=ultimateImpacts.has(name);
+    let level=defusing?1.2:impact?.88:name==='rifle'?.96:name==='pistol'?.62:.63,pan=0;
     if(source) {
       const dx=source.x-camera.position.x,dz=source.z-camera.position.z;
       const distance=Math.hypot(dx,dz);
-      if(gainAtListener!==undefined) level*=gainAtListener;
+      // Keep the impact audible near the far edge of a long ultimate. The
+      // original distance cutoff, isolation and AI hearing still apply.
+      if(gainAtListener!==undefined) level*=impact?Math.sqrt(gainAtListener):gainAtListener;
       else {
         if(distance>40) return;
         level*=.86/(1+.21*distance);
@@ -719,7 +770,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     sound.buffer=buffers.get(key);
     const pitch=shot||name.startsWith('tape')||name.startsWith('luna')||name.startsWith('sol')?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const fixedPitch=name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
+    const fixedPitch=impact || name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
     gain.gain.value=level;
     sound.connect(gain);
@@ -760,6 +811,8 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   // Fade the old round before the opening call. Keep the mixer settings
   // and decoded samples, but discard positional audio and timed ducking.
   function resetRound(keepVoice) {
+    muffled=false;
+    setHearing?.(false,true);
     if(!context || disabled || loading.signal.aborted) return;
     const now=context.currentTime;
     for(const [node,{gain}] of playing) {
@@ -776,7 +829,6 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     shotBus.gain.cancelScheduledValues(now);
     shotBus.gain.setTargetAtTime(1,now,.008);
-    if(muffled) {muffled=false;volume();}
     for(const {voice} of announcements.values()) {
       if(voice===keepVoice) continue;
       if(!voice.paused) voice.pause();
@@ -807,7 +859,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     bank.clear();
     paused.clear();
     muffled=false;
-    volume();
+    setHearing?.(false,true);
   }
   function dispose() {
     endMatch();

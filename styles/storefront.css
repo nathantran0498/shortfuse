@@ -159,8 +159,6 @@
 .inUse:hover{background:#8bf4ca24}
 .purchaseNote:empty{display:none}
 .purchaseNote{margin-top:12px;font-size:var(--copy);color:var(--muted);min-height:1.5em}
-.earningNote{display:flex;align-items:center;gap:10px;margin-top:2.6vh;color:#b8cbd4;font-size:var(--copy);line-height:1.5}
-.earningNote b{color:var(--gold)}
 .purchase{width:min(92vw,410px);border-radius:9px;border:1px solid #edc78173;border-top:3px solid var(--gold);padding:26px;background:#0c1c29;color:var(--cream)}
 .purchase::backdrop{background:#030b13bb;backdrop-filter:blur(5px)}
 .purchase h2{margin:10px 0 22px;font-size:24px}
@@ -182,7 +180,6 @@
   #collection .productInfo p{margin:14px auto 0;max-width:42ch}
   #collection .productInfo h1{margin:2px 0}
   .productInfo h2{font-size:20px}
-  .earningNote{margin-top:14px}
   .purchaseNote{margin-top:8px;font-size:13px}
 }
 .showroom[data-finish^="oriental-pottery-"]{

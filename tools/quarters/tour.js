@@ -9,7 +9,8 @@ const home=$('#home'),hud=$('#hud'),view=$('#view'),walk=$('#walk');
 const places=[['Sân Lụa',20.12,15.62,25.9,25.2],['Vòm Cầu',-3.27,-2.82,-.67,8],
   ['Chợ Thiếc',-25.47,14.72,-22.78,26.9],['Đầu Phố',.3,-34.88,0,-22],
   ['Sân Sau',0,37.98,0,27],['Nhà Ống',7.2,14.6,10.1,15.6,.73],
-  ['Xe máy',-3.65,-.65,-5.55,.55,-.394],['Lụa phơi',23.25,18.26,31,21.1,.406]];
+  ['Xe máy',-3.65,-.65,-5.55,.55,-.394],['Lụa phơi',23.25,18.26,31,21.1,.406],
+  ['Phố Trà',0,-23.35,0,-14.45],['Vòm Cầu',0,-.22,0,-10.75]];
 const assets=__INLINE_ASSETS__;
 let place=1;
 for(const b of document.querySelectorAll('[data-team]'))b.onclick=()=>{
@@ -114,7 +115,7 @@ async function init(){
       e.preventDefault();keys.add(e.code);
       if(e.code==='Space'&&!e.repeat)jump(player);
     }
-    if(/^Digit[1-8]$/.test(e.code))warp(Number(e.code.at(-1))-1);
+    if(/^Digit[0-9]$/.test(e.code))warp((Number(e.code.at(-1))+9)%10);
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',()=>keys.clear());

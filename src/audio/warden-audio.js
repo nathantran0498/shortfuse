@@ -151,13 +151,14 @@ export function wardenSound(action,rate=48000,cues=wardenCues(action)){
 
 // The room plays the same recorded takes as the voice director. The
 // detection line belongs to the first hit, not every frame of the effect.
-export function wardenDialogue(){
+export function studioDialogue(hero){
   const bank=createVoiceBank();
-  const clips=new Map(voiceLibrary('Warden').map(g=>[g.key,g.clips]));
+  const clips=new Map(voiceLibrary(hero).map(g=>[g.key,g.clips]));
   const next=new Map();
   let current,voice;
   function play(key){
     const choices=clips.get(key),n=next.get(key)||0;
+    if(!choices?.length)return;
     next.set(key,(n+1)%choices.length);
     voice?.pause();
     const name=choices[n];
@@ -175,8 +176,8 @@ export function wardenDialogue(){
       action.called=true;
       play(key==='X'?(enemy?'enemy':'ally'):key);
     }
-    const hit=key==='Q'&&landed>=intercepts[0]?'q-first-intercept':
-      key==='E'&&landed>=crossing?'e-detect':null;
+    const hit=action.reply??(key==='Q'&&landed>=intercepts[0]?'q-first-intercept':
+      key==='E'&&landed>=crossing?'e-detect':null);
     if(hit&&!action.reported&&(!voice||voice.ended||voice.error)){
       action.reported=true;play(hit);
     }
@@ -192,11 +193,12 @@ export function wardenDialogue(){
 // on dropped video frames. Pausing or switching takes releases the source.
 export function wardenPlayer(){
   let ctx,node,take,rate=1,base=0,when=0;
-  const buffers=new Map(),speech=typeof Audio==='function'?wardenDialogue():null;
+  const buffers=new Map(),speech=typeof Audio==='function'?studioDialogue('Warden'):null;
   function unlock(){
     if(!window.AudioContext)return;
     ctx??=new AudioContext();
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    return ctx;
   }
   function stopSound(){
     if(node){node.stop();node.disconnect();node=null;}

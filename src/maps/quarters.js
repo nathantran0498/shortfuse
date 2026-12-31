@@ -17,6 +17,7 @@ const pi=Math.PI,ivory=0xffedbd,dark=0x2c3b38,metal=0x2c6661,clay=0xb4603f,teal=
 // Bay numbers run left to right. On the north side the arrows reverse.
 const marks=[
   [11.5,-26,2,'A',-1],[-7,-26,0,'B',1],        // attacker split
+  [0,-14.45,0,'A',-1],[0,-14.45,2,'B',1],       // Phố Trà split
   [5,30,0,'A',1],[-4.25,30,0,'B',-1],          // defender split
   [23.525,-.5,0,'A',-1],                        // silk approach
   [-21.5,-12.5,1,'B',1],[-28.25,-3,0,'B',-1,'stacked'],  // market bends
@@ -191,6 +192,7 @@ export async function createQuarters(url=path=>'./assets/'+path) {
       face(brightWall,tint,p,h/2,.012,bay,h,bay/4.5,1.5);
       bar(0x998875,p,.278,.023,bay,.56,.046,stone);
       const route=routePaint(x,z,i);
+      const teaFront=x===0 && Math.abs(z+14.45)<.001 && i===1;
       if(route?.end){
         const silk=route.site==='A';
         face(sprayLayer(route.site),0xffffff,p+(silk?.48:0),silk?3.99:2.96,.016,
@@ -213,6 +215,16 @@ export async function createQuarters(url=path=>'./assets/'+path) {
         const {site,dir}=route,k=Math.min(1,bay/4.25);
         face(sprayLayer(site),0xffffff,p-dir*.74*k,2.11,.016,1.83*k,2.05*k);
         face(sprayLayer(site,true),0xffffff,p+dir*.84*k,2.085,.016,dir*1.65*k,1.45*k);
+      }else if(teaFront){
+        // A warm shutter and paired lamps identify the attack face from the gate.
+        face(shutters,0xef886b,p,1.42,.07,3.3,2.84);
+        bar(timber,p,2.93,.13,3.72,.21,.24,plank);
+        bar(0xf1b758,p,2.86,.254,3.62,.03,.03);
+        for(const side of [-1,1]){
+          bar(0x682e21,p+side*1.68,1.42,.088,.17,2.84,.19,plank);
+          const [lx,lz]=local(p+side*1.12,.51);
+          pendant(lx,2.66,lz,.88,1);
+        }
       }else if(seq%5!==0 || market||stall){
         const width=bay*(stall?.84:.72);
         bar(dark,p,1.44,.035,width+.17,2.89,.094);
@@ -473,6 +485,19 @@ export async function createQuarters(url=path=>'./assets/'+path) {
     }
     for(let j=-1;j<=1;j++)plank(0x69472e,x+j*w*.32,.077,z,.201,.154,d+.058);
   }
+  function teaCounter(x,z,w,d,h){
+    plank(0x9c3829,x,h/2,z,w+.01,h,d+.01);
+    plank(timber,x,h-.04,z,w+.04,.084,d+.04);
+    for(const y of [.1,h-.14])detail(0xe4b46d,x,y,z-d/2-.013,w,.036,.024);
+    for(const s of [-1,0,1])plank(0x653825,x+s*(w/2-.06),h*.45,z-d/2-.014,.07,h*.9,.038);
+    chrome.shape(kit.kettle,steel,x+.62,h,z-.036,1.15,1.15,1.15,pi-.3);
+    chrome.shape(kit.tray,0xbf965e,x-.52,h,z-.045,.71,.71,.71);
+    for(const s of [-1,1])for(const t of [-1,1]){
+      const px=x-.52+s*.098,pz=z-.045+t*.089;
+      pole(ivory,px,h+.078,pz,.125,.12,.125);
+      pole(0x824727,px,h+.139,pz,.102,.005,.102);
+    }
+  }
   function vendor(x,z,w,d,h,id) {
     const tea=id===13;
     if(tea)stone(0x9caa8a,x,h*.5,z,w,h,d);
@@ -521,6 +546,7 @@ export async function createQuarters(url=path=>'./assets/'+path) {
     if(id===14)sculpt(0x80674b,x-.2225,h/2,z,w-.445,h,d);
     else sculpt(fabric?0x8f301d:market||id===13?metal:0x916744,x,h/2,z,w,h,d);
     if(id===14)workshop(x,z,w,d,h);
+    else if(id===26)teaCounter(x,z,w,d,h);
     else if(fabric&&id!==6&&id!==5)parcels(x,z,w+.01,d+.01,h);
     else if(market||id===13)vendor(x,z,w+.01,d+.01,h,id);
     else {

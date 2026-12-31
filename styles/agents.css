@@ -140,3 +140,18 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 #hud #board.withEconomy :is(td,th):first-child{width:38%}
 #hud #board.withEconomy :is(td,th):last-child{width:21%;white-space:normal}
 #hud #board th.ultColumn{white-space:normal}
+
+/* Keep threats just above the highest equipped-skill hint. */
+#ultWarnings{display:flex;align-items:center;justify-content:center;gap:.8em;
+  font-size:clamp(10px,.87vw,16px);margin:.65em 0 .3em;pointer-events:none}
+#ultWarnings span{position:relative;display:grid;place-items:center;width:3.45em;aspect-ratio:1;
+  border-radius:50%;background:conic-gradient(#ffb878 var(--remaining),#7b2532 0);
+  box-shadow:0 0 0 2px #220e1be6,0 0 1em #ff302b85;animation:ultEnter .2s ease-out}
+#ultWarnings span:before{content:"";position:absolute;inset:.22em;border-radius:50%;background:linear-gradient(#a52b36,#39111d)}
+#ultWarnings svg{position:relative;width:2.05em;height:2.05em}
+#ultWarnings i{position:absolute;right:-.27em;top:-.21em;display:grid;place-items:center;
+  width:1.22em;aspect-ratio:1;border-radius:50%;font:800 1.12em/1 var(--ui);background:#ffd497;color:#551421;
+  box-shadow:0 0 0 .12em #411220}
+#hud:has(#board:not([hidden])) #ultWarnings{visibility:hidden}
+@keyframes ultEnter{from{opacity:.55;transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){#ultWarnings span{animation:none}}

@@ -71,6 +71,7 @@ const type={
   Miro:{Q:'alarm',C:'grenade',E:'camera',X:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
+const castCue={surge:'surge',aftershock:'echoScan',optic:'opticCharge',smoke:'smokeDrop',warp:'warp'};
 const strength={interceptor:wardenSpec.Q.hp,gate:wardenSpec.E.hp,disarm:wardenSpec.X.hp,atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40,echo:100};
 export const bastionRange=21;
 const deviceRange=6.5;
@@ -590,7 +591,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     else if(p.hero==='Bruma') {
       sound(releaseCue[kind],kind==='cyclone'?p:o);
       if(o.cold) coldBoundary(o,targets());
-    } else sound(kind==='surge'?'surge':kind==='smoke'?'smokeDrop':kind==='warp'?'warp':'deploy',o);
+    } else sound(castCue[kind]??'deploy',o);
     return true;
   }
   function reveal(q,seconds) {
@@ -1036,7 +1037,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
               onAbility?.('beam',o,q);onAbility?.('control',o,q);
             }
             fx('surge',o);
-            sound('boom',o);remove(o);
+            sound('surgeBurst',o);remove(o);
           }
           break;
         case 'sandwall':

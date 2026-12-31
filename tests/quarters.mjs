@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Box3,Vector3,Group,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {doorways} from '../src/bots/defense.js';
+import {runSpeed} from '../src/core/movement.js';
 import {createArena} from '../src/maps/arena.js';
 import {hangFabrics} from '../src/maps/quarters-fabric.js';
 import {growTrees} from '../src/maps/quarters-trees.js';
@@ -16,7 +17,7 @@ const pt=([x,z])=>({x,z});
 const uv=(u,v)=>pt(worldPoint([u,v]));
 test('QUARTERS | both teams can reach both sites, choose each entry and set up at their gate',()=>{
   const r=layout.routes;
-  for(const route of [r.A,r.B,r.short.A,r.short.B,r.mid,r.links.A,r.links.B,r.rear.A,r.rear.B]){
+  for(const route of [r.A,r.B,r.short.A,r.short.B,...[r.links.A,r.links.B,r.rear.A,r.rear.B].map(path=>r.mid.concat(path))]){
     const points=route.map(pt);
     for(const [i,p] of points.entries()){
       assert(arena.clear(p.x,p.z));
@@ -34,6 +35,57 @@ test('QUARTERS | both teams can reach both sites, choose each entry and set up a
     for(const x of [21,1,-20.7])assert(arena.next(arena.spawn(1,0),{x,z:-24}));
     assert(!arena.next(arena.spawn(1,0),layout.sites[0]));
   }finally{arena.setGates(null);}
+});
+test('QUARTERS | no view through Mid at barrier drop, even above low cover',()=>{
+  const front=(team)=>{
+    const positions=[];
+    for(let x=-21;x<=21;x+=.1){
+      const z=gates[team]+(team?-.34:.34);
+      if(arena.clear(x,z))positions.push({x,z});
+    }
+    return positions;
+  };
+  const defenders=front(0),attackers=front(1);
+  assert(defenders.length && attackers.length);
+  for(const a of attackers)for(const d of defenders)
+    assert(!arena.open(a,d,0,3.5,3.5),`Early sightline from ${a.x} to ${d.x}`);
+});
+
+test('QUARTERS | both bends at Phố Trà give 2.5–3 s to first contact at a run',()=>{
+  const hz=120;
+  function runner(path,speed){
+    const p={...path[0],height:0,ground:0};
+    let i=1;
+    return ()=>{
+      let step=speed/hz;
+      while(step>0 && i<path.length){
+        const dx=path[i].x-p.x,dz=path[i].z-p.z,length=Math.hypot(dx,dz);
+        const k=Math.min(1,step/length);
+        arena.move(p,dx*k,dz*k);
+        step-=length;
+        if(k===1)i++;
+      }
+      return p;
+    };
+  }
+  for(const side of [-1,1])for(const id of ['knife','usp','ak']){
+    const lane=(u,v)=>uv(34+side*u,v);
+    const speed=runSpeed({guns:{1:{id}},motion:{slot:1}});
+    const defend=runner([lane(-4.46,42-gates[0]-.34),lane(-4.46,34.5),lane(-3.67,40.98),
+      lane(-1.24,44.27),lane(-1.24,50.8)],speed);
+    const attack=runner([lane(1.2,42-gates[1]+.34),lane(1.2,59.41),lane(8.1,56.98),
+      lane(8.69,51.65),lane(.35,51.25)],speed);
+    let contact=Infinity;
+    for(let tick=1;tick<=3*hz;tick++){
+      const a=attack(),d=defend();
+      if(tick<2.5*hz)for(const offset of [-.33,.33]){
+        assert(!arena.open(a,{x:d.x+offset,z:d.z},0,1.63,1.48));
+        assert(!arena.open(d,{x:a.x+offset,z:a.z},0,1.63,1.48));
+      }
+      if(arena.open(a,d,0,1.63,1.63)){contact=tick/hz;break;}
+    }
+    assert(contact>=2.5 && contact<=3,`Side ${side}, ${id} saw opponent at ${contact}s`);
+  }
 });
 test('QUARTERS | bomb pickup, placement, defuse and detonation at A and B',()=>{
   for(const site of layout.sites)for(const defuse of [true,false]){

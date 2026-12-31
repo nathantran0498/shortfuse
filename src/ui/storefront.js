@@ -1,4 +1,3 @@
-import {campaignName} from '../core/game-labels.js';
 import {gildedSpring,springActive,pairBonus,skinPrice,bundleOffer,buyBundle,readWallet,finishes,equippedIds,buyGoldsmith,selectGoldsmith,formatCoins} from '../weapons/skin-choice.js';
 
 const coin='<img class="coin" src="coin.svg" alt="xu">';
@@ -187,7 +186,6 @@ function showProduct(root,preview,item,path,backLabel) {
           <p>${descriptions[id]??descriptions[weapon]}</p>
         </div>
       </div>
-      <div class="earningNote">${coin}<span>Xếp hạng <b>12,5% ACS</b> + 50 xu khi thắng, 20 khi thua. Đặt bom thường <b>5% ACS</b> + 25 xu khi thắng, 10 khi thua. TDM <b>5% ACS</b>.<br>PvP thưởng thêm <b>25 xu</b> cho MVP đội thắng và <b>10 xu</b> cho MVP đội thua. Xu từ ACS được làm tròn, tối thiểu 1 xu. Mỗi nhiệm vụ hoàn thành thêm <b>50 xu</b>.<br>${campaignName} thưởng <b>1% sát thương cá nhân</b>, kể cả lượt thua cuối nếu chọn kết thúc. Mỗi màn vượt qua cộng 25% thưởng hạng. Hạng 1, 2, 3 nhận đủ <b>25, 15, 10 xu</b> sau 4 màn.</span></div>
       <dialog class="purchase" aria-labelledby="purchaseName">
         <div class="eyebrow">Xác nhận mua</div><h2 id="purchaseName">${name}</h2>
         <div class="bill">Giá bán <b>${price?coin+formatCoins(price):'Miễn phí'}</b></div>

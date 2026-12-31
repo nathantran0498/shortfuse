@@ -104,10 +104,10 @@ export function shapeWild(o,walls,arena) {
   // Inset silhouette corners so interpolation cannot leak past the wall.
   o.edges=span.map((r,i)=>Math.min(r,span[(i+1)%segments],span[(i+segments-1)%segments]));
 }
-export function inWild(o,x,y,z) {
+export function inWild(o,x,y,z,reach=o.reach) {
   if(y<o.y || y>o.y+o.h) return false;
   const dx=x-o.x,dz=z-o.z,d2=dx*dx+dz*dz;
-  if(d2>o.reach*o.reach) return false;
+  if(d2>reach*reach) return false;
   const a=(Math.atan2(dz,dx)/tau+1)*segments,i=Math.floor(a);
   const a0=o.edges[i%segments],a1=o.edges[(i+1)%segments];
   return d2<=(a0+(a1-a0)*(a-i))**2;

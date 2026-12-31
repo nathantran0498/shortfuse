@@ -13,6 +13,9 @@ const move=(o,{x,y,z})=>Object.assign(o,{x,y,z});
 const discRange=18*metre,discSteps=120,rollSpeed=6.45*metre;
 const cone=Math.cos(aftershock.halfAngle);
 
+// Marks stay where the enemies were at cast time, even if Coda turns.
+export const inAftershock=(o,p)=>o.marks.some(m=>distance(p,m)<=o.radius && Math.abs(feet(p)-m.y)<=aftershock.height);
+
 export function acousticKit({onAbility,surface,separated,objects,blasts,roster,targets=()=>roster,walls,arena,ground,covered,layout,remove,sound,fx,onPing,onDisabled,onDetect}) {
   const pings=new Set();
   function listen(kind,p) {
@@ -119,7 +122,6 @@ export function acousticKit({onAbility,surface,separated,objects,blasts,roster,t
           if(d<=aftershock.range && Math.abs(at.y-o.y)<=aftershock.height &&
              (at.x-o.x)*o.dir.x+(at.z-o.z)*o.dir.z>=d*cone) o.marks.push(at);
         }
-        sound('beep',o);
       }
     }
     return true;
@@ -162,16 +164,17 @@ export function acousticKit({onAbility,surface,separated,objects,blasts,roster,t
     } else {
       if(!o.owner.hp || o.owner.kit!==o.kit) return remove(o);
       o.kit.channel=Math.max(0,aftershock.delay-o.age);
-      if(t>=aftershock.delay/2 && !o.beat) {o.beat=true;sound('beep',o);}
+      if(t>=aftershock.delay/2 && t<aftershock.delay && !o.beat) {o.beat=true;sound('echoBeat',o);}
       if(t<aftershock.delay) return;
       for(const q of targets()) {
         // Only enemies emit marks, but anyone still on a mark takes the shock.
         if(!q.hp) continue;
-        if(o.marks.some(m=>distance(q,m)<=o.radius && Math.abs(feet(q)-m.y)<=aftershock.height) && q.kit.stun<2.25 && !reflected(q,'stun'))
+        if(inAftershock(o,q) && q.kit.stun<2.25 && !reflected(q,'stun'))
           {q.kit.stun=q.kit.stunDuration=2.25;onAbility?.('control',o,q);onAbility?.('beam',o,q);}
       }
       for(const mark of o.marks) fx('pulse',{kind:'aftershock',x:mark.x,y:mark.y+.06,z:mark.z},o.radius);
-      sound('boom',o);remove(o);
+      // A single pulse at the cast origin even when several circles overlap.
+      sound('echoBurst',o);remove(o);
     }
   }
   return {init,tick,listen,pings,advance};

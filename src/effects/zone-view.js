@@ -168,7 +168,7 @@ export function attachZone(g,o,stack) {
   else {rim.scale.set(o.radius,1.4,o.radius);rim.position.y=.7;}
   g.add(ground,rim);
   const marker=o.kind==='lock'?deviceMarker(g,tint):null;
-  const timer=marker?lockTimer(stack):null;
+  const timer=marker && stack?lockTimer(stack):null;
   g.userData.updateZone=(pov,camera)=>{
     const state=zoneState(o,pov);
     tint.set(state.color);

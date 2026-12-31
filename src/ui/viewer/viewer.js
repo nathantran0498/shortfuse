@@ -1,8 +1,10 @@
 import {rewindInspect,inspectionLength} from '../../weapons/rewind-inspect.js';
 import {actionCode,keyLabel} from '../../core/controls.js';
 import {rewindPreview} from './rewind-preview.js';
-import {wardenPlayer} from '../../audio/warden-audio.js';
-import {wardenTake,wardenSkills} from '../../agents/warden/warden-motion.js';
+import {studioAudio} from './studio-audio.js';
+import {skillIntro} from './skill-intro.js';
+import {cloneRig} from '../../agents/scout.js';
+import {wardenTake} from '../../agents/warden/warden-motion.js';
 import {wardenStage} from './warden-stage.js';
 import {makeDefuser} from '../../modes/pvp/defuser.js';
 import {defuseTime} from '../../modes/pvp/objective.js';
@@ -11,7 +13,6 @@ import {firecrackerEffects} from '../../weapons/firecracker.js';
 import {viewMelee} from '../../weapons/keris-motion.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {weatherMap} from './bruma-preview.js';
-import {weatherPlayer} from '../../audio/bruma-audio.js';
 import {showCalm} from '../../agents/amore/amore-motion.js';
 import {mythTimes} from '../../agents/hand-actions.js';
 import {alloyCoat} from '../../effects/alloy-view.js';
@@ -26,7 +27,7 @@ import {createLocomotion} from '../../agents/locomotion.js';
 import {skillIcon,rolePaths} from '../agent-symbols.js';
 import {origins} from '../../agents/origins.js';
 import {agentCard,agentIcon} from '../avatars.js';
-import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js';
+import {moves,rehearsal,skillStage,canEquip,recallAt,studioEcho} from './viewer-motion.js';
 import {agents,keys} from '../../agents/agents.js';
 import {agentRoster} from '../../core/agent-access.js';
 import {readCareer} from '../../core/career-account.js';
@@ -45,8 +46,6 @@ const canvas=$('#stage');
 const previewDefuse=location.hash==='#defuse';
 const initial=new URLSearchParams(location.search).get('hero');
 const {order:heroes}=agentRoster(readCareer());
-// Warden's extended stage has a longer camera range and its own audio clock.
-const wardenPreview=initial==='Warden';
 let hero=heroes.includes(initial)?initial:heroes[0];
 const label=h=>agents[h].label||h;
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
@@ -95,7 +94,7 @@ profile();
 try {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,wardenPreview?120:20);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,120);
   const brass=createCasings(scene,16);
   const loader=new GLTFLoader();
   const load=name=>loadModel(loader,renderer,name);
@@ -119,11 +118,11 @@ try {
     for(const rig of [body.scene,hands.scene]) fitWeapon(rig,'dagger',localLibrary);
     $('#knife').textContent=fan?'3 Quạt':axe?'3 Rìu':'3 Keris';
   }
-  const model=body.scene,step=createLocomotion(model);
+  const model=cloneRig(body.scene),step=createLocomotion(model);
   let duck=0;
   const reaction=createReaction(model,body.animations), sparks=createSparks(scene);
   let framedImpact=false, previewTime=0, falling=false;
-  const fpCamera=new T.PerspectiveCamera(60,1,.02,wardenPreview?80:16);
+  const fpCamera=new T.PerspectiveCamera(60,1,.02,80);
   hands.scene.visible=false;
   scene.add(hands.scene);
   const lift=new T.Group();lift.add(model);
@@ -153,19 +152,18 @@ try {
   rim.rotation.x=-Math.PI/2;
   rim.position.y=-.015;
   scene.add(base,rim);
-  const focus=new T.Vector3(0,.92,-.1);
+  const focus=new T.Vector3(0,.92,-.1),subject=new T.Vector3();
   const orbit=new T.Spherical();
   let team=0,close=false;
   const composite=createSmokePass(renderer),outline=enemyMask(!!composite);
   const backdrop=new T.Color(0x263c49);
-  const sfx=wardenPreview?wardenPlayer():weatherPlayer();
-  if(wardenPreview){
-    window.addEventListener('pointerdown',sfx.unlock);
-    window.addEventListener('keydown',sfx.unlock);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.clear();});
-  }
+  const sfx=studioAudio();
+  window.addEventListener('pointerdown',sfx.unlock);
+  window.addEventListener('keydown',sfx.unlock);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.clear();});
+  let outfit;
   const projectMap=weatherMap(canvas,hands.scene,fpCamera);
-  const stage=skillStage(scene,model,hands.scene,hands.animations);
+  const stage=skillStage(scene,model,hands.scene,hands.animations,o=>studioEcho(body,outfit,o));
   const service=[model,hands.scene].map(rig=>bindCase(rig,new T.Group()));
   const terminal=makeDefuser(),bomb=bombAsset.scene,socket=new T.Vector3();
   scene.add(bomb);bomb.visible=false;
@@ -178,7 +176,8 @@ try {
     $('#file').hidden=false;
   }
   function showHero({body:asset,arms}) {
-    stage.clear();sfx.clear();
+    demonstration?.dispose();demonstration=null;
+    stage.clear();sfx.clear();outfit=asset;
     mixers.forEach(m=>m.stopAllAction());
     reaction.reset();
     dress(model,asset,hero);
@@ -193,10 +192,6 @@ try {
   $('#roster').onclick=async e=>{
     const id=e.target.closest('button')?.dataset.hero;
     if(!id || id===hero && $('#load').hidden) return;
-    if((id==='Warden')!==wardenPreview) {
-      location.assign('?hero='+id+location.hash);
-      return;
-    }
     player.stop();
     const n=++request;
     $('#load').hidden=false;
@@ -227,7 +222,8 @@ try {
     const orrery=current==='Inspect' && slot===1 && effects?.orrery;
     const span=orrery?1.72:mp5?1.76:knife?(axe?1.45:1.22):single?1.32:0;
     fpCamera.zoom=span && h && w?Math.min(1,w/(span*h)):1;
-    fpCamera.setViewOffset(w,h,mp5?w*.066:h*(knife||centered?0:.19),0,w,h);
+    const shift=action?.perform?1-T.MathUtils.smoothstep(action.time,0,.38):1;
+    fpCamera.setViewOffset(w,h,mp5?w*.066:h*(knife||centered?0:.19*shift),0,w,h);
   }
   new ResizeObserver(()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -275,7 +271,7 @@ try {
   };
   const mixers=[body,hands].map(asset=>new T.AnimationMixer(asset.scene));
   let demonstration,active,mixer,first=false,slot=1,current=previewDefuse?'Defuse':'AKHold',rest=0;
-  let section=impact?'impact':previewDefuse?'weapons':'skills',key='Q',perform=false,action,paused=false,age=0;
+  let section=impact?'impact':previewDefuse?'weapons':'skills',key='Q',perform=false,action,paused=false,age=0,posePending=false;
   const installed={};
   const particles={};
   function play(run) {
@@ -287,6 +283,7 @@ try {
     return first && section==='weapons' && (slot===3?fan:finishes.has(equipped[slot]));
   }
   function select(name,replay=false) {
+    posePending=true;
     if(customBlade && name==='Slash' && replay) slashSide*=-1;
     for(const binding of service) binding.show(false);
     terminal.hide();bomb.visible=false;
@@ -297,15 +294,14 @@ try {
     for(const effect of Object.values(particles)) effect?.sample(null,0);
     mixers.forEach(m=>m.stopAllAction());
     duck=age=rest=previewTime=0;
-    step(0,0);lift.position.y=0;
+    step(0,0);lift.position.set(0,0,0);lift.quaternion.identity();
+    model.visible=!first;
     hands.scene.visible=first;
     hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
     current=name;
-    action=section==='skills'?(wardenPreview?wardenTake(key,perform):rehearsal(hero,key,perform)):null;
-    if(wardenPreview) {
-      base.visible=rim.visible=!first&&!action;
-      if(action)demonstration=wardenStage(scene,model,hands.scene,first,action);
-    }
+    action=section==='skills'?(hero==='Warden'?wardenTake(key,perform):rehearsal(hero,key,perform)):null;
+    base.visible=rim.visible=!first&&!action;
+    if(action?.kind==='warden') demonstration=wardenStage(scene,model,hands.scene,first,action);
     if(first) frameHands();
     const death=name.startsWith('Death');
     if(death!==falling || impact!==framedImpact) {
@@ -389,7 +385,7 @@ try {
     for(const [i,b] of [...$('.weapons').children].entries()) pressed(b,slot===i+1);
     $('.clips').replaceChildren();
     if(skill) {
-      const info=wardenPreview?wardenSkills[key]:agents[hero][key],instant=!wardenPreview && !canEquip(hero,key);
+      const info=skillIntro(hero,key);
       $('#abilities').replaceChildren(...keys.map(k=>{
         const b=document.createElement('button');
         b.innerHTML=skillIcon(hero,k)+k;b.title=agents[hero][k].name;
@@ -399,9 +395,8 @@ try {
       }));
       $('#skillTitle').textContent=info.name;
       $('#desc').textContent=info.text;
-      $('#equip').hidden=instant;
-      $('#cast').textContent=instant?'Kích hoạt ngay':'Sử dụng';
-      pressed($('#equip'),!perform);pressed($('#cast'),instant||perform);
+      $('#equip').textContent=canEquip(hero,key)?'Cầm':'Sẵn sàng';
+      pressed($('#equip'),!perform);pressed($('#cast'),perform);
       select(key);
       return;
     }
@@ -487,8 +482,12 @@ try {
   renderer.setAnimationLoop(()=>{
     const dt=Math.min(.1,clock.getDelta());
     const stepTime=dt*Number($('#speed').value);
-    const seconds=demonstration?sfx.elapsed(action,stepTime):stepTime;
-    if(!paused && !splash.open && (!demonstration||(!document.hidden&&!voices))) {
+    const running=!paused && !splash.open && !document.hidden && !voices;
+    // A direct voice-tab visit still needs one dressed pose for the new hero.
+    const sample=running || posePending;
+    const seconds=!running?0:demonstration?sfx.elapsed(action,stepTime):stepTime;
+    if(sample) {
+      posePending=false;
       age+=seconds;
       hands.scene.position.set(0,0,0);hands.scene.rotation.set(0,0,0);
       if(action) {
@@ -497,7 +496,10 @@ try {
           if(active) {mixer.stopAllAction();active=null;}
         } else mixer.update(seconds);
         if(demonstration)demonstration.update(seconds);
-        else lift.position.y=.52*stage.show(action,hero,first,seconds);
+        else {
+          stage.show(action,hero,first,seconds,lift);
+          if(first && action.time>=0 && fpCamera.view?.offsetX)frameHands();
+        }
       } else if(current==='Defuse') {
         const t=age%(defuseTime+.6);
         duck=T.MathUtils.smoothstep(t,0,.32);
@@ -560,26 +562,22 @@ try {
       }
     }
     projectMap(action,first);
-    sfx.update(action,Number($('#speed').value),paused||splash.open||document.hidden||voices,team&&!first);
+    sfx.update(action,Number($('#speed').value),!running,team&&!first);
     camera.position.setFromSpherical(orbit);
-    if(!first && action?.kind==='cyclone' && action.weatherAge) {
-      const zoom=T.MathUtils.smoothstep(action.weatherAge,.15,1.5);
-      camera.position.multiplyScalar(1+.64*zoom);
-      camera.position.y+=zoom*1.93;
-    }
     if(camera.aspect<.72 && !close) camera.position.multiplyScalar(Math.min(1.8,.72/camera.aspect));
-    camera.position.add(focus);
-    camera.position.y+=lift.position.y*.82;
-    camera.lookAt(focus.x,focus.y+lift.position.y*.82,focus.z);
-    if(!close)demonstration?.follow(camera,focus);
+    subject.copy(focus).add(lift.position);
+    camera.position.add(subject);
+    camera.lookAt(subject);
+    if(action && !first && !close) (demonstration??stage).follow(camera,subject);
+    if(action && !demonstration && sample)stage.draw(first?fpCamera:camera,seconds);
     reaction.apply();
     if(team && !first && !falling) outline.add(model);
-    alloyCoat(hands.scene,first && action?.kind==='armor'?Math.max(0,duration.armor-action.age):0,true);
+    alloyCoat(hands.scene,first && action?.perform && action.kind==='armor'?Math.max(0,duration.armor-action.age):0,true);
     const recalling=action?.kind==='anchor' && action.age>=recallAt;
-    const restore=first && hero==='Myth' && action && action.age<mythTimes[action.kind]?showMythHands(hands.scene,action):
-      first && action?.kind==='armor' && action.age<alloyTime?showAlloyHands(hands.scene,action.age):
-      first && hero==='Vitra' && action?showVitraHands(hands.scene,action.kind,recalling?action.age-recallAt:action.age,recalling):
-      first && action?.kind==='calm'?showCalm(hands.scene,action.age):null;
+    const restore=first && hero==='Myth' && action?.perform && action.age<mythTimes[action.kind]?showMythHands(hands.scene,action):
+      first && action?.perform && action.kind==='armor' && action.age<alloyTime?showAlloyHands(hands.scene,action.age):
+      first && hero==='Vitra' && action?.perform?showVitraHands(hands.scene,action.kind,recalling?action.age-recallAt:action.age,recalling):
+      first && action?.perform && action.kind==='calm'?showCalm(hands.scene,action.age):null;
     const inspected=slot===3?'dagger':equipped[slot];
     const grip=current==='Inspect' && canInspect()?
       inspect.pose(age%(inspectionLength(inspected)+.6),inspected,active?.time):null;
