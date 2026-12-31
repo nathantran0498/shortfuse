@@ -44,7 +44,7 @@ import {enemyMask,enemyFor} from '../../effects/enemy-outline.js';
 import {createSkills,metre,kindOf} from '../../agents/skills.js';
 import {skillView,holdDevice} from '../../effects/skill-view.js';
 import {casting,remoteView} from '../../agents/casting.js';
-import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from '../../agents/agents.js';
+import {agents,heroes,keys as skillKeys,startKit,full,pointFor,rate} from '../../agents/agents.js';
 import {prepareDefense} from '../../bots/tactics.js';
 import {chooseRoster,teamSize} from '../../ui/draft.js';
 import {enterParty,pvpParty} from '../../ui/party.js';
@@ -69,7 +69,7 @@ import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './round
 import {createBarriers} from '../../maps/barriers.js';
 import {createCase,dockLighting,signs} from '../../maps/quay.js';
 import {createBombCamera,spectateTarget} from './bomb-camera.js';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from '../../core/movement.js';
+import {gait,moveAgent,footsteps,jump,advanceJump,posture} from '../../core/movement.js';
 import {createScope,normalFov,scopeFov} from '../../ui/scope.js';
 import {bindArsenal,followArsenal} from '../../weapons/armory-models.js';
 import {createShop} from '../../ui/shop.js';
@@ -833,19 +833,15 @@ function control(dt) {
   const disabled=player.kit.channel || player.kit.stun>0 || player.kit.pulling || player.kit.dash;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
-  const speed=(player.hero==='Scout'||player.hero==='Speare'||player.hero==='Coda') && player.kit.channel?0:gait(player,keys,dt,working)*pace(player);
+  const speed=gait(player,keys,dt,working);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   if(player.remote?.kind==='drone' && !disabled) skills.drive(player.remote,dt,dx,dz);
-  const length=working||player.kit.channel||player.kit.dash||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
-  if(length) {
-    const d=dt*speed/length;
-    arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
-  }
+  if(!working) moveAgent(player,arena,dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw),speed,dt);
   aim(axis('ArrowRight','ArrowLeft')*700*dt,axis('ArrowDown','ArrowUp')*700*dt);
   const travel=Math.hypot(player.x-x,player.z-z);
   bob=swayStrength(bob,player.height?0:travel/dt,player.duck,dt);
-  footsteps(player,travel,!player.height && speed>3,audio);
+  footsteps(player,travel,!player.height && travel>3*dt,audio);
   recoil.advance(dt,player.height?6.6:travel/dt);
   player.model.update(dt,player.height?0:travel/dt,player.duck,!!caster.active || handsBusy(player),localTravel(player.x-x,player.z-z,yaw));
   const strike=caster.active?null:advanceWeapon(player,dt);
@@ -1022,7 +1018,7 @@ function bot(p,dt) {
   const speed=travel/dt;
   p.bob=swayStrength(p.bob,p.height?0:speed,p.duck,dt);
   syncBotEyes(p);
-  footsteps(p,travel,speed>walkSpeed+.001,audio,p);
+  footsteps(p,travel,!p.height && speed>3,audio,p);
   const strike=advanceWeapon(p,dt,speed,localTravel(p.x-oldX,p.z-oldZ,p.group.rotation.y));
   if(strike && !p.kit.stun) melee(p,strike);
 }

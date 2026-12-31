@@ -1,8 +1,8 @@
 import {knownTap} from './bot-concealment.js';
 import {Vector3} from '../../vendor/three.module.min.js';
 import {distance,feet} from '../maps/arena.js';
-import {full,keys,pace} from '../agents/agents.js';
-import {runSpeed} from '../core/movement.js';
+import {full,keys} from '../agents/agents.js';
+import {movementSpeed} from '../core/movement.js';
 import {angleTo,turnError} from './bot-ai.js';
 import {handsBusy} from '../agents/hand-actions.js';
 import {kindOf,metre,radii,throwRanges,satchelReady,inCastRange} from '../agents/skills.js';
@@ -113,7 +113,7 @@ export function entryUtility(p,call,task,bomb,mission,response,map,roster,now,le
   const skill=p.mastery??.5;
   // Leave time to reach the objective. A half tap has a shorter deadline.
   const budget=tap?Math.min(left,(tap.half?checkpoint:defuseTime)-(now-tap.time)):left;
-  const travel=Math.max(0,d-reach)/Math.max(.1,runSpeed(p)*pace(p));
+  const travel=Math.max(0,d-reach)/Math.max(.1,movementSpeed(p));
   const retake=planted && !p.team && mission===bomb.position;
   if((retake && left<travel+(bomb.half?checkpoint:defuseTime)+1.2) ||
       (bomb?.carrier===p && left<travel+plantTime+1) || (tap && now-tap.time<.4-.28*skill)) return true;

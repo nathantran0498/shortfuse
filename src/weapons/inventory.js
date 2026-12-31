@@ -12,6 +12,10 @@ export function reload(p) {
     motion.play(item.slot===1?'AKReload':'Reload');
 }
 
+export function shotDelay(gun,cooldown,held) {
+  return gun.delay+(held?Math.min(0,cooldown):0);
+}
+
 // Only automatic guns accept a held trigger. Carry fractional time between
 // shots so that a 13 Hz weapon doesn't silently round down to 10 Hz.
 export function fireGun(p,held=false) {
@@ -21,7 +25,7 @@ export function fireGun(p,held=false) {
      p.cooldown>1e-8 || (motion.fireBlocked??motion.busy) || p.bolt) return false;
   motion.play(gun.slot===1?'AKFire':'Fire');
   if(!p.guns[gun.slot].infinite) p.guns[gun.slot].ammo--;
-  p.cooldown=gun.delay+(held?Math.min(0,p.cooldown):0);
+  p.cooldown=shotDelay(gun,p.cooldown,held);
   if(gun.mode==='bolt') {
     p.bolt=gun.delay;
     p.guns[gun.slot].spentCase=true;

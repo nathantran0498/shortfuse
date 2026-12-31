@@ -7,6 +7,7 @@ import {campaignSnapshot} from '../src/modes/campaign/scenario-checkpoint.js';
 import {stamp,validCheckpoint} from '../src/core/checkpoint.js';
 import {guns,magazineSize} from '../src/weapons/loadout.js';
 import {fireGun,reload} from '../src/weapons/inventory.js';
+import {chamberTime} from '../src/agents/hand-motion.js';
 import {agents} from '../src/agents/agents.js';
 
 function grant(p,...ids){
@@ -137,6 +138,9 @@ test('Bots finish close enemies with a slash or switch to an unlimited sidearm w
     if(close){
       assert.deepEqual(events,[['slash',3]]);assert.equal(p.hp,85);assert.equal(p.kills,1);
     }else{
+      assert.equal(p.botSlot,2);
+      assert.deepEqual(events,[]);
+      for(let i=40;i<=Math.ceil(chamberTime.Draw/.01);i++)s.tick(.01);
       assert.deepEqual(events,[['shot',2]]);assert.equal(p.guns[2].ammo,reserve);
       assert.equal(p.damage,Math.round(guns[p.guns[2].id].damage.body*.6));
     }

@@ -6,7 +6,8 @@ import {distance} from '../maps/arena.js';
 import {personality,adjustConfidence} from './bot-profile.js';
 import {attackStyle,planRound} from './tactics.js';
 import {coordinate,updateApproach,rethinkEntry,reviseCall} from './squad.js';
-import {checkpoint,defuseTime} from '../modes/pvp/objective.js';
+import {movementSpeed} from '../core/movement.js';
+import {checkpoint,defuseTime,reach} from '../modes/pvp/objective.js';
 
 const point=o=>({x:o.x,z:o.z});
 const nearSite=(p,sites)=>sites.find(s=>distance(p,s)<14);
@@ -239,7 +240,7 @@ export function directTeam(order,team,allies,marks,objective,now,left,seesCase) 
         p!==carrier && !t.flank && left>12) t.trade=b.loss;
     if(objective.site) {
       if(!team) {
-        const impossible=left<need+Math.max(0,distance(p,objective.position)-1.7)/6.6;
+        const impossible=left<need+Math.max(0,distance(p,objective.position)-reach)/Math.max(.1,movementSpeed(p));
         const outnumbered=b.alone && enemyCount>=3 && left<need+5;
         t.saving=p.mastery>.35 && !p.finalBuy && p.guns[1] && (impossible || outnumbered);
         if(!t.saving && allies.length>1 && p.mastery>.42 && left>need+7 && d<12 && d>5 &&

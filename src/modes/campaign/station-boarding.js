@@ -11,6 +11,7 @@ export const marks=[
   {x:.48,z:-1.47,yaw:-.99,duck:.02,pitch:-.62},
   {x:-.46,z:1.48,yaw:-2.71,duck:.18,pitch:-.42}
 ];
+export const approachSpeed=4.65;
 const rampWidth=.65;
 const entry={x:coach.foot+.05,z:coach.z};
 const approach={x:coach.foot-.54,z:coach.z};
@@ -66,7 +67,7 @@ export function boarding(s){
     if(!via)return;
     const d=distance(p,via);
     if(!d)return;
-    const x=(via.x-p.x)/d,z=(via.z-p.z)/d,step=Math.min(d,dt*4.65);
+    const x=(via.x-p.x)/d,z=(via.z-p.z)/d,step=Math.min(d,dt*approachSpeed);
     turn(p,Math.atan2(x,z),dt);
     const start={x:p.x,z:p.z};
     arena.move(p,x*step,z*step);
@@ -75,7 +76,8 @@ export function boarding(s){
     if(delay>.16){
       // Alternate the lane when a teammate stops on the approach.
       const sign=(p.slot+Math.floor(delay*1.3))%2?1:-1;
-      arena.move(p,-z*step*sign,x*step*sign);
+      const remaining=Math.max(0,step-distance(start,p));
+      arena.move(p,-z*remaining*sign,x*remaining*sign);
     }
   }
   function advance(dt){

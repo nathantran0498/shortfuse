@@ -478,3 +478,40 @@ test('Spectator seeks pick the equipped magazine and clear its grip on interrupt
     assert.equal(asset.scene.getObjectByName(gun).userData.magTime,0);
   }
 });
+
+test('OUTBREAK player and squad rigs unlock together on uneven simulation steps without rendering',async()=>{
+  const {scenario,stages}=await import('../src/modes/campaign/scenario-rules.js');
+  const s=scenario('Scout',(event,p)=>{
+    if(event==='reload' && p.motion)p.motion.play('AKReload');
+  },()=>.4,null,stages[2]);
+  s.start();
+  const bot=s.bots[0],me=s.me;
+  for(const q of s.bots){q.kit.wait=q.fireIn=999;q.grenade=0;}
+  me.guns[1]=freshGun(bot.guns[1].id);
+  for(const q of [me,bot]){
+    q.motion=createHandMotion(rig(q===me?'Hands':'WeaponDriver'));
+    q.motion.weaponId=q.guns[1].id;
+    q.motion.equip(1,true);
+    q.perk.buffs.reload={n:.2,until:10};
+  }
+  function step(dt){
+    advanceWeapon(me,s.weaponStep(dt));
+    s.tick(dt);
+    assert.equal(bot.motion.fireBlocked,me.motion.fireBlocked);
+    assert(Math.abs(bot.motion.time-me.motion.time)<1e-6);
+  }
+  for(let i=0;i<10;i++)step(.0632);
+  assert(me.motion.fireBlocked);
+  step(.001);
+  assert(!me.motion.fireBlocked);
+  step(.2);
+  bot.guns[1].ammo=0;
+  s.tick(.01);
+  me.guns[1].ammo=0;
+  reload(me);
+  for(let i=0;i<50;i++)step(1.999/50);
+  assert.equal(me.guns[1].ammo,0);
+  assert.equal(bot.guns[1].ammo,0);
+  step(.001);
+  assert(me.guns[1].ammo>0 && bot.guns[1].ammo>0);
+});

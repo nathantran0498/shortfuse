@@ -1,7 +1,7 @@
 import {recognition,composure} from './bot-profile.js';
 import {handling} from '../weapons/recoil.js';
 import {viewKit} from '../effects/remote-effects.js';
-import {runSpeed,walkSpeed,crouchSpeed} from '../core/movement.js';
+import {movementSpeed,moveAgent} from '../core/movement.js';
 import {distance} from '../maps/arena.js';
 import {store,offer,purchase} from '../weapons/loadout.js';
 import {switchRound,winTarget} from '../modes/pvp/rounds.js';
@@ -158,16 +158,14 @@ export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
     const delay=recognition(p,alerted,random);
     p.brain.reaction=delay;
     p.brain.readyAt=now+delay;
-    p.cooldown=Math.max(p.cooldown,delay);
   }
   observe(p,trackKey(p,target),target,now,target.team===p.team?'illusion':'sight',1);
   return target;
 }
 
 export function navigationPace(p,clue,goal,urgent,defuse) {
-  if(p.duck>=1) return crouchSpeed;
   const quiet=!urgent && ((clue && distance(p,clue)<14) || (defuse && goal && distance(p,goal)<8));
-  return quiet?walkSpeed:runSpeed(p);
+  return movementSpeed(p,quiet);
 }
 
 // Aim is subject to reaction time, facing, movement and shot grouping.
@@ -193,11 +191,9 @@ export function botShot(p,target,gun,now,speed,random=Math.random) {
       range<6?7:range>18?2+Math.round((1-skill)*3):3+Math.round((1-skill)*2);
     if(++p.brain.burst>=count) {
       const pause=p.mastery==null?.29+range*.008:handling[gun.id].settle*(.48+.42*skill)+.002*range;
-      p.cooldown=Math.max(p.cooldown,pause+random()*.1);
+      p.brain.resumeAt=now+pause+random()*.1;
       p.brain.burst=0;
     }
-  } else {
-    p.cooldown=Math.max(p.cooldown,(gun.id==='deagle'?.47:.28)+random()*.12);
   }
   return {lateral,vertical};
 }
@@ -216,18 +212,14 @@ export function turnToward(p,angle,dt,combat=false) {
   p.group.rotation.y+=delta;
 }
 
-// Shared acceleration for cornering, counter-strafing and stopping to shoot.
-// Cancel just the obstructed axis on contact so a bot can slide along cover.
+// Steering can yield to a teammate or stop at a waypoint. Record actual
+// velocity for aim and spacing, without adding a bot-only acceleration lag.
 export function moveBot(p,arena,vx,vz,dt,stopAt=Infinity) {
   const b=p.brain,oldX=p.x,oldZ=p.z;
-  const dx=vx-(b.vx||0),dz=vz-(b.vz||0);
-  const blend=Math.min(1,dt*(vx||vz?32:48)/Math.max(.001,Math.hypot(dx,dz)));
-  b.vx=(b.vx||0)+dx*blend;b.vz=(b.vz||0)+dz*blend;
-  const step=Math.min(dt,stopAt/Math.max(.001,Math.hypot(b.vx,b.vz)));
-  arena.move(p,b.vx*step,b.vz*step);
-  if(p.x===oldX) b.vx=0;
-  if(p.z===oldZ) b.vz=0;
-  return Math.hypot(p.x-oldX,p.z-oldZ)/dt;
+  moveAgent(p,arena,vx,vz,Math.min(Math.hypot(vx,vz),movementSpeed(p)),dt,stopAt);
+  b.vx=dt?(p.x-oldX)/dt:0;
+  b.vz=dt?(p.z-oldZ)/dt:0;
+  return Math.hypot(b.vx,b.vz);
 }
 
 // Only accumulate recognition time while a visible device is in the actual lens.

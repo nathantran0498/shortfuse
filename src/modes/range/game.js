@@ -9,7 +9,7 @@ import {createScope} from '../../ui/scope.js';
 import {bindArsenal} from '../../weapons/armory-models.js';
 import {createShop} from '../../ui/shop.js';
 import {createMarks} from '../../effects/surface-marks.js';
-import {gait,footsteps,jump,advanceJump} from '../../core/movement.js';
+import {gait,moveAgent,footsteps,jump,advanceJump} from '../../core/movement.js';
 import {createWeaponAudio} from '../../audio/weapon-audio.js';
 import {createSettings} from '../../ui/settings.js';
 import {actionCode,keyLabel} from '../../core/controls.js';
@@ -21,7 +21,7 @@ import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
 import {createHandMotion,knifeDamage} from '../../agents/hand-motion.js';
 import {createArena,distance,feet} from '../../maps/arena.js';
-import {agents,keys as skillKeys,startKit,pace,rate} from '../../agents/agents.js';
+import {agents,keys as skillKeys,startKit,rate} from '../../agents/agents.js';
 import {agentRoster} from '../../core/agent-access.js';
 import {readCareer} from '../../core/career-account.js';
 import {agentIcon} from '../../ui/avatars.js';
@@ -174,16 +174,12 @@ function tick(dt) {
   const result=drill.tick(dt);
   if(result) {notify(result);hints();}
   skills.tick(dt,false);
-  const k=player.kit,x=player.x,z=player.z;
+  const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
   advanceJump(player,dt,audio);arena.separate(player);
-  const speed=gait(player,keys,dt)*pace(player);
+  const speed=gait(player,keys,dt);
   if(player.remote?.kind==='drone') skills.drive(player.remote,dt,dx,dz);
-  const length=k.channel||k.dash||k.pulling||player.remote?0:Math.hypot(dx,dz);
-  if(length) {
-    const d=dt*speed/length;
-    arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
-  }
+  moveAgent(player,arena,dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw),speed,dt);
   const ax=axis('ArrowRight','ArrowLeft')*dt*700,ay=axis('ArrowDown','ArrowUp')*dt*700;
   if((ax||ay) && !caster.active?.map && !caster.turn(ax,ay)) aim(ax,ay);
   const travel=Math.hypot(player.x-x,player.z-z);

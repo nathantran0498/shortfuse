@@ -140,7 +140,9 @@ export function actors(scene,game,assets,library,audio,legacy){
         const saving=game.party.some(q=>q.reviver===p);
         const member=game.station?.boarding?.passengers.get(p);
         p.duck=T.MathUtils.damp(p.duck,member?.settled?member.mark.duck:saving?1:0,14,dt);
-        m.update(dt,Math.hypot(dx,dz)/Math.max(.001,dt),p.duck,!!p.action,localTravel(dx,dz,root.rotation.y));
+        // Combat advances weapons on simulation substeps. While boarding
+        // the train, let the last pose settle on the animation clock.
+        m.update(dt,Math.hypot(dx,dz)/Math.max(.001,dt),p.duck,!game.station?.boarding,localTravel(dx,dz,root.rotation.y));
         p.lastX=p.x;p.lastZ=p.z;
       }
       if(p.action&&!p.action.gesture.lowering){

@@ -84,7 +84,8 @@ test('hearing shortens reaction time but never substitutes for line of sight',()
   assert.equal(findTarget(bot,[enemy],field,.2,35,zero),enemy);
   const other=actor();
   findTarget(other,[enemy],field,.2,35,zero);
-  assert(bot.cooldown>0 && bot.cooldown<other.cooldown);
+  assert(bot.brain.reaction>0 && bot.brain.reaction<other.brain.reaction);
+  assert.equal(bot.cooldown,0);
 });
 
 test('aim improves while stationary, automatic fire pauses after short bursts',()=>{
@@ -103,7 +104,8 @@ test('aim improves while stationary, automatic fire pauses after short bursts',(
   bot.cooldown=0;
   for(let i=0;i<3;i++) {
     botShot(bot,enemy,guns.ak,2,0,()=>.5);
-    assert.equal(bot.cooldown>0,i===2);
+    assert.equal(bot.brain.resumeAt>2,i===2);
+    assert.equal(bot.cooldown,0);
   }
 });
 

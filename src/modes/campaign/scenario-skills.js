@@ -95,7 +95,6 @@ export function squadSkills(s,units,layout,event,hit){
   function useBot(p,target,dt){
     if(p.action)return;
     const k=p.kit;
-    p.casting=Math.max(0,p.casting-dt);
     if(p.remote){
       const o=p.remote;
       if(o.kind==='drone')skills.drive(o,dt,0,-1);

@@ -1,8 +1,24 @@
+import {pace} from '../agents/agents.js';
 import {metre,sand} from '../effects/sand.js';
 export const walkSpeed=2.5,crouchSpeed=1.95;
 const running={usp:6.45,p228:6.45,bm93r:6.45,deagle:6.45,mp5:6.45,m700:6.45,ak:6.35,m1a:6.35,acr:6.4};
 export function runSpeed(p) {
-  return running[p.guns?.[p.motion?.slot]?.id]??6.6;
+  // The campaign simulation also runs without an animated weapon rig.
+  return running[p.guns?.[p.motion?.slot??p.botSlot]?.id]??6.6;
+}
+
+export function movementSpeed(p,quiet=false,low=p.duck>=1) {
+  if(p.remote || p.kit?.dash || p.kit?.pulling) return 0;
+  return (low?crouchSpeed:quiet?walkSpeed:runSpeed(p))*pace(p);
+}
+
+// Input and steering share the same instantaneous start, stop and reversal.
+// Clamp the whole vector, including diagonal motion, to one frame of travel.
+export function moveAgent(p,arena,dx,dz,speed,dt,stopAt=Infinity) {
+  const length=Math.hypot(dx,dz);
+  if(!length || !speed) return;
+  const scale=Math.min(speed*dt,stopAt)/length;
+  arena.move(p,dx*scale,dz*scale);
 }
 
 export function posture(p,low,dt) {
@@ -15,7 +31,7 @@ export function gait(p,keys,dt,forced=false) {
   const low=forced || keys.has('ControlLeft') || keys.has('ControlRight');
   const slow=keys.has('ShiftLeft') || keys.has('ShiftRight');
   posture(p,low,dt);
-  return low?crouchSpeed:slow?walkSpeed:runSpeed(p);
+  return movementSpeed(p,slow,low);
 }
 
 // Use actual distance, so pushing into a wall cannot make footsteps.

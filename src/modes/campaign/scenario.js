@@ -14,7 +14,8 @@ import {createCasings} from '../../weapons/casings.js';
 import {sleeves} from '../../agents/uniforms.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
-import {gait,footsteps,jump,advanceJump} from '../../core/movement.js';
+import {approachSpeed} from './station-boarding.js';
+import {moveAgent,footsteps,jump,advanceJump} from '../../core/movement.js';
 import {pistolScale} from './scenario-kit.js';
 import {currentGun,damageAt} from '../../weapons/loadout.js';
 import {fireGun,advanceWeapon,reload} from '../../weapons/inventory.js';
@@ -34,7 +35,7 @@ import {supplyShop} from './scenario-supplies.js';
 import {scenario,stages,types,shopItems} from './scenario-rules.js';
 import {outbreakURL} from './scenario-route.js';
 import {scenarioDescription} from './scenario-skills.js';
-import {keys as skillKeys,pace,agents} from '../../agents/agents.js';
+import {keys as skillKeys,agents} from '../../agents/agents.js';
 import {casting,remoteView} from '../../agents/casting.js';
 import {remoteOperator} from '../../agents/remote-operator.js';
 import {skillView} from '../../effects/skill-view.js';
@@ -618,18 +619,16 @@ function tick(dt,elapsed){
   if(me.hp&&!boarding?.committed){
     const {x,z}=me,dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
     turn(axis('ArrowRight','ArrowLeft')*dt*700,axis('ArrowDown','ArrowUp')*dt*700);
-    const k=me.kit;
+    const vx=dx*Math.cos(yaw)+dz*Math.sin(yaw),vz=dz*Math.cos(yaw)-dx*Math.sin(yaw);
     if(boarding){
-      const scale=4.65*dt/Math.max(1,Math.hypot(dx,dz));
-      game.arena.move(me,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*scale,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*scale);
+      moveAgent(me,game.arena,vx,vz,approachSpeed,dt);
       footsteps(me,Math.hypot(x-me.x,z-me.z),true,audio);
       game.tick(dt,elapsed);return;
     }
     if(me.remote?.kind==='drone')skills.drive(me.remote,dt,dx,dz);
-    const speed=me.remote||k.channel||k.dash||k.pulling?0:gait(me,keys,dt)*pace(me)*(1+game.perks.value(me,'speed'));
+    const speed=game.travelSpeed(me,dt,keys);
     advanceJump(me,dt,audio);
-    const scale=speed*dt/Math.max(1,Math.hypot(dx,dz));
-    game.arena.move(me,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*scale,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*scale);
+    moveAgent(me,game.arena,vx,vz,speed,dt);
     const travel=Math.hypot(x-me.x,z-me.z);
     bob=swayStrength(bob,me.height?0:travel/dt,me.duck,dt);
     if(!me.height)step+=Math.PI*2*travel/strideCycle(travel/dt,me.duck);

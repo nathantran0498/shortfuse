@@ -1,8 +1,7 @@
 import {signalFor} from './radio-strategy.js';
 import {distance,feet} from '../maps/arena.js';
-import {pace} from '../agents/agents.js';
 import {handling} from '../weapons/recoil.js';
-import {runSpeed,walkSpeed} from '../core/movement.js';
+import {movementSpeed,walkSpeed} from '../core/movement.js';
 import {currentGun} from '../weapons/loadout.js';
 import {MathUtils} from '../../vendor/three.module.min.js';
 import {handsBusy} from '../agents/hand-actions.js';
@@ -63,11 +62,11 @@ export function retreat(p,plan,dt,arena) {
   p.plan=0;
   p.waypoint=null;
   if(goal) {
-    const d=distance(p,goal),k=runSpeed(p)*pace(p)/Math.max(d,.1);
+    const d=distance(p,goal),k=movementSpeed(p)/Math.max(d,.1);
     return moveBot(p,arena,(goal.x-p.x)*k,(goal.z-p.z)*k,dt,d);
   }
   const range=distance(p,watch);
-  const k=plan.backpedal && range<8?walkSpeed*pace(p)/Math.max(range,.1):0;
+  const k=plan.backpedal && range<8?movementSpeed(p)/Math.max(range,.1):0;
   return moveBot(p,arena,(p.x-watch.x)*k,(p.z-watch.z)*k,dt);
 }
 
@@ -96,7 +95,10 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
   if(p.motion.slot===3) {
     if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
     if(range<1.6) p.motion.attack(Math.random()<.48);
-    else arena.move(p,dx*dt*runSpeed(p)*pace(p),dz*dt*runSpeed(p)*pace(p));
+    else {
+      const speed=movementSpeed(p);
+      moveBot(p,arena,dx*speed,dz*speed,dt,range);
+    }
     return;
   }
 
@@ -105,28 +107,29 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
   const reach=gun.id==='m700'?35:gun.slot===2?21:gun.id==='mp5'?23:29;
   // Close the gap when out of range, then stop to group shots.
   const closing=range>reach-2;
-  const advance=(closing?runSpeed(p):range<2.3?-walkSpeed:0)*pace(p);
+  const stride=movementSpeed(p);
+  const advance=closing?stride:range<2.3?-stride:0;
   const b=p.brain;
   if(!(b.stepUntil>elapsed)) {
     b.stepUntil=elapsed+.36+Math.random()*.57*(1.6-1.2*(p.mastery??.5));
     b.strafe=Math.random()<.18?0:b.strafe?-b.strafe:Math.random()<.5?1:-1;
   }
   const stopping=p.mastery==null?.115:.02+.14*skill;
-  // Brake against actual momentum just before the weapon is ready.
-  const momentum=Math.hypot(b.vx||0,b.vz||0);
-  const brake=skill>.36 && !closing && range>5 && p.cooldown<stopping+momentum/48 && !b.escape;
+  // Reaction and burst control affect the trigger, never the gun timer.
+  const wait=Math.max(p.cooldown,(b.readyAt||0)-elapsed,(b.resumeAt||0)-elapsed);
   const pair=b.pair?.until>elapsed && distance(target,b.pair.watch)<4;
   if(pair) b.strafe=elapsed<b.pair.at?0:b.pair.side;
   // When set at the choke, stay planted for the opening burst rather
   // than strafing into the doorway before the weapon has settled.
   const steady=b.holding && elapsed<b.readyAt+.25 && range>3;
-  const moving=steady || closing || p.cooldown<stopping?0:b.strafe;
+  const moving=steady || closing || wait<stopping?0:b.strafe;
   if(moving && !map.clear(p.x-dz*moving*.5,p.z+dx*moving*.5)) b.strafe=-moving;
-  const strafe=moving===b.strafe?moving*walkSpeed*pace(p):0;
-  const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,brake?0:dx*advance-dz*strafe,brake?0:dz*advance+dx*strafe,dt);
+  const strafe=moving===b.strafe?moving*stride:0;
+  const speed=plan?retreat(p,plan,dt,arena):moveBot(p,arena,dx*advance-dz*strafe,dz*advance+dx*strafe,dt);
   const facing=Math.abs(turnError(angleTo(p,target),p.group.rotation.y));
   if(range>reach || facing>.18 || p.kit.flash || p.kit.stun) return;
-  if(p.mastery!=null && (elapsed<b.readyAt || (skill>.32 && range>5 && !plan && !closing && speed>2.6-1.9*skill))) return;
+  if(elapsed<b.readyAt || elapsed<b.resumeAt) return;
+  if(p.mastery!=null && skill>.32 && range>5 && !plan && !closing && speed>2.6-1.9*skill) return;
   return {gun,speed,range};
 }
 
@@ -145,7 +148,9 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
     peekCorner(p,clue,map,elapsed);
   const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   const quiet=mode==='quiet'||!!detour;
-  const speed=(task?.anchor && task.reinforce && distance(p,goal)>6?runSpeed(p):quiet?walkSpeed:mode==='rush'?runSpeed(p):navigationPace(p,clue,goal,urgent,defuse))*pace(p);
+  const hurry=task?.anchor && task.reinforce && distance(p,goal)>6;
+  const speed=hurry?movementSpeed(p):quiet?movementSpeed(p,true):
+    mode==='rush'?movementSpeed(p):navigationPace(p,clue,goal,urgent,defuse);
   b.quiet=speed<=walkSpeed;
 
   p.plan-=dt;
@@ -162,10 +167,9 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   }
   const waypoint=p.waypoint||goal,d=distance(p,waypoint);
   if(d>.04 && p.waypoint || b.passing?.until>elapsed) {
-    const approach=b.passing?.until>elapsed?runSpeed(p):Math.min(speed,Math.sqrt(60*d));
-    if((peek || detour) && d>.04) moveBot(p,arena,(waypoint.x-p.x)*approach/d,(waypoint.z-p.z)*approach/d,dt,d);
+    if((peek || detour) && d>.04) moveBot(p,arena,(waypoint.x-p.x)*speed/d,(waypoint.z-p.z)*speed/d,dt,d);
     else {
-      const {vx,vz,yielding}=laneVelocity(p,roster,map,waypoint,approach,objective,elapsed);
+      const {vx,vz,yielding}=laneVelocity(p,roster,map,waypoint,speed,objective,elapsed);
       moveBot(p,arena,vx,vz,dt,yielding?Infinity:d);
     }
   } else {b.vx=b.vz=0;}

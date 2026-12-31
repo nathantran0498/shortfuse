@@ -21,20 +21,19 @@ function bot(team,slot=0) {
   return p;
 }
 
-test('Turning is bounded across the yaw seam, and movement slows before reversing',()=>{
+test('Turning is bounded across the yaw seam, movement starts and reverses on the input frame',()=>{
   const p=bot(0);
   p.group.rotation.y=Math.PI-.01;
   turnToward(p,-Math.PI+.3,.016);
   assert(p.group.rotation.y>Math.PI-.01 && p.group.rotation.y<Math.PI+.01);
   for(let i=0;i<75;i++) turnToward(p,0,.02,true);
   assert(Math.abs(turnError(0,p.group.rotation.y))<.005);
-  const start=moveBot(p,open,6,0,.02);
-  assert(start>0 && start<1);
-  for(let i=0;i<12;i++)moveBot(p,open,6,0,.02);
-  const x=p.x;
-  moveBot(p,open,-6,0,.02);assert(p.x>x);
-  for(let i=0;i<18;i++)moveBot(p,open,-6,0,.02);
-  assert(p.x<x);
+  assert.equal(moveBot(p,open,6,0,.02),6);
+  assert.equal(p.x,.12);
+  moveBot(p,open,-6,0,.02);
+  assert.equal(p.x,0);
+  assert.equal(moveBot(p,open,0,0,.02),0);
+  assert.equal(p.x,0);
 });
 
 test('After occlusion a live enemy changing direction cannot steer the bot, even at contact from behind',()=>{
