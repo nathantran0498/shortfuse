@@ -90,10 +90,17 @@ test('Any nearsight replaces all minimap intel for the current POV and clears im
   t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
   const radar=createRadar({bounds:[30,42],walls:[]});
   const pov={hp:100,x:0,z:0,team:0,kit:{nearsight:0}};
-  const draw=player=>radar.draw(player,[player],0);
+  const draw=player=>radar.draw(player,[player],0,null,false);
   draw(pov);
   const base=images.pop();
   assert.equal(base.width,480);
+  const frame=(yaw=0)=>radar.draw(pov,[pov],yaw,null,false,[],[],[],[],undefined,null,1/60);
+  frame();
+  assert.equal(images.length,0);
+  frame();assert.equal(images.pop(),base);
+  frame(.1);assert.equal(images.pop(),base);
+  pov.x=1;frame(.1);assert.equal(images.pop(),base);
+  radar.emit('shot');frame(.1);assert.equal(images.pop(),base);
   pov.kit.nearsight=2;
   radar.emit('shot');
   const hidden={ [Symbol.iterator](){throw Error('Read contacts through static');} };

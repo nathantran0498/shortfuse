@@ -5,6 +5,9 @@ import {adaptSkinning} from './game-assets.js';
 // alone would let a hidden arm paint over the agent's own visible torso.
 export function thermalPass(renderer,world,camera,roster) {
   const layer=30,materials=new Map(),clock={value:0};
+  // Both thermal paths run immediately after the main world draw.
+  // Reuse its transforms and keep the scratch arrays between frames.
+  const active=[],originals=[],masks=[],passes=[];
   let composite;
   // Smoke and nearsight render at one sample per pixel. Compare the nearest
   // agent surface at that same resolution, before canvas MSAA can mix samples.
@@ -84,13 +87,13 @@ export function thermalPass(renderer,world,camera,roster) {
     return mat;
   }
   return (eye,buying,limit,sceneDepth,separated,groundCase)=>{
-    const active=[];
     const paranoia=eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia);
     function include(model,position,pass) {
       if(limit && camera.position.distanceToSquared(position)>limit*limit) return;
       model.traverseVisible(mesh=>{
         if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
-        active.push([mesh,mesh.material,mesh.layers.mask,pass]);
+        active.push(mesh);originals.push(mesh.material);
+        masks.push(mesh.layers.mask);passes.push(pass);
       });
     }
     // Only the uncarried case joins the attacking team's occlusion mask.
@@ -105,17 +108,18 @@ export function thermalPass(renderer,world,camera,roster) {
       include(p.model.scene,(p.group??p.model.scene).position,ally?'ally':'heat');
     }
     if(!active.length) return;
-    const mask=camera.layers.mask,background=world.background;
+    const mask=camera.layers.mask,background=world.background,auto=world.matrixWorldAutoUpdate;
     try {
       clock.value=performance.now()/1000;
       camera.layers.set(layer);
       world.background=null;
-      for(const [mesh] of active) mesh.layers.enable(layer);
+      world.matrixWorldAutoUpdate=false;
+      for(const mesh of active) mesh.layers.enable(layer);
       if(!sceneDepth) {
-        for(const [mesh,original] of active) mesh.material=material(mesh,'visible',original.side);
+        for(let i=0;i<active.length;i++) active[i].material=material(active[i],'visible',originals[i].side);
         renderer.render(world,camera);
       }
-      for(const [mesh,original,,pass] of active) mesh.material=material(mesh,pass,original.side);
+      for(let i=0;i<active.length;i++) active[i].material=material(active[i],passes[i],originals[i].side);
       if(sceneDepth) {
         composite??=offscreenPass();
         return composite(sceneDepth);
@@ -125,7 +129,11 @@ export function thermalPass(renderer,world,camera,roster) {
     } finally {
       camera.layers.mask=mask;
       world.background=background;
-      for(const [mesh,material,mask] of active) {mesh.material=material;mesh.layers.mask=mask;}
+      world.matrixWorldAutoUpdate=auto;
+      for(let i=0;i<active.length;i++) {
+        active[i].material=originals[i];active[i].layers.mask=masks[i];
+      }
+      active.length=originals.length=masks.length=passes.length=0;
     }
   };
 }
@@ -141,7 +149,7 @@ export function cameraOverlay(hud) {
   const name=feed.querySelector('b'),status=feed.querySelector('span'),marker=feed.querySelector('em');
   let last=-1;
   return o=>{
-    feed.hidden=!o;
+    feed.toggleAttribute('hidden',!o);
     if(!o) return;
     const drone=o.kind==='drone';
     feed.dataset.device=o.kind;

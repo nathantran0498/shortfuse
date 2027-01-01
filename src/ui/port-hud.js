@@ -38,8 +38,8 @@ export function createPortHud(game,player,choose) {
     write(clock,'PHASE '+game.phase);
     write(label,'ĐẾN '+targetKills+' MẠNG');
     write(total,'TỔNG  '+game.total[ours]+'  –  '+game.total[enemy]);
-    el('portSwap').hidden=!home || !panel.hidden || !game.live;
-    change.hidden=!game.seconds;
+    el('portSwap').toggleAttribute('hidden',!home || !panel.hidden || !game.live);
+    change.toggleAttribute('hidden',!game.seconds);
     if(!game.seconds) return;
     const next=stages[game.phase];
     write(el('portTally'),'PHASE '+game.phase+'   ·   '+game.kills[ours]+' – '+game.kills[enemy]);

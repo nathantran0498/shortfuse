@@ -32,6 +32,9 @@
 - Trong OUTBREAK, ước lượng số khung xương cần dùng từ đội hình và giới hạn quái của từng đợt. Chuẩn bị theo từng nhóm nhỏ khi tải, thử vẽ một mẫu mỗi loại, tái sử dụng khi quái chết và giải phóng phần dư khi chuyển đợt. Giữ khả năng tạo bổ sung nếu đội hình thực tế vượt dự kiến.
 - Dùng chung tư thế đã tính cho va chạm, hiệu ứng và dựng hình. Vẫn cập nhật khớp của quái ngoài tầm nhìn. Kiểm tra riêng các góc nhìn qua thiết bị và khi theo dõi đồng đội.
 - Theo dõi kích thước bảng nhiệm vụ bằng `ResizeObserver`. Tránh yêu cầu trình duyệt tính lại bố cục sau khi ghi HUD trong cùng một khung hình. Khi đứng yên, giảm tần suất vẽ bản đồ nhỏ và phản chiếu mặt nước. Cập nhật theo góc nhìn khi xoay hoặc di chuyển.
+- Ở TDM, Đặt Bom, Xếp hạng và Phòng tập, [lập chỉ mục đường đạn](../src/maps/static-raycast.js) cho các khối hình học cố định lớn trong lúc tải bản đồ. Giữ nguyên thứ tự tam giác, bỏ qua vật thể biến dạng và các mesh có quy tắc raycast riêng. Đối chiếu điểm trúng, hướng bề mặt và khoảng cách bắn với raycast mặc định khi sửa bản đồ.
+- Trong PvP, chỉ ẩn nhân vật ngoài góc nhìn ở bước vẽ. Giữ nguyên mô phỏng, phát hiện trúng đạn và cách tính tầm nhìn của bot. Lớp hiển thị đồng đội và kẻ địch bị đánh dấu dùng lại ma trận của lượt vẽ chính. Bản đồ nhỏ cập nhật tối đa 30 lần/giây khi đứng yên và cập nhật ngay khi di chuyển, xoay, đổi góc theo dõi hoặc mất tầm nhìn.
+- Trên Quarters, tính chuyển động của vải theo thời gian tuyệt đối. Giảm số lần cập nhật khi ở xa và đồng bộ lại khi vải trở vào khung hình. Trong Phòng tập, chỉ vẽ lại bóng khi đặt lại sân, bia thay đổi trạng thái hoặc hình nhân di chuyển. Khi thêm vật thể đổ bóng động, cập nhật điều kiện vẽ lại.
 
 ## Kiểm tra trước khi phát hành
 
@@ -40,5 +43,6 @@ Chạy `npm run test:quality` để kiểm tra nhanh. Các bài này cũng nằm
 - Thử vào trận với cache trống, chơi lại, khôi phục checkpoint và chuyển qua các đợt liên tiếp. Trong Network, đối chiếu model, phim và âm thanh được yêu cầu với danh sách của từng đợt.
 - Chặn tạm một file bắt buộc giữa hai đợt, thử lại rồi kiểm tra đội hình, thẻ, tiền và tiến trình. Thử cả khi chơi lại stage sau khi thua.
 - Đứng yên 60 giây tại DOCK 07 và GREENHOUSE với bot đang chiến đấu. Ghi thời gian khung hình ở phân vị 95 và 99, số khung vượt 50 ms và thời điểm sinh quái. Tách thời gian CPU, bố cục HUD và dựng hình. Kiểm tra thêm khi quay nhanh, đổi kích thước cửa sổ và theo dõi đồng đội.
+- Trong TDM và các trận 5v5, giữ góc nhìn cố định cho đến khi bot nổ súng. Kiểm tra thêm lúc quay người, ngắm, nhìn qua khói, theo dõi đồng đội và dùng thiết bị điều khiển từ xa. Ở Phòng tập, bắn bia, quan sát bóng khi bia biến mất và xuất hiện lại, rồi thử thách 5 bia.
 - Đo thời gian khung hình ở lần đầu gặp quái, bắn súng, tung khói, dựng tường và kích hoạt nhiều thẻ. So sánh cùng bản đồ, đội hình, độ phân giải, thiết bị và kịch bản. Theo dõi các khung chậm nhất và số shader tạo trong trận bên cạnh FPS trung bình.
 - Theo dõi số geometry, texture và bộ nhớ sau nhiều vòng chuyển màn. Kiểm tra tài nguyên riêng được giải phóng, tài nguyên chung vẫn hiển thị đúng. Phân biệt dung lượng tải xuống, bộ nhớ sau giải mã và cache HTTP của trình duyệt.

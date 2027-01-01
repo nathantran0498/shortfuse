@@ -123,9 +123,19 @@ export function createRadar(layout) {
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
   }
-  let interference;
-  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen,preview) {
+  let interference,lastEye,lastX,lastZ,lastYaw,lastJammed,lastBuying,lastSite,lastCarrier,lastCount,age=Infinity;
+  function invalidate(){age=Infinity;}
+  function draw(player,roster,yaw,objective,buying,contacts=[],objects=[],pings=[],blasts=[],seen,preview,dt) {
     const eye=player.remote||player,heading=player.remote?.yaw??yaw,unit=extent/33;
+    // Limit idle redraws to 30 Hz. Never delay aim, a new contact, a
+    // sound cue or losing vision. Unscheduled draws refresh immediately.
+    const jammed=player.hp>0 && limitedSight(player);
+    age+=dt??Infinity;
+    if(age<1/30-1e-7 && eye===lastEye && player.hp && !preview && eye.x===lastX && eye.z===lastZ &&
+       heading===lastYaw && jammed===lastJammed && buying===lastBuying && objective?.site===lastSite &&
+       objective?.carrier===lastCarrier && contacts.length===lastCount && !pings.length && !blasts.length)return;
+    age=0;lastEye=eye;lastX=eye.x;lastZ=eye.z;lastYaw=heading;lastJammed=jammed;lastBuying=buying;
+    lastSite=objective?.site;lastCarrier=objective?.carrier;lastCount=contacts.length;
     // Do not leak a marker beyond the rim just because its icon has width.
     const inRange=p=>(p.x-eye.x)**2+(p.z-eye.z)**2<=extent*extent;
     // World forward is (-sin(yaw), -cos(yaw)). Turn the map by +yaw
@@ -137,7 +147,6 @@ export function createRadar(layout) {
     if(side.textContent!==title) side.textContent=title;
     canvas.parentElement.classList.toggle('attack',!!player.team);
     if(player.hp===0) trail.clear();
-    const jammed=player.hp>0 && limitedSight(player);
     const pulse=!jammed && trail.read();
     const label=pulse?pulse.meters+' m':'—';
     if(noise.textContent!==label) {
@@ -270,5 +279,8 @@ export function createRadar(layout) {
     ctx.closePath();ctx.fill();ctx.stroke();
     ctx.restore();
   }
-  return {draw,emit:trail.emit,clear:trail.clear};
+  return {draw,
+    emit(kind,now){invalidate();trail.emit(kind,now);},
+    clear(){invalidate();trail.clear();}
+  };
 }

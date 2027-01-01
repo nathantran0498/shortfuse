@@ -12,6 +12,7 @@ console.log(cloud?'Online accounts enabled':'SHORTFUSE_CLOUD missing, sign-in an
 const out='dist';
 rmSync(out,{recursive:true,force:true});
 mkdirSync(join(out,'styles'),{recursive:true});
+cpSync('node_modules/three-mesh-bvh/LICENSE',join(out,'vendor/three-mesh-bvh-LICENSE'));
 for(const path of ['coin.svg','shortfuse.png','vendor/be-vietnam','vendor/LICENSE',
                    'assets/models','assets/textures','assets/sounds']) {
   cpSync(path,join(out,path),{recursive:true});

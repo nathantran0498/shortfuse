@@ -115,3 +115,25 @@ test('Only attackers see an uncarried case through cover, using the ally depth p
   scan(eye,false,0,null,null,device);
   assert.deepEqual(calls,[]);
 });
+
+test('Thermal draws reuse the main pass matrices and restore render state after an error',()=>{
+  const {scan,p,renderer,mesh,original,camera}=setup();
+  const world=p.group.parent;
+  let updates=0;
+  world.updateMatrixWorld=()=>{updates++;};
+  renderer.render=scene=>{
+    if(scene.matrixWorldAutoUpdate)scene.updateMatrixWorld();
+    throw Error('draw interrupted');
+  };
+  assert.throws(()=>scan({team:0},false,0),/draw interrupted/);
+  assert.equal(updates,0);
+  assert.equal(world.matrixWorldAutoUpdate,true);
+  assert.equal(camera.layers.mask,1);
+  assert.equal(mesh.material,original);
+  assert.equal(mesh.layers.mask,1);
+  world.matrixWorldAutoUpdate=false;
+  renderer.render=()=>{};
+  scan({team:0},false,0);
+  assert.equal(world.matrixWorldAutoUpdate,false);
+  assert.equal(mesh.material,original);
+});

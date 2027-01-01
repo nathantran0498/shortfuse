@@ -794,13 +794,14 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     if(remote) labels.push(remote.kind==='drone'?'Drone · '+Math.ceil(droneTime-remote.age)+'s · C để thoát':'Máy quay · E để thoát');
     const feedKit=viewKit(pov);
     updateEffects(remote?{hp:pov.hp,shield:pov.shield,kit:feedKit}:pov);
-    el('status').textContent=pov.hp?labels.join('　'):'';
+    const status=el('status'),text=pov.hp?labels.join('　'):'';
+    if(status.textContent!==text)status.textContent=text;
     const edge=el('debuffEdges');
     edge.classList.toggle('fractured',!!(pov.hp && !buying && feedKit.weak));
     edge.classList.toggle('silenced',!!(pov.hp && !buying && feedKit.suppressed));
     edge.classList.toggle('locked',!!(pov.hp && !buying && feedKit.slow));
     glare(el('glare'),feedKit,pov.hp);
-    tab.hidden=!active?.map;
+    tab.toggleAttribute('hidden',!active?.map);
     if(!tab.hidden) map.draw(active);
     // Share this frame's aim with the radar, including the wall-clipped mist.
     return preview?.kind?preview:null;

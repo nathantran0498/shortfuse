@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,Texture} from '../vendor/three.module.min.js';
+import {PerspectiveCamera,Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,Texture} from '../vendor/three.module.min.js';
+import {actorVisibility} from '../src/modes/pvp/actor-visibility.js';
 import {frameSteps} from '../src/core/frame-steps.js';
 import {prepareGraphics} from '../src/core/prepare-graphics.js';
 import {createSmokePass} from '../src/effects/smoke.js';
@@ -144,4 +145,29 @@ test('Dropping Alpha frees its private resources, keeping shared Stalker data un
   assert.deepEqual(Object.keys(assets),['Hands']);
   assert.equal(idle.size,0);
   assert.deepEqual(released.sort(),['base','cloak','geo','image','map','other']);
+});
+
+test('PvP culls outside the view for drawing only, keeping edge poses and remote operators',()=>{
+  const camera=new PerspectiveCamera(90,1,.02,100);
+  const actor=(x,z)=>{
+    const group=new Group();
+    group.position.set(x,0,z);
+    return {group};
+  };
+  const front=actor(0,-10),edge=actor(11,-10),behind=actor(0,10),hidden=actor(1,-7);
+  const roster=[{},front,edge,behind,hidden],visibility=actorVisibility();
+  hidden.group.visible=false;
+  visibility.prepare(camera,roster,front);
+  assert(!front.group.visible&&edge.group.visible&&!behind.group.visible);
+  visibility.restore();
+  assert(front.group.visible&&behind.group.visible&&!hidden.group.visible);
+  front.remote={kind:'drone'};
+  visibility.prepare(camera,roster,front);
+  assert(front.group.visible);
+  visibility.restore();
+  camera.rotation.y=Math.PI;
+  visibility.prepare(camera,roster);
+  assert(behind.group.visible&&!front.group.visible);
+  visibility.restore();
+  assert(!hidden.group.visible);
 });

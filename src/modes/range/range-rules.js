@@ -18,15 +18,20 @@ export function measureHit(dummy,value) {
   return dealt;
 }
 
-export function targetDrill(targets) {
+export function targetDrill(targets,changed) {
   let remaining=0,hits=0;
+  function show(t,visible) {
+    if(t.visible===visible) return;
+    t.visible=visible;
+    changed?.();
+  }
   function reset(timed=false) {
     remaining=timed?60:0;hits=0;
-    for(const t of targets) {t.visible=true;t.delay=0;}
+    for(const t of targets) {show(t,true);t.delay=0;}
   }
   function hit(t) {
     if(!t.visible) return;
-    t.visible=false;t.delay=.75;
+    show(t,false);t.delay=.75;
     if(remaining && ++hits===targets.length) {
       const result='Đủ '+hits+' bia · '+(60-remaining).toFixed(2)+' giây';
       reset();return result;
@@ -38,7 +43,7 @@ export function targetDrill(targets) {
         const result='Hết giờ · '+hits+'/'+targets.length+' bia';
         reset();return result;
       }
-    } else for(const t of targets) if(!t.visible && (t.delay-=dt)<=0) t.visible=true;
+    } else for(const t of targets) if(!t.visible && (t.delay-=dt)<=0) show(t,true);
   }
   return {hit,tick,reset,get remaining(){return remaining;},get hits(){return hits;}};
 }

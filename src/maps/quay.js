@@ -1,3 +1,4 @@
+import {write} from '../ui/hud.js';
 import {keyLabel} from '../core/controls.js';
 import {bindCase,taps} from '../modes/pvp/case-motion.js';
 import {makeDefuser} from '../modes/pvp/defuser.js';
@@ -169,7 +170,7 @@ export function createCase(world,asset,o,player,arena) {
   }
   const el=id=>document.getElementById(id);
   let last;
-  function update(solo) {
+  function update(solo,roundLabel,mission) {
     const carrying=o.carrier===player,working=o.worker===player;
     const count=taps.filter(at=>o.progress+1e-8>=at).length;
     const display=o.progress>=3.27?'OK':count?'•'.repeat(count):'SF 04';
@@ -188,20 +189,21 @@ export function createCase(world,asset,o,player,arena) {
     device.position.set(x,y+.055,z);
     ring.position.set(x,y+.06,z);
     ring.material.color.setHex(o.site?0xff3b25:0xffb42b);
-    el('bombSlot').hidden=!carrying || player.motion.slot===4;
-    el('clockLabel').textContent=o.site?'BOM  /  '+o.site.name:solo?'TẬP':'CÒN SỐNG';
+    el('bombSlot').toggleAttribute('hidden',!carrying || player.motion.slot===4);
+    write(el('clockLabel'),roundLabel??(o.site?'BOM  /  '+o.site.name:solo?'TẬP':'CÒN SỐNG'));
     const limit=o.site?defuseTime:plantTime;
     let text;
-    if(o.winner!==null) text=o.reason;
+    if(mission) text=mission;
+    else if(o.winner!==null) text=o.reason;
     else if(working) text=(o.site?'Đang gỡ':'Đang đặt')+'  ·  '+o.progress.toFixed(1)+' / '+limit+' s';
     else if(o.action(player)) text=o.site?'Giữ '+keyLabel('Digit4')+' để gỡ bom':'Giữ '+keyLabel('Digit4')+' để đặt bom tại '+o.siteAt(player).name;
     else if(o.site) text=(player.team?'Bảo vệ bom':'Gỡ bom')+' tại '+o.site.name+'  ·  '+distance(player,o.position).toFixed(1)+' m';
     else if(!player.team) text='Canh hai điểm A và B';
     else if(carrying) text='Đến A hoặc B rồi giữ '+keyLabel('Digit4')+' để đặt';
     else text=o.carrier?o.carrier.name+' đang giữ bom':'Chạy qua để nhặt bom  ·  '+distance(player,o.position).toFixed(1)+' m';
-    el('mission').textContent=text+(o.half && o.winner===null && !player.team?'  ·  Đã gỡ một nửa':'');
-    el('work').hidden=!working;
-    el('work').value=o.progress/limit;
+    write(el('mission'),text+(!mission && o.half && o.winner===null && !player.team?'  ·  Đã gỡ một nửa':''));
+    el('work').toggleAttribute('hidden',!working);
+    if(working) el('work').value=o.progress/limit;
     el('work').classList.toggle('defusing',!!o.site);
   }
   return {update,attach,connect,

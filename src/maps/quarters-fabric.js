@@ -17,17 +17,18 @@ function cloth(scene,name,material){
       if(i&&j)indices.push(p-n-1,p-1,p,p,p-n,p-n-1);
     }
     // Local warp/weft tangents avoid accumulating normals over every triangle.
-    const row=new T.Vector3(),col=new T.Vector3();
     pieces.push((pos,normals,t)=>{
       move(pos,t,start,n,us,vs);
-      const p=pos.array;
+      const p=pos.array,out=normals.array;
       for(let j=0;j<vs.length;j++)for(let i=0;i<n;i++){
         const k=start+j*n+i;
         const a=3*(i?k-1:k),b=3*(i===n-1?k:k+1);
         const c=3*(j?k-n:k),d=3*(j===vs.length-1?k:k+n);
-        row.set(p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]);
-        col.set(p[d]-p[c],p[d+1]-p[c+1],p[d+2]-p[c+2]);
-        col.cross(row).normalize().toArray(normals.array,3*k);
+        const rx=p[b]-p[a],ry=p[b+1]-p[a+1],rz=p[b+2]-p[a+2];
+        const cx=p[d]-p[c],cy=p[d+1]-p[c+1],cz=p[d+2]-p[c+2];
+        const x=cy*rz-cz*ry,y=cz*rx-cx*rz,z=cx*ry-cy*rx;
+        const scale=1/(Math.sqrt(x*x+y*y+z*z)||1);
+        out[3*k]=x*scale;out[3*k+1]=y*scale;out[3*k+2]=z*scale;
       }
     });
   }
@@ -49,9 +50,15 @@ function cloth(scene,name,material){
     geo.computeBoundingBox();geo.boundingBox.expandByScalar(1.6);
     geo.boundingSphere=geo.boundingBox.getBoundingSphere(new T.Sphere());
     let previous=-Infinity;
-    return (t,frustum)=>{
-      if(frustum&&!frustum.intersectsBox(geo.boundingBox))return false;
-      if(Math.abs(t-previous)>.014){previous=t;update(t);}
+    return (t,frustum,eye)=>{
+      if(frustum&&!frustum.intersectsBox(geo.boundingBox)){
+        previous=-Infinity;
+        return false;
+      }
+      // Keep nearby fabric smooth. Distant scenery can reuse its buffers.
+      const distance=eye?geo.boundingBox.distanceToPoint(eye):0;
+      const hz=distance>24?15:distance>12?30:60;
+      if(t<previous||t-previous>=1/hz-.001){previous=t;update(t);}
       return true;
     };
   }
@@ -67,6 +74,15 @@ export function hangFabrics(scene,maps,{cord,detail,pole}){
   const x=30.94,y=7.27,width=1.84;
   const us=[0,.01,.015,.021,...steps(30,.029,.971),.979,.985,.99,1];
   const vs=[0,.013,...steps(23,.021,.866),.878,.884,.89,.90,.93,.938,.944,.95,.982,.986,.995,1];
+  // Separate the row and column phases with the angle addition formulas.
+  // Each moving wave then needs one sine/cosine pair per column, not per vertex.
+  const waveSin=vs.map(v=>sin(2.45*v)),waveCos=vs.map(v=>cos(2.45*v));
+  const foldSin=vs.map(v=>sin(2.45*v*.26)),foldCos=vs.map(v=>cos(2.45*v*.26));
+  const curlSin=vs.map(v=>sin(2.45*v*1.84)),curlCos=vs.map(v=>cos(2.45*v*1.84));
+  const rippleSin=vs.map(v=>.24*v*v*sin(8.3*v)),rippleCos=vs.map(v=>.24*v*v*cos(8.3*v));
+  const edge=vs.map(v=>.48*Math.exp(-v*7)+.049);
+  const pleats=us.map(u=>vs.map(v=>.52*cos(PI*u*2*4.4-2.3*v)));
+  const sway=new Float64Array(vs.length),gust=new Float64Array(vs.length);
   const lengths=[2.87,3.23,2.78,3.15,3.04];
   const dyes=[0xff4631,0xcb1818,0xffdc8f,0xee331d,0xffba58];
   for(const [k,drop] of lengths.entries()){
@@ -89,18 +105,24 @@ export function hangFabrics(scene,maps,{cord,detail,pole}){
       // Gusts arrive along the street, then propagate from the line to the hem.
       // Integrate unit tangents down each warp to preserve its hanging length.
       const time=t*1.52-k*.71;
+      for(let j=1;j<rows.length;j++){
+        sway[j]=.034*sin(1.62*t-2.4*rows[j]);
+        gust[j]=.29+.094*sin(time*.47-1.55*rows[j]);
+      }
       for(let i=0;i<n;i++){
         const u=cols[i],phase=PI*u*2;
+        const wave=time-.6*u,fold=phase*2.54+wave*.26+.3*sin(time)+.77*k,tip=time*2.17+phase*.74;
+        const sw=sin(wave),cw=cos(wave),sf=sin(fold),cf=cos(fold),skew=.016*sin(phase);
+        const sc=sin(wave*1.84),cc=cos(wave*1.84),sr=sin(tip),cr=cos(tip);
         let px=x,py=y-4*dip*u*(1-u),pz=z+width*u;
         pos.setXYZ(start+i,px,py,pz);
         for(let j=1;j<rows.length;j++){
           const v=rows[j],ds=drop*(v-rows[j-1]);
-          const wave=time-2.45*v-.6*u;
-          const fold=sin(phase*2.54+wave*.26+.3*sin(time)+.77*k)+.52*cos(phase*4.4-2.3*v);
-          const billow=.29+.16*sin(wave)+.094*sin(time*.47-1.55*v)+.06*cos(wave*1.84);
-          const ripple=.24*v*v*sin(time*2.17-8.3*v+phase*.74);
-          const dx=T.MathUtils.clamp(billow+(.48*Math.exp(-v*7)+.049)*fold+ripple,-.34,.70);
-          const dz=.034*sin(1.62*t-2.4*v)+.016*sin(phase)*cos(wave);
+          const crease=sf*foldCos[j]-cf*foldSin[j]+pleats[i][j];
+          const billow=gust[j]+.16*(sw*waveCos[j]-cw*waveSin[j])+.06*(cc*curlCos[j]+sc*curlSin[j]);
+          const ripple=sr*rippleCos[j]-cr*rippleSin[j];
+          const dx=T.MathUtils.clamp(billow+edge[j]*crease+ripple,-.34,.70);
+          const dz=sway[j]+skew*(cw*waveCos[j]+sw*waveSin[j]);
           px-=ds*dx;py-=ds*Math.sqrt(1-dx*dx-dz*dz);pz+=ds*dz;
           pos.setXYZ(start+j*n+i,px,py,pz);
         }
@@ -162,7 +184,7 @@ export function hangFabrics(scene,maps,{cord,detail,pole}){
       camera.updateWorldMatrix(true,false);
       planes.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     }
-    const a=swing(t,camera&&planes),b=flap(t,camera&&planes);
+    const a=swing(t,camera&&planes,camera?.position),b=flap(t,camera&&planes,camera?.position);
     return a||b;
   };
 }

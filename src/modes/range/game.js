@@ -1,3 +1,4 @@
+import {prepareMapRays} from '../../maps/static-raycast.js';
 import {detachInactiveArms} from '../../agents/arm-retarget.js';
 import {releaseRoots} from '../../core/match-cleanup.js';
 import {frameSteps} from '../../core/frame-steps.js';
@@ -6,7 +7,7 @@ import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
-import {createWeaponPanel,showClock} from '../../ui/hud.js';
+import {createWeaponPanel,showClock,write} from '../../ui/hud.js';
 import {createRadar} from '../../ui/radar.js';
 import {Recoil} from '../../weapons/recoil.js';
 import {createScope} from '../../ui/scope.js';
@@ -54,6 +55,8 @@ const canvas=document.querySelector('canvas'),dialog=$('menu'),button=dialog.que
 const hud=$('hud'),dot=$('dot'),picker=$('agents');
 const world=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.025,125);
 const view=new T.Scene(),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
+world.matrixAutoUpdate=false;
+let sunShadow;
 const loader=new GLTFLoader(),keys=new Set(),ray=new T.Raycaster();
 const scope=createScope(camera,canvas),recoil=new Recoil(),brass=createCasings(view,16);
 const showWeapon=createWeaponPanel($('score'));
@@ -84,6 +87,7 @@ function hints() {
 }
 function reset(hero,arms) {
   caster.cancel();skills.clear();visual.clear();drill.reset();
+  sunShadow.needsUpdate=true;
   brass.clear();radar.clear();marks.clear();recoil.reset();
   yaw=step=bob=toastTime=reportTime=0;pitch=-.065;
   $('toast').textContent='';$('report').hidden=true;
@@ -95,6 +99,8 @@ function reset(hero,arms) {
     [p.x,p.z]=p.home;
     p.flash=p.recent=p.total=p.height=p.rise=0;
     p.group.position.set(p.x,0,p.z);
+    if(p.label) p.label.position.set(p.x,2.13,p.z);
+    p.group.updateMatrixWorld(true);
   }
   for(const slot of [1,2]) player.guns[slot]=freshGun(player.guns[slot].id);
   motion.reset();
@@ -114,15 +120,14 @@ function syncCamera() {
 }
 function updateHUD(dt) {
   const preview=visual.update(skills,player,camera,dt,caster.active,player.remote,false);
-  radar.draw(player,roster,yaw,null,false,[],skills.objects,skills.pings,skills.blasts,undefined,preview);
-  showWeapon(player);
-  $('score').hidden=!!(caster.active||player.remote);
+  radar.draw(player,roster,yaw,null,false,[],skills.objects,skills.pings,skills.blasts,undefined,preview,dt);
+  showWeapon(player,!!(caster.active||player.remote));
   dot.style.opacity=state==='play'&&!scope.active&&!caster.active?.map?'1':'0';
-  $('challenge').hidden=!drill.remaining;
+  $('challenge').toggleAttribute('hidden',!drill.remaining);
   if(drill.remaining) {
     showClock(Math.ceil(drill.remaining),false);
-    $('targets').textContent=drill.hits+' / '+targets.length+' bia';
-    $('hits').textContent='●'.repeat(drill.hits)+'○'.repeat(targets.length-drill.hits);
+    write($('targets'),drill.hits+' / '+targets.length+' bia');
+    write($('hits'),'●'.repeat(drill.hits)+'○'.repeat(targets.length-drill.hits));
   }
 }
 function report(dummy,value,zone,meters) {
@@ -202,9 +207,12 @@ function tick(dt) {
   for(const item of Object.values(player.guns)) item.reserve=guns[item.id].reserve;
   for(const p of dummies) {
     p.recent-=dt;p.flash-=dt;
-    p.group.position.set(p.x,feet(p),p.z);
+    const pos=p.group.position,y=feet(p);
+    if(pos.x===p.x&&pos.y===y&&pos.z===p.z)continue;
+    sunShadow.needsUpdate=true;
+    pos.set(p.x,y,p.z);
     if(p.label) p.label.position.set(p.x,feet(p)+2.13,p.z);
-    p.group.updateMatrixWorld();
+    p.group.updateMatrixWorld(true);
   }
 }
 function render(dt) {
@@ -239,7 +247,9 @@ function frame(now) {
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
-  syncCamera();operator.update(dt,caster.active);updateHUD(dt);render(dt);
+  syncCamera();operator.update(dt,caster.active);
+  player.model.scene.matrixWorldAutoUpdate=player.model.scene.visible;
+  updateHUD(dt);render(dt);
 }
 function leave(next) {
   scope.update(false);hud.hidden=true;dot.style.opacity='0';
@@ -391,6 +401,9 @@ function light(scene,shadow=false) {
   const sun=new T.DirectionalLight(0xfff1d4,2);
   sun.position.set(-18,31,12);scene.add(sun);
   if(shadow) {
+    // Only the drill targets and mannequins move under this fixed light.
+    sunShadow=sun.shadow;
+    sunShadow.autoUpdate=false;
     sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
     Object.assign(sun.shadow.camera,{left:-36,right:36,bottom:-36,top:36,far:90});
     sun.shadow.normalBias=.023;sun.shadow.bias=-.00015;
@@ -416,10 +429,14 @@ try {
   await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
   const range=createRange(world);
   ({architecture,targets,dummies}=range);
+  await prepareMapRays(architecture);
+  ray.firstHitOnly=true;
   const {layout}=range;
   roster.push(...dummies);
   enemies=dummies.filter(p=>p.team!==player.team);
-  drill=targetDrill(targets);arena=createArena(layout,roster);radar=createRadar(layout);
+  for(const p of dummies)p.group.matrixWorldAutoUpdate=false;
+  drill=targetDrill(targets,()=>{sunShadow.needsUpdate=true;});
+  arena=createArena(layout,roster);radar=createRadar(layout);
   const walls=arena.boxes.map(b=>new T.Box3(new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
   hands=grip.scene;view.add(hands);inspect=rewindInspect(hands);
   marks=createMarks(world,grip.animations,architecture);
