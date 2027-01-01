@@ -54,7 +54,7 @@ export function fitWeapon(root,id,library,meter) {
     const part=skin?.name;
     const keris=part==='Keris',fan=part==='WarFan',hatchet=part==='Hatchet';
     const mounted=replace(blade,keris||fan||hatchet?part:null,skin);
-    bindFan(blade,fan?mounted:null,!!view);
+    bindFan(blade,fan?mounted:null,fan && view && find('HandR'));
     if(keris||fan) {
       mounted.position.set(0,0,0);
       mounted.quaternion.identity();

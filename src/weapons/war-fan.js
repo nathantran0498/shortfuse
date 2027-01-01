@@ -8,9 +8,9 @@ const deg=Math.PI/180,smooth=MathUtils.smoothstep;
 // shoulders, then YXZ angles. The right outer rib rotates with the palm about the pivot.
 const ready=[.209,-.127,-.503, .45,-.308,-.748, .075,-.619,.14];
 const draw=[
- [0,-.30,-.37,-.27, -.44,-.78,-.24, .37,-.423,.46],
- [.14,-.202,-.182,-.36, -.276,-.54,-.49, .235,-.164,.324],
- [.237,-.058,-.135,-.436, .059,-.25,-.72, .032,-.166,.228],
+ [0,.127,-.69,-.27, -.44,-.78,-.24, .37,-.423,.46],
+ [.14,.148,-.526,-.36, -.276,-.54,-.49, .235,-.164,.324],
+ [.237,.184,-.29,-.436, .059,-.25,-.72, .032,-.166,.228],
  [.351,.177,-.13,-.493, .42,-.27,-.80, .014,-.578,.107],
  [.431,.243,-.16,-.476, .546,-.36,-.74, -.03,-.745,.024],
  [.515,.215,-.129,-.493, .454,-.318,-.73, .084,-.596,.149],
@@ -67,6 +67,17 @@ export function fanPose(action,t,side,first,pos,q){
  if(!first && action==='KnifeInspect')action='KnifeHold';
  const frames=action==='Slash'?(side>0?left:right):clips[action];
  sampleGrip(ready,frames,t,first,pos,q);
+ // Keep the real pivot and finger contacts. Carry the open fan low on
+ // the right, then release the offset before each authored contact.
+ if(first){
+   const carry=action==='Slash'?1-smooth(t,0,.101)+smooth(t,.255,.434):
+     action==='Stab'?1-smooth(t,0,.18)+smooth(t,.525,.856):
+     action==='KnifeInspect'?1-smooth(t,0,.48)+smooth(t,3.16,fanInspectTime):1;
+   pos.x+=.169*carry;
+   pos.y-=.119*carry;
+   pos.z-=.112+.04*carry;
+   q.premultiply(tilt.setFromEuler(euler.set(-.27*carry,.325*carry,-.1*carry,'YXZ')));
+ }
  if(action==='KnifeInspect'){
    const w=smooth(t,.79,1.25)*(1-smooth(t,2.94,3.33)),u=(t-1.13)*Math.PI*3;
    const beat=Math.sin(u)*w;
@@ -77,6 +88,7 @@ export function fanPose(action,t,side,first,pos,q){
 }
 export function fanOpen(action,t){
  switch(action){
+   case 'Fold':return 0;
    case 'KnifeDraw':return smooth(t,.196,.458);
    case 'Stab':return 1-smooth(t,.006,.183)+smooth(t,.458,.878);
    case 'KnifeInspect':return 1-smooth(t,.009,.281)+smooth(t,.354,.85);
@@ -221,11 +233,11 @@ export function fanLight(i,action,t,open){
  if(action==='Stab'&&i===5)a+=pulse(t-.298,.081);
  return a*(i===5?1:smooth(open,.16,.7));
 }
-export function bindFan(blade,root,firstPerson=false){
+export function bindFan(blade,root,baseHand){
  const prev=caches.get(blade);
  if(prev){prev.lights?.dispose();caches.delete(blade);}
  blade.userData.warFan=!!root;
- if(root)caches.set(blade,{joints:fanJoints(root),lights:firstPerson?glints(root):null});
+ if(root)caches.set(blade,{root,baseHand,joints:fanJoints(root),lights:baseHand?glints(root):null});
 }
 export function animateFan(blade,action,t,side){
  const rig=caches.get(blade);
@@ -237,11 +249,22 @@ export function animateFan(blade,action,t,side){
 }
 export function viewFan(blade,action,t,side){
  if(blade.scale.x<.5)return;
+ // While the agent GLB streams in, the stock hand still follows the
+ // dagger clip. Seat the folded ribs in that fist, hinge below the pinky.
+ const rig=caches.get(blade);
+ if(!rig)return;
+ if(rig.baseHand?.visible){
+   rig.root.position.y=-.078;
+   animateFan(blade,'Fold',0,side);
+   return;
+ }
+ rig.root.position.y=0;
  fanPose(action,t,side,true,blade.position,blade.quaternion);
  blade.userData.support=0;
  blade.userData.withdraw=action==='Slash'?smooth(t,.005,.074)*(1-smooth(t,.276,.43)):
     action==='Stab'?smooth(t,.07,.24)*(1-smooth(t,.47,.81)):
     action==='KnifeDraw'?1-smooth(t,.18,.42):0;
- blade.userData.withdraw=.47+.53*blade.userData.withdraw;
+ // Keep the free fingertips below the frame even on the larger gloves.
+ blade.userData.withdraw=.65+.35*blade.userData.withdraw;
  animateFan(blade,action,t,side);
 }

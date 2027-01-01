@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as module from 'node:module';
 import {readFileSync} from 'node:fs';
-import {Quaternion,Vector3,AnimationMixer,LoopOnce} from '../vendor/three.module.min.js';
+import {Quaternion,Vector3,AnimationMixer,LoopOnce,PerspectiveCamera} from '../vendor/three.module.min.js';
 import {rewindInspect} from '../src/weapons/rewind-inspect.js';
+import {swayWeapon} from '../src/agents/locomotion.js';
 import {gripSurface} from './grip-surface.js';
 import {createHandMotion,strikes} from '../src/agents/hand-motion.js';
 import {fanOpen,fanPose,fanJoints,spreadFan,fanInspectTime} from '../src/weapons/war-fan.js';
@@ -75,7 +76,18 @@ test('Festival Dance folds to parallel ribs, mirrors the action and detaches its
     mixer.stopAllAction();
     const body=createHandMotion(driver),view=createHandMotion(hands,body);
     for(const rig of [hands,driver])fitWeapon(rig.scene,'dagger',library);
+    const {sleeves,dress}=await import('../src/agents/uniforms.js');
     const joints=fanJoints(hands.scene);
+    // Spectator and player rigs can receive the skin before their arms.
+    view.play('KnifeHold');
+    const mount=hands.scene.getObjectByName('WarFan');
+    assert.equal(hands.scene.getObjectByName('Dagger').userData.fanSpread,0);
+    assert(mount.position.y<-.06);
+    const bruma=await load('BrumaArms');
+    sleeves(hands.scene,'Bruma',bruma);
+    view.advance(.01);
+    assert.equal(mount.position.y,0);
+    assert.equal(hands.scene.getObjectByName('Dagger').userData.fanSpread,1);
     spreadFan(joints,0);
     assert.equal(new Set(joints.ribs.map(r=>r.hinge.position.x)).size,12);
     for(const [i,r] of joints.ribs.entries()){
@@ -126,17 +138,37 @@ test('Festival Dance folds to parallel ribs, mirrors the action and detaches its
 
     // Use the production skinned models. The thumb and a finger behind the
     // pivot should stay close to the metal throughout the changing spread.
-    const {sleeves,dress}=await import('../src/agents/uniforms.js');
     const {heroes}=await import('../src/agents/agents.js');
     const {createScout}=await import('../src/agents/scout.js');
     const arms=(await load('Hands')),first=createHandMotion(arms);
     const actor=createScout(await load('WeaponDriver')),local=rewindInspect(arms.scene);
     for(const rig of [arms.scene,actor.scene])fitWeapon(rig,'dagger',library);
+    sleeves(arms.scene,'Bruma',bruma);
+    // Keep the blade to the right of the sight even on the leftmost
+    // running step. Project the actual ribs, pleats and horns at gameplay FOV.
+    first.play('KnifeHold',.45);
+    swayWeapon(arms.scene,-Math.PI/2,1);
+    arms.scene.updateMatrixWorld(true);
+    const camera=new PerspectiveCamera(60,16/9,.02,3),v=new Vector3();
+    let minX=Infinity,maxX=-Infinity;
+    arms.scene.getObjectByName('WarFan').traverseVisible(mesh=>{
+      if(!mesh.isMesh)return;
+      const positions=mesh.geometry.attributes.position;
+      for(let i=0;i<positions.count;i++){
+        v.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld).project(camera);
+        minX=Math.min(minX,v.x);
+        maxX=Math.max(maxX,v.x);
+      }
+    });
+    assert(minX>.085 && maxX<1 && maxX>minX && maxX-minX<.7,'clear reticle and compact fan');
+    swayWeapon(arms.scene,0,0);
+
     for(const hero of heroes){
       dress(actor.scene,await load(hero),hero);
       sleeves(arms.scene,hero,await load(hero+'Arms'));
-      const samples=[['KnifeHold',0],['KnifeDraw',.267],['Stab',.2]];
-      if(hero==='Warden')samples.push(['Slash',.14,1],['Slash',.14,-1],['Stab',.34],['KnifeInspect',.31],['KnifeInspect',1.95]);
+      const wrist=arms.scene.getObjectByName(hero+'GloveR').skeleton.getBoneByName('Glove_wristR');
+      const samples=[['KnifeHold',0],['KnifeDraw',.267],['Stab',.2],['Slash',.14,1],
+        ['Slash',.14,-1],['Slash',.25,-1],['Stab',.34],['Stab',.63],['KnifeInspect',.31],['KnifeInspect',1.95]];
       for(const [action,time,side=1] of samples){
         const inspecting=action==='KnifeInspect';
         actor.motion.play(inspecting?'KnifeHold':action,time,side);
@@ -149,6 +181,9 @@ test('Festival Dance folds to parallel ribs, mirrors the action and detaches its
         }
         for(const rig of [arms.scene,actor.scene]){
           rig.updateMatrixWorld(true);
+          if(rig===arms.scene){
+            assert(wrist.quaternion.angleTo(new Quaternion())<=.56001,hero+' wrist '+[action,time,side]);
+          }
           const surface=gripSurface(rig.getObjectByName('Dagger'),'rear');
           for(const hand of 'RL'){
             const mesh=rig===arms.scene?rig.getObjectByName(hero+'Glove'+hand):
