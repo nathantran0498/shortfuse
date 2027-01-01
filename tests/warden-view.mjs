@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Vector3,Box3,Scene} from '../vendor/three.module.min.js';
 import {skillIcon} from '../src/ui/agent-symbols.js';
 import {wardenDevice} from '../src/agents/warden/warden-devices.js';
+import {fieldDevice} from '../src/agents/warden/warden-live.js';
 import {wardenView} from '../src/agents/warden/warden-view.js';
 import {metre} from '../src/effects/sand.js';
 
@@ -23,6 +24,19 @@ test('Warden assets use four distinct HUD glyphs and independent, disposable dev
     view.dispose();assert.equal(scene.children.length,0);
   }
   assert.equal(unique.size,4);
+});
+
+test('Mounted Q keeps its world scale on floors, walls and ceilings',()=>{
+  for(const normal of [new Vector3(0,1,0),new Vector3(1,0,0),new Vector3(0,-1,0)]){
+    const cast={kind:'interceptor',key:'Q',x:0,y:0,z:0,normal,age:0,activateAt:1};
+    const field=fieldDevice(cast,()=>0),model=field.getObjectByName('Warden_Q');
+    for(cast.age of [0,.75,2]){
+      field.userData.animate(.016);
+      const scale=model.getWorldScale(new Vector3());
+      assert.ok(scale.distanceTo(new Vector3().setScalar(metre*.01))<1e-8);
+    }
+    field.userData.dispose();
+  }
 });
 
 test('Q waits after arming until recast and respects interval, range and capacity',()=>{
