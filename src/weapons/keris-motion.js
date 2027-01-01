@@ -1,3 +1,4 @@
+import {MathUtils,Quaternion,Vector3} from '../../vendor/three.module.min.js';
 import {viewFan} from './war-fan.js';
 import {meleeImpact,sampleGrip,viewHatchet,withdrawHand} from './hatchet-motion.js';
 
@@ -38,9 +39,24 @@ const thrust=[
   [.81,.251,-.161,-.46, .41,-.35,-.8, .62,-.60,.21],
   [.9,...ready]
 ];
+const contact=new Vector3(),arc=new Quaternion(),xAxis=new Vector3(1,0,0);
 export function kerisPose(action,time,side,first,position,rotation) {
   const frames=action==='Slash'?(side<0?right:left):action==='Stab'?thrust:action==='KnifeDraw'?draw:null;
   sampleGrip(ready,frames,time,first,position,rotation);
+  if(first && (action==='Slash'||action==='Stab')) {
+    const stab=action==='Stab',ease=MathUtils.smoothstep;
+    const lift=stab ? ease(time,.1,.29)-ease(time,.37,.62)
+      : ease(time,.02,.13)-ease(time,.26,.42);
+    if(lift) {
+      // Rotate the wrist path around the edge meeting the crosshair.
+      contact.set(0,stab ? .418 : .284,0).applyQuaternion(rotation);
+      arc.setFromAxisAngle(xAxis,lift*(stab ? .26 : side>0 ? .36 : .22));
+      position.add(contact).sub(contact.applyQuaternion(arc));
+      rotation.premultiply(arc);
+      // Follow through below the sightline after the cross-body cut.
+      if(!stab && side>0) position.y-=.085*(ease(time,meleeImpact.Slash,.213)-ease(time,.285,.39));
+    }
+  }
 }
 export function viewMelee(blade,action,time,side) {
   if(blade?.userData.warFan)return viewFan(blade,action,time,side);

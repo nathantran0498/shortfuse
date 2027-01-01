@@ -298,12 +298,12 @@ class ArmPose extends Group {
         palm.quaternion.copy(root.quaternion).invert().multiply(aim);
         root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
       }
-      const fan=shortGrip && knife.userData.warFan;
-      if(fan || stroke || mode==='gun' && pistol.userData.weaponId || mode==='rifle' && long.userData.weaponId) {
+      const fixedGrip=grasp>0;
+      if(fixedGrip || stroke || mode==='gun' && pistol.userData.weaponId || mode==='rifle' && long.userData.weaponId) {
         // The support solve can add bend after the initial wrist limit.
         // Transfer the excess to the elbow without moving any contact.
         const flex=palm.quaternion.angleTo(identity);
-        const cap=fan ? limit : stroke && pivot ? .78 : 1.18;
+        const cap=fixedGrip && knife.userData.warFan ? limit : (fixedGrip || stroke && pivot) ? .78 : 1.18;
         if(flex>cap) {
           center.copy(palm.position).applyQuaternion(root.quaternion).add(root.position);
           aim.multiplyQuaternions(root.quaternion,palm.quaternion);
@@ -318,6 +318,11 @@ class ArmPose extends Group {
         }
       }
       if(upper) {
+        // Once the wrist has straightened, aim the far end of the sleeve
+        // below the camera on the cross-body swing and the extended stab.
+        if(fixedGrip && !knife.userData.warFan && side==='R') {
+          target.y-=.46*ease(-center.z,.37,.54);
+        }
         point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());
         sleeve.quaternion.setFromUnitVectors(axis,point);
         fold.quaternion.identity().slerp(sleeve.quaternion,.5);
