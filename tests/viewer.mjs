@@ -45,7 +45,7 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
     globalThis.document={createElement:()=>({getContext:()=>context})};
     t.after(()=>{delete globalThis.document;});
     const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-    const {skillStage,rehearsal,studioEcho}=await import('../src/ui/viewer/viewer-motion.js');
+    const {skillStage,rehearsal}=await import('../src/ui/viewer/viewer-motion.js');
     const {dress,sleeves}=await import('../src/agents/uniforms.js');
     const {showMythHands}=await import('../src/modes/pvp/case-motion.js');
     const loader=new GLTFLoader();
@@ -58,7 +58,7 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
     const scene=new Scene(),lift=new Group();
     lift.add(body);scene.add(lift,hands);
     let outfit;
-    const studio=skillStage(scene,body,hands,grip.animations,o=>studioEcho(driver,outfit,o));
+    const studio=skillStage(scene,body,hands,grip.animations);
     const baseline=scene.children.length;
     for(const hero of heroes) {
       outfit=await load(hero);
@@ -88,7 +88,7 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
         for(let i=0;i<80;i++) assert(!hold.advance(.05));
         studio.show(hold,hero,first,.05);
         assert(!hold.gesture?.spent && !hold.finished && hold.time<0);
-        assert.deepEqual(hold.sounds,[]);
+        assert.deepEqual(hold.sounds,hold.kind==='cocoon'?['cocoonEquip']:[]);
         studio.clear();
         const act=rehearsal(hero,key,true);
         body.visible=!first;hands.visible=first;body.userData.deform.reset();
@@ -153,7 +153,10 @@ test('Switching agent rigs and rehearsing all skill holds and casts in both view
         assert(loop && act.finished && act.time>0,id);
         if(act.kind==='lock') assert(act.sounds.includes('boom'));
         if(act.kind==='trap') assert.equal(act.reply,'e-detect');
-        if(act.kind==='echo') assert.equal(act.reply,'x-first-detect');
+        if(act.kind==='cocoon') {
+          assert.equal(act.reply,'x-caught');
+          assert.deepEqual(act.sounds,['cocoonEquip','cocoonFire','cocoonBurst','cocoonSeal','cocoonContain','cocoonBreak']);
+        }
         if(act.kind==='sensor') assert.equal(act.reply,'e-first-detect');
         studio.clear();
         assert.equal(scene.children.length,baseline,id);

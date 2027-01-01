@@ -130,7 +130,7 @@ export function infectedMotion(root,nodes,asset,type,game){
     restore();
     const dx=z.x-lastX,dz=z.z-lastZ,dist=Math.hypot(dx,dz);
     lastX=z.x;lastZ=z.z;
-    const dead=!z.hp,disabled=!dead&&(z.kit.stun||z.kit.flash||z.kit.disarmed);
+    const dead=!z.hp,disabled=!dead&&(z.kit.cocoon||z.kit.stun||z.kit.flash||z.kit.disarmed);
     const action=!dead&&!disabled&&z.action;
     const name=dead?'Death':disabled?'Hit':action?.name||'move';
     const change=state!==name;

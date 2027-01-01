@@ -87,12 +87,13 @@ export function drawCastRanges(ctx,player,objects,blasts,unit,buying,seen=seenBy
       ctx.rotate(-o.yaw);
       const d=o.d||.15;
       ctx.beginPath();ctx.rect(-o.w/2,-d/2,o.w,d);paint();
-    } else if(o.kind==='atomizer'||o.kind==='echo') {
-      const pump=o.kind==='atomizer';
-      const half=pump?50*Math.PI/180:Math.atan(Math.tan(o.lens.fov*Math.PI/360)*o.lens.aspect);
-      ctx.rotate(-(pump?o.base:o.yaw));
-      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,(pump?12:24)*metre,-tau/4-half,-tau/4+half);
+    } else if(o.kind==='atomizer') {
+      const half=50*Math.PI/180;
+      ctx.rotate(-o.base);
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,12*metre,-tau/4-half,-tau/4+half);
       ctx.closePath();paint();
+    } else if(o.kind==='cocoon' && o.target) {
+      disk(.72*metre);
     } else if(ally && o.kind==='footdisc') {
       ctx.beginPath();ctx.moveTo(0,0);
       ctx.lineTo(o.dir.x*(o.limit-o.travel),o.dir.z*(o.limit-o.travel));

@@ -1,3 +1,4 @@
+import {cocoonClips,prepareCocoon} from './cocoon-audio.js';
 import {guns} from '../weapons/loadout.js';
 import {filmScore} from './film-score.js';
 import {createVoiceBank} from './voice-bank.js';
@@ -371,9 +372,27 @@ export function synthesize(name,rate=44100,weaponId) {
       layer(.094,.26,.36,1250,790,false,.004);
       layer(.095,.31,.14,640,395,false,.012);
       break;
-    case 'echo':
-      for(let i=0;i<3;i++) layer(i*.102,.46,.19,344*2**(i/3),330*2**(i/3),false,.026);
-      air(0,.56,.18,1100,5100,.11);
+    case 'cocoonEquip':
+      air(0,.46,.19,750,4200,.16);
+      layer(.06,.44,.17,335,744,false,.098);
+      break;
+    case 'cocoonFire':
+      air(0,.35,.34,460,6500,.013);
+      layer(.01,.29,.29,1620,146);
+      layer(.03,.41,.17,213,730,false,.025);
+      break;
+    case 'cocoonBurst':
+      layer(0,.31,.47,134,41);
+      air(.005,.25,.41,530,4800,.009);
+      break;
+    case 'cocoonSeal':
+      for(let i=0;i<4;i++) layer(.055*i,.53,.135,416+246*i,324+116*i,false,.024);
+      air(.04,.5,.2,1420,5100,.08);
+      break;
+    case 'cocoonBreak':
+      air(0,.33,.31,2300,9900,.004);
+      for(let i=0;i<6;i++) layer(.021*i,.31,.13,1950+151*i,537+i*124);
+      layer(0,.32,.21,205,71);
       break;
     case 'warp':
       air(0,.32,.39,360,4700,.013);
@@ -655,9 +674,10 @@ export function synthesize(name,rate=44100,weaponId) {
   return samples;
 }
 
-export function ultimateVoice(caster,listener) {
+export function ultimateVoice(caster,listener,event='X') {
   const side=caster.team===listener.team?'ally':'enemy';
-  return 'ultimate-v2/'+caster.hero.toLowerCase()+'-'+side;
+  const suffix=event==='x-caught'?'caught-'+side:side;
+  return 'ultimate-v2/'+caster.hero.toLowerCase()+'-'+suffix;
 }
 
 import {weatherClips,weatherURL} from './bruma-audio.js';
@@ -742,6 +762,10 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     context.suspend().catch(()=>{});
   }
+  let cocoonRequest;
+  function loadCocoon() {
+    return prepareCocoon(context,buffers,cocoonRequest.signal);
+  }
   let weatherEnabled=false,weatherRequest;
   function loadWeather(){
     const request=weatherRequest=new AbortController();
@@ -767,6 +791,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         context=new AudioContext();
         output=context.createGain();
         if(weatherEnabled)loadWeather();
+        if(cocoonRequest)loadCocoon();
         effectsBus=context.createGain();effectsBus.connect(output);
         shotBus=context.createGain();shotBus.connect(effectsBus);
         voiceBus=context.createGain();voiceBus.connect(output);
@@ -792,7 +817,17 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   const sampleKey=(name,id)=>isShot(name)&&id?name+'-'+id:name;
   async function prepare(extra=[],weapons=[],heroes=[]) {
     weather(heroes.includes('Bruma'));
+    let clips;
+    if(heroes.includes('Suture')) {
+      if(!cocoonRequest) {
+        cocoonRequest=new AbortController();
+        clips=loadCocoon();
+      }
+    } else {
+      cocoonRequest?.abort();cocoonRequest=null;
+    }
     const names=new Set(['step','jump','land','tap','confirm','ricochet','cut','swing',...extra]);
+    if(cocoonRequest)names.add('cocoonBurst');
     if(heroes.includes('Bastion'))names.add('alloyBreak');
     if(heroes.some(h=>['Bastion','Dune','Amore','Bruma'].includes(h))){
       names.add('smokeDrop');names.add('smokeWarning');
@@ -807,6 +842,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     // Called at a load boundary, after the outgoing sounds have stopped.
     const keep=new Set(queue.map(([name,id])=>sampleKey(name,id)));
+    if(cocoonRequest) for(const key of cocoonClips) keep.add(key);
     for(const cache of [buffers,prepared])for(const key of cache.keys())
       if(!keep.has(key)&&!weatherClips.includes(key))cache.delete(key);
     let start=performance.now();
@@ -820,8 +856,12 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
         start=performance.now();
       }
     }
+    await clips;
   }
   function play(name,slot,source=null,weaponId) {
+    if(name==='cocoonBreak') for(const [node,s] of playing) {
+      if(s.shell===source && source) {node.stop();playing.delete(node);}
+    }
     if(loading.signal.aborted) return;
     // Muting the speakers must never make a player silent to bots.
     const kind=noiseKind(name,weaponId);
@@ -854,7 +894,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     const shot=isShot(name),bus=shot?shotBus:effectsBus;
     const key=sampleKey(name,weaponId);
     if(!buffers.has(key)) {
-      if(weatherClips.includes(name)) return;
+      if(weatherClips.includes(name)||name==='cocoonContain') return;
       const samples=prepared.get(key)??synthesize(name,44100,weaponId);
       prepared.delete(key);
       const buffer=context.createBuffer(1,samples.length,44100);
@@ -865,9 +905,9 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     sound.buffer=buffers.get(key);
     const pitch=shot||name.startsWith('tape')||name.startsWith('luna')||name.startsWith('sol')?1:pitchByGun[weaponId]??
       (slot===1?.9:slot===2?1.12:1);
-    const fixedPitch=impact || name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
+    const fixedPitch=name.startsWith('cocoon') || impact || name.startsWith('countdown') || defusing || name==='smokeWarning'||name==='stormWarning';
     sound.playbackRate.value=fixedPitch?1:pitch*(.966+.068*Math.random());
-    gain.gain.value=level;
+    gain.gain.value=name==='cocoonContain'?level*.19:level;
     sound.connect(gain);
     if(source && context.createStereoPanner) {
       const stereo=context.createStereoPanner();
@@ -876,7 +916,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     } else gain.connect(bus);
     if(name==='interference') staticSounds.add(sound);
     // A shot remains at its origin when the shooter crosses the storm.
-    playing.set(sound,{gain,source:source && {x:source.x,z:source.z}});
+    playing.set(sound,{gain,shell:name==='cocoonContain'?source:null,source:source && {x:source.x,z:source.z}});
     sound.onended=()=>{playing.delete(sound);staticSounds.delete(sound);};
     sound.start();
   }
@@ -934,7 +974,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   // Release gameplay audio before starting the result announcer. The output
   // bus and volume control stay available through the scoreboard.
   function endMatch() {
-    stopScore();loading.abort();weatherRequest?.abort();
+    stopScore();loading.abort();weatherRequest?.abort();cocoonRequest?.abort();
     for(const node of playing.keys()) node.stop();
     wind?.node.stop();
     wind=null;

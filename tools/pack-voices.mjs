@@ -4,13 +4,14 @@ import {createHash} from 'node:crypto';
 
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 
-// Group what the match actually preloads. A rival only needs one enemy
+// Group what the match actually preloads. A rival only needs their enemy
 // ultimate. Lock, map and conversation clips are selected individually.
 function groupFor(name) {
   const [folder,id]=name.split('/');
   const hero=id.split('-')[0];
   if(folder==='abilities') return hero+(id.includes('-invalid-')?'-personal':'-team');
   if(folder==='ultimate-v2' && id.endsWith('-ally')) return hero+'-team';
+  if(folder==='ultimate-v2' && hero==='suture' && id.endsWith('-enemy')) return hero+'-enemy';
   if(folder==='combat' || folder==='radio') return hero+'-personal';
 }
 

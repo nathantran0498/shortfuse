@@ -16,7 +16,7 @@ const base={Q:'ab',C:'ab',E:'ab',invalid:'ab',kill:'abc',mirror:'ab',headshot:'a
 const banks={
   Warden:{...base,invalid:'a',kill:'abcd','q-first-intercept':'a','e-detect':'a'},
   Bruma:{...base,invalid:''},
-  Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab','x-first-detect':'a','x-destroyed':'a'},
+  Suture:{...base,invalid:'a',ace:'a','c-detect':'ab','e-recast':'ab'},
   Vitra:{...base,invalid:'a',headshot:'abcd','e-recast':'ab'},
   Scout:{...base,kill:'abcd','e-detect':'ab','x-kill':'a'},
   Miro:{...base,ace:'a','c-kill':'ab'},
@@ -34,7 +34,7 @@ function nextTake(speaker,p,key) {
   return variants[index];
 }
 const combatClip=(p,key,take)=>'combat/'+p.hero.toLowerCase()+'-'+key+'-'+take;
-const isAbility=key=>key==='q-first-intercept' || key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast') || key==='x-destroyed';
+const isAbility=key=>key==='q-first-intercept' || key==='Q' || key==='C' || key==='E' || key.endsWith('-detect') || key.endsWith('-recast');
 function recordings(p,includePrivate) {
   const groups=[];
   for(const [key,variants] of Object.entries(bank(p))) {
@@ -46,20 +46,27 @@ function recordings(p,includePrivate) {
   return groups;
 }
 
-// Use the same bank as match playback, plus the draft and both ultimate calls.
+function ultimateCalls(p,listener) {
+  const side=p.team===listener.team?'ally':'enemy';
+  const calls=[{key:side,clips:[ultimateVoice(p,listener)]}];
+  if(p.hero==='Suture') calls.push({key:'caught-'+side,clips:[ultimateVoice(p,listener,'x-caught')]});
+  return calls;
+}
+
+// Use the same bank as match playback, plus the draft and both perspectives.
 export function voiceLibrary(hero) {
   const p={hero,team:0};
   return [{key:'lock',clips:['lock/'+hero.toLowerCase()]},...recordings(p,true),...roundLines(hero),
     ...Object.keys(radioLabels).map(key=>({key,clips:[radioClip(p,key)]})),
-    {key:'ally',clips:[ultimateVoice(p,p)]},{key:'enemy',clips:[ultimateVoice(p,{team:1})]}];
+    ...ultimateCalls(p,p),...ultimateCalls(p,{team:1})];
 }
 const playing=voice=>voice?.paused===false && !voice.ended && !voice.error;
 
 export function createAbilityVoices(audio,listener,pov=()=>listener) {
   // A mirror pick and a side switch must not share or reset anyone's sequence.
   const speakers=new WeakMap();
-  // The echo disappears just .26 s after detection. Let each response finish.
-  const echoReplies=[];
+  // A hit can arrive before the cast line finishes. Keep it on the ultimate channel.
+  const caughtReplies=[];
   let lastError=-Infinity;
   let pending,current,announcement,ultimate,opening,aceReply;
   // The voice director lives for one match. Side switches reset the round
@@ -99,7 +106,7 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   function preload(roster,{skillsOnly=false}={}) {
     for(const p of roster) {
       if(skillsOnly && p.team!==listener.team) continue;
-      audio.preloadAnnouncement(ultimateVoice(p,listener));
+      for(const {clips} of ultimateCalls(p,listener)) audio.preloadAnnouncement(clips[0]);
       if(p.team!==listener.team) continue;
       if(!skillsOnly && p===listener) for(const key of Object.keys(radioLabels)) audio.preloadAnnouncement(radioClip(p,key));
       for(const {key,clips} of recordings(p,p===listener)) {
@@ -121,11 +128,11 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
   }
   function speak(p,key) {
     if(p.hp<=0) return;
-    if(key!=='X' && (p.team!==listener.team || !bank(p)[key])) return;
-    if(key==='x-first-detect' || key==='x-destroyed') {
-      echoReplies.push({p,key,age:0});
+    if(key==='x-caught') {
+      if(p.hero==='Suture') caughtReplies.push({p,age:0});
       return;
     }
+    if(key!=='X' && (p.team!==listener.team || !bank(p)[key])) return;
     const speaker=channel(p);
     // An ultimate takes priority and cannot be cut short by the next call.
     speaker.voice?.pause();
@@ -173,13 +180,13 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     return true;
   }
   function advance(dt) {
-    if(echoReplies.length) {
-      const reply=echoReplies[0],speaker=channel(reply.p);
+    if(caughtReplies.length) {
+      const reply=caughtReplies[0],speaker=channel(reply.p);
       reply.age+=dt;
-      if(reply.p.hp<=0 || reply.p.team!==listener.team || reply.age>4) echoReplies.shift();
-      else if(!playing(ultimate) && !playing(announcement) && !playing(speaker.voice)) {
-        echoReplies.shift();
-        sayAbility(reply.p,reply.key,speaker);
+      if(reply.p.hp<=0 || reply.age>4) caughtReplies.shift();
+      else if(!playing(ultimate) && !playing(speaker.ultimate) && !playing(announcement) && !playing(speaker.voice)) {
+        caughtReplies.shift();
+        speaker.ultimate=ultimate=audio.announce(ultimateVoice(reply.p,listener,'x-caught'),1,undefined,reply.p);
       }
     }
     playOpening(dt);
@@ -220,12 +227,12 @@ export function createAbilityVoices(audio,listener,pov=()=>listener) {
     }
     if(opening?.p===p) opening=null;
     if(pending?.p===p) pending=null;
-    for(let i=echoReplies.length-1;i>=0;i--) {
-      if(echoReplies[i].p===p) echoReplies.splice(i,1);
+    for(let i=caughtReplies.length-1;i>=0;i--) {
+      if(caughtReplies[i].p===p) caughtReplies.splice(i,1);
     }
   }
   function reset() {
-    echoReplies.length=0;
+    caughtReplies.length=0;
     current?.pause();
     opening=pending=current=announcement=ultimate=null;
     return playing(aceReply)?aceReply:null;

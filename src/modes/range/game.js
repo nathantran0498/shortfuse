@@ -1,3 +1,4 @@
+import {createAbilityVoices} from '../../audio/ability-voices.js';
 import {prepareMapRays} from '../../maps/static-raycast.js';
 import {detachInactiveArms} from '../../agents/arm-retarget.js';
 import {releaseRoots} from '../../core/match-cleanup.js';
@@ -31,8 +32,7 @@ import {agents,keys as skillKeys,startKit,rate} from '../../agents/agents.js';
 import {agentRoster} from '../../core/agent-access.js';
 import {readCareer} from '../../core/career-account.js';
 import {agentIcon} from '../../ui/avatars.js';
-import {dress,sleeves} from '../../agents/uniforms.js';
-import {createScout} from '../../agents/scout.js';
+import {sleeves} from '../../agents/uniforms.js';
 import {hasRemoteView,remoteOperator} from '../../agents/remote-operator.js';
 import {createSkills} from '../../agents/skills.js';
 import {casting,remoteView} from '../../agents/casting.js';
@@ -70,6 +70,7 @@ let renderer,hands,inspect,motion,marks,architecture,arena,targets,dummies,enemi
 let skills,visual,caster,smoke,thermal,concussion,library;
 const audio=createWeaponAudio(dialog,camera,kind=>radar?.emit(kind),player,
   source=>skills?.separated(camera.position,source));
+const voices=createAbilityVoices(audio,player);
 const settings=createSettings({audio,menu:dialog,reticle:dot});
 let state='ready',held=false,dragged=false,previous=0,clickToAim=false;
 let yaw=0,pitch=0,step=0,bob=0,toastTime=0,reportTime=0;
@@ -88,6 +89,7 @@ function hints() {
     .map(([code,label])=>'<span><kbd>'+keyLabel(code)+'</kbd> '+label+'</span>').join('');
 }
 function reset(hero,arms) {
+  voices.reset();audio.resetRound();
   caster.cancel();skills.clear();visual.clear();drill.reset();
   sunShadow.needsUpdate=true;
   brass.clear();radar.clear();marks.clear();recoil.reset();
@@ -185,6 +187,7 @@ function tick(dt) {
   const result=drill.tick(dt);
   if(result) {notify(result);hints();}
   skills.tick(dt,false);
+  if(player.hero==='Suture') voices.advance(dt);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
   advanceJump(player,dt,audio);arena.separate(player);
@@ -289,15 +292,13 @@ const shop=createShop(player,{
 });
 function closeShop() {shop.close();resume();}
 button.onclick=resume;
-let echoAssets;
 async function choose(hero) {
   state='loading';
   $('pickStatus').textContent='Đang tải '+hero+'…';
   try {
     const [arms,driver,body]=await Promise.all([asset(armModel(hero)),
-      ...((hero==='Suture'||hasRemoteView(hero))?[asset('WeaponDriver'),asset(hero)]:[])]);
+      ...(hasRemoteView(hero)?[asset('WeaponDriver'),asset(hero)]:[])]);
     const previousArms=armModel(player.hero);
-    echoAssets=hero==='Suture'?[driver,body]:null;
     await audio.prepare([],Object.values(player.guns).map(g=>g.id),[hero]);
     operator.equip(hero,driver,body);
     reset(hero,arms);
@@ -384,21 +385,6 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=pause;
 document.onvisibilitychange=()=>{if(document.hidden)pause();};
 
-function createEcho(o) {
-  const model=createScout(echoAssets[0]);
-  dress(model.scene,echoAssets[1],'Suture');
-  o.echoScene=model.scene;
-  const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
-  bindArsenal(copy,library,model.scene);
-  model.motion.equip(o.slot,true);model.update(1,0);
-  const chest=model.scene.getObjectByName('Chest');
-  let fired=false;
-  return {scene:model.scene,update(dt) {
-    if(o.fired && !fired) {fired=true;model.motion.play(o.slot===1?'AKFire':'Fire');}
-    model.update(dt,0);model.scene.rotation.y=o.yaw;chest.rotation.x=o.pitch*.7;
-    model.scene.userData.deform.pose(dt,model.motion);
-  }};
-}
 function light(scene,shadow=false) {
   scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,1.87));
   const sun=new T.DirectionalLight(0xfff1d4,2);
@@ -452,10 +438,12 @@ try {
   audio.bind(motion);
   smoke=createSmokePass(renderer);
   thermal=thermalPass(renderer,world,camera,enemies);concussion=concussionPass(renderer);
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smoke,createEcho);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smoke);
   skills=createSkills({roster,arena,layout,architecture,walls,damage:skillDamage,
     alert:(_,text)=>notify(text),fx:visual.effect,
+    onDetect(p,key){if(key==='x-caught') voices.speak(p,key);},
     onCast(p,key,voiceKey) {
+      if(p.hero==='Suture' && key==='X') voices.speak(p,voiceKey);
       if(p.hero==='Vitra' && key==='E') p.kit.lightRecall=voiceKey==='e-recast';
     },
     sound:(name,source,id)=>audio.play(name,0,source,id)});

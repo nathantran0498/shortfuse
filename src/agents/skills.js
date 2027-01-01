@@ -12,12 +12,11 @@ import {surge,interference,crossesStatic,inSurge,startDash,advanceDash,endDash} 
 import {launchThrow,advanceThrow,flightStep,throwRange} from './throw-motion.js';
 import {wallHealth,wallBox,overlapsCover,intersectCover,faceYaw} from '../maps/wall-box.js';
 import {beams,initBeam,hitsAgent,hitsDevice} from '../effects/beams.js';
-import {cameraSees} from '../bots/spotting.js';
-import {normalFov} from '../ui/scope.js';
+import {cocoon,launchCocoon,advanceCocoon} from './suture/cocoon.js';
 import {duration} from '../effects/status-effects.js';
 import {smokeRadius,centreHeight,obscured,smokeDuration,smokeWarningAt,perfumeDelay,perfumeDuration} from '../effects/smoke.js';
 import {barrageDelay,barrageDuration,lockDelay,lockHealth,zoneState} from '../effects/zones.js';
-import {PerspectiveCamera,Box3,Vector3,Ray,MathUtils} from '../../vendor/three.module.min.js';
+import {Box3,Vector3,Ray,MathUtils} from '../../vendor/three.module.min.js';
 import {lensY,limitedSight} from '../effects/remote-effects.js';
 import {agents,full,useSkill,tickKit,pace} from './agents.js';
 import {distance,feet} from '../maps/arena.js';
@@ -39,6 +38,10 @@ const lifetimes={
 // cast clock still determines when the curtain disappears.
 export function effectWindow(o) {
   if(o.disabled || o.flying || o.moving || (o.kind==='rift' && !o.barrier)) return;
+  if(o.kind==='cocoon' && o.captive?.cocoon) {
+    const seconds=o.captive.cocoon;
+    return {seconds,fraction:seconds/cocoon.life};
+  }
   if(o.kind==='interceptor' && o.activateAt!=null) {
     const seconds=wardenSpec.Q.duration-(o.age-o.activateAt);
     return {seconds,fraction:seconds/wardenSpec.Q.duration};
@@ -64,15 +67,15 @@ const type={
   Speare:{Q:'shockorb',C:'scrambler',E:'dash',X:'surge'},
   Bruma:{Q:'mistJet',C:'pressure',E:'coldSmoke',X:'cyclone'},
   Dune:{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'},
-  Suture:{Q:'warp',C:'rift',E:'tether',X:'echo'},
+  Suture:{Q:'warp',C:'rift',E:'tether',X:'cocoon'},
   Scout:{Q:'satchel',C:'drone',E:'trap',X:'laser'},
   Bastion:{Q:'armor',C:'wall',E:'smoke',X:'barrage'},
   Myth:{Q:'haste',C:'flash',E:'jump',X:'boost'},
   Miro:{Q:'alarm',C:'grenade',E:'camera',X:'lock'}
 };
 export const kindOf=(p,key)=>type[p.hero][key];
-const castCue={surge:'surge',aftershock:'echoScan',optic:'opticCharge',smoke:'smokeDrop',warp:'warp'};
-const strength={interceptor:wardenSpec.Q.hp,gate:wardenSpec.E.hp,disarm:wardenSpec.X.hp,atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40,echo:100};
+const castCue={cocoon:'cocoonFire',surge:'surge',aftershock:'echoScan',optic:'opticCharge',smoke:'smokeDrop',warp:'warp'};
+const strength={interceptor:wardenSpec.Q.hp,gate:wardenSpec.E.hp,disarm:wardenSpec.X.hp,atomizer:40,wall:wallHealth,lock:lockHealth,drone:40,camera:40,trap:40,alarm:40};
 export const bastionRange=21;
 const deviceRange=6.5;
 export const throwRanges={
@@ -187,6 +190,10 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     if(o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='aftershock') o.kit.channel=0;
     if(p.remote===o) p.remote=null;
     if(o.kind==='wall' || o.barrier) rebuild();
+    if(o.kind==='cocoon' && o.captive) {
+      o.captive.cocoon=0;
+      if(!retiring) {o.expired=true;sound('cocoonBreak',o);}
+    }
     if(o.kind==='tether') {
       o.target.kit.tether=0;
       o.target.kit.pulling=false;
@@ -201,7 +208,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     }
     else if(!p.kit.refills && (o.kind==='trap'||o.kind==='camera'||o.kind==='sensor'||o.kind==='perfume'||o.perfume)) p.kit.cooldown=45;
     if(!refund&&!retiring)onAbility?.('remove',o);
-    if(o.hp!==undefined && !refund) fx('break',o,.48);
+    if(o.hp!==undefined && !refund && o.kind!=='cocoon') fx('break',o,.48);
   }
   // Death is a permanent outage for this placement. A device still in flight
   // finishes travelling before its circuit becomes visible at the landing point.
@@ -222,15 +229,17 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     }
   }
   function onDeath(p) {
+    for(const o of objects) if(o.kind==='cocoon' && o.target===p) remove(o);
     for(const o of objects) if(o.owner===p && setupSkills.has(o.kind)) disableSetup(o);
   }
   function onRespawn(p) {
+    for(const o of objects) if(o.kind==='cocoon' && o.target===p) remove(o,false,true);
     // Retire old devices before equipping the new life.
     for(const o of objects) if(o.owner===p && (p.kit.refills || setupSkills.has(o.kind))) remove(o,false,true);
   }
   function endRound() {
     coda.pings.clear();blasts.clear();
-    for(const o of objects) if(wardenKeys[o.kind]||o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o,false,true);
+    for(const o of objects) if(o.kind==='cocoon'||wardenKeys[o.kind]||o.kind==='anchor'||o.kind==='optic'||o.kind==='laser'||o.kind==='surge'||o.kind==='prism'||o.kind==='wild'||codaKinds.has(o.kind)) remove(o,false,true);
     for(const p of roster) {
       // Wild Mist affects both teams. Preserve any remaining sandstorm time.
       p.kit.nearsight=Math.min(p.kit.nearsight,p.kit.stormSight||0);
@@ -242,7 +251,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     for(const p of roster) {
       p.remote=null;
       endDash(p);
-      if(p.kit) Object.assign(p.kit,{magnet:0,gateSlow:0,bindings:null,disarmed:0,disarmWarning:0,mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0});
+      if(p.kit) Object.assign(p.kit,{cocoon:0,magnet:0,gateSlow:0,bindings:null,disarmed:0,disarmWarning:0,mythGesture:null,lightKey:null,lightAge:0,lightRecall:false,calm:0,channel:0,reflect:0,weak:0,tether:0,pulling:false,jammed:false,deaf:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0});
     }
     coda.pings.clear();blasts.clear();
     objects.clear();remotes.clear();
@@ -254,16 +263,11 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     if(o.hp===undefined || !objects.has(o) || !(value>0) ||
        (sourceTeam!==0 && sourceTeam!==1) || sourceTeam===o.owner.team) return;
     o.hp-=value;
-    if(o.hp<=0) {
-      remove(o);
-      if(o.kind==='echo') onFollowUp?.(o.owner,'x-destroyed');
-    }
+    if(o.hp<=0) remove(o);
   }
   function intersect(ray,max) {
     let found;
     for(const o of objects) {
-      // A caster may still be standing inside their own decoy.
-      if(o.kind==='echo' && o.box.containsPoint(ray.origin)) continue;
       if(o.box && intersectCover(ray,o.box,contact)) {
         const d=ray.origin.distanceTo(contact);
         if(d<=max+.0001) {max=d;found={o,d};}
@@ -392,8 +396,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       return {valid:true,at,width:sand.wallWidth,travel:sand.wallTravel};
     }
     const valid=p.height<=.05 && arena.clear(p.x,p.z);
-    if(kind==='tether') return {kind,valid:valid && !p.kit.tether,at,radius:placementRange*metre};
-    return {valid,at,halfAngle:Math.atan(Math.tan(normalFov*Math.PI/360)*(p.eyes?.aspect||p.aspect||16/9)),range:24*metre};
+    return {kind,valid:valid && !p.kit.tether,at,radius:placementRange*metre};
   }
   // The hologram and live projectile share the same integration and collisions.
   function preview(p,kind,yaw,pitch,buying=false,shortThrow=false,wallYaw) {
@@ -404,7 +407,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     }
     if(kind==='surge') return {kind,valid:!buying && !p.kit.pulling,
       at:{x:p.x,y:feet(p)+.045,z:p.z,yaw},width:surge.width,travel:surge.range};
-    if(['wild','echo','tether','sandwall','sandstorm','cyclone','optic'].includes(kind)) return selfPreview(p,kind,yaw);
+    if(['wild','tether','sandwall','sandstorm','cyclone','optic'].includes(kind)) return selfPreview(p,kind,yaw);
     // Aim shows only the footprint, never the occupants behind cover.
     if(kind==='aftershock') return {valid:!buying && !p.kit.pulling,
       at:{x:p.x,y:feet(p),z:p.z,yaw},range:aftershock.range,halfAngle:aftershock.halfAngle};
@@ -437,7 +440,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   }
   // One confirmation can spend both smoke charges. Speak once, after success.
   function cast(p,key,yaw,pitch,buying=false,target,shortThrow=false) {
-    if(arena.inBase?.(p)) return false;
+    if(p.kit.cocoon || arena.inBase?.(p)) return false;
     if(p.hero==='Warden' && key==='Q') {
       const live=owned(p,'interceptor');
       if(live) return !!(p.hp && !buying && !p.kit.stun && !p.kit.suppressed && warden.activate(live));
@@ -540,17 +543,8 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       if(!ally || ally.kit.tether || p.height>.05 || !arena.clear(p.x,p.z)) return rejectPlacement(p);
       o.target=ally;
       ally.kit.tether=duration.tether;
-    } else if(kind==='echo') {
-      if(p.height>.05 || !arena.clear(p.x,p.z)) return rejectPlacement(p);
-      // The projector is vulnerable before the full-size decoy appears.
-      Object.assign(o,{w:.2,h:.18,d:.2});
-      o.pitch=pitch;
-      o.slot=p.guns?.[1]?1:2;
-      o.weapon=p.guns?.[o.slot]?.id||'usp';
-      o.weaponSkin=p.guns?.[o.slot]?.skin;
-      o.lens=new PerspectiveCamera(normalFov,p.eyes?.aspect||p.aspect||16/9,.025,125);
-      o.lens.position.copy(start);o.lens.position.y=ground(p.x,p.z)+1.63;
-      o.lens.rotation.set(pitch,yaw,0,'YXZ');o.lens.updateMatrixWorld();
+    } else if(kind==='cocoon') {
+      launchCocoon(o,start,dir,dockSurface,roster);
     } else if(['coldSmoke','smoke','barrage'].includes(kind)) {
       if(!target || !inCastRange(p,target) || !arena.clear(target.x,target.z)) return rejectPlacement(p);
       o.x=target.x;o.z=target.z;o.y=ground(o.x,o.z)+.03;o.ticks=0;
@@ -591,7 +585,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     else if(p.hero==='Bruma') {
       sound(releaseCue[kind],kind==='cyclone'?p:o);
       if(o.cold) coldBoundary(o,targets());
-    } else sound(castCue[kind]??'deploy',o);
+    } else sound(castCue[kind]??'deploy',kind==='cocoon'?p:o);
     return true;
   }
   function reveal(q,seconds) {
@@ -615,7 +609,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   }
   function pull(p) {
     const o=tetherFor(p);
-    if(!o || !p.hp || p.kit.suppressed || !o.target.hp || !arena.clear(o.x,o.z)) return false;
+    if(!o || !p.hp || p.kit.cocoon || o.target.kit.cocoon || p.kit.suppressed || !o.target.hp || !arena.clear(o.x,o.z)) return false;
     const q=o.target;
     if(q.kit.dash || q.kit.channel || arena.respectsBase?.(q,o.z)===false) return false;
     objective?.interrupt(q);
@@ -644,22 +638,33 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     onDetect?.(o.owner,'c-detect');
     sound('beep',o);
   }
-  function scanEcho(o) {
-    let target,range=24*metre;
-    for(const q of roster) {
-      const d=distance(o,q);
-      if(q.hp && q.team!==o.owner.team && d<=range && cameraSees(o.lens,false,walls,q,blocked)) {
-        range=d;target=q;
+  function tickCocoon(o) {
+    if(!o.impact) {
+      const q=advanceCocoon(o,roster,ground);
+      if(!o.impact) return;
+      if(o.burst) sound('cocoonBurst',o.impact);
+      if(q) {
+        objective?.interrupt(q);
+        q.remote=null;
+        endDash(q);
+        q.kit.push=null;
+        for(const e of objects) {
+          if(e.kind==='tether' && e.target===q && e.from) remove(e);
+          if(e.owner===q && ['optic','laser','surge','aftershock'].includes(e.kind)) remove(e);
+        }
+        onDetect?.(o.owner,'x-caught');
+        onAbility?.('control',o,q);
+        onAbility?.('beam',o,q);
+        sound('cocoonSeal',o);
+        sound('cocoonContain',o);
       }
     }
-    if(!target) return;
-    o.fired=o.age;
-    onDetect?.(o.owner,'x-first-detect');
-    o.yaw=Math.atan2(o.x-target.x,o.z-target.z);
-    o.pitch=Math.atan2(eyes(target).y-o.lens.position.y,range);
-    reveal(target,2);onAbility?.('detect',o,target);
-    const emitter={x:o.x,z:o.z,team:o.owner.team,slot:'echo',hp:1};
-    sound(o.weapon==='usp'?'pistol':'rifle',emitter,o.weapon);
+    if(!o.target) {
+      if(o.age-o.travel>=(o.burst?1.08:.24)) remove(o);
+      return;
+    }
+    o.captive.cocoon=Math.max(0,cocoon.life-(o.age-o.travel));
+    if(!o.target.hp || o.target.kit!==o.captive || o.captive.cocoon<1e-8) remove(o);
   }
   // Rebounds use the terrain gradient on ramps and an upright normal on props.
   function floorNormal(x,z) {
@@ -914,7 +919,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
       if(p.kit.armor && (!p.hp || (ticking && p.kit.armor<=dt+1e-8))) breakAlloy(p);
       if(ticking) tickKit(p,dt);
       const force=p.kit.push;
-      if(force && p.hp) {
+      if(force && p.hp && !p.kit.cocoon) {
         if(!p.kit.channel) arena.move(p,force.x*dt,force.z*dt);
         force.multiplyScalar(Math.exp(-5*dt));
         if(force.length()<.05) p.kit.push=null;
@@ -1143,21 +1148,7 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
           if(o.from) q.ground=ground(q.x,q.z);
           break;
         }
-        case 'echo':
-          if(o.fired) {
-            if(t>=o.fired+.26) {
-              remove(o);
-              onFollowUp?.(p,'x-destroyed');
-            }
-          }
-          else if(t>=1.5) {
-            if(!o.active) {
-              Object.assign(o,{active:true,w:.62,h:1.86,d:.62});
-              o.box=boxFor(o);
-            }
-            scanEcho(o);
-          }
-          break;
+        case 'cocoon':tickCocoon(o);break;
         case 'drone': if(t>=droneTime || !p.hp) remove(o);break;
         case 'wall': if(t>=lifetimes.wall) remove(o);break;
         case 'smoke':
@@ -1247,5 +1238,8 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
     sound('catch',wall);
     return true;
   }
-  return {ground,ceilingAt,wallHit,canIntercept:warden.canIntercept,gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
+  function equipCue(p,kind) {
+    if(kind==='cocoon') sound('cocoonEquip',p);
+  }
+  return {ground,equipCue,ceilingAt,wallHit,canIntercept:warden.canIntercept,gateProbe,dockProbe,predictThrow,screened,separated,barrierDistance,onDeath,onRespawn,breakAlloy,tickHandActions,listen:coda.listen,pings:coda.pings,blasts,objects,endRound,covered,stopWall,pull,tetherFor,preview,detectable,owned,blocked,intersect,hitObject,cast,rejectPlacement,remove,clear,tick,burst,drive,recallable};
 }

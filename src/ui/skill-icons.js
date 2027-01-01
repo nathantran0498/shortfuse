@@ -45,7 +45,7 @@ const clicks={
   satchel:'toss',drone:'drive',trap:'toss',laser:'fire',
   wall:'place',smoke:'pin',barrage:'pin',flash:'toss',
   alarm:'place',grenade:'toss',camera:'mount',lock:'place',
-  warp:'fire',rift:'mount',tether:'ally',echo:'place'
+  warp:'fire',rift:'mount',tether:'ally',cocoon:'fire'
 };
 function mouseHint(kind) {
   const left=clicks[kind];

@@ -155,7 +155,7 @@ export const trackKey=(p,target)=>p.team===target.team?'illusion-'+target.slot:t
 export function findTarget(p,roster,arena,now,maxRange=35,random=Math.random) {
   let target,best=maxRange;
   for(const q of roster) {
-    if(q===p || (q.team===p.team && !p.kit?.paranoia) || !q.hp || q.shield) continue;
+    if(q===p || (q.team===p.team && !p.kit?.paranoia) || !q.hp || q.shield || q.kit?.cocoon) continue;
     const d=distance(p,q);
     // Small lateral changes should not reset reaction time on every frame.
     const priority=trackKey(p,q)===p.target?d*.82:d;

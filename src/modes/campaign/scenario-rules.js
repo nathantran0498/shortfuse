@@ -681,11 +681,11 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(z.type==='alpha'&&!z.enraged&&z.hp<=z.maxHP/2){
       z.enraged=true;z.special=Math.min(z.special,.6);event('enrage',z);
     }
-    if(k.disarmed||k.flash||k.stun||k.suppressed&&z.action&&attacks[z.action.name]){
+    if(k.cocoon||k.disarmed||k.flash||k.stun||k.suppressed&&z.action&&attacks[z.action.name]){
       if(z.action?.name==='Leap'){z.height=0;z.rise=0;arena.separate(z);}
       if(z.action?.name==='HiveCall'&&!z.action.fired)event('silenced',z);
       z.action=null;z.combo=false;
-      if(k.flash||k.stun||k.disarmed)return;
+      if(k.cocoon||k.flash||k.stun||k.disarmed)return;
     }
     if(z.action){
       const a=z.action;a.age+=dt*(k.slow||k.intoxicated?.5:1);
@@ -727,7 +727,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       const cost=p=>distance(z,p)+(arena.open(z,p)?0:4)-(p===z.target?1.6:0);
       const nearest=list=>list.sort((a,b)=>cost(a)-cost(b))[0];
       const devices=[...skills.objects].filter(o=>o.owner.hp&&!o.disabled);
-      const lure=devices.find(o=>['footdisc','echo'].includes(o.kind)&&distance(z,o)<10&&!k.deaf);
+      const lure=devices.find(o=>o.kind==='footdisc'&&distance(z,o)<10&&!k.deaf);
       if(k.paranoia)z.confuser=party.find(p=>p.hero==='Amore');
       const bait=nearest(devices.filter(o=>o.hp&&distance(z,o)<2.4&&['wall','disarm','lock','drone','alarm'].includes(o.kind)));
       const victim=k.paranoia&&nearest(s.mobs.filter(q=>q.hp&&q!==z&&distance(q,z)<12));
@@ -764,7 +764,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
         }
       }
       if(d<info.reach+(p.kind==='wall'?1.3:0)){
-        if(p.kind==='echo'||p.kind==='footdisc'){z.recover=.4;return;}
+        if(p.kind==='footdisc'){z.recover=.4;return;}
         const right=z.type!=='butcher'&&random()<.5;
         const t=({runner:.72,leap:.72,stalker:.72,alpha:.72,brute:1.24,bloater:1.24,butcher:1.24,hive:1.24}[z.type]||.87)*(right?.94:1);
         act(z,right?'AttackR':'AttackL',p,t,t*.49);return;

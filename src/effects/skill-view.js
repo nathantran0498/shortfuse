@@ -5,6 +5,7 @@ import {glare,flashColors} from './flash.js';
 import {viewKit} from './remote-effects.js';
 import {anchorView,refraction,opticalBurst} from '../agents/vitra/vitra-optics.js';
 import {roseDevice} from '../agents/amore/amore-gear.js';
+import {cocoonCore,cocoonView} from '../agents/suture/cocoon-view.js';
 import {warpFlight} from '../agents/suture/suture-flight.js';
 import {warpOrb,riftLights} from '../agents/suture/suture-light.js';
 import {alloyBreak} from './alloy-view.js';
@@ -114,18 +115,8 @@ function gadget(kind,c) {
     for(let i=-3;i<=3;i++) disc(0,i*.009,0,.027,.005,i%2?ice:violet,true);
     const cord=mesh(g,cylinder,ice,.09,.032,.016,.002,.185,.002,true);
     g.userData.thread=cord;
-  } else if(kind==='echo') {
-    band(0,.027,black,.125);
-    for(let i=-3;i<3;i++) disc(0,i*.012,0,.028,.004,steel);
-    for(const y of [-.061,.049,.077]) disc(0,y,0,.045,.009,steel);
-    disc(0,.063,0,.042,.019,violet,true);
-    for(let i=0;i<4;i++) {
-      const a=i*Math.PI/2;
-      part(steel,.036*Math.sin(a),.085,.036*Math.cos(a),.016,.06,.016);
-    }
-    const gem=mesh(g,cube,c,0,.1,0,.035,.035,.035,true);
-    gem.rotation.x=.78;
-    g.userData.animate=dt=>gem.rotation.y+=dt*3;
+  } else if(kind==='cocoon') {
+    return cocoonCore();
   } else if(kind==='laser') {
     part(dark,0,.14,-.18,.32,.29,.87);
     for(const s of [-1,1]) {
@@ -362,7 +353,8 @@ function smokeSide(cloud,eye,o) {
   if(cloud.material.side!==side) {cloud.material.side=side;cloud.material.needsUpdate=true;}
 }
 
-export function createDevice(o,createEcho,ground) {
+export function createDevice(o,ground) {
+  if(o.kind==='cocoon') return cocoonView(o);
   if(wardenKeys[o.kind]||o.kind==='gateEnd') return fieldDevice(o,ground);
   if(o.kind==='mistJet') return mistView(o);
   if(o.kind==='cyclone') return stormView(o);
@@ -498,20 +490,6 @@ export function createDevice(o,createEcho,ground) {
       };
       break;
     }
-    case 'echo': {
-      const pod=gadget('echo',c);g.add(pod);pod.position.y=.055;
-      const ring=circle(g,.32,violet);
-      let clone;
-      g.userData.dispose=()=>clone?.dispose?.();
-      g.userData.animate=dt=>{
-        pod.visible=ring.visible=!o.active;
-        if(!o.active) {ring.scale.setScalar(.12+o.age*.22);return;}
-        if(!clone) {clone=createEcho(o);g.add(clone.scene);}
-        clone.update(dt);
-        if(o.fired) clone.scene.scale.y=clone.scene.scale.x*Math.max(0,Math.min(1,(o.fired+.26-o.age)*12));
-      };
-      break;
-    }
     case 'wall': {
       const w=o.w/7,rails=[];
       g.rotation.y=o.yaw;
@@ -547,7 +525,7 @@ export function placementProjector(world,ground,color=0x13ffca) {
 
 // Rehearsals and matches share the same world-space devices and impacts.
 // The gallery has no match HUD, combat prompts or ability inventory.
-export function skillVisuals(world,player,arena,{createEcho,depthSmoke=false,hud,zones}={}) {
+export function skillVisuals(world,player,arena,{socket,depthSmoke=false,hud,zones}={}) {
   let insideStatic=false;
   const devices=new Map(),effects=[];
   function effect(kind,o,r) {
@@ -655,14 +633,15 @@ export function skillVisuals(world,player,arena,{createEcho,depthSmoke=false,hud
       if(o.kind==='staticField' && crossesStatic(camera.position,camera.position,o)) insideStatic=true;
       if(depthSmoke && o.kind==='smoke') continue;
       if(!devices.has(o)) {
-        const g=createDevice(o,createEcho,arena.ground);
+        const g=createDevice(o,arena.ground);
         g.userData.flying=o.flying;g.userData.kind=o.kind;
         if(isZone(o)) attachZone(g,o,zones);
         if(o.kind==='smoke') g.userData.dispose=()=>g.children[0].material.dispose();
         world.add(g);devices.set(o,g);
       }
       const g=devices.get(o);
-      g.userData.animate?.(dt,pov,camera);
+      if(o.kind==='cocoon') g.userData.animate(dt,pov,camera,socket);
+      else g.userData.animate?.(dt,pov,camera);
       if(o.disabled || g.userData.circuit) circuitIndicator(g,o);
       if(o.flying || o.kind==='drone') {
         g.position.copy(pos(o));g.rotation.y=o.yaw;
@@ -724,7 +703,7 @@ export function skillVisuals(world,player,arena,{createEcho,depthSmoke=false,hud
   return {update,effect,clear,devices,setArena(next){arena=next;},get insideStatic(){return insideStatic;}};
 }
 
-export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,createEcho) {
+export function skillView(world,player,roster,layout,hands,viewCamera,arena,depthSmoke=false,spectator) {
   const hud=document.getElementById('hud');
   const warnLaser=laserWarning(hud);
   hud.insertAdjacentHTML('beforeend',`
@@ -735,7 +714,21 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     <div id="tablet" hidden><canvas aria-label="Bản đồ chiến thuật"></canvas></div>`);
   const el=id=>document.getElementById(id),tab=el('tablet');
   el('abilityStack').prepend(el('notice'),el('pickup'),el('toast'));
-  const visuals=skillVisuals(world,player,arena,{createEcho,depthSmoke,hud,zones:el('zones')});
+  // The view rig and arena use different lenses. Match their projected
+  // socket once at release, before the view or hands can recoil.
+  function socket(o,camera,pov) {
+    const rig=o.owner===player && pov===player && !player.model?.scene?.visible?hands:spectator?.(o.owner);
+    if(rig) {
+      const core=rig.getObjectByName('CocoonCore');
+      if(!core) return;
+      const offset=core.getWorldPosition(new T.Vector3());
+      const scale=Math.tan(camera.fov*Math.PI/360)/Math.tan(viewCamera.fov*Math.PI/360);
+      offset.x*=scale;offset.y*=scale;
+      return offset.applyQuaternion(camera.quaternion).add(camera.position);
+    }
+    return o.owner.model?.scene?.getObjectByName('Suture_X')?.getWorldPosition(new T.Vector3());
+  }
+  const visuals=skillVisuals(world,player,arena,{socket,depthSmoke,hud,zones:el('zones')});
   let map;
   function changeArena(nextLayout,nextArena) {
     arena=nextArena;visuals.setArena(arena);
@@ -788,6 +781,12 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     // A nearby wall can leave the two holograms on top of one another.
     projectNear('trap',near && near.at.distanceTo(preview.at)>.15?near:null,dt);
     const labels=[];
+    if(k.cocoon) {
+      for(const shell of skills.objects) if(shell.kind==='cocoon' && shell.target===pov) {
+        labels.push('BỊ GIAM TRONG KÉN · '+k.cocoon.toFixed(1).replace('.',',')+' s · '+Math.ceil(shell.hp)+' HP');
+        break;
+      }
+    }
     el('kit').classList.toggle('invalidAim',!!preview && !preview.valid);
     el('kit').classList.toggle('noTarget',!!active?.map && !active.targets.length);
     if(active?.kind==='laser' && !active.release) labels.push(Math.ceil(active.time)+' s');
@@ -797,6 +796,7 @@ export function skillView(world,player,roster,layout,hands,viewCamera,arena,dept
     const status=el('status'),text=pov.hp?labels.join('　'):'';
     if(status.textContent!==text)status.textContent=text;
     const edge=el('debuffEdges');
+    edge.classList.toggle('cocooned',!!(pov.hp && k.cocoon));
     edge.classList.toggle('fractured',!!(pov.hp && !buying && feedKit.weak));
     edge.classList.toggle('silenced',!!(pov.hp && !buying && feedKit.suppressed));
     edge.classList.toggle('locked',!!(pov.hp && !buying && feedKit.slow));

@@ -5,7 +5,7 @@ import {metre} from './sand.js';
 import {makeSensor} from '../agents/coda/coda-devices.js';
 
 const placements=new Set(['interceptor','gate','disarm','rift','wall','trap','alarm','camera','atomizer','perfume','wild','laser','surge','optic',
-  'lock','drone','sensor','footdisc','aftershock','echo','tether','sandwall','sandstorm','cyclone']);
+  'lock','drone','sensor','footdisc','aftershock','tether','sandwall','sandstorm','cyclone']);
 export const hasPlacement=kind=>placements.has(kind);
 const up=new T.Vector3(0,1,0);
 const tau=2*Math.PI;
@@ -199,7 +199,6 @@ export function placementView(world,makeGadget,color=0x13ffca,ground=()=>0) {
     } else {
       if(!['tether','cyclone','sandstorm','sandwall','aftershock','optic','surge'].includes(kind)) {
         const body=wardenKeys[kind]?wardenDevice(wardenKeys[kind]).root:kind==='sensor'?makeSensor().root:makeGadget(kind);
-        if(kind==='echo') body.position.y=.055;
         if(kind==='footdisc') {
           body.children[0].position.y=0;
           body.children[0].rotation.z=Math.PI/2;

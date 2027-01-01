@@ -41,7 +41,7 @@ const moves={
   warp:     {ready:.34,wind:.11,recover:.24},
   rift:     {ready:.35,wind:.13,recover:.28},
   tether:   {ready:.40,wind:.14,recover:.29},
-  echo:     {ready:.41,wind:.18,recover:.35},
+  cocoon:   {ready:.41,wind:.11,recover:.35},
   mistJet:  {ready:.34,wind:0,recover:.38},
   pressure: {ready:.35,...toss},
   coldSmoke:{ready:.42,wind:.12,recover:.32},

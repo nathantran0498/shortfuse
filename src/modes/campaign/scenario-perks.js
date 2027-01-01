@@ -185,7 +185,7 @@ export function wavePerks(s,hit,event,random=Math.random){
     if(has(p,10,key)&&!z.action?.fired&&attacks[z.action?.name]){
       z.counter=s.time+4;cue('counter',z,{target:z});
     }
-    const duration=Math.max(z.kit.flash||0,z.kit.stun||0,z.kit.suppressed||0,z.kit.disarmed||0);
+    const duration=Math.max(z.kit.cocoon||0,z.kit.flash||0,z.kit.stun||0,z.kit.suppressed||0,z.kit.disarmed||0);
     if(has(p,9,key)||has(p,11,key))after(duration,()=>{
       if(!z.hp)return;
       if(has(p,9,key))slow(z,2.5,.3);

@@ -7,7 +7,7 @@ const v=(x,y,z)=>new Vector3(x,y,z);
 const rot=(x,y,z)=>new Quaternion().setFromEuler(new Euler(x,y,z,'YXZ'));
 const ease=(t,a,b)=>MathUtils.smoothstep(t,a,b);
 const fingers=['index','middle','ring','little'];
-export const isSutureAction=kind=>['warp','rift','tether','echo'].includes(kind);
+export const isSutureAction=kind=>['warp','rift','tether','cocoon'].includes(kind);
 
 // Local +Y follows the long fingers. The palm normal is -X on the right
 // and +X on the left. The solver shares bone lengths, never a grenade pose.
@@ -48,18 +48,21 @@ export function sutureRig(rig,holder) {
       holder.position.set(x,y+lift,z+depth);
       holder.rotation.set(rx,ry,rz,'YXZ');
     }
-    if(kind==='warp') {
+    if(kind==='warp'||kind==='cocoon') {
       // Keep the fingertips around the centre, with the wrists on opposite
       // sides of the sphere. The wind-up draws both hands in before extension.
       const press=Math.max(cast,state.spent?ease(state.windTime,.04,.16):0);
       const squeeze=pull*(1-press);
-      const centre=v(.207-.102*press,-.165+.022*press+lift,-.545-.075*press+depth);
+      const compact=!full && kind==='cocoon';
+      const centre=compact?v(.269-.013*press,-.275+.052*press+lift,-.695-.056*press+depth):
+        v(.207-.102*press,-.165+.022*press+lift,-.545-.075*press+depth);
       holder.position.copy(centre);
       holder.quaternion.identity();
       for(const [i,arm] of arms.entries()) {
         const sign=i?1:-1;
-        const spread=(i?.12:.158)+.013*press+.011*squeeze;
-        const target=centre.clone().add(v(sign*(.113+(i?.052:.162)*press),-sign*spread-.045*press*(1-i),.088+.014*draw));
+        const spread=(compact?(i?.111:.104):(i?.12:.158))+.013*press+.011*squeeze;
+        const span=compact?.18+(i?.064:.068)*press:.113+(i?.052:.162)*press;
+        const target=centre.clone().add(v(sign*span,-sign*spread-.045*press*(1-i),.088+.014*draw));
         const frame=handFrame(v(-sign*(.94-.68*press),sign*((i?.15:.005)-.16*press),-1),v(1,0,-sign*.94));
         arm.aim(target,frame,1.05);
         const curl=.22+.26*draw+.045*squeeze-.15*press;
@@ -99,12 +102,8 @@ export function sutureRig(rig,holder) {
         age,state.charge*(1+.21*state.burst)*(1-ease(cut,.74,1))*(1-state.fold),cut);
       return;
     } else {
-      const thread=kind==='tether';
       const reach=ease(Math.max(age, .7*ease(state.windTime,0,.115)),.22,.71);
-      const x=thread?-.122:-.008;
-      const y=thread?-.125:-.118-.086*cast;
-      const z=thread?-.464:-.479-.058*cast;
-      device(x,y,z,.12+(thread?0:.48*cast),thread?-.23:-.21,-.06);
+      device(-.122,-.125,-.464,.12,-.23,-.06);
       // Wrap the left fingers around the far side of a 54 mm grip.
       // Anchor the wrist in device coordinates so tilting it cannot break contact.
       const local=(x,y,z)=>v(x,y,z).applyQuaternion(holder.quaternion).add(holder.position);
@@ -121,25 +120,13 @@ export function sutureRig(rig,holder) {
       };
       fingers.forEach((f,i)=>joint(left,f,grip[i]));
       joint(left,'thumb',[.13,-1.42,-.32,-.88,-.17,-.18]);
-      if(thread) {
-        const yaw=fitted?1.43:.73+.24*reach;
-        palm(1,.017+.242*reach,-.118-.044*reach+.049*reach*(1-ease(state.windTime,0,.14)),-.421+.089*reach-.11*cast,yaw,fitted?-.18:.3,fitted?.31:.12,
-          fitted?[.23,.89,1.04,1.16]:[.23,.56,.79,.91],.035,.4);
-        joint(arms[1],'index',fitted?[.205,.376,-.121,1.424,.244,.82]:[.07,.44,-.17,1.09,.25,.92]);
-        joint(arms[1],'thumb',fitted?[.324,-.277,-.273,.676,-.223,.474]:[.20,-.36,-.10,.40,-.10,.28]);
-      } else {
-        // Cradle the base on the right palm, then open the fingers to set it down.
-        const right=arms[1];
-        const q=rot(0,1.19,-1.56).multiply(rot(-Math.PI/2,0,0));
-        const seat=local(.039+.089*releaseGrip,-.072,.014);
-        const orientation=holder.quaternion.clone().multiply(q);
-        right.aim(seat.sub(v(-.021,.072,0).applyQuaternion(orientation)),orientation);
-        fingers.forEach((f,i)=>joint(right,f,[-.11+i*.17,.18+i*.02,0,.36+i*.06,0,.21+i*.05]));
-        joint(right,'thumb',[.31,-.31,-.11,.49,-.23,.26]);
-      }
+      const yaw=fitted?1.43:.73+.24*reach;
+      palm(1,.017+.242*reach,-.118-.044*reach+.049*reach*(1-ease(state.windTime,0,.14)),-.421+.089*reach-.11*cast,yaw,fitted?-.18:.3,fitted?.31:.12,
+        fitted?[.23,.89,1.04,1.16]:[.23,.56,.79,.91],.035,.4);
+      joint(arms[1],'index',fitted?[.205,.376,-.121,1.424,.244,.82]:[.07,.44,-.17,1.09,.25,.92]);
+      joint(arms[1],'thumb',fitted?[.324,-.277,-.273,.676,-.223,.474]:[.20,-.36,-.10,.40,-.10,.28]);
     }
-    const held=kind==='tether'||kind==='echo';
-    const size=held?(state.spent?0:1-state.fold):state.size*(.08+.92*state.charge);
+    const size=state.spent?0:1-state.fold;
     holder.scale.setScalar(size);
     if(kind==='tether' && size>.01) {
       // Keep the animated filament on the pad of the index finger.

@@ -54,8 +54,6 @@ import {alloyAge} from '../../agents/bastion/bastion-motion.js';
 import {showAlloyHands,showMythHands,showVitraHands} from '../pvp/case-motion.js';
 import {updateGloves} from '../../agents/myth/myth-motion.js';
 import {duration} from '../../effects/status-effects.js';
-import {createScout} from '../../agents/scout.js';
-import {dress} from '../../agents/uniforms.js';
 import {releaseRoots} from '../../core/match-cleanup.js';
 import {phaseAssets,loadMap,loadFilm} from './phase-assets.js';
 import {actors} from './scenario-actors.js';
@@ -181,8 +179,8 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     resize();window.addEventListener('resize',resize);
     const waiting=game.phase==='lost'||game.phase==='won';
     const phase=waiting?{models:[]}:phaseAssets(game.stage,game.wave);
-    // A local body is only visible on a device, as an echo or in the departure film.
-    filmBody=!hasRemoteView(hero)&&hero!=='Suture'&&!game.bots.some(p=>p.hero===hero);
+    // A local body is only visible on a device or in the departure film.
+    filmBody=!hasRemoteView(hero)&&!game.bots.some(p=>p.hero===hero);
     const list=[...new Set(['Hands','Arsenal','WeaponDriver',armModel(hero),...game.bots.map(p=>p.hero),...phase.models])];
     if((!filmBody||phase.final)&&!list.includes(hero))list.push(hero);
     let loaded=0;draft.progress(3,'Đang tập hợp tổ đội…');
@@ -205,23 +203,9 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     operator=remoteOperator(world,me);
     operator.equip(hero,assets.WeaponDriver,assets[hero]);
     cast=actors(world,game,assets,library,audio,!renderer.capabilities.isWebGL2);
-    function createEcho(o) {
-      const model=createScout(assets.WeaponDriver);
-      dress(model.scene,assets.Suture,'Suture');
-      o.echoScene=model.scene;
-      const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
-      bindArsenal(copy,library,model.scene);
-      model.motion.equip(o.slot,true);model.update(1,0);
-      const chest=model.scene.getObjectByName('Chest');
-      let fired=false;
-      return {scene:model.scene,update(dt) {
-        if(o.fired && !fired) {fired=true;model.motion.play(o.slot===1?'AKFire':'Fire');}
-        model.update(dt,0);model.scene.rotation.y=o.yaw;chest.rotation.x=o.pitch*.7;
-        model.scene.userData.deform.pose(dt,model.motion);
-      }};
-    }
     smoke=createSmokePass(renderer);concussion=concussionPass(renderer);
-    visual=skillView(world,me,game.party,entry.layout,hands,viewCamera,game.arena,!!smoke,createEcho);
+    visual=skillView(world,me,game.party,entry.layout,hands,viewCamera,game.arena,!!smoke,
+      p=>p===eye && eye!==me?observer.hands:null);
     caster=casting(me,skills,visual,game.arena,hands,text=>hud.notify(text),null,assets.Hands.animations,null);
     ordnance=ordnanceView(world,game);grenade=demolitionModel();
     hud=display(game,camera);
@@ -761,6 +745,7 @@ function frame(now){
   const effects=viewKit(eye),limit=limitedSight(eye)?sand.sight:0;
   audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);comms(audio.calls);
   ordnance.update(eye,scope.active?null:camera);
+  observer.follow(eye===me?null:eye,dt);
   visual.update(skills,me,camera,dt,caster.active?.launch?null:caster.active,me.remote,false);
   hud.update(eye,camera.rotation.y,scope.active,keys.has('Tab'),!!caster.active?.launch&&!caster.active.release,!!caster.active?.map);
   $('score').toggleAttribute('hidden',!me.hp||!!(caster.active||me.remote));
@@ -779,7 +764,6 @@ function frame(now){
   }
   const mine=eye===me;
   hands.visible=mine;
-  observer.follow(mine?null:eye,dt);
   hands.matrixWorldAutoUpdate=mine;
   observer.hands.matrixWorldAutoUpdate=!mine;
   if(eye.hp&&!game.nest?.action&&!game.station?.boarding&&!scope.active&&!(mine&&me.remote)){

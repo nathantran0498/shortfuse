@@ -225,7 +225,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
   // Respawns, landings and returns to an anchor may start inside another body.
   // Find a free point on this side of walls and gates without pushing the other actor.
   function separate(p) {
-    if(!p.hp || p.kit?.pulling) return;
+    if(!p.hp || p.kit?.cocoon || p.kit?.pulling) return;
     const y=(p.ground||0)+(p.height||0),q=blocker(p,p.x,p.z,y);
     if(!q) return;
     const angle=Math.atan2(p.z-q.z,p.x-q.x);
@@ -240,6 +240,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     }
   }
   function move(p,dx,dz) {
+    if(p.kit?.cocoon) return;
     if(!roster.includes(p) || !p.hp) return moveTerrain(p,dx,dz);
     // Short steps also cover dashes and knockback. Project contact onto the
     // outside of the blocking circle so oblique movement slides past it.

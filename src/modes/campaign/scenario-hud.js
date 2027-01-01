@@ -195,7 +195,7 @@ export function display(s,camera){
     else if(el.dataset.card)delete el.dataset.card;
     el.style.translate=(50+50*v.x)+'vw '+(50-50*v.y)+'vh';
     el.style.color=ally?(p.hp?'#97deff':'#ffcc75'):p.kit.reveal?'#ffd095':'#ff8666';
-    const status=!ally&&(p.burns?.size?'Đang cháy':p.kit.stun?'Choáng':p.kit.disarmed?'Tước khí giới':p.kit.flash?'Mù':p.kit.weak?'Suy yếu':p.kit.suppressed?'Áp chế':p.kit.magnet?'Trói chân':p.kit.slow||p.kit.chill||p.kit.gateSlow?'Chậm':p.rage?'Cuồng nộ':'');
+    const status=!ally&&(p.burns?.size?'Đang cháy':p.kit.cocoon?'Bị giam':p.kit.stun?'Choáng':p.kit.disarmed?'Tước khí giới':p.kit.flash?'Mù':p.kit.weak?'Suy yếu':p.kit.suppressed?'Áp chế':p.kit.magnet?'Trói chân':p.kit.slow||p.kit.chill||p.kit.gateSlow?'Chậm':p.rage?'Cuồng nộ':'');
     const name=status||(ally?p.hero+(p.hp?'':'  ✚'):p.type==='walker'?'':types[p.type].name);
     set(el,name+'<i style="width:'+Math.round(45*p.hp/p.maxHP)+'px"></i>');
   }

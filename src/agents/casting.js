@@ -53,7 +53,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
   function update(dt,yaw,pitch) {
     if(!active) return;
     const {gesture,key,kind}=active;
-    if(!player.kit.channel && ((!active.launch && player.kit.suppressed) || player.kit.stun)) {cancel();return;}
+    if(player.kit.cocoon || !player.kit.channel && ((!active.launch && player.kit.suppressed) || player.kit.stun)) {cancel();return;}
     if(active.map) pruneTargets(player,active.targets);
     if(active.time && !gesture.spent && (active.time-=dt)<=0) {
       cancel();notify('Đã hết thời gian bắn laser');return;
@@ -89,6 +89,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     return true;
   }
   function press(key,yaw,pitch,keys) {
+    if(player.kit.cocoon) return;
     const k=player.kit,kind=kindOf(player,key);
     if(k.channel || handsBusy(player)) return;
     if(k.suppressed) {notify('Đang bị áp chế');return;}
@@ -136,6 +137,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
       skills.cast(player,key,yaw,pitch,match?.buying,kind==='dash'?keys:null);return;
     }
     active={key,kind,slot:player.motion.slot,map:kind==='coldSmoke'||kind==='smoke'||kind==='barrage',x:0,y:0,targets:[],time:kind==='laser'?laserTime:0};
+    skills.equipCue?.(player,kind);
     active.gesture=castMotion(kind,player);
     if(active.map) visual.beginMap(active);
   }
@@ -149,7 +151,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
     notify(message);
   }
   function click(e,yaw,pitch) {
-    if(!active || active.release || (!active.launch && player.kit.suppressed) || player.kit.stun) return;
+    if(player.kit.cocoon || !active || active.release || (!active.launch && player.kit.suppressed) || player.kit.stun) return;
     const {map,targets,key}=active;
     if(map) {
       pruneTargets(player,targets);
@@ -221,7 +223,7 @@ export function casting(player,skills,visual,arena,hands,notify,match,animations
 // Bots spend the same charges and use only their own sight or squad contacts.
 export function botCast(p,skills,target,clue,dt,tactical=false,context) {
   const k=p.kit;
-  if(handsBusy(p) || k.channel || k.suppressed || k.pulling) return;
+  if(k.cocoon || handsBusy(p) || k.channel || k.suppressed || k.pulling) return;
   if(k.tether && p.hp<44 && skills.pull(p)) return;
   if(p.remote) {
     const o=p.remote;
@@ -263,12 +265,13 @@ export function botCast(p,skills,target,clue,dt,tactical=false,context) {
   };
   const throwAt=key=>use(key,floorPitch,true);
   if(target && k.X===full(p)) {
-    const pitch=p.hero==='Suture'?0:p.hero==='Scout'?Math.atan2(dy,d):-.4;
+    const pitch=p.hero==='Suture'?Math.atan2(dy-.46,d):p.hero==='Scout'?Math.atan2(dy,d):-.4;
     const inReach=()=>{
       if(p.hero==='Miro') {
         const {valid,at,radius}=skills.preview(p,'lock',yaw,pitch);
         return valid && Math.hypot(distance(at,target),at.y-(target.ground||0)-(target.height||0))<=radius;
       }
+      if(p.hero==='Suture') return range<=25*metre && !target.kit?.cocoon;
       if(p.hero==='Vitra') return range<=optics.range*metre;
       if(p.hero==='Coda') return d<=aftershock.range && Math.abs(dy)<=aftershock.height;
       if(p.hero==='Speare') return d<=20*metre;

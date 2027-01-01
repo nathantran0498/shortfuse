@@ -11,7 +11,7 @@ function validateModel(name,asset) {
       name==='Miro'?['Q_Alarm','C_Grenade','E_Camera','X_Lock']:
       name==='Dune'?['Q_Sandwall','C_Quicksand','E_Sandorb','X_Sandstorm']:
       name==='Bastion'?['Q_Alloy','C_Fortify','E_Smoke','X_Barrage']:
-      name==='Suture'?['Q_Warp','C_Rift','E_Tether','X_Echo']:
+      name==='Suture'?['Q_Warp','C_Rift','E_Tether']:
       name==='Myth'?['Q_Haste','C_Flash','E_SkyStep','E_InPlace','X_Overdrive']:
       name==='Speare'?['Q_ShockOrb','C_Scrambler','E_Dash','X_Surge']:
       name==='Amore'?['Q_Calm','C_Atomizer','E_Perfume','X_Wild']:['Q_Footsteps','C_Interrupter','E_Sensor','X_Aftershock'];

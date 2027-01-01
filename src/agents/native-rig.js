@@ -29,7 +29,7 @@ const skillClips={
   Scout:{Q:'Q_Satchel',C:'C_Drone',E:'E_Trap',X:'X_Laser'},
   Vitra:{Q:'Q_Reflect',C:'C_Prism',E:'E_Return',X:'X_Wave'},
   Coda:{Q:'Q_Footsteps',C:'C_Interrupter',E:'E_Sensor',X:'X_Aftershock'},
-  Suture:{Q:'Q_Warp',C:'C_Rift',E:'E_Tether',X:'X_Echo'},
+  Suture:{Q:'Q_Warp',C:'C_Rift',E:'E_Tether',X:'Q_Warp'},
   Miro:{Q:'Q_Alarm',C:'C_Grenade',E:'E_Camera',X:'X_Lock'},
   Dune:{Q:'Q_Sandwall',C:'C_Quicksand',E:'E_Sandorb',X:'X_Sandstorm'},
   Bastion:{Q:'Q_Alloy',C:'C_Fortify',E:'E_Smoke',X:'X_Barrage'},
@@ -80,7 +80,7 @@ export function bindNative(rig,asset,hero) {
   bind(root.getObjectByName('BoneRoot'),'position');
   for(const target of [socket,...tools]) for(const key of ['position','quaternion','scale']) bind(target,key);
   // Only bind animated descendants of the device. The filament, orbiting
-  // particles and echo crystal move independently of their handle.
+  // particles move independently of their handle.
   if(hero==='Suture') {
     for(const clip of asset.animations) for(const track of clip.tracks) {
       if(!track.name.startsWith('Gadget_') || bindings.has(track.name)) continue;
@@ -216,7 +216,7 @@ export function bindNative(rig,asset,hero) {
       // all weight transfer, including partial crouches during a shot.
       gait='Hold';t=idle%clips.get(gait).duration;
     }
-    let name=gait,at=t,holdTime=0;
+    let name=gait,at=t;
     if(slot===1 && clips.has('AK'+gait)) name='AK'+gait;
     if(slot===3 || (slot===1 && !name.startsWith('AK'))) {
       name=slot===3?'KnifeHold':'AKHold';
@@ -239,12 +239,11 @@ export function bindNative(rig,asset,hero) {
       if(dune && !dead) sandPose=state;
       if(vitra && !dead) lightPose=state;
       if(coda && !dead) codaPose=state;
-      if(weave && !dead && cast.key!=='X') weaving=state;
+      if(weave && !dead) weaving=state;
       // Hold the ready pose indefinitely, then sync the release to the
       // simulation clock even if the button was pressed during equip.
       const duration=clips.get(name).duration;
       const commit=(Math.ceil(.51*Math.ceil(duration*60))-1)*duration/Math.ceil(duration*60);
-      if(hero==='Suture') holdTime=Math.max(0,state.age-commit-Math.max(0,state.windTime));
       at=state.windTime>=0?commit+state.windTime:Math.min(state.age,commit);
       if(bastion && cast.key==='X') {
         strike=state;
@@ -292,8 +291,6 @@ export function bindNative(rig,asset,hero) {
     if(firing) sample(clips.get('AKHold'),0,channels);
     else sample(clip,at,channels);
     if(throwing && throwPose.drop) sample(clip,clip.duration,channels,throwPose.drop);
-    if(holdTime && !dead && name===skill.X)
-      toolRoot.getObjectByName('Gadget_X').children.at(-1).rotation.y+=3*holdTime;
     if(dead || sliding) socket.scale.setScalar(1);
     // Preserve the upper clip's exact hand-to-socket relationship when
     // layering ducking, strafing, aiming or a flinch underneath it.
@@ -328,7 +325,7 @@ export function bindNative(rig,asset,hero) {
       }
     }
     if(!dead && !sliding) {
-      if(name!==gait && name!=='AK'+gait && !(hero==='Suture' && name===skill.X && gait==='Hold' && !duck)) {
+      if(name!==gait && name!=='AK'+gait) {
         const base=clips.get(gait);
         sample(base,t,legs);
         if(duck && gait!=='Hold') {

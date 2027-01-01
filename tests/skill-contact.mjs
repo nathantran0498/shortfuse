@@ -36,7 +36,7 @@ test('Scout trap clears the owner camera on release and rejoins the simulated fl
     const {a,k,s,step,arena}=setup('Scout');
     k.E=1;
     assert(s.cast(a,'E',yaw,0,false,null,short));
-    const [o]=s.objects,model=createDevice(o,null,arena.ground);
+    const [o]=s.objects,model=createDevice(o,arena.ground);
     step(1);
     const start=new Vector3().copy(o),speed=o.velocity.clone();
     model.position.copy(o);
@@ -494,7 +494,7 @@ test('Dune Q follows ramps along its width, including sight checks and settling 
     const {a,k,s,arena}=setup('Dune',[],{ground});
     Object.assign(a,{x,z,ground:ground(x,z)});
     k.Q=1;assert(s.cast(a,'Q',yaw,0));
-    const o=s.owned(a,'sandwall'),g=createDevice(o,null,arena.ground);
+    const o=s.owned(a,'sandwall'),g=createDevice(o,arena.ground);
     const mesh=g.children[0],positions=mesh.geometry.attributes.position;
     const stride=positions.count/2;
     for(const dt of [0,.32,.36]){
@@ -534,7 +534,7 @@ test('Dune C conforms to slopes and slows feet on both sides without spilling of
     k.C=1;assert(s.cast(a,'C',Math.PI,-.58));
     const o=s.owned(a,'quicksand');
     step(100);assert(!o.flying);
-    const g=createDevice(o,null,ground);
+    const g=createDevice(o,ground);
     g.userData.animate(0,a);g.updateMatrixWorld();
     const mesh=g.children[0],geo=mesh.geometry;
     const point=new Vector3();
@@ -560,7 +560,7 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
   const {placementProjector}=await import('../src/effects/skill-view.js');
   const {hasPlacement}=await import('../src/effects/placement-view.js');
   const world=new Group(),show=placementProjector(world,()=>0);
-  for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CEX',Dune:'QX',Bastion:'C'})) {
+  for(const [hero,keys] of Object.entries({Amore:'CEX',Coda:'QEX',Scout:'CE',Miro:'QEX',Suture:'CE',Dune:'QX',Bastion:'C'})) {
     for(const key of keys) {
       const {a,k,s,sounds}=setup(hero,[[0,hero==='Amore' && key==='E'?-9:-7.5,20,.2,4]]);
       const kind=kindOf(a,key);
@@ -579,7 +579,7 @@ test('Local setup holograms show mount, floor, path and centred casts without sp
         assert(guide.visible && guide.geometry.drawRange.count<=guide.geometry.attributes.position.count);
       }
       assert.equal(s.objects.size,0);assert.equal(k[key],before);assert.deepEqual(sounds,[]);
-      if(['sensor','footdisc','aftershock','wild','perfume','atomizer','lock','drone','echo','sandwall','sandstorm'].includes(kind)) {
+      if(['sensor','footdisc','aftershock','wild','perfume','atomizer','lock','drone','sandwall','sandstorm'].includes(kind)) {
         assert(s.cast(a,key,0,0),kind);
         const o=s.owned(a,kind);
         const at=o.path?.mount||o.route?.at(-1)||o;
@@ -655,7 +655,7 @@ test('Bruma C follows both sides of a slope for the visible field, slow and pull
     const o=s.owned(a,'pressure');
     for(let i=0;i<240 && o.flying;i++) step(1);
     assert(!o.flying);
-    const g=createDevice(o,null,ground);
+    const g=createDevice(o,ground);
     g.userData.animate(0,a);g.updateMatrixWorld();
     const mesh=g.children[0],geo=mesh.geometry,point=new Vector3();
     assert(geo.drawRange.count>1000);
@@ -684,7 +684,7 @@ test('Bruma C lands on cover and stops at its edge even on a low step',()=>{
   const o=s.owned(a,'pressure');
   for(let i=0;i<240 && o.flying;i++) step(1);
   assert.equal(o.support,boxes[0]);
-  const g=createDevice(o,null,arena.ground);
+  const g=createDevice(o,arena.ground);
   g.userData.animate(0,a);g.updateMatrixWorld();
   const mesh=g.children[0],geo=mesh.geometry,point=new Vector3();
   assert(geo.drawRange.count>1000);
@@ -794,4 +794,40 @@ test('Every thrown skill leaves at eye height and follows the raised crosshair, 
     const angle=Math.atan2(o.y-eye,Math.hypot(o.x,o.z));
     assert(angle>=pitch-.012 && angle<=pitch+.065,hero+key+' '+angle+' vs '+pitch);
   }
+});
+
+test('Cocoon beam stays on the release socket and the aim line after a turn, even inside a rotated set',()=>{
+  const {a,b,k,s,step}=setup('Suture');
+  Object.assign(b,{x:0,z:-7});k.X=8;
+  assert(s.cast(a,'X',0,0));
+  const o=s.owned(a,'cocoon'),g=createDevice(o);
+  const stage=new Group();
+  stage.rotation.x=.11;stage.position.y=-1.63;stage.add(g);
+  const socket=new Vector3(.24,1.42,-.65),origin=socket.clone();
+  const [bolt,cell,trail,wave,flare]=g.children;
+  for(let i=0;i<36;i++) {
+    g.userData.animate(tick,a,null,()=>socket);
+    stage.updateMatrixWorld(true);
+    near(trail.position.distanceTo(origin),0);
+    near(trail.localToWorld(new Vector3(0,0,1)).distanceTo(bolt.getWorldPosition(new Vector3())),0);
+    near(bolt.position.clone().sub(origin).cross(o.aim.clone().sub(origin)).length(),0);
+    assert(!wave.visible && !flare.visible && !cell.visible);
+    socket.x+=.11;step(1);
+  }
+  step(5);
+  g.userData.animate(tick,a);
+  assert(cell.visible && wave.visible);
+  g.userData.animate(tick,b);assert(!cell.visible && !wave.visible);
+  g.userData.dispose();
+});
+
+test('A target can step out of the line after release and another enemy can intercept it',()=>{
+  const {a,b,c,s,k,step}=setup('Suture');
+  Object.assign(b,{x:0,z:-6});Object.assign(c,{x:2,z:-9,team:b.team});
+  k.X=8;assert(s.cast(a,'X',0,0));
+  step(17);b.x=2;c.x=0;step(42);
+  const shell=s.owned(a,'cocoon');
+  assert.equal(shell.target,c);
+  assert(!b.kit.cocoon && c.kit.cocoon);
+  s.onDeath(c);assert(!c.kit.cocoon && !s.objects.has(shell));
 });

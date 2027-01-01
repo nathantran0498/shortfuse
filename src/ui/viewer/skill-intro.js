@@ -43,7 +43,7 @@ const descriptions={
   warp:`Bắn tia xuyên tường ${beam('warp')}. Người trúng tia bị khóa kỹ năng ${duration.suppressed} giây. Kẻ địch còn bị lộ vị trí.`,
   rift:`Chọn tường trong ${m(placementRange)} để tạo vết nứt dài tối đa 7 m. Địch đi qua sẽ kích hoạt báo động và dựng tường trong suốt không thể phá trong 6 giây.`,
   tether:`Đặt điểm neo và nối dây với bản thân hoặc đồng đội. Trong ${duration.tether} giây, nhấn E lần nữa để kéo người được nối về điểm neo.`,
-  echo:'Đặt máy chiếu 100 HP. Sau 1,5 giây, bản sao canh gác trong tầm 24 m. Khi thấy địch, bản sao giả tiếng súng, làm lộ mục tiêu rồi biến mất.',
+  cocoon:'Bắn tia từ lõi trên tay, tối đa 25 m. Trúng trực tiếp sẽ giam địch trong 7 giây. Chạm tường hoặc sàn sẽ bắt một địch gần nhất trong bán kính 2,5 m, kể cả sau tường. Đồng đội của nạn nhân có thể phá kén 200 HP.',
 
   shockorb:`Ném cầu năng lượng. Sau lần nảy đầu 0,4 giây, cầu phát nổ và làm choáng mọi người trong bán kính ${radius('shockorb')} suốt ${n(duration.stun)} giây.`,
   scrambler:`Ném khối năng lượng tạo vùng nhiễu bán kính ${world(interference.radius)} trong ${n(interference.duration)} giây. Vùng này che tầm nhìn và gây nhiễu âm cho địch.`,

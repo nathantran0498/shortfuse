@@ -402,7 +402,7 @@ function syncBotEyes(p) {
 
 const eye=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
-  scope.update(state==='play' && !handsBusy(player) && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
+  scope.update(state==='play' && !player.kit?.cocoon && !handsBusy(player) && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
   eye.set(player.x,eyeHeight(player),player.z);
   camera.position.copy(eye);
   // Defuse positions the camera once before the first round creates the kit.
@@ -706,12 +706,20 @@ function melee(p,strike) {
   const steep=p===player && Math.abs(pitch)>.95;
   let closest=strike.range, victim;
   for(const q of roster) {
-    if(steep||q.team===p.team||!q.hp||q.shield||Math.abs(feet(q)-feet(p))>1.6) continue;
+    if(steep||q.kit.cocoon||q.team===p.team||!q.hp||q.shield||Math.abs(feet(q)-feet(p))>1.6) continue;
     const d=distance(p,q);
     const facing=(p.x-q.x)*Math.sin(angle)+(p.z-q.z)*Math.cos(angle);
     if(d<=closest && facing>=strike.arc*d && arena.open(p,q)) {
       closest=d;
       victim=q;
+    }
+  }
+  if(!steep) for(const shell of skills.objects) {
+    if(shell.kind!=='cocoon'||!shell.hp||shell.owner.team===p.team || Math.abs(feet(p)-shell.y)>1.6) continue;
+    const d=distance(p,shell),facing=(p.x-shell.x)*Math.sin(angle)+(p.z-shell.z)*Math.cos(angle);
+    if(d<=closest+.6 && facing>=strike.arc*d && arena.open(p,shell)) {
+      skills.hitObject(shell,knifeDamage(strike,p,shell.target,angle+Math.PI),p.team);
+      return;
     }
   }
   if(victim) damage(victim,p,knifeDamage(strike,p,victim,victim===player?yaw:victim.group.rotation.y));
@@ -729,7 +737,7 @@ function melee(p,strike) {
 }
 
 function shoot(heavy=false,repeat=false) {
-  if(state!=='play'||!player.hp||handsBusy(player)||player.kit.dash||caster.active||player.remote||match?.buying||objective?.worker===player) return;
+  if(state!=='play'||!player.hp||player.kit.cocoon||handsBusy(player)||player.kit.dash||caster.active||player.remote||match?.buying||objective?.worker===player) return;
   if(player.motion.slot===3) {
     if(!player.kit.stun && player.motion.attack(heavy)) player.shield=0;
     return;
@@ -753,7 +761,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=Math.min(coverDistance(surfaceRay,surface),skills.barrierDistance(ray.origin,ray.direction)), victim, zone, contact;
   for(const p of roster) {
-    if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
+    if(p===shooter || !p.hp || p.kit.cocoon || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
     const impact=p.hitZones(ray,closest);
     if(!impact) continue;
     closest=impact.d;
@@ -946,6 +954,7 @@ function botSkills(skills) {
     gesture.commit();
     // Lock the aim point at wind-up. Only a self-tether needs a live actor.
     if(target && target!==p) target={x:target.x,z:target.z};
+    skills.equipCue(p,kind);
     p.action={kind,key,gesture,yaw,pitch,target,slot:p.motion.slot};
     return true;
   }};
@@ -964,7 +973,7 @@ function advanceCast(p,dt) {
     return false;
   }
   if(kind!=='smoke' && kind!=='coldSmoke' && kind!=='barrage') {
-    if(kind==='surge'||kind==='aftershock') {
+    if(kind==='cocoon'||kind==='surge'||kind==='aftershock') {
       p.group.rotation.y=yaw;
       p.pitch=pitch;
       p.brain.turn=0;
@@ -1162,7 +1171,17 @@ function tick(dt) {
     p.cooldown=Math.max(0,p.cooldown)-dt*rate(p);
     p.motion.boltRate=p.model.motion.boltRate=rate(p);
     p.shield=Math.max(0,p.shield-dt);
-    if(p===player) {
+    if(p.kit.cocoon) {
+      objective?.interrupt(p);
+      p.scoped=false;
+      if(p===player) {
+        held=drag=false;
+        caster.cancel();scope.update(false);syncCamera();
+      } else {
+        p.endCast?.();syncBotEyes(p);
+      }
+      p.model.update(dt,0,p.duck);
+    } else if(p===player) {
       if(portHud?.picking && !arena.inBase(p)) portHud.close();
       if(!portHud?.picking) control(dt);
     }
@@ -1304,7 +1323,7 @@ function hud(preview,dt) {
   write($('#toast'),toastTime>0?toast:'');
   showWeapon(pov,!!(caster.active || pov.remote));
   $('#cross').classList.toggle('hit',hit>0);
-  $('#cross').toggleAttribute('hidden',!!caster.active?.map||!pov.hp||scope.active||state==='finishing');
+  $('#cross').toggleAttribute('hidden',!!caster.active?.map||!!pov.kit.cocoon||!pov.hp||scope.active||state==='finishing');
   $('#damage').style.opacity=bombCamera?0:pov.hp?hurt*.55:.28;
   const notice=$('#notice');
   notice.classList.toggle('spectating',!!following || !!bombCamera);
@@ -1386,7 +1405,7 @@ function frame(now) {
   }
   audio.hearing(eye.hp && effects?.deaf,eye.hp && effects?.jammed && state==='play',limit>0,state==='play' && eye.hp?effects?.cyclone:0);
   showComms(audio.calls);
-  if(!eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
+  if(!eye.kit?.cocoon && !eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     updateGloves(following?observer.hands:hands,eye.kit,animating()?frameTime:0);
     const sliding=!!eye.kit?.dash && !!dashView;
     hands.visible=!following && !sliding;
@@ -1492,7 +1511,7 @@ canvas.onmousedown=e=>{
     }
     return;
   }
-  if(player.remote) return;
+  if(player.remote || player.kit.cocoon) return;
   if(caster.active && (e.button===0||e.button===2)) {caster.click(e,yaw,pitch);return;}
   if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}
 };
@@ -1531,7 +1550,7 @@ window.onkeydown=e=>{
   keys.add(code);
   if(e.repeat) return;
   if(code==='Escape') {pause();return;}
-  if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;
+  if(!player.hp || player.kit.cocoon || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;
   if(handsBusy(player) && code!=='Space') return;
   const key=code.startsWith('Key')?code.slice(3):null;
   if(skillKeys.includes(key)) {
@@ -1804,28 +1823,8 @@ try {
   outlines=enemyMask(!!smokePass);
   thermal=thermalPass(renderer,world,camera,roster);
   concussion=concussionPass(renderer);
-  function createEcho(o) {
-    const model=createScout(scout);
-    dress(model.scene,assets[models.indexOf('Suture')],'Suture');
-    o.echoScene=model.scene;
-    const copy={motion:model.motion,skinLoadout:o.owner.skinLoadout,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
-    bindArsenal(copy,library,model.scene);
-    model.motion.equip(o.slot,true);
-    model.update(1,0);
-    const chest=model.scene.getObjectByName('Chest');
-    let fired=false;
-    return {scene:model.scene,update(dt) {
-      if(o.fired && !fired) {
-        fired=true;
-        model.motion.play(o.slot===1?'AKFire':'Fire');
-      }
-      model.update(dt,0);
-      model.scene.rotation.y=o.yaw;
-      chest.rotation.x=o.pitch*.7;
-      model.scene.userData.deform.pose(dt,model.motion);
-    }};
-  }
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,
+    p=>p===following?observer?.hands:null);
   skills=createSkills({roster,arena,layout,architecture,objective,walls:wallBoxes,
     damage:(target,source,value,key)=>damage(target,source,value,null,null,key),
     alert:(team,text,o)=>{

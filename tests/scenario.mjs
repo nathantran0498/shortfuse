@@ -348,3 +348,22 @@ test('Five regular kills or one boss grant a personal point. A boss does not spe
   assert.equal(s.me.kills,6);assert.equal(helper.kit.X,6);
   assert.equal(sim('Warden').me.regularKills,0);
 });
+
+test('Suture X interrupts an OUTBREAK attack and speaks once for the captured zombie',()=>{
+  const calls=[];
+  const s=sim('Suture',(type,p,event)=>{if(type==='skillVoice'&&p.hero==='Suture')calls.push(event);});
+  s.start();
+  for(const bot of s.bots)bot.kit.wait=bot.fireIn=999;
+  step(s,1.61);
+  const z=s.mobs[0],p=s.me;
+  Object.assign(z,{x:p.x,z:p.z-1.1,recover:0});
+  s.tick(1/60);assert(z.action);
+  p.kit.X=8;
+  assert(s.skills.cast(p,'X',0,0));
+  step(s,.2);
+  assert(z.kit.cocoon>6 && !z.action);
+  const at=[z.x,z.z,p.hp];
+  step(s,.8);
+  assert.deepEqual([z.x,z.z,p.hp],at);
+  assert.deepEqual(calls,['X','x-caught']);
+});

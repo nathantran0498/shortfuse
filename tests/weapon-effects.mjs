@@ -127,8 +127,8 @@ test('A cut stops at a corner and does not bleed onto hidden faces or the next w
 
 console.log('Weapon audio cues, blade direction and clipping across panels passed');
 
-test('Spatial reveal pulse, echo and warp are distinct generated sounds',()=>{
-  const samples=['revealed','warp','echo'].map(name=>synthesize(name));
+test('Spatial reveal pulse, cocoon and warp are distinct generated sounds',()=>{
+  const samples=['revealed','warp','cocoonFire'].map(name=>synthesize(name));
   for(const s of samples) {
     assert(s.some(v=>Math.abs(v)>.1));
     assert(s.every(v=>Math.abs(v)<=1));
@@ -401,4 +401,21 @@ test('Side switch clears static, shot ducking and old announcements while preser
   assert.equal(limiter.curve[2304],.5);
   assert.ok(limiter.curve.every(v=>Math.abs(v)<.97));
   audio.endMatch();
+});
+
+test('Cocoon decodes the studio effects and ignores late completion after a scene change',async t=>{
+  const {prepareCocoon,cocoonClips}=await import('../src/audio/cocoon-audio.js');
+  const previous=globalThis.fetch;
+  t.after(()=>globalThis.fetch=previous);
+  const buffers=new Map(),request=new AbortController();
+  globalThis.fetch=async path=>({arrayBuffer:async()=>readFileSync(new URL('../'+path,import.meta.url))});
+  const context={decodeAudioData:async data=>data.byteLength};
+  await prepareCocoon(context,buffers,request.signal);
+  assert.equal(buffers.size,5);
+  for(const name of cocoonClips) assert(buffers.get(name)>8000);
+  buffers.clear();
+  const pending=prepareCocoon(context,buffers,request.signal);
+  request.abort();
+  await pending;
+  assert.equal(buffers.size,0);
 });

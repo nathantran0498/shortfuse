@@ -17,7 +17,7 @@ export const recallAt=1.05;
 // detection and return actions. Sustained fields need only a representative shot.
 const lengths={
   alarm:5.8,lock:lockDelay+1.6,barrage:barrageDelay+barrageDuration+.6,atomizer:4.5,
-  trap:4.4,perfume:4,drone:4.2,camera:4.2,optic:4.2,echo:4.7,cyclone:4.1,
+  trap:4.4,perfume:4,drone:4.2,camera:4.2,optic:4.2,cocoon:8.4,cyclone:4.1,
   sandwall:4,armor:6.7,haste:3.4,boost:3,anchor:2.7,dash:2.3,jump:2.65,
   wild:5.4,grenade:5.9,interrupter:3.8,sensor:4.1,aftershock:3.4
 };
@@ -42,7 +42,7 @@ function marks(kind,z) {
   if(kind==='rift') return [[-3,-3.2]];
   if(kind==='camera'||kind==='atomizer'||kind==='sensor') return [[2,-1.8]];
   if(kind==='trap'||kind==='alarm') return [[4,z],[-1.4,z-1.1]];
-  if(kind==='echo') return [[8,-6]];
+  if(kind==='cocoon') return [[0,-6.7],[-2,-7.9],[2.1,-8.1]];
   if(kind==='drone') return [[1,-8.5]];
   if(kind==='wall'||kind==='sandwall') return [[-1.5,-8],[1.5,-10]];
   if(kind==='flash'||kind==='prism') return [[-1,z-2.6],[1.55,z-2.45]];
@@ -52,7 +52,7 @@ function marks(kind,z) {
 
 // One disposable practice lane per take. No inventory, AI or live player state
 // enters this world. Actors provide inputs, the match solver decides the result.
-export function skillDemo(scene,action,first,createEcho) {
+export function skillDemo(scene,action,first,rig) {
   const {hero,kind,key,perform}=action;
   const root=new T.Group(),set=new T.Group(),fx=new T.Group(),status=new T.Group();
   scene.add(root);root.add(set,fx,status);floor(set);
@@ -70,7 +70,10 @@ export function skillDemo(scene,action,first,createEcho) {
   }
   const arena=createArena(layout,roster);
   const walls=arena.boxes.map(b=>new T.Box3(v(b.left,0,b.near),v(b.right,b.height,b.far)));
-  const visuals=skillVisuals(fx,player,arena,{createEcho});
+  const visuals=skillVisuals(fx,player,arena,{socket:()=>{
+    const core=rig?.getObjectByName(first?'CocoonCore':'Suture_X');
+    if(core) return fx.worldToLocal(core.getWorldPosition(v()));
+  }});
   const faces=faceEffects(status),bodies=bodyEffects(status);
   const report=(_,name)=>{action.reply??=name;};
   const skills=createSkills({roster,arena,layout,walls,fx:visuals.effect,
@@ -78,6 +81,7 @@ export function skillDemo(scene,action,first,createEcho) {
     damage(p){p.hit=.3;},onDetect:report,onFollowUp:report,
     onPing(mark){roster[mark.slot].hit=1;}
   });
+  skills.equipCue(player,kind);
   const pitch=kind==='interrupter'?-.46:throwable(kind)?-Math.atan2(1.53,kind==='trap'?4.4:5.6):0;
   const thrown=perform && (throwable(kind)||kind==='interrupter')?skills.predictThrow(player,kind,0,pitch):null;
   const at=v(0,0,mapped.includes(kind)?-8:mounted.includes(kind)?-5.5:kind==='wall'?-5:
@@ -110,7 +114,6 @@ export function skillDemo(scene,action,first,createEcho) {
     if(kind==='alarm'||kind==='trap') q.x=4-3.8*S(t,.88,2.1);
     if(kind==='camera'||kind==='sensor') q.x=2-3.75*S(t,.6,3.2);
     if(kind==='coldSmoke') q.x=4-8*S(t,.2,2.95);
-    if(kind==='echo') q.x=8-7*S(t,2.25,3.15);
     if(kind==='sandstorm') q.x=-3-9*S(t,1,2.75);
     if(kind==='cyclone') {
       // Show formation and dissipation in real time, skipping the quiet middle.
@@ -119,7 +122,7 @@ export function skillDemo(scene,action,first,createEcho) {
     }
     if(kind==='haste') player.z=-12*S(t,.38,2.92);
     if(kind==='anchor' && t<recallAt) player.x=2.42*S(t,.24,.98);
-    if(kind==='echo'||(kind==='tether' && t<1.78)) player.x=-3.7*S(t,.25,1.47);
+    if(kind==='tether' && t<1.78) player.x=-3.7*S(t,.25,1.47);
     if(kind==='jump') {
       const f=T.MathUtils.clamp((t-.33)/1.16,0,1);
       player.height=3*metre*4*f*(1-f);
@@ -146,7 +149,7 @@ export function skillDemo(scene,action,first,createEcho) {
     for(const p of targets) {
       const k=p.kit;
       p.hit=Math.max(0,(p.hit||0)-dt);
-      const hit=p.hit||k.slow||k.stun||k.reveal||k.nearsight||k.suppressed||k.flash||k.chill||k.weak||k.quicksand||k.jammed||k.pressure;
+      const hit=p.hit||k.cocoon||k.slow||k.stun||k.reveal||k.nearsight||k.suppressed||k.flash||k.chill||k.weak||k.quicksand||k.jammed||k.pressure;
       p.draw(p.x,p.z,hit,action.age);
     }
     if(!first)return;
@@ -156,11 +159,11 @@ export function skillDemo(scene,action,first,createEcho) {
       root.rotation.set(scan?.13:-.11,scan?Math.PI+.24*Math.sin(2*t):.07,0);
       root.position.set(-feed.x,-lensY(feed),-feed.z).applyQuaternion(root.quaternion);
     } else {
-      const angle=kind==='drone'?.32:kind==='trap'||kind==='alarm'?.28:kind==='jump'?.42:solo.includes(kind)?.14:.175;
-      const returnShot=kind==='anchor'||kind==='tether'||kind==='echo';
+      const angle=kind==='cocoon'?.058:kind==='drone'?.32:kind==='trap'||kind==='alarm'?.28:kind==='jump'?.42:solo.includes(kind)?.14:.175;
+      const returnShot=kind==='anchor'||kind==='tether';
       // Look back towards the mark as the operator moves away from it.
       const back=returnShot?Math.min(1,Math.abs(player.x)/2.1):0;
-      const tilt=kind==='echo'?.025:.43;
+      const tilt=.43;
       root.rotation.set(angle*S(t,-.12,.46)+tilt*back,-Math.sign(player.x)*1.47*back,0);
       root.position.set(-player.x,-1.63-player.height,-player.z).applyQuaternion(root.quaternion);
     }
@@ -215,8 +218,11 @@ export function skillDemo(scene,action,first,createEcho) {
     } else if(kind==='drone'||kind==='footdisc') {
       aim.set(tool?.x||0,.38,(tool?.z||-1)-.58);
       eye.set(2.24,1.26,3.12);
-    } else if(kind==='echo') {
-      aim.set(0,1,-1.4);eye.set(4.8,2.3,-5.3);
+    } else if(kind==='cocoon') {
+      travel=S(t,-.48,.17);
+      const zoom=S(t,.22,1.44);
+      aim.set(0,1.25,-3.3-3.4*zoom);
+      eye.set(-8.4,1.74,4.2).lerp(v(3.45*Math.sin(.44*t),1.04,5.25),zoom);
     } else if(kind==='wall'||kind==='sandwall') {
       aim.z=tool?.z??-1;aim.y=1.22;eye.set(6.8,4.72,10);
     } else {

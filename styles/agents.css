@@ -155,3 +155,12 @@ body:has(#remoteFeed[data-device=drone]:not([hidden]))>canvas{animation:signalSl
 #hud:has(#board:not([hidden])) #ultWarnings{visibility:hidden}
 @keyframes ultEnter{from{opacity:.55;transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){#ultWarnings span{animation:none}}
+
+#debuffEdges.cocooned{
+  background:radial-gradient(ellipse,transparent 36%,#50219966 70%,#271051eb),
+    repeating-conic-gradient(from 8deg,#bfa6ff44 0deg,transparent 1deg 16deg);
+  mask-image:radial-gradient(ellipse,transparent 32%,#000 75%);
+  box-shadow:inset 0 0 5vw #957cff;
+  animation:cocoon-pulse 1.8s ease-in-out infinite alternate
+}
+@keyframes cocoon-pulse{from{opacity:.72}to{opacity:1}}
