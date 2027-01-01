@@ -1,3 +1,4 @@
+import {matchModules} from './match-modules.mjs';
 import {options} from './cloud-options.mjs';
 import {build,transform} from 'esbuild';
 import {cpSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
@@ -40,6 +41,7 @@ const bundles=new Map();
 for(const [file,info] of Object.entries(result.metafile.outputs)) {
   if(info.entryPoint) bundles.set(resolve(info.entryPoint),relative(out,file).replaceAll('\\','/'));
 }
+const shared=matchModules(result.metafile.outputs).map(file=>'./'+relative(out,file).replaceAll('\\','/'));
 for(const [file,{source,entry}] of pages) {
   const bundle=bundles.get(entry);
   if(!bundle) throw Error('Missing bundle for '+file);
@@ -51,6 +53,7 @@ for(const [file,{source,entry}] of pages) {
   writeFileSync(join(out,style),code);
   let first=true;
   const html=source.replace(/<script type="importmap">[\s\S]*?<\/script>/g,'')
+    .replace('</head>',file==='index.html'?'<meta name="match-modules" content="'+shared.join(' ')+'">\n</head>':'</head>')
     .replace(script,'<script type="module" src="./'+bundle+'"></script>')
     .replace(styles,()=>{
       if(!first) return '';

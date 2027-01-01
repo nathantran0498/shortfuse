@@ -209,7 +209,7 @@ export function createSmokePass(renderer) {
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
   quad.frustumCulled=false;scene.add(quad);
-  const pass=(world,camera,objects,limit=0,outlines=false,team,coldSight=false)=>{
+  const pass=(world,camera,objects,limit=0,outlines=false,team,coldSight=false,preview=false)=>{
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
@@ -221,9 +221,13 @@ export function createSmokePass(renderer) {
     }
     uniforms.limit.value=limit;
     uniforms.coldSight.value=coldSight;
-    if(!n && !limit && !outlines) {renderer.render(world,camera);return;}
+    if(!n && !limit && !outlines && !preview) {renderer.render(world,camera);return;}
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x,size.y);
+    if(preview){
+      target.scissor.set(0,0,1,1);
+      target.scissorTest=true;
+    }
     uniforms.outlines.value=outlines;
     uniforms.pixel.value.set(1/size.x,1/size.y);
     renderer.setRenderTarget(target);
@@ -235,6 +239,17 @@ export function createSmokePass(renderer) {
     uniforms.viewWorld.value=camera.matrixWorld;
     renderer.render(scene,screen);
     return target.depthTexture;
+  };
+  // Exercise the composite and its full-size depth attachment without
+  // shading a full screen. Offscreen targets have their own scissor state.
+  pass.preview=(world,camera,outlines)=>{
+    try {
+      return pass(world,camera,[],0,outlines,null,false,true);
+    } finally {
+      target.scissorTest=false;
+      target.scissor.copy(target.viewport);
+      renderer.setRenderTarget(null);
+    }
   };
   pass.prepare=async(world,camera)=>{
     const previous=renderer.getRenderTarget();

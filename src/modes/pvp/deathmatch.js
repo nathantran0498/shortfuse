@@ -1,7 +1,8 @@
 import {prepareMapRays} from '../../maps/static-raycast.js';
 import {actorVisibility} from './actor-visibility.js';
 import {frameSteps} from '../../core/frame-steps.js';
-import {prepareGraphics} from '../../core/prepare-graphics.js';
+import {weaponVisibility} from '../../core/weapon-visibility.js';
+import {prepareContacts,prepareGraphics} from '../../core/prepare-graphics.js';
 import {uid} from '../../cloud/storage.js';
 import {reconnect,saveBoundary,flushRun,monitorRun} from '../../cloud/checkpoints.js';
 import {runRandom} from '../../core/checkpoint.js';
@@ -100,6 +101,7 @@ const showWeapon=createWeaponPanel($('#score'));
 let radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
+const weaponDraw=weaponVisibility();
 const world=new T.Scene(), view=new T.Scene();
 // The view is fixed. Let inactive spectator and dash rigs opt out.
 view.matrixAutoUpdate=false;
@@ -365,7 +367,6 @@ function reset(restoring=null) {
     for(const p of roster) if(p!==player) restockBot(p,snapshots.filter(q=>q.team===p.team),match);
   }
   feed.clear();
-  announcer.start(player.team,match);
   for(const p of roster) {
     if(defuse) refillInventory(p);
     spawn(p);
@@ -375,8 +376,15 @@ function reset(restoring=null) {
     order=callRound(objective.layout,roster,arena,match.staff);
   }
   if(match) prepareBuy(order,roster,arena);
-  if(defuse) voices.openRound(roster,round,mapKey,announcer.duration);
+  // The first round is fitted under the loader. Wait until the canvas is
+  // ready before starting its audio and captions, including on reconnect.
+  if(state!=='ready')announceRound();
   hud();
+}
+
+function announceRound() {
+  announcer.start(player.team,match);
+  if(defuse) voices.openRound(roster,round,mapKey,announcer.duration);
 }
 
 const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
@@ -1344,6 +1352,7 @@ function frame(now) {
   const eye=following||player;
   caseView?.connect(view,camera,viewCamera,eye,observer);
   visibility.prepare(camera,roster,following);
+  for(const p of roster)if(p.group?.visible)weaponDraw.hide(p.model.scene);
   // Paranoia changes friend/foe recognition for the observer only.
   if(outlines && !match?.buying && !visual?.insideStatic) {
     for(const p of roster) if(enemyFor(eye,p) && p.group?.visible!==false) outlines.add(p.model.scene);
@@ -1371,6 +1380,7 @@ function frame(now) {
   } finally {
     outlines?.restore();
     world.fog=fogBefore;
+    weaponDraw.restore();
     visibility.restore();
     for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   }
@@ -1394,7 +1404,8 @@ function frame(now) {
       handsBusy(eye)?showAlloyHands(rig,alloyAge(eye.kit)):
       eye.lightGesture?showVitraHands(rig,eye.lightGesture.kind,eye.kit.lightAge,eye.lightGesture.recall):null;
     const grip=following?null:inspect.show();
-    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
+    weaponDraw.hide(rig);
+    try {renderer.render(view,viewCamera);} finally {weaponDraw.restore();grip?.();restore?.();}
     accent(eye,rig,-1);
     if(sliding) dashView.rig.visible=false;
   }
@@ -1432,11 +1443,7 @@ function resume() {
   if(state==='end') {location.reload();return;}
   audio.start();
   if(state==='ready') {
-    if(reconnect){
-      restoreMatch(reconnect,match??tdm,roster);
-      tasks.completed.push(...reconnect.completed);
-    }else checkpoint();
-    reset(reconnect);
+    announceRound();
     monitorRun(player.runId,()=>state==='play'||state==='shop');
     voices.preload(roster);
   }
@@ -1856,6 +1863,16 @@ try {
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&portDirty)checkpoint();});
   selection.progress(97,'Đang hoàn tất');
   await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smokePass)]);
+  selection.progress(98,'Đang chuẩn bị hiển thị đặc vụ');
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(reconnect){
+    restoreMatch(reconnect,match??tdm,roster);
+    tasks.completed.push(...reconnect.completed);
+  }else checkpoint();
+  reset(reconnect);
+  const fieldAgents=roster.filter(p=>p!==player);
+  for(const p of fieldAgents)p.model.scene.userData.deform?.pose(0,p.motion,p.duck,p.height,null,0,0,null,p.kit);
+  prepareContacts(renderer,world,camera,fieldAgents,smokePass,thermal,outlines);
   await selection.finish();
   selection.close();
   selection=null;

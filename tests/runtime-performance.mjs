@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PerspectiveCamera,Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,Texture} from '../vendor/three.module.min.js';
+import {PerspectiveCamera,Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,MeshStandardMaterial,Scene,Texture} from '../vendor/three.module.min.js';
 import {actorVisibility} from '../src/modes/pvp/actor-visibility.js';
 import {frameSteps} from '../src/core/frame-steps.js';
-import {prepareGraphics} from '../src/core/prepare-graphics.js';
+import {weaponVisibility} from '../src/core/weapon-visibility.js';
+import {thermalPass} from '../src/core/vision.js';
+import {enemyMask} from '../src/effects/enemy-outline.js';
+import {prepareContacts,prepareGraphics} from '../src/core/prepare-graphics.js';
 import {createSmokePass} from '../src/effects/smoke.js';
 import {createArena,distance} from '../src/maps/arena.js';
 import {phaseAssets,trimEnemies,rigCounts} from '../src/modes/campaign/phase-assets.js';
@@ -170,4 +173,77 @@ test('PvP culls outside the view for drawing only, keeping edge poses and remote
   assert(behind.group.visible&&!front.group.visible);
   visibility.restore();
   assert(!hidden.group.visible);
+});
+
+test('Only fully collapsed weapon pivots are skipped and clip visibility survives the draw',()=>{
+  const draw=weaponVisibility(),rig=new Group();
+  const pivot=(name,size,parent=rig)=>{
+    const part=new Group();
+    part.name=name;
+    part.scale.setScalar(size);
+    parent.add(part);
+    return part;
+  };
+  const rifle=pivot('AK47',0),flash=pivot('AKFlash',0,rifle);
+  const pistol=pivot('USP',1),dagger=pivot('Dagger',0),spare=pivot('FreshMagazine',0,pistol);
+  dagger.visible=false;
+  const other=pivot('Map',0);
+  draw.hide(rig);
+  assert.ok(!rifle.visible && !flash.visible && pistol.visible && !spare.visible && other.visible);
+  draw.restore();
+  assert.ok(rifle.visible && flash.visible && spare.visible && !dagger.visible);
+  rifle.scale.setScalar(.001);
+  flash.scale.setScalar(1);
+  pistol.scale.setScalar(0);
+  draw.hide(rig);
+  assert.ok(rifle.visible && flash.visible && !pistol.visible);
+  draw.restore();
+  assert.ok(pistol.visible && !dagger.visible);
+});
+
+test('Contact warmup prepares outlines, allies and reveals off camera and restores state after a failed pass',()=>{
+  const world=new Scene(),camera=new PerspectiveCamera(),rect=new Vector4(2,3,400,200);
+  const original=new MeshStandardMaterial(),mesh=new Mesh(new BoxGeometry(),original);
+  mesh.position.z=10;
+  const group=new Group();
+  group.visible=false;
+  group.add(mesh);
+  world.add(group);
+  const actor={group,model:{scene:mesh},team:1,hp:100,kit:{}};
+  let enabled=false,target=null,fail='',seen=new Set();
+  const renderer={
+    capabilities:{isWebGL2:true},clear(){},clearDepth(){},
+    getScissor:v=>v.copy(rect),getScissorTest:()=>enabled,setScissorTest:b=>enabled=b,
+    setScissor:(...v)=>v.length===1?rect.copy(v[0]):rect.set(...v),
+    getDrawingBufferSize:v=>v.set(640,360),setRenderTarget:t=>target=t,
+    render(scene){
+      if(target)assert.ok(target.scissorTest && target.scissor.z===1);
+      else assert.ok(enabled && rect.z===1);
+      if(scene!==world){seen.add('composite');return;}
+      assert.ok(group.visible);
+      assert.equal(mesh.frustumCulled,false);
+      const key=mesh.material.customProgramCacheKey();
+      const kind=key.includes('-enemy-')?'outline':key.startsWith('thermal-')?key.split('-')[1]:'base';
+      seen.add(kind+(target?' depth':' direct'));
+      if(kind===fail)throw Error('interrupted');
+    }
+  };
+  const smoke=createSmokePass(renderer),thermal=thermalPass(renderer,world,camera,[actor]),outline=enemyMask(true);
+  const run=()=>prepareContacts(renderer,world,camera,[actor],smoke,thermal,outline);
+  for(fail of ['','outline','heat']){
+    if(fail)assert.throws(run,/interrupted/);
+    else run();
+    assert.equal(target,null);
+    assert.equal(enabled,false);
+    assert.deepEqual(rect.toArray(),[2,3,400,200]);
+    assert.equal(mesh.material,original);
+    assert.ok(mesh.frustumCulled && !outline.enabled);
+    assert.equal(group.visible,false);
+    assert.equal(camera.layers.mask,1);
+    assert.equal(mesh.layers.mask,1);
+    assert.equal(world.matrixWorldAutoUpdate,true);
+    assert.deepEqual(actor.kit,{});
+  }
+  for(const step of ['outline depth','visible direct','heat direct','heat depth','ally direct','ally depth','composite'])
+    assert.ok(seen.has(step),step);
 });

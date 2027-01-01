@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "node --test tests/*.mjs",
-    "test:quality": "node --test tests/runtime-performance.mjs tests/static-raycast.mjs tests/vision.mjs tests/radar.mjs tests/range.mjs tests/quarters.mjs tests/dock-hud.mjs tests/dock-water.mjs tests/match-cleanup.mjs tests/match-skins.mjs tests/weapon-effects.mjs tests/outbreak-spawns.mjs",
+    "test:quality": "node --test tests/match-preload.mjs tests/runtime-performance.mjs tests/static-raycast.mjs tests/vision.mjs tests/radar.mjs tests/range.mjs tests/quarters.mjs tests/dock-hud.mjs tests/dock-water.mjs tests/match-cleanup.mjs tests/match-skins.mjs tests/weapon-effects.mjs tests/outbreak-spawns.mjs",
     "model:bob": "node tools/inspect-arms.mjs",
     "model:cv": "python3 -B tools/model_cv.py",
     "model:rig": "sh tools/model-rig.sh",

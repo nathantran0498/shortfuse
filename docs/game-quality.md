@@ -6,6 +6,7 @@
 
 | Phạm vi | Nạp khi nào | Giữ đến khi nào |
 | --- | --- | --- |
+| Đăng nhập và sảnh | Khi trình duyệt rảnh, tải nền mã shader và các tệp dùng chung cho mọi chế độ. Bỏ qua khi mạng chậm hoặc bật tiết kiệm dữ liệu | Tận dụng bộ nhớ đệm HTTP. Chỉ biên dịch shader và đưa dữ liệu lên GPU trong WebGL context của trận |
 | Trận đấu | Khi đã biết chế độ, bản đồ và đội hình | Đến hết trận với rig dùng chung, vũ khí khả dụng và tài nguyên của các đặc vụ tham gia |
 | Stage | Khi vào bản đồ tương ứng | Giữ cảnh nền, địa hình và vật thể xuyên suốt các phase của bản đồ. Giải phóng khi rời stage |
 | Phase hoặc đợt | Trước lúc bắt đầu đợt, dựa trên đội hình địch, vũ khí, thẻ và nhiệm vụ | Giữ phần đợt tiếp theo còn dùng. Thu hồi phần còn lại trước khi vào giao tranh |
@@ -34,6 +35,8 @@
 - Theo dõi kích thước bảng nhiệm vụ bằng `ResizeObserver`. Tránh yêu cầu trình duyệt tính lại bố cục sau khi ghi HUD trong cùng một khung hình. Khi đứng yên, giảm tần suất vẽ bản đồ nhỏ và phản chiếu mặt nước. Cập nhật theo góc nhìn khi xoay hoặc di chuyển.
 - Ở TDM, Đặt Bom, Xếp hạng và Phòng tập, [lập chỉ mục đường đạn](../src/maps/static-raycast.js) cho các khối hình học cố định lớn trong lúc tải bản đồ. Giữ nguyên thứ tự tam giác, bỏ qua vật thể biến dạng và các mesh có quy tắc raycast riêng. Đối chiếu điểm trúng, hướng bề mặt và khoảng cách bắn với raycast mặc định khi sửa bản đồ.
 - Trong PvP, chỉ ẩn nhân vật ngoài góc nhìn ở bước vẽ. Giữ nguyên mô phỏng, phát hiện trúng đạn và cách tính tầm nhìn của bot. Lớp hiển thị đồng đội và kẻ địch bị đánh dấu dùng lại ma trận của lượt vẽ chính. Bản đồ nhỏ cập nhật tối đa 30 lần/giây khi đứng yên và cập nhật ngay khi di chuyển, xoay, đổi góc theo dõi hoặc mất tầm nhìn.
+- Sau khi gắn trang bị đầu trận, [chuẩn bị trước các lượt vẽ đặc vụ](../src/core/prepare-graphics.js) dưới màn tải. Cho cả nhân vật ngoài khung hình đi qua lượt vẽ thường, viền địch, hiển thị đồng đội và đánh dấu mục tiêu. Thử cả đường vẽ trực tiếp và đường dùng bộ đệm độ sâu của khói. Giới hạn mỗi lượt thử ở một điểm ảnh và khôi phục trạng thái trước khi bắt đầu mô phỏng.
+- Khi hoạt ảnh thu súng, dao hoặc băng đạn về 0 trên cả ba trục, [bỏ qua cụm đó](../src/core/weapon-visibility.js) trong các lượt vẽ của khung hình. Giữ nguyên vật thể đang rút ra hoặc thay đạn, kể cả khi kích thước rất nhỏ. Khôi phục đúng trạng thái ẩn của kỹ năng và góc theo dõi.
 - Trên Quarters, tính chuyển động của vải theo thời gian tuyệt đối. Giảm số lần cập nhật khi ở xa và đồng bộ lại khi vải trở vào khung hình. Trong Phòng tập, chỉ vẽ lại bóng khi đặt lại sân, bia thay đổi trạng thái hoặc hình nhân di chuyển. Khi thêm vật thể đổ bóng động, cập nhật điều kiện vẽ lại.
 
 ## Kiểm tra trước khi phát hành
@@ -44,5 +47,6 @@ Chạy `npm run test:quality` để kiểm tra nhanh. Các bài này cũng nằm
 - Chặn tạm một file bắt buộc giữa hai đợt, thử lại rồi kiểm tra đội hình, thẻ, tiền và tiến trình. Thử cả khi chơi lại stage sau khi thua.
 - Đứng yên 60 giây tại DOCK 07 và GREENHOUSE với bot đang chiến đấu. Ghi thời gian khung hình ở phân vị 95 và 99, số khung vượt 50 ms và thời điểm sinh quái. Tách thời gian CPU, bố cục HUD và dựng hình. Kiểm tra thêm khi quay nhanh, đổi kích thước cửa sổ và theo dõi đồng đội.
 - Trong TDM và các trận 5v5, giữ góc nhìn cố định cho đến khi bot nổ súng. Kiểm tra thêm lúc quay người, ngắm, nhìn qua khói, theo dõi đồng đội và dùng thiết bị điều khiển từ xa. Ở Phòng tập, bắn bia, quan sát bóng khi bia biến mất và xuất hiện lại, rồi thử thách 5 bia.
+- Đo riêng lần đầu một địch đi vào khung hình, một nhóm đồng đội xuất hiện, địch bước ra từ khói và khi tiến sát cả hai đội. So sánh với lần lặp lại cùng góc nhìn. Ghi số lần liên kết shader, cấp phát bộ đệm, lệnh vẽ và số tam giác của tất cả lượt vẽ trong một khung hình. Kiểm tra lại khi dùng skin súng khác.
 - Đo thời gian khung hình ở lần đầu gặp quái, bắn súng, tung khói, dựng tường và kích hoạt nhiều thẻ. So sánh cùng bản đồ, đội hình, độ phân giải, thiết bị và kịch bản. Theo dõi các khung chậm nhất và số shader tạo trong trận bên cạnh FPS trung bình.
 - Theo dõi số geometry, texture và bộ nhớ sau nhiều vòng chuyển màn. Kiểm tra tài nguyên riêng được giải phóng, tài nguyên chung vẫn hiển thị đúng. Phân biệt dung lượng tải xuống, bộ nhớ sau giải mã và cache HTTP của trình duyệt.

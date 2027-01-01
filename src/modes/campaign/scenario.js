@@ -1,5 +1,6 @@
 import {frameSteps} from '../../core/frame-steps.js';
 import {cardSounds} from './scenario-card-effects.js';
+import {weaponVisibility} from '../../core/weapon-visibility.js';
 import {prepareGraphics} from '../../core/prepare-graphics.js';
 import {monitorRun} from '../../cloud/checkpoints.js';
 import {mountGifts} from './gift-account.js';
@@ -69,6 +70,7 @@ const $=id=>document.getElementById(id),canvas=$('field'),keys=new Set();
 const supplies=Object.fromEntries(Object.entries(shopItems).filter(([,it])=>it.key).map(([id,it])=>['Digit'+it.key,id]));
 let ordnance,grenade,library,film,cueIndex;
 const camera=new T.PerspectiveCamera(68,1,.025,145),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
+const weaponDraw=weaponVisibility();
 const world=new T.Scene(),view=new T.Scene(),brass=createCasings(view,20),ray=new T.Ray(),recoil=new Recoil();
 // An identity scene matrix otherwise forces a second skeleton update
 // on every render, even on children with manual world matrices.
@@ -766,10 +768,15 @@ function frame(now){
   renderer.clear();
   for(const b of game.bots)b.model.reaction.apply();
   if(eye!==me)eye.model.scene.visible=false;
-  if(smoke)smoke(world,camera,skills.objects,limit,false,me.team,!!(effects.cyclone||effects.mistSight));
-  else renderer.render(world,camera);
-  if(eye!==me)eye.model.scene.visible=true;
-  for(const b of game.bots)b.model.reaction.restore();
+  try{
+    for(const b of game.bots)weaponDraw.hide(b.model.scene);
+    if(smoke)smoke(world,camera,skills.objects,limit,false,me.team,!!(effects.cyclone||effects.mistSight));
+    else renderer.render(world,camera);
+  }finally{
+    weaponDraw.restore();
+    if(eye!==me)eye.model.scene.visible=true;
+    for(const b of game.bots)b.model.reaction.restore();
+  }
   const mine=eye===me;
   hands.visible=mine;
   observer.follow(mine?null:eye,dt);
@@ -784,7 +791,8 @@ function frame(now){
       eye.hero==='Vitra'&&k.lightKey?showVitraHands(rig,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
       handsBusy(eye)?showAlloyHands(rig,alloyAge(k)):null;
     const grip=mine?inspect.show():null;
-    try{renderer.render(view,viewCamera);}finally{grip?.();restore?.();}
+    weaponDraw.hide(rig);
+    try{renderer.render(view,viewCamera);}finally{weaponDraw.restore();grip?.();restore?.();}
   }
   if(effects.stun)concussion(effects.stun);
 }

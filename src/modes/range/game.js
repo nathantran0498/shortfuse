@@ -2,7 +2,8 @@ import {prepareMapRays} from '../../maps/static-raycast.js';
 import {detachInactiveArms} from '../../agents/arm-retarget.js';
 import {releaseRoots} from '../../core/match-cleanup.js';
 import {frameSteps} from '../../core/frame-steps.js';
-import {prepareGraphics} from '../../core/prepare-graphics.js';
+import {weaponVisibility} from '../../core/weapon-visibility.js';
+import {prepareContacts,prepareGraphics} from '../../core/prepare-graphics.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';
@@ -53,6 +54,7 @@ import {equipPractice,measureHit,targetDrill} from './range-rules.js';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),dialog=$('menu'),button=dialog.querySelector('button');
 const hud=$('hud'),dot=$('dot'),picker=$('agents');
+const weaponDraw=weaponVisibility();
 const world=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.025,125);
 const view=new T.Scene(),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 world.matrixAutoUpdate=false;
@@ -231,7 +233,8 @@ function render(dt) {
       player.hero==='Vitra' && k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
       handsBusy(player)?showAlloyHands(hands,alloyAge(k)):null;
     const grip=inspect.show();
-    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
+    weaponDraw.hide(hands);
+    try {renderer.render(view,viewCamera);} finally {weaponDraw.restore();grip?.();restore?.();}
   }
   if(effects.stun) concussion(effects.stun);
 }
@@ -459,6 +462,7 @@ try {
   caster=casting(player,skills,visual,arena,hands,notify,null,grip.animations,null);
   reset('Scout',arms);world.updateMatrixWorld(true);
   await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smoke)]);
+  prepareContacts(renderer,world,camera,enemies,smoke,thermal);
   button.disabled=false;button.textContent='Bắt đầu tập';
   requestAnimationFrame(frame);
 } catch(err) {

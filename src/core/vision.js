@@ -33,14 +33,22 @@ export function thermalPass(renderer,world,camera,roster) {
     const quad=new T.Mesh(new T.PlaneGeometry(2,2),overlay);
     quad.frustumCulled=false;
     scene.add(quad);
-    return depth=>{
+    return (depth,preview)=>{
       uniforms.sceneDepth.value=depth;
       heat.setSize(depth.image.width,depth.image.height);
+      if(preview){
+        heat.scissor.set(0,0,1,1);
+        heat.scissorTest=true;
+      }
       renderer.setRenderTarget(heat);
       try {
         renderer.clear();
         renderer.render(world,camera);
       } finally {
+        if(preview){
+          heat.scissorTest=false;
+          heat.scissor.copy(heat.viewport);
+        }
         renderer.setRenderTarget(null);
       }
       renderer.render(scene,screen);
@@ -86,27 +94,30 @@ export function thermalPass(renderer,world,camera,roster) {
     materials.set(key,mat);
     return mat;
   }
-  return (eye,buying,limit,sceneDepth,separated,groundCase)=>{
+  function include(model,pass) {
+    model.traverseVisible(mesh=>{
+      if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
+      active.push(mesh);originals.push(mesh.material);
+      masks.push(mesh.layers.mask);passes.push(pass);
+    });
+  }
+  function scan(eye,buying,limit,sceneDepth,separated,groundCase) {
     const paranoia=eye.hp && (eye.kit?.paranoia || eye.remote?.kit?.paranoia);
-    function include(model,position,pass) {
-      if(limit && camera.position.distanceToSquared(position)>limit*limit) return;
-      model.traverseVisible(mesh=>{
-        if(!mesh.isMesh || !mesh.material.depthWrite || mesh.material.transparent) return;
-        active.push(mesh);originals.push(mesh.material);
-        masks.push(mesh.layers.mask);passes.push(pass);
-      });
-    }
+    const within=position=>!limit || camera.position.distanceToSquared(position)<=limit*limit;
     // Only the uncarried case joins the attacking team's occlusion mask.
     // Keep its ground ring and all held or planted models in the normal pass.
-    if(groundCase && eye.team===1 && !paranoia && !separated?.(camera.position,groundCase.position))
-      include(groundCase,groundCase.position,'ally');
+    if(groundCase && eye.team===1 && !paranoia && within(groundCase.position) && !separated?.(camera.position,groundCase.position))
+      include(groundCase,'ally');
     for(const p of roster) {
       if(p===eye || !p.hp || p.group?.visible===false || separated?.(camera.position,p)) continue;
       const ally=p.team===eye.team;
       // Do not give away team identity under paranoia or reveal unmarked enemies.
       if(ally ? paranoia : buying || !(p.kit?.reveal>0)) continue;
-      include(p.model.scene,(p.group??p.model.scene).position,ally?'ally':'heat');
+      if(within((p.group??p.model.scene).position))include(p.model.scene,ally?'ally':'heat');
     }
+    draw(sceneDepth,false);
+  }
+  function draw(sceneDepth,preview) {
     if(!active.length) return;
     const mask=camera.layers.mask,background=world.background,auto=world.matrixWorldAutoUpdate;
     try {
@@ -122,7 +133,7 @@ export function thermalPass(renderer,world,camera,roster) {
       for(let i=0;i<active.length;i++) active[i].material=material(active[i],passes[i],originals[i].side);
       if(sceneDepth) {
         composite??=offscreenPass();
-        return composite(sceneDepth);
+        return composite(sceneDepth,preview);
       }
       renderer.clearDepth();
       renderer.render(world,camera);
@@ -135,7 +146,20 @@ export function thermalPass(renderer,world,camera,roster) {
       }
       active.length=originals.length=masks.length=passes.length=0;
     }
+  }
+  // Both the stencil and matching-depth paths are reachable in one match.
+  // Select the shaders directly, without granting a reveal to any actor.
+  scan.prepare=(actors,depth,allies)=>{
+    for(const pass of allies?['ally','heat']:['heat']){
+      for(const p of actors)include(p.model.scene,pass);
+      draw(null,true);
+      if(depth){
+        for(const p of actors)include(p.model.scene,pass);
+        draw(depth,true);
+      }
+    }
   };
+  return scan;
 }
 
 export function cameraOverlay(hud) {
