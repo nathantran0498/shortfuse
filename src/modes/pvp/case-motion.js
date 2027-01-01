@@ -22,7 +22,12 @@ export function plantSounds(from,to,play) {
 // Both hand rigs use the same finger lengths. The full body also needs the
 // elbow to stay connected to the shoulder as the chest leans forward.
 export function bindArm(rig,side) {
-  const find=name=>rig.getObjectByName(name+side);
+  // Finger bindings stay on the driver skeleton through outfit changes.
+  const joints=new Map();
+  function find(name){
+    if(!joints.has(name))joints.set(name,rig.getObjectByName(name+side));
+    return joints.get(name);
+  }
   const upper=find('UpperArm'),fore=find('forearm'),wrist=find('wrist');
   const sign=side==='R'?1:-1;
   const rest=new Map();

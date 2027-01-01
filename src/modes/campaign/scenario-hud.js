@@ -166,7 +166,7 @@ export function display(s,camera){
     }
     if(show)hover.refresh();
   }
-  let wave,stage;
+  let wave,stage,lastCash,radarEye,lastYaw,lastX,lastZ,lastRadar=-Infinity;
   let toast=0,banner=0,hit=0,ouch=0;
   for(const b of s.bots){
     const row=document.createElement('div');
@@ -187,26 +187,31 @@ export function display(s,camera){
     }
     const el=tags.get(p),ally=!p.team;
     v.set(p.x,ally?(p.hp?2.09:.8):p.type==='hive'?3.79:types[p.type].boss?2.79:p.type==='bloater'?2.29:1.99+(p.height||0),p.z).project(camera);
-    el.hidden=v.z>1||v.z<0||Math.abs(v.x)>1||Math.abs(v.y)>1||eye===p||
-      (!ally&&(!p.hp||concealed(p)||(!p.kit.reveal&&(!s.arena.open(eye,p)||s.skills.blocked(eye,p)))));
+    el.toggleAttribute('hidden',v.z>1||v.z<0||Math.abs(v.x)>1||Math.abs(v.y)>1||eye===p||
+      (!ally&&(!p.hp||concealed(p)||(!p.kit.reveal&&(!s.arena.open(eye,p)||s.skills.blocked(eye,p))))));
     if(el.hidden)return;
     const badge=ally?(linked(s,p)?'Sát cánh':''):cardMark(p,s.time);
     if(badge)badges.push({el,badge,ally,x:v.x,y:v.y,order:v.x*v.x+v.y*v.y});
     else if(el.dataset.card)delete el.dataset.card;
-    el.style.left=(50+50*v.x)+'%';el.style.top=(50-50*v.y)+'%';
+    el.style.translate=(50+50*v.x)+'vw '+(50-50*v.y)+'vh';
     el.style.color=ally?(p.hp?'#97deff':'#ffcc75'):p.kit.reveal?'#ffd095':'#ff8666';
     const status=!ally&&(p.burns?.size?'Đang cháy':p.kit.stun?'Choáng':p.kit.disarmed?'Tước khí giới':p.kit.flash?'Mù':p.kit.weak?'Suy yếu':p.kit.suppressed?'Áp chế':p.kit.magnet?'Trói chân':p.kit.slow||p.kit.chill||p.kit.gateSlow?'Chậm':p.rage?'Cuồng nộ':'');
     const name=status||(ally?p.hero+(p.hp?'':'  ✚'):p.type==='walker'?'':types[p.type].name);
     set(el,name+'<i style="width:'+Math.round(45*p.hp/p.maxHP)+'px"></i>');
   }
-  function update(eye,yaw,scope,board,holdingGrenade=false){
-    radar(s,eye,yaw);
-    if(s.time>=banner)$('alert').textContent='';
-    if(s.time>=toast)$('toast').textContent='';
+  function update(eye,yaw,scope,board,holdingGrenade=false,usingMap=false){
+    // Redraw immediately for view changes, but limit stationary sensor sweeps.
+    if(eye!==radarEye||yaw!==lastYaw||eye.x!==lastX||eye.z!==lastZ||wave!==s.wave||stage!==s.stage||
+        s.time<lastRadar||s.time-lastRadar>=1/20-1e-7){
+      radar(s,eye,yaw);
+      radarEye=eye;lastYaw=yaw;lastX=eye.x;lastZ=eye.z;lastRadar=s.time;
+    }
+    if(s.time>=banner&&$('alert').firstChild)$('alert').textContent='';
+    if(s.time>=toast&&$('toast').firstChild)$('toast').textContent='';
     $('hitmark').style.opacity=Math.max(0,Math.min(1,(hit-s.time-.23)*15));
     $('pop').style.opacity=Math.max(0,Math.min(1,(hit-s.time)*7));
     $('ouch').style.opacity=Math.max(0,Math.min(1,(ouch-s.time)*2.7));
-    $('cross').hidden=scope||!me.hp;
+    $('cross').toggleAttribute('hidden',scope||usingMap||!me.hp||!!s.station?.boarding);
     if(wave!==s.wave||stage!==s.stage){
       wave=s.wave;stage=s.stage;
       $('stageMark').querySelector('path').setAttribute('d',stageMarks[stage.id-1]);
@@ -232,7 +237,7 @@ export function display(s,camera){
       bar.style.background=p.hp?'':'#ffbf5c';tag(p,eye);
     }
     const close=s.rail&&me.hp&&Math.abs(me.x-s.rail.x)<tracks.half+.85;
-    $('uv').hidden=!s.uv;
+    $('uv').toggleAttribute('hidden',!s.uv);
     if(s.uv){
       const u=s.uv,indicator=$('uv');
       const state=u.active?'active':u.cooldown?'cooling':'ready';
@@ -252,7 +257,7 @@ export function display(s,camera){
     const dodge=lure?.state==='dodge';
     const danger=$('danger');
     const aligned=lure?.state==='ready'&&!aim&&!infected&&!shake;
-    danger.hidden=!close&&!aim&&!shake&&!infected&&!dodge&&!aligned;
+    danger.toggleAttribute('hidden',!close&&!aim&&!shake&&!infected&&!dodge&&!aligned);
     danger.classList.toggle('baitReady',aligned);
     if(aligned)label('danger',s.wave===1?'Đúng vị trí · Chờ quạt đỏ':'Đã thẳng hàng · Chờ vệt đỏ');
     danger.classList.toggle('baitDodge',dodge);
@@ -268,7 +273,7 @@ export function display(s,camera){
       }
     }
     if(close)label('danger',s.rail.live?'Rời đường ray ngay!':'Sắp có điện · '+(tracks.delay-s.rail.age).toFixed(1)+' s');
-    $('hiveState').hidden=!final||!boss;
+    $('hiveState').toggleAttribute('hidden',!final||!boss);
     if(final&&boss){
       const text=a?.name==='HiveCall'&&!a.fired?'Bắn lõi ngắt gọi đàn · '+(a.damage||0)+' / '+Math.ceil(.02*boss.maxHP):
         boss.callAt?'Sắp gọi đàn · Cửa '+s.nest.openVent.side:
@@ -276,7 +281,7 @@ export function display(s,camera){
         a?.name==='Charge'&&!a.fired?'Lao tới':a?.name==='Quake'&&!a.fired?'Dậm đất':'Nhắm vào lõi ngực';
       label('hiveState','Pha '+Math.max(1,boss.phase)+' / '+hivePhases.length+' &nbsp; · &nbsp; '+text);
     }
-    $('boss').hidden=!boss;
+    $('boss').toggleAttribute('hidden',!boss);
     $('boss').classList.toggle('hive',!!final);
     if(boss){
       set($('boss').querySelector('b'),types[boss.type].name+(concealed(boss)?' · Miễn sát thương':boss.enraged?' · Cuồng nộ':''));
@@ -300,13 +305,13 @@ export function display(s,camera){
       }else if(el.dataset.card)delete el.dataset.card;
     }
     const buff=cardBuff(s);
-    $('cardBuff').hidden=!buff;
+    $('cardBuff').toggleAttribute('hidden',!buff);
     if(buff)label('cardBuff',buff);
     for(const [p,el] of tags)if(p.team&&!s.mobs.includes(p)){tags.delete(p);el.remove();}
     showVitals(me);showWeapon(me);
     const cycle=me.medicCycle,gunner=me.perk.gunner,active=cycle<medicDuration;
     const status=$('droneStatus'),visible=me.hp&&dronesLive(s)&&!board;
-    status.hidden=!visible||(!gunner&&cycle==null);
+    status.toggleAttribute('hidden',!visible||(!gunner&&cycle==null));
     if(!status.hidden){
       const lines=[];
       if(gunner)lines.push(s.time-gunner.shot?.at<.32?'Khai Hoả · Đang bắn':'Khai Hoả');
@@ -315,17 +320,18 @@ export function display(s,camera){
       status.classList.toggle('healing',active);
     }
     const aid=me.perk.mending,pulse=$('droneHeal'),age=s.time-aid?.at;
-    pulse.hidden=!(visible&&age<.48);
+    pulse.toggleAttribute('hidden',!(visible&&age<.48));
     if(!pulse.hidden){
       pulse.style.opacity=1-(age/.48)**2;
       set(pulse.firstElementChild,'+'+Math.ceil(aid.amount)+' HP');
       pulse.firstElementChild.style.transform='translateY('+(-age*22)+'px)';
     }
     const shield=Math.ceil(me.perk.shield+(me.perk.view?.shield||0));
-    $('cardShield').hidden=!me.hp||!shield;
+    $('cardShield').toggleAttribute('hidden',!me.hp||!shield);
     if(shield)label('cardShield','Lá chắn +'+shield);
     $('hp').parentElement.style.setProperty('--fill',100*me.hp/me.maxHP+'%');
-    label('cash',money(s.cash));label('fragCount',me.kills+' mạng');
+    if(lastCash!==s.cash){lastCash=s.cash;label('cash',money(s.cash));}
+    label('fragCount',me.kills+' mạng');
     for(const slot of $('pockets').children){
       const n=s[slot.dataset.supply];
       set(slot.querySelector('kbd'),keyLabel('Digit'+shopItems[slot.dataset.supply].key));
@@ -335,12 +341,12 @@ export function display(s,camera){
       slot.classList.toggle('active',active);
 
     }
-    $('pockets').hidden=!me.hp||!!me.remote;
-    $('abilityStack').hidden=!me.hp;
-    $('down').hidden=!!me.hp;
+    $('pockets').toggleAttribute('hidden',!me.hp||!!me.remote);
+    $('abilityStack').toggleAttribute('hidden',!me.hp);
+    $('down').toggleAttribute('hidden',!!me.hp);
     if(!me.hp)label('down',s.station?.boarding?'Theo dõi '+eye.hero+' lên tàu':me.revive?'Đang được cứu · '+Math.floor(me.revive*50)+'%':'Chờ đồng đội cứu &nbsp; · &nbsp; Đang theo dõi '+eye.hero);
     const help=!s.station?.boarding&&me.hp&&s.nearestDown(me);
-    $('rescue').hidden=!help;
+    $('rescue').toggleAttribute('hidden',!help);
     dockPanel(s,camera,eye,help,scope||board||!!me.remote);
     if(help)label('rescue','Giữ '+key('KeyF')+' cứu '+help.hero+' &nbsp; '+Math.floor(help.revive*50)+'%'+rescueHint(s,help));
   }

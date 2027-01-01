@@ -1,4 +1,4 @@
-import {trimEnemies} from './phase-assets.js';
+import {trimEnemies,rigCounts} from './phase-assets.js';
 import {cardEffects} from './scenario-card-effects.js';
 import {infectedEffects} from './infected-effects.js';
 import {infectedMotion} from './infected-motion.js';
@@ -19,6 +19,9 @@ import {distance} from '../../maps/arena.js';
 
 function enemy(asset,legacy,type,game){
   const root=cloneRig(asset.scene);
+  // pose() updates all joints for traces and effects. The world root is
+  // fixed, so the render traversal can reuse those same matrices.
+  root.matrixWorldAutoUpdate=false;
   if(legacy)root.traverse(adaptSkinning);
   const nodes={};
   root.traverse(o=>{
@@ -94,19 +97,38 @@ export function actors(scene,game,assets,library,audio,legacy){
   }
   let compiled=false;
   async function prepare(compile){
-    // Include each enemy material in both passes, without spawning a unit.
-    const previews=new T.Group();
-    previews.visible=false;
-    for(const type of game.wavePlan.threats){
+    const counts=rigCounts(game.wavePlan);
+    let slice=performance.now();
+    for(const [type,count] of counts){
       if(!idle.has(type))idle.set(type,[]);
       const pool=idle.get(type);
-      if(!pool.length){pool.push(makeEnemy(type));compiled=false;}
-      previews.add(pool[0].root);
+      if(!pool.length)compiled=false;
+      while(pool.length<count){
+        pool.push(makeEnemy(type));
+        if(performance.now()-slice>6){
+          await new Promise(resolve=>setTimeout(resolve,0));
+          slice=performance.now();
+        }
+      }
     }
-    if(compiled){previews.clear();return;}
+    if(compiled)return;
+    // A hidden preview can compile but never uploads its vertex buffers.
+    // Exercise the first idle pose and one scissored draw per enemy type.
+    const previews=new T.Group(),culled=[];
+    for(const type of counts.keys()){
+      const actor=idle.get(type).at(-1);
+      actor.reset({id:0,life:0,hp:1,kit:{},x:0,z:0,height:0,yaw:0});
+      previews.add(actor.root);
+    }
+    previews.traverse(o=>{
+      if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;culled.push(o);}
+    });
     scene.add(previews);
     try {await compile();compiled=true;}
-    finally {previews.removeFromParent();previews.clear();}
+    finally {
+      for(const o of culled)o.frustumCulled=true;
+      previews.removeFromParent();previews.clear();
+    }
   }
   function release(z){
     const entry=live.get(z);if(!entry)return;
@@ -209,5 +231,5 @@ export function actors(scene,game,assets,library,audio,legacy){
     else if(!knife)waterShot?.(ray,reach,game.time);
     return hit;
   }
-  return {receive,update,trace,prepare,trim:keep=>trimEnemies(assets,idle,keep)};
+  return {receive,update,trace,prepare,trim:keep=>trimEnemies(assets,idle,keep,keep&&rigCounts(game.wavePlan))};
 }

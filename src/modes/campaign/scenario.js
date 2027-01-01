@@ -70,6 +70,9 @@ const supplies=Object.fromEntries(Object.entries(shopItems).filter(([,it])=>it.k
 let ordnance,grenade,library,film,cueIndex;
 const camera=new T.PerspectiveCamera(68,1,.025,145),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
 const world=new T.Scene(),view=new T.Scene(),brass=createCasings(view,20),ray=new T.Ray(),recoil=new Recoil();
+// An identity scene matrix otherwise forces a second skeleton update
+// on every render, even on children with manual world matrices.
+world.matrixAutoUpdate=view.matrixAutoUpdate=false;
 const scope=createScope(camera,canvas);
 let skills,visual,caster,operator,smoke,concussion,voices;
 let hero,state='draft',shop,comms,banter,game,me,audio,settings,renderer,cast,hud,hands,observer,inspect,animateMap;
@@ -726,12 +729,15 @@ function project(dt){
   overlay.setProperty('--fade',Math.max(0,1-t*5,Math.min(1,(1.87-game.intermission)/1.18)));
   overlay.setProperty('--title',T.MathUtils.clamp((1.77-game.intermission)*2,0,1));
 }
-function frame(){
+function frame(now){
   requestAnimationFrame(frame);
   if(state!=='play')return;
   // Cap physics work on slow frames, but count all unpaused time towards the shop.
-  const now=performance.now(),elapsed=(now-previous)/1000;previous=now;
-  const dt=T.MathUtils.clamp(elapsed,.00001,.2);
+  // Use the display timestamp. Callback scheduling jitter would otherwise
+  // periodically trigger a second simulation step even on a steady display.
+  if(now<=previous)return;
+  const elapsed=(now-previous)/1000;previous=now;
+  const dt=Math.min(elapsed,.2);
   if(film){
     game.tick(dt,dt);
     if(film)project(dt);
@@ -745,16 +751,18 @@ function frame(){
     const seconds=Math.ceil(game.intermission);
     if(Number($('waveSeconds').textContent)!==seconds)$('waveSeconds').textContent=seconds;
   }
-  sync();operator.update(dt,caster.active);cast.update(dt,eye);
+  sync();operator.update(dt,caster.active);
+  me.model.scene.matrixWorldAutoUpdate=me.model.scene.visible;
+  cast.update(dt,eye);
   animateMap(game.time,game.rail,game.uv,game.mobs.find(z=>z.type==='hive'),game.objective);swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering)hands.position.y-=.37*caster.active.gesture.dip;
   const effects=viewKit(eye),limit=limitedSight(eye)?sand.sight:0;
   audio.hearing(effects.deaf,effects.jammed,limit>0,effects.cyclone);comms(audio.calls);
   ordnance.update(eye,scope.active?null:camera);
   visual.update(skills,me,camera,dt,caster.active?.launch?null:caster.active,me.remote,false);
-  hud.update(eye,camera.rotation.y,scope.active,keys.has('Tab'),!!caster.active?.launch&&!caster.active.release);
-  $('score').hidden=!me.hp||!!(caster.active||me.remote);
-  $('cross').hidden||=!!(game.station?.boarding||caster.active?.map);
+  hud.update(eye,camera.rotation.y,scope.active,keys.has('Tab'),!!caster.active?.launch&&!caster.active.release,!!caster.active?.map);
+  $('score').toggleAttribute('hidden',!me.hp||!!(caster.active||me.remote));
+
   renderer.clear();
   for(const b of game.bots)b.model.reaction.apply();
   if(eye!==me)eye.model.scene.visible=false;
@@ -765,6 +773,8 @@ function frame(){
   const mine=eye===me;
   hands.visible=mine;
   observer.follow(mine?null:eye,dt);
+  hands.matrixWorldAutoUpdate=mine;
+  observer.hands.matrixWorldAutoUpdate=!mine;
   if(eye.hp&&!game.nest?.action&&!game.station?.boarding&&!scope.active&&!(mine&&me.remote)){
     renderer.clearDepth();
     const rig=mine?hands:observer.hands,k=eye.kit;

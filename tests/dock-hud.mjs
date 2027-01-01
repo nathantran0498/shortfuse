@@ -73,8 +73,13 @@ test('The pickup rim uses world depth, follows its mesh and disappears along wit
 });
 
 test('Coincident fuel and crane objectives render a single labelled marker at a distance',()=>{
-  const node=()=>({dataset:{},style:{}});
-  const pins={children:[node(),node()]};
+  const node=()=>({dataset:{},style:{},toggleAttribute(name,value){this[name]=!!value;}});
+  let resize,reads=0;
+  globalThis.ResizeObserver=class{
+    constructor(callback){resize=callback;}
+    observe(){}
+  };
+  const pins={...node(),children:[node(),node()]};
   const ui={dockTask:node(),dockPins:pins,dockUse:node()};
   const camera=new PerspectiveCamera(68,16/9,.025,145);
   globalThis.window={innerWidth:1280,innerHeight:720};
@@ -90,7 +95,18 @@ test('Coincident fuel and crane objectives render a single labelled marker at a 
       assert(pins.children[0].innerHTML.includes(label));
       assert.equal(pins.children[1].hidden,true);
     }
+    // Repeated UV guidance updates should never force synchronous layout.
+    const s=run(0);
+    s.uv={index:0,progress:0};
+    s.garden={tutorial:true,near:()=>null,markers:()=>[{x:-20,z:0,icon:'uv'}]};
+    camera.position.set(0,1.64,0);camera.updateMatrixWorld();reach(s.me,camera.position);
+    ui.dockTask.getBoundingClientRect=()=>{reads++;return {right:240,bottom:400};};
+    resize();
+    for(let i=0;i<60;i++)show(s,camera,s.me,false,false);
+    assert.equal(reads,1);
+    assert.equal(pins.children[0].style.top,'424px');
   }finally{
+    delete globalThis.ResizeObserver;
     delete globalThis.document;delete globalThis.window;
   }
 });

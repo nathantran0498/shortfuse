@@ -32,8 +32,8 @@ a:hover{color:var(--warm)}
 #ouch{inset:0;box-shadow:inset 0 0 16vmin #ff2600c2;opacity:0}
 #hitmark{left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:29px;height:29px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;mask-image:radial-gradient(transparent 7px,black 8px);opacity:0}
 #pop{top:calc(50% - 3em);left:calc(50% + 1.6em);color:#ffd394;font-weight:800;font-size:1.08em;white-space:nowrap}
-#labels{inset:0;overflow:hidden}
-#labels small{position:absolute;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-weight:800;color:#99e9ff;font-size:.88em}
+#labels{inset:0;overflow:hidden;contain:layout paint}
+#labels small{position:absolute;left:0;top:0;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-weight:800;color:#99e9ff;font-size:.88em}
 #labels i{display:block;height:4px;background:currentColor;margin:3px auto;box-shadow:0 0 0 1px #071923aa}
 #hud #board:not([hidden]){display:block;top:50%;transform:translate(-50%,-50%);background:#091725ea;width:min(90%,720px);padding:24px}
 #over main{max-width:820px}

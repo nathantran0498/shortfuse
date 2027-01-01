@@ -5,7 +5,7 @@ import {frameSteps} from '../src/core/frame-steps.js';
 import {prepareGraphics} from '../src/core/prepare-graphics.js';
 import {createSmokePass} from '../src/effects/smoke.js';
 import {createArena,distance} from '../src/maps/arena.js';
-import {phaseAssets,trimEnemies} from '../src/modes/campaign/phase-assets.js';
+import {phaseAssets,trimEnemies,rigCounts} from '../src/modes/campaign/phase-assets.js';
 import {stages,codes,types,wavePlan,difficulties} from '../src/modes/campaign/scenario-stages.js';
 import {cardSounds} from '../src/modes/campaign/scenario-card-effects.js';
 
@@ -99,6 +99,33 @@ test('Phase assets cover all formations and reinforcements without loading later
   }
   assert.deepEqual(cardSounds([{cards:[]}]),[]);
   assert.deepEqual(cardSounds([{cards:[{id:38}]},{cards:[{id:47}]}]),['cardCharge','cardEcho','cardShock']);
+});
+
+test('Rig pools cover consecutive spawns on every difficulty and never duplicate bosses',()=>{
+  for(const stage of stages)for(const wave of stage.waves)for(const difficulty of difficulties){
+    const plan=wavePlan(wave,difficulty),counts=rigCounts(plan);
+    assert.deepEqual(new Set(counts.keys()),new Set(plan.threats));
+    const units=[...(plan.guards??plan.groups).join('')].map(c=>codes[c]).filter(id=>!types[id].boss);
+    for(const [id,count] of counts){
+      if(types[id].boss){assert.equal(count,1);continue;}
+      const repeated=Array(plan.liveLimit+1).fill(units).flat();
+      const peak=Math.max(...units.map((_,i)=>repeated.slice(i,i+plan.liveLimit).filter(t=>t===id).length));
+      assert.equal(count,peak+1);
+      assert(count<=plan.liveLimit+1);
+    }
+  }
+});
+
+test('Smaller waves release only surplus rigs, preserving shared resources',()=>{
+  const geo=new BoxGeometry(),base=new MeshBasicMaterial(),extra=base.clone(),disposed=[];
+  for(const item of [geo,base,extra])item.addEventListener('dispose',()=>disposed.push(item));
+  const pool=[{root:new Mesh(geo,base)},{root:new Mesh(geo,extra)}];
+  const idle=new Map([['walker',pool]]);
+  trimEnemies({},idle,phaseAssets(stages[0],0),new Map([['walker',1]]));
+  assert.equal(pool.length,1);
+  assert.deepEqual(disposed,[extra]);
+  trimEnemies({},idle);
+  assert.deepEqual(new Set(disposed),new Set([extra,geo,base]));
 });
 
 test('Dropping Alpha frees its private resources, keeping shared Stalker data until the next wave',()=>{

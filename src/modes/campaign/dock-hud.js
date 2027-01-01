@@ -117,7 +117,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel){
   const width=window.innerWidth,height=window.innerHeight;
   for(let i=0;i<pins.children.length;i++){
     const el=pins.children[i],q=goals[i];
-    if(!q||near===q){el.hidden=true;continue;}
+    if(!q||near===q){el.toggleAttribute('hidden',true);continue;}
     const kind=q.icon||glyph[q.id]||q.id||'defend';
     const pos=locateGoal(camera,eye,q,v,width,height);
     if(panel&&pos.x<panel.right+70&&pos.y<panel.bottom+62){
@@ -125,7 +125,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel){
       else pos.x=panel.right+78;
     }
     if(first&&Math.abs(pos.x-first.x)<178&&Math.abs(pos.y-first.y)<54){
-      el.hidden=true;
+      el.toggleAttribute('hidden',true);
       // Two locks viewed along the same aisle share a single waypoint.
       if(first.kind==='footprint'||['flower','beam','vent','strand','cleaver','footprint'].includes(kind))continue;
       const name=kind==='bolt'?'Cầu dao ×2':first.kind!==kind?'Nhiên liệu ×2':kind==='pin'?'Chốt ×2':kind==='generator'?'Bình ×2':'Can ×2';
@@ -138,7 +138,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel){
   }
 }
 function drawPin(el,{x,y,edge},kind,name,range){
-  el.hidden=false;
+  el.toggleAttribute('hidden',false);
   el.style.left=x+'px';el.style.top=y+'px';
   if(el.dataset.edge!==String(edge))el.dataset.edge=edge;
   if(el.dataset.kind!==kind)el.dataset.kind=kind;
@@ -148,16 +148,23 @@ function drawPin(el,{x,y,edge},kind,name,range){
 export function dockGuidance(key){
   const panel=document.getElementById('dockTask'),pins=document.getElementById('dockPins');
   const prompt=document.getElementById('dockUse'),v=new Vector3();
+  // Read after layout, never after writing the HUD in the frame loop.
+  let bounds;
+  const observer=new ResizeObserver(()=>{
+    bounds=panel.hidden?null:panel.getBoundingClientRect();
+  });
+  observer.observe(panel);
+  observer.observe(document.documentElement);
   return (s,camera,eye,help,hide)=>{
     const d=s.nest??s.garden??s.station??s.dock;
-    panel.hidden=!d||hide||!!s.intermission;
-    pins.hidden=panel.hidden||!s.me.hp;
-    if(pins.hidden)prompt.hidden=true;
+    panel.toggleAttribute('hidden',!d||hide||!!s.intermission);
+    pins.toggleAttribute('hidden',panel.hidden||!s.me.hp);
+    if(pins.hidden)prompt.toggleAttribute('hidden',true);
     if(panel.hidden)return;
     summary(panel,s,key);
     if(pins.hidden)return;
     const near=d.near();
-    prompt.hidden=!near||!!help;
+    prompt.toggleAttribute('hidden',!near||!!help);
     if(!prompt.hidden){
       const can=d.cans?.find(c=>c.port===near);
       const elapsed=can?can.filled:near.held??(d.action===near?d.progress:0);
@@ -169,6 +176,6 @@ export function dockGuidance(key){
       prompt.style.setProperty('--held',Math.min(1,elapsed/near.seconds));
     }
     const goals=d.markers().sort((a,b)=>Number(b.icon==='footprint')-Number(a.icon==='footprint')||distance(eye,a)-distance(eye,b));
-    drawPins(pins,goals,camera,eye,near,v,(s.garden||s.nest)&&panel.getBoundingClientRect());
+    drawPins(pins,goals,camera,eye,near,v,(s.garden||s.nest)&&bounds);
   };
 }

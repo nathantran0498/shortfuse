@@ -26,11 +26,19 @@
 - **Đặt Bom và Xếp hạng** lấy bản đồ và đội hình đã chốt. Tính cả trang bị có thể mua, súng nhặt từ người khác và tay đồng đội cần khi theo dõi. Chế độ tập một mình chỉ cần tay người chơi.
 - **Phòng tập** nạp tay theo đặc vụ đang chọn, tháo tay cũ khi đổi người. Chỉ tải âm thanh thời tiết khi đội hình hoặc người tập có Bruma.
 
+## Giữ nhịp khung hình trong trận
+
+- Dùng thời điểm do `requestAnimationFrame` cung cấp để tính bước mô phỏng. Tránh chạy thêm lượt AI chỉ vì trình duyệt bắt đầu xử lý khung hình muộn. Giữ nguyên thời gian di chuyển, hồi chiêu và tốc độ của cả người lẫn bot.
+- Trong OUTBREAK, ước lượng số khung xương cần dùng từ đội hình và giới hạn quái của từng đợt. Chuẩn bị theo từng nhóm nhỏ khi tải, thử vẽ một mẫu mỗi loại, tái sử dụng khi quái chết và giải phóng phần dư khi chuyển đợt. Giữ khả năng tạo bổ sung nếu đội hình thực tế vượt dự kiến.
+- Dùng chung tư thế đã tính cho va chạm, hiệu ứng và dựng hình. Vẫn cập nhật khớp của quái ngoài tầm nhìn. Kiểm tra riêng các góc nhìn qua thiết bị và khi theo dõi đồng đội.
+- Theo dõi kích thước bảng nhiệm vụ bằng `ResizeObserver`. Tránh yêu cầu trình duyệt tính lại bố cục sau khi ghi HUD trong cùng một khung hình. Khi đứng yên, giảm tần suất vẽ bản đồ nhỏ và phản chiếu mặt nước. Cập nhật theo góc nhìn khi xoay hoặc di chuyển.
+
 ## Kiểm tra trước khi phát hành
 
 Chạy `npm run test:quality` để kiểm tra nhanh. Các bài này cũng nằm trong `npm test` của quy trình phát hành. Chạy `npm run build` để xác nhận các module nạp theo nhu cầu được đóng gói.
 
 - Thử vào trận với cache trống, chơi lại, khôi phục checkpoint và chuyển qua các đợt liên tiếp. Trong Network, đối chiếu model, phim và âm thanh được yêu cầu với danh sách của từng đợt.
 - Chặn tạm một file bắt buộc giữa hai đợt, thử lại rồi kiểm tra đội hình, thẻ, tiền và tiến trình. Thử cả khi chơi lại stage sau khi thua.
+- Đứng yên 60 giây tại DOCK 07 và GREENHOUSE với bot đang chiến đấu. Ghi thời gian khung hình ở phân vị 95 và 99, số khung vượt 50 ms và thời điểm sinh quái. Tách thời gian CPU, bố cục HUD và dựng hình. Kiểm tra thêm khi quay nhanh, đổi kích thước cửa sổ và theo dõi đồng đội.
 - Đo thời gian khung hình ở lần đầu gặp quái, bắn súng, tung khói, dựng tường và kích hoạt nhiều thẻ. So sánh cùng bản đồ, đội hình, độ phân giải, thiết bị và kịch bản. Theo dõi các khung chậm nhất và số shader tạo trong trận bên cạnh FPS trung bình.
 - Theo dõi số geometry, texture và bộ nhớ sau nhiều vòng chuyển màn. Kiểm tra tài nguyên riêng được giải phóng, tài nguyên chung vẫn hiển thị đúng. Phân biệt dung lượng tải xuống, bộ nhớ sau giải mã và cache HTTP của trình duyệt.
