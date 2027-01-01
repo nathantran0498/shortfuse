@@ -315,6 +315,7 @@ export function createHandMotion({scene, animations}, companion) {
     get weaponId() {return weaponId;},
     get time() { return lowering?.time??current?.time??0; },
     get lowering() { return !!lowering; },
+    get holsterDip() { return lowering?MathUtils.smoothstep(lowering.time,0,switchTime):0; },
     get slot() { return slot; },
     get slashSide() {return slashSide;},
     get warFan() {return !!blade?.userData.warFan;},

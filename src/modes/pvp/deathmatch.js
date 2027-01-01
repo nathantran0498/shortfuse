@@ -1355,12 +1355,14 @@ function frame(now) {
     hud(preview,frameTime);
   }
   for(const p of roster) {
+    // Apply the skill dip before the body locks its weapon to the hand.
+    accent(p,p.chest,1);
     const body=p.model.scene.userData.deform;
     body?.pose?.(animating()?frameTime:0,p.motion,p.duck,p.height,p===player?caster?.active:p.action,
       objective?.worker===p && !objective.site?objective.progress:0,p.kit?.calm,p.kit?.dash,p.kit,p.remote);
   }
   renderer.clear();
-  for(const p of roster) {accent(p,p.chest,1);p.model.reaction.apply();}
+  for(const p of roster) p.model.reaction.apply();
   const eye=following||player;
   caseView?.connect(view,camera,viewCamera,eye,observer);
   visibility.prepare(camera,roster,following);

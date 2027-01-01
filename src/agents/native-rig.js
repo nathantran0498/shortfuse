@@ -98,6 +98,7 @@ export function bindNative(rig,asset,hero) {
   const speare=hero==='Speare' && speareMotion(rig);
   const clips=new Map();
   const rifle=mount.getObjectByName('AK47'),pistol=mount.getObjectByName('USP');
+  const blade=mount.getObjectByName('Dagger');
   const indexPad=root.getObjectByName('L_Index3'),thumbPad=root.getObjectByName('L_Thumb3');
   const indexTip=new Vector3(),thumbTip=new Vector3(),targetPad=new Vector3(),targetThumb=new Vector3();
   const palmTurn=new Quaternion(),grip=new Quaternion(),pole=new Vector3(),goal=new Vector3();
@@ -183,7 +184,11 @@ export function bindNative(rig,asset,hero) {
   }
   const twist=new Euler(),qDash=new Quaternion();
   function pose(dt,motion,duck=0,height=0,cast=null,plant=0,calm=0,dash=null,kit=null,remote=null) {
-    const {slot,active,weaponId}=motion;
+    const {active,weaponId}=motion;
+    // Equip selects the incoming inventory slot before the outgoing weapon
+    // leaves the hand. Pose the weapon still carried by the driver.
+    const slot=motion.lowering ? (blade.scale.x>.001?3:rifle.scale.x>.001?1:2) : motion.slot;
+    const holdingWeapon=!cast || cast.gesture.lowering;
     const dead=impact?.startsWith('Death');
     const onGround=!height && !dead;
     let gait=move,t=stepTime;
@@ -226,7 +231,7 @@ export function bindNative(rig,asset,hero) {
     if(active && !motion.lowering && !active.endsWith('Hold')) {
       name=active==='AKReload' && weaponId==='ak'?swap.name:weaponClip(active,weaponId);at=motion.time;
     }
-    if(slot===3 && !cast && !dead) {name='KnifeHold';at=idle%clips.get(name).duration;}
+    if(slot===3 && holdingWeapon && !dead) {name='KnifeHold';at=idle%clips.get(name).duration;}
     if(slot===4) {name=plant?'CasePlant':'CaseDraw';at=plant||caseAge;}
     const watching=monitor && !dead && !cast && remote?.kind==='camera';
     if(watching) {name='Hold';at=idle%clips.get(name).duration;}
@@ -419,8 +424,11 @@ export function bindNative(rig,asset,hero) {
     mount.matrixAutoUpdate=false;
     mount.matrix.multiplyMatrices(parentInv.copy(mount.parent.matrixWorld).invert(),world);
     mount.matrixWorldNeedsUpdate=true;
-    if(name==='KnifeHold' && !dead && !cast && !sliding && mount.visible) {
-      bladePose(active,motion.time||0,chest.rotation.x,onGround?floor.swing:0,duck,motion.slashSide);
+    if(name==='KnifeHold' && !dead && holdingWeapon && !sliding && mount.visible) {
+      // Reverse the 0.59 s melee draw while holstering, including the fan fold.
+      const dip=cast?.gesture.dip || motion.holsterDip;
+      bladePose(dip?'KnifeDraw':active,dip ? .59*(1-dip) : motion.time||0,
+        chest.rotation.x,onGround?floor.swing:0,duck,motion.slashSide);
     }
     if(name===swap.name) ak.place(at);
     const profile=magazines[weaponId];

@@ -7,32 +7,43 @@ import {heroes} from '../src/agents/agents.js';
 import {createHandMotion} from '../src/agents/hand-motion.js';
 import {weaponVisibility} from '../src/core/weapon-visibility.js';
 import {makeFanGrip} from '../src/weapons/war-fan.js';
+import {bodyGrips} from '../src/weapons/hatchet-grips.js';
+import {knifeGrips} from '../src/weapons/knife-grips.js';
 
-test('Culling the holstered pistol preserves both gloves during melee and rifle animations',async t=>{
+const skins=[null];
+let hook,loader,fitWeapon;
+test.before(async()=>{
   const three=new URL('../vendor/three.module.min.js',import.meta.url).href;
-  const hook=registerHooks({resolve(id,ctx,next){return next(id==='three'?three:id,ctx);}});
+  hook=registerHooks({resolve(id,ctx,next){return next(id==='three'?three:id,ctx);}});
   globalThis.self=globalThis;
   globalThis.createImageBitmap=async()=>({width:1,height:1});
-  t.after(()=>{hook.deregister();delete globalThis.self;delete globalThis.createImageBitmap;});
   const {GLTFLoader}=await import('../vendor/GLTFLoader.js');
-  const {sleeves}=await import('../src/agents/uniforms.js');
-  const {fitWeapon}=await import('../src/weapons/armory-models.js');
-  const {rewindInspect}=await import('../src/weapons/rewind-inspect.js');
-  const loader=new GLTFLoader();
-  function load(name){
-    const raw=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
-    return loader.parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),'');
-  }
-  const hands=await load('Hands'),rig=hands.scene,motion=createHandMotion(hands);
-  const draw=weaponVisibility(),inspect=rewindInspect(rig);
-  const blade=rig.getObjectByName('Dagger'),pistol=rig.getObjectByName('USP');
-  const skins=[null];
+  ({fitWeapon}=await import('../src/weapons/armory-models.js'));
+  loader=new GLTFLoader();
   for(const [file,part] of [['Goldsmith-Hatchet','Hatchet'],['The-Hive-Keris','Keris'],
     ['Gilded-Spring-War-Fan','WarFan']]){
     const skin=(await load(file)).scene.getObjectByName(part);
     assert.ok(skin,part);
     skins.push(skin);
   }
+});
+test.after(()=>{
+  hook.deregister();
+  delete globalThis.self;
+  delete globalThis.createImageBitmap;
+});
+
+function load(name){
+  const raw=readFileSync(new URL('../assets/models/'+name+'.glb',import.meta.url));
+  return loader.parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),'');
+}
+
+test('Culling the holstered pistol preserves both gloves during melee and rifle animations',async()=>{
+  const {sleeves}=await import('../src/agents/uniforms.js');
+  const {rewindInspect}=await import('../src/weapons/rewind-inspect.js');
+  const hands=await load('Hands'),rig=hands.scene,motion=createHandMotion(hands);
+  const draw=weaponVisibility(),inspect=rewindInspect(rig);
+  const blade=rig.getObjectByName('Dagger'),pistol=rig.getObjectByName('USP');
   // OUTBREAK can mirror a teammate immediately, before their arm GLB arrives.
   sleeves(rig,'Bruma');
   const stock=rig.getObjectByName('wristR');
@@ -99,5 +110,62 @@ test('Culling the holstered pistol preserves both gloves during melee and rifle 
     motion.weaponId='ak';
     motion.play('AKHold');
     check(rig.getObjectByName('AK47'),hero+' AKHold');
+  }
+});
+
+test('Third-person melee follows the native hand through flinches, swaps and skill holsters',async()=>{
+  const {createScout}=await import('../src/agents/scout.js');
+  const {castMotion}=await import('../src/agents/cast-motion.js');
+  const {dress}=await import('../src/agents/uniforms.js');
+  const model=createScout(await load('WeaponDriver')),{motion,scene,reaction}=model;
+  const draw=weaponVisibility(),blade=scene.getObjectByName('Dagger');
+  for(const hero of heroes){
+    dress(scene,await load(hero),hero);
+    const body=scene.userData.deform,wrist=body.root.getObjectByName('R_Hand');
+    const fan=makeFanGrip(hero,[],false);
+    for(const dagger of skins){
+      fitWeapon(scene,'dagger',{skins:{dagger}});
+      const offset=dagger?bodyGrips[hero].R:knifeGrips[hero].slice(1,4);
+      const reference=new Vector3().fromArray(offset).multiplyScalar(.001);
+      function hold(){
+        reaction.reset();
+        motion.play('KnifeHold');
+        model.update(.25,0);
+        body.pose(.25,motion);
+      }
+      function check(label,dt,cast=null){
+        model.update(dt,0,0,!!cast);
+        reaction.update(dt);
+        body.pose(dt,motion,0,0,cast);
+        reaction.apply();
+        draw.hide(scene);
+        try{
+          scene.updateMatrixWorld(true);
+          assert.ok(blade.visible && blade.scale.x>.001);
+          const actual=new Vector3().setFromMatrixPosition(wrist.matrixWorld);
+          const grip=motion.warFan?fan.follow(blade.userData.fanSpread).target(new Vector3()):reference.clone();
+          assert.ok(grip.applyMatrix4(blade.matrixWorld).distanceTo(actual)<.001,
+            [hero,dagger?.name??'Dagger',label].join(' '));
+        }finally{draw.restore();reaction.restore();}
+      }
+      for(const zone of ['HitBody','HitHead','HitLegL','HitLegR']){
+        hold();
+        motion.attack(false);
+        model.update(.09,0);
+        body.pose(.09,motion);
+        reaction.play(zone);
+        check(zone,.08);
+      }
+      for(const slot of [1,2]){
+        hold();
+        motion.equip(slot);
+        check('holster for slot '+slot,.115);
+      }
+      hold();
+      const gesture=castMotion('grenade',{motion,model});
+      gesture.advance(.083);
+      check('skill',.083,{gesture,kind:'grenade',key:'C'});
+      gesture.restore();
+    }
   }
 });
