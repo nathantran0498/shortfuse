@@ -146,6 +146,15 @@ export function bindArsenal(actor,library,...rigs) {
     const effects=attach && views.length?views.map(attach):null;
     installed[slot]={id,parts,meter,orrery,effects,firecracker,blossom};
   }
+  // Detach the previous TDM phase's meshes before disposing their textures.
+  actor.motion.clearFirearms=()=>{
+    for(const slot of [1,2])if(installed[slot]){
+      installed[slot].effects?.forEach(effect=>effect.dispose());
+      for(const rig of rigs)fitWeapon(rig,slot===1?'ak':'usp',library.stock??library);
+      delete installed[slot];
+    }
+    actor.motion.skinEffects=actor.motion.rewind=actor.motion.orrery=null;
+  };
   // The buy panel can open before the first draw of the melee weapon.
   if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
   actor.motion.onEquip=slot=>{

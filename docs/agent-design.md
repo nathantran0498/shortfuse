@@ -2,6 +2,8 @@
 
 Áp dụng cho mọi đặc vụ mới và các lần chỉnh sửa hình ảnh, kỹ năng hoặc nội dung hiển thị. Dùng Dune làm mốc cho cách vẽ nhân vật, Suture cho thao tác hai mục tiêu và Bastion cho thao tác chọn điểm trên bản đồ.
 
+Khi thêm model, tay góc nhìn thứ nhất hoặc hiệu ứng, áp dụng [quy chuẩn nạp dữ liệu theo đội hình và phase](game-quality.md).
+
 ## 1. Bộ ba ảnh đặc vụ
 
 Mỗi lần thiết kế mới hoặc làm lại tạo hình, bàn giao đủ ba ảnh riêng như bộ Speare. Giữ nhất quán khuôn mặt, kiểu tóc, màu sắc, trang phục và phụ kiện giữa các ảnh.

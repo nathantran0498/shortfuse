@@ -154,11 +154,13 @@ test('Selection, lock and countdown use distinct cues and all results have audio
 test('Nearsight cuts off overlapping radio static without muting other cues',async t=>{
   const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const played=[],stopped=[];
+  let contexts=0;
   const input={valueAsNumber:65},label={querySelector:()=>input};
   const oldDoc=globalThis.document,oldAudio=globalThis.AudioContext;
   t.after(()=>{globalThis.document=oldDoc;globalThis.AudioContext=oldAudio;});
   globalThis.document={createElement:()=>label};
   globalThis.AudioContext=class {
+    constructor(){contexts++;}
     currentTime=0;
     state='running';
     createGain(){return {connect:x=>x,gain:{setTargetAtTime(){}}};}
@@ -170,7 +172,11 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
     }
   };
   const audio=createWeaponAudio({querySelector:()=>({before(){}})});
+  await audio.prepare(['stormWarning']);
+  assert.equal(contexts,0);
+  assert.equal(played.length,0);
   audio.start();
+  assert.equal(contexts,1);
   audio.hearing(false,true);
   assert.equal(played.length,1);
   audio.hearing(false,true,true);
@@ -216,6 +222,9 @@ test('Cyclone isolates positioned sound, cuts lingering shots and releases its w
   const isolated=p=>stormDistance([wall],eye,{x:p.x-eye.x,z:p.z-eye.z})<=1;
   const audio=createWeaponAudio(menu,{position:eye,matrixWorld:new T.Matrix4()},undefined,eye,isolated);
   audio.start();await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(files,[]);
+  audio.weather(true);audio.weather(true);
+  await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(files,weatherClips.map(weatherURL));
   audio.play('rifle',1,far);
   wall.age=storm.form;

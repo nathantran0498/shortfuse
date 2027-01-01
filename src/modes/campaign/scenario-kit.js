@@ -26,6 +26,11 @@ export function supplyLimit(p,id){
 }
 export const pistolScale=(p,slot)=>slot===2&&hasTrait(p,trait.frenzy) ? .6 : 1;
 
+// The shop and the phase loader must agree on the weapons bots will draw.
+export function squadPrimary(stage,wave,slot){
+  return stage.id===1&&wave<2?'mp5':slot===2?'ak':'acr';
+}
+
 // Each bot plans one permanent upgrade per shop, then spends spare cash on supplies.
 const plans=[
   ['damage','rapid','magazine','fire','health','blast'],

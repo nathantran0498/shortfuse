@@ -2,6 +2,8 @@
 
 Áp dụng khi tạo bản đồ mới hoặc chỉnh sửa bố cục bản đồ hiện có. Quy tắc về site A và B dành cho chế độ Đặt Bom.
 
+Khi chia màn hoặc thay đổi tài nguyên bản đồ, áp dụng [quy chuẩn nạp dữ liệu theo trận, stage và phase](game-quality.md).
+
 ## Bốn nguyên tắc
 
 1. **Hai bên không cần đối xứng.** Có thể thiết kế riêng từng đường Main, lối vào site, góc kê và cụm vật cản. Đánh giá cân bằng qua thời gian tiếp cận, mức độ che chắn và các lựa chọn di chuyển của mỗi đội.

@@ -105,7 +105,7 @@ function fallHeading(z,arena,side){
 
 export function infectedMotion(root,nodes,asset,type,game){
   const mixer=new T.AnimationMixer(root),tracks=new Map();
-  const meta=asset.parser?.json?.animations||[];
+  const meta=asset.animationMeta??asset.parser?.json?.animations??[];
   for(const clip of asset.animations){
     const extras=meta.find(a=>a.name===clip.name)?.extras;
     const a=mixer.clipAction(clip);

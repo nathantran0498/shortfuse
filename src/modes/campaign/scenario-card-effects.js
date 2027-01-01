@@ -14,6 +14,19 @@ const sounds={
   counter:'cardBreak',focus:'cardFocus',crack:'cardBreak'
 };
 
+// Only cards that have actually been picked can fire during this wave.
+const byCard={1:'heat',2:'pull',10:'counter',13:'spread',14:'focus',24:'trigger',33:'fireline',
+  35:'fence',39:'crack',40:'decoy',47:'shock',49:'rescue',51:'link'};
+export function cardSounds(party){
+  return party.flatMap(p=>p.cards.flatMap(({id})=>{
+    if(id===27)return [sounds.aid,sounds.heal];
+    if(id===32)return ['cardCover'];
+    if(id===34)return ['cardSupport'];
+    if(id===38)return [sounds.charge,sounds.echo];
+    return byCard[id]?[sounds[byCard[id]]]:[];
+  }));
+}
+
 // Pick one spatial cue for a simultaneous group, favouring the listener's
 // own rescue/shield over distant combat. Never queue stale effects.
 function cardAudio(game,audio){

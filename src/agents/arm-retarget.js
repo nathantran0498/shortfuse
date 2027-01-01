@@ -345,3 +345,15 @@ export function showArmRig(rig,hero,asset,profile) {
   }
   return !!view.active;
 }
+
+// The practice range can cycle through the whole roster on one rig.
+// Return detached arms to the caller for disposal with their source GLB.
+export function detachInactiveArms(rig){
+  const view=forearmProfiles.get(rig),removed=[];
+  if(view)for(const [hero,pair] of view.arms){
+    if(hero===view.active)continue;
+    for(const arm of pair)removed.push(arm.removeFromParent());
+    view.arms.delete(hero);
+  }
+  return removed;
+}

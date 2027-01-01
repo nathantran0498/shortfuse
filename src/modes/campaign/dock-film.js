@@ -4,7 +4,7 @@ import {performer,extra,contactShadow,releaseSet} from './campaign-film.js';
 import {harbour} from './dock-harbour.js';
 import {berth,waterLevel} from './dock-water.js';
 import {deckY} from './dock-launch.js';
-import {nightSky} from './scenario-yard.js';
+import {nightSky} from './night-sky.js';
 import {scenery} from './scenario-scenery.js';
 import {waterEffects} from './dock-spray.js';
 

@@ -1,3 +1,4 @@
+import {guns} from '../weapons/loadout.js';
 import {filmScore} from './film-score.js';
 import {createVoiceBank} from './voice-bank.js';
 import {createVoiceEffects} from './voice-effects.js';
@@ -678,7 +679,7 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   let context,output,voices,disabled=false;
   const bank=createVoiceBank(),announcements=new Map();
   const loading=new AbortController();
-  const buffers=new Map();
+  const buffers=new Map(),prepared=new Map();
   let master=.65,effectsLevel=1,voiceLevel=1,effectsBus,shotBus,voiceBus;
   const paused=new Set();
   let setHearing,muffled=false,nextStatic=0;
@@ -741,16 +742,31 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     }
     context.suspend().catch(()=>{});
   }
+  let weatherEnabled=false,weatherRequest;
+  function loadWeather(){
+    const request=weatherRequest=new AbortController();
+    if(context.decodeAudioData)for(const name of weatherClips){
+      fetch(weatherURL(name),{signal:request.signal}).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
+        .then(buffer=>{if(!request.signal.aborted)buffers.set(name,buffer);}).catch(()=>{});
+    }
+  }
+  function weather(enabled){
+    if(enabled===weatherEnabled || loading.signal.aborted)return;
+    weatherEnabled=enabled;
+    if(enabled){
+      if(context)loadWeather();
+    }else{
+      weatherRequest?.abort();
+      for(const name of weatherClips)buffers.delete(name);
+    }
+  }
   function start() {
     if(disabled) return;
     try {
       if(!context) {
         context=new AudioContext();
         output=context.createGain();
-        if(context.decodeAudioData) for(const name of weatherClips) {
-          fetch(weatherURL(name),{signal:loading.signal}).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
-            .then(buffer=>{if(!loading.signal.aborted) buffers.set(name,buffer);}).catch(()=>{});
-        }
+        if(weatherEnabled)loadWeather();
         effectsBus=context.createGain();effectsBus.connect(output);
         shotBus=context.createGain();shotBus.connect(effectsBus);
         voiceBus=context.createGain();voiceBus.connect(output);
@@ -769,6 +785,40 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       paused.clear();
     } catch {
       disabled=true;
+    }
+  }
+  // Generate PCM during asset loading. The range may still be waiting for
+  // a user gesture, so this must work without creating an AudioContext.
+  const sampleKey=(name,id)=>isShot(name)&&id?name+'-'+id:name;
+  async function prepare(extra=[],weapons=[],heroes=[]) {
+    weather(heroes.includes('Bruma'));
+    const names=new Set(['step','jump','land','tap','confirm','ricochet','cut','swing',...extra]);
+    if(heroes.includes('Bastion'))names.add('alloyBreak');
+    if(heroes.some(h=>['Bastion','Dune','Amore','Bruma'].includes(h))){
+      names.add('smokeDrop');names.add('smokeWarning');
+    }
+    for(const contacts of Object.values(cues)) for(const [,name] of contacts)
+      if(!isShot(name)) names.add(name);
+    const queue=Array.from(names,name=>[name]);
+    for(const id of new Set(weapons)) {
+      const {slot}=guns[id];
+      const name=slot===1?'rifle':'pistol';
+      queue.push([noiseKind(name,id)==='suppressed'?'suppressed':name,id]);
+    }
+    // Called at a load boundary, after the outgoing sounds have stopped.
+    const keep=new Set(queue.map(([name,id])=>sampleKey(name,id)));
+    for(const cache of [buffers,prepared])for(const key of cache.keys())
+      if(!keep.has(key)&&!weatherClips.includes(key))cache.delete(key);
+    let start=performance.now();
+    for(const [name,id] of queue) {
+      if(loading.signal.aborted || disabled) return;
+      const key=sampleKey(name,id);
+      if(!buffers.has(key) && !prepared.has(key))
+        prepared.set(key,synthesize(name,44100,id));
+      if(performance.now()-start>5) {
+        await new Promise(resolve=>setTimeout(resolve,0));
+        start=performance.now();
+      }
     }
   }
   function play(name,slot,source=null,weaponId) {
@@ -802,10 +852,11 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
       volume.setTargetAtTime(1,now+.26,.045);
     }
     const shot=isShot(name),bus=shot?shotBus:effectsBus;
-    const key=shot && weaponId ? name+'-'+weaponId : name;
+    const key=sampleKey(name,weaponId);
     if(!buffers.has(key)) {
       if(weatherClips.includes(name)) return;
-      const samples=synthesize(name,44100,weaponId);
+      const samples=prepared.get(key)??synthesize(name,44100,weaponId);
+      prepared.delete(key);
       const buffer=context.createBuffer(1,samples.length,44100);
       buffer.copyToChannel(samples,0);
       buffers.set(key,buffer);
@@ -883,13 +934,13 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
   // Release gameplay audio before starting the result announcer. The output
   // bus and volume control stay available through the scoreboard.
   function endMatch() {
-    stopScore();loading.abort();
+    stopScore();loading.abort();weatherRequest?.abort();
     for(const node of playing.keys()) node.stop();
     wind?.node.stop();
     wind=null;
     playing.clear();
     staticSounds.clear();
-    buffers.clear();
+    buffers.clear();prepared.clear();
     voices?.dispose();
     for(const {voice,source,analyser} of announcements.values()) {
       voice.pause();
@@ -910,6 +961,6 @@ export function createWeaponAudio(menu,camera,worldSound,listener,isolated=()=>f
     disabled=true;
     if(context && context.state!=='closed') context.close().catch(()=>{});
   }
-  return {start,pause,mix,prepareScore,scoreAt:t=>score?.sync(t),stopScore,play,bind,announce,preloadAnnouncement,hearing,resetRound,endMatch,dispose,silence:p=>voices?.silence(p),
+  return {start,pause,mix,prepare,weather,prepareScore,scoreAt:t=>score?.sync(t),stopScore,play,bind,announce,preloadAnnouncement,hearing,resetRound,endMatch,dispose,silence:p=>voices?.silence(p),
     get calls(){return master?voices?.active:null;}};
 }

@@ -1,3 +1,4 @@
+import {releaseRoots} from '../core/match-cleanup.js';
 import {goldsmithLibrary} from './goldsmith.js';
 import {loadHive} from './hive.js';
 import {readCareer} from '../core/career-account.js';
@@ -28,7 +29,7 @@ export function rollBotLoadouts(count,catalog=matchSkins,random=Math.random) {
   return sets;
 }
 
-export async function prepareMatchSkins(loader,stock,player,bots,random=Math.random) {
+export async function prepareMatchSkins(loader,stock,player,bots,random=Math.random,{weapons,botWeapons}={}) {
   const sets=rollBotLoadouts(bots.length,matchSkins,random);
   bots.forEach((bot,i)=>{bot.skinLoadout=sets[i];});
   player.skinLoadout={};
@@ -39,15 +40,41 @@ export async function prepareMatchSkins(loader,stock,player,bots,random=Math.ran
       if(skin)player.skinLoadout[weapon]=skin.id;
     }
   } catch {} // Storage may be disabled. Bots still have their own loadouts.
-  const used=new Set([...sets,player.skinLoadout].flatMap(set=>Object.values(set)));
   const variants=new Map();
-  await Promise.all([...matchSkins,...outbreakPreviews].filter(item=>used.has(item.id)).map(async item=>{
-    try {
-      const parts=item.load?await item.load(loader,stock):{
-        skins:{[item.weapon]:await loadHive(loader,item)},getObjectByName:name=>stock.getObjectByName(name)
-      };
-      if(parts!==stock) variants.set(item.id,parts);
-    } catch {} // A missing cosmetic must not prevent the match from starting.
-  }));
-  return {stock,variants};
+  const used=[...matchSkins,...outbreakPreviews].filter(({id,weapon})=>
+    player.skinLoadout[weapon]===id || sets.some(set=>set[weapon]===id));
+  let current;
+  // Roll once per match. TDM only needs the guns in the current phase
+  // and the melee weapon that carries over between phases.
+  async function load(ids,botIds){
+    current=ids;botWeapons=botIds;
+    await Promise.all(used.filter(({weapon,id})=>!variants.has(id)&&allowed(weapon,id)).map(async item=>{
+      try {
+        const parts=item.load?await item.load(loader,stock):{
+          skins:{[item.weapon]:await loadHive(loader,item)},getObjectByName:name=>stock.getObjectByName(name)
+        };
+        if(parts!==stock && allowed(item.weapon,item.id))variants.set(item.id,parts);
+      } catch {} // A missing cosmetic must not prevent the match from starting.
+    }));
+  }
+  function allowed(weapon,id){
+    if(weapon==='dagger')return true;
+    if(current&&!current.includes(weapon))return false;
+    return !botWeapons||botWeapons.includes(weapon)||player.skinLoadout[weapon]===id;
+  }
+  function trim(detach){
+    const removed=[],retained=[stock];
+    for(const {id,weapon} of used){
+      const model=variants.get(id)?.skins[weapon];
+      if(!model)continue;
+      if(allowed(weapon,id))retained.push(model);
+      else {removed.push(model);variants.delete(id);}
+    }
+    if(removed.length){
+      detach?.();
+      releaseRoots(removed,retained);
+    }
+  }
+  await load(weapons,botWeapons);
+  return {stock,variants,load,trim};
 }

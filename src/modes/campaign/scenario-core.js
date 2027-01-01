@@ -1,7 +1,7 @@
 import {nestView} from './hivemind-view.js';
 import * as T from 'three';
 import {paint,scenery} from './scenario-scenery.js';
-import {pad} from './scenario-greenhouse.js';
+import {pad} from './uv-pad.js';
 import {uv} from './scenario-stages.js';
 
 const tau=Math.PI*2;

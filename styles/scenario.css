@@ -440,8 +440,8 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 }
 @media(prefers-reduced-motion:reduce){.campaignArt:before,.levelCard,.levelArt img{transition:none}}
 
-#cardDraft main{width:min(94vw,111vh,870px);padding:3vh 0;text-align:center}
-#cardDraft h1{font-size:clamp(24px,5vh,48px);margin:.3em 0 .5em}
+#phaseLoad main,#cardDraft main{width:min(94vw,111vh,870px);padding:3vh 0;text-align:center}
+#phaseLoad h1,#cardDraft h1{font-size:clamp(24px,5vh,48px);margin:.3em 0 .5em}
 #cardChoices{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vh,35px);margin:0 auto 2vh}
 #cardChoices button{display:block;transition:transform .18s;padding:0}
 #cardChoices button:hover,#cardChoices button:focus-visible{transform:translateY(-.45vh);filter:brightness(1.18)}

@@ -1,3 +1,7 @@
+import {detachInactiveArms} from '../../agents/arm-retarget.js';
+import {releaseRoots} from '../../core/match-cleanup.js';
+import {frameSteps} from '../../core/frame-steps.js';
+import {prepareGraphics} from '../../core/prepare-graphics.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';
@@ -229,7 +233,8 @@ function frame(now) {
   const dt=state==='play'?Math.min(.5,Math.max(0,(now-previous)/1000)):0;
   previous=now;
   if(!dt && state!=='ready') return;
-  for(let left=dt;left>1e-8;left-=1/60) tick(Math.min(left,1/60));
+  const steps=frameSteps(dt);
+  for(let i=0;i<steps;i++) tick(dt/steps);
   for(const p of dummies) for(const mesh of p.group.children)
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
@@ -278,9 +283,16 @@ async function choose(hero) {
   try {
     const [arms,driver,body]=await Promise.all([asset(armModel(hero)),
       ...((hero==='Suture'||hasRemoteView(hero))?[asset('WeaponDriver'),asset(hero)]:[])]);
-    if(hero==='Suture') echoAssets=[driver,body];
+    const previousArms=armModel(player.hero);
+    echoAssets=hero==='Suture'?[driver,body]:null;
+    await audio.prepare([],Object.values(player.guns).map(g=>g.id),[hero]);
     operator.equip(hero,driver,body);
     reset(hero,arms);
+    if(previousArms!==armModel(hero)&&models.has(previousArms)){
+      const previous=await models.get(previousArms);
+      models.delete(previousArms);
+      releaseRoots([previous.scene,...detachInactiveArms(hands)],[hands]);
+    }
     resume();
   } catch(err) {
     console.error(err);state='picker';
@@ -398,6 +410,7 @@ try {
   resize();window.addEventListener('resize',resize);
   world.background=new T.Color(0x97cbe4);world.fog=new T.Fog(0xc0deea,27,78);
   light(world,true);light(view);
+  const sounds=audio.prepare([],['ak','usp'],['Scout']);
   const [grip,arsenal,arms,driver,body]=await Promise.all(['Hands','Arsenal',armModel('Scout'),'WeaponDriver','Scout'].map(asset));
   operator.equip('Scout',driver,body);
   await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
@@ -428,6 +441,7 @@ try {
     sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,null,grip.animations,null);
   reset('Scout',arms);world.updateMatrixWorld(true);
+  await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smoke)]);
   button.disabled=false;button.textContent='Bắt đầu tập';
   requestAnimationFrame(frame);
 } catch(err) {

@@ -1,3 +1,4 @@
+import {trimEnemies} from './phase-assets.js';
 import {cardEffects} from './scenario-card-effects.js';
 import {infectedEffects} from './infected-effects.js';
 import {infectedMotion} from './infected-motion.js';
@@ -19,7 +20,17 @@ import {distance} from '../../maps/arena.js';
 function enemy(asset,legacy,type,game){
   const root=cloneRig(asset.scene);
   if(legacy)root.traverse(adaptSkinning);
-  const nodes={};root.traverse(o=>{if(o.isBone)nodes[o.name]=o;});
+  const nodes={};
+  root.traverse(o=>{
+    if(o.isBone)nodes[o.name]=o;
+    if(o.isSkinnedMesh){
+      // Outbreak bodies are rooted at the feet. Leave room for the full
+      // attack and fall, including bosses. Keep posing bones for hits even
+      // when the skinned surface is outside the camera frustum.
+      o.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),types[type].boss?6:3.5);
+      o.frustumCulled=true;
+    }
+  });
   const skin=type==='hive'?hiveSkin(root,nodes):types[type].cloak?hunterSkin(root,type==='alpha'):null;
   return {root,nodes,skin,...infectedMotion(root,nodes,asset,type,game)};
 }
@@ -78,6 +89,25 @@ export function actors(scene,game,assets,library,audio,legacy){
     p.pose=holdDevice(model.scene);p.grenadeModel=demolitionModel();
     bindArsenal(p,library,model.scene);audio.bind(p.motion,p);
   }
+  function makeEnemy(type){
+    return enemy(assets[types[type].model||type],legacy,type,game);
+  }
+  let compiled=false;
+  async function prepare(compile){
+    // Include each enemy material in both passes, without spawning a unit.
+    const previews=new T.Group();
+    previews.visible=false;
+    for(const type of game.wavePlan.threats){
+      if(!idle.has(type))idle.set(type,[]);
+      const pool=idle.get(type);
+      if(!pool.length){pool.push(makeEnemy(type));compiled=false;}
+      previews.add(pool[0].root);
+    }
+    if(compiled){previews.clear();return;}
+    scene.add(previews);
+    try {await compile();compiled=true;}
+    finally {previews.removeFromParent();previews.clear();}
+  }
   function release(z){
     const entry=live.get(z);if(!entry)return;
     entry.root.removeFromParent();live.delete(z);
@@ -88,15 +118,10 @@ export function actors(scene,game,assets,library,audio,legacy){
     cards.receive(kind,p,zone);
     if(kind==='spawn'){
       if(!idle.has(p.type))idle.set(p.type,[]);
-      const actor=idle.get(p.type).pop()||enemy(assets[types[p.type].model||p.type],legacy,p.type,game);
+      const actor=idle.get(p.type).pop()||makeEnemy(p.type);
       actor.reset(p);live.set(p,actor);scene.add(actor.root);
     }else if(kind==='travel'){
       bounds=walls();
-      // The next map has a different pool of enemies.
-      for(const [id,pool] of idle)if(!game.stage.enemies.includes(id)){
-        for(const actor of pool)actor.root.traverse(o=>o.skeleton?.dispose());
-        idle.delete(id);
-      }
     }else if(kind==='remove')release(p);
     else if(kind==='end'){
       for(const z of live.keys())release(z);
@@ -184,5 +209,5 @@ export function actors(scene,game,assets,library,audio,legacy){
     else if(!knife)waterShot?.(ray,reach,game.time);
     return hit;
   }
-  return {receive,update,trace};
+  return {receive,update,trace,prepare,trim:keep=>trimEnemies(assets,idle,keep)};
 }

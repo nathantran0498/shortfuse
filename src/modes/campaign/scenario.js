@@ -1,3 +1,6 @@
+import {frameSteps} from '../../core/frame-steps.js';
+import {cardSounds} from './scenario-card-effects.js';
+import {prepareGraphics} from '../../core/prepare-graphics.js';
 import {monitorRun} from '../../cloud/checkpoints.js';
 import {mountGifts} from './gift-account.js';
 import {uid,readCache} from '../../cloud/storage.js';
@@ -16,7 +19,7 @@ import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
 import {approachSpeed} from './station-boarding.js';
 import {moveAgent,footsteps,jump,advanceJump} from '../../core/movement.js';
-import {pistolScale} from './scenario-kit.js';
+import {pistolScale,squadPrimary} from './scenario-kit.js';
 import {currentGun,damageAt} from '../../weapons/loadout.js';
 import {fireGun,advanceWeapon,reload} from '../../weapons/inventory.js';
 import {Recoil} from '../../weapons/recoil.js';
@@ -37,7 +40,7 @@ import {outbreakURL} from './scenario-route.js';
 import {scenarioDescription} from './scenario-skills.js';
 import {keys as skillKeys,agents} from '../../agents/agents.js';
 import {casting,remoteView} from '../../agents/casting.js';
-import {remoteOperator} from '../../agents/remote-operator.js';
+import {hasRemoteView,remoteOperator} from '../../agents/remote-operator.js';
 import {skillView} from '../../effects/skill-view.js';
 import {createSmokePass} from '../../effects/smoke.js';
 import {concussionPass} from '../../core/vision.js';
@@ -52,14 +55,8 @@ import {updateGloves} from '../../agents/myth/myth-motion.js';
 import {duration} from '../../effects/status-effects.js';
 import {createScout} from '../../agents/scout.js';
 import {dress} from '../../agents/uniforms.js';
-import {yard} from './scenario-yard.js';
-import {station} from './scenario-station.js';
-import {departure} from './station-film.js';
-import {victory} from './hivemind-film.js';
-import {descent} from './greenhouse-film.js';
-import {dockDeparture} from './dock-film.js';
-import {core} from './scenario-core.js';
-import {greenhouse} from './scenario-greenhouse.js';
+import {releaseRoots} from '../../core/match-cleanup.js';
+import {phaseAssets,loadMap,loadFilm} from './phase-assets.js';
 import {actors} from './scenario-actors.js';
 import {spectatorHands} from './scenario-spectator.js';
 import {demolitionModel} from './scenario-grenade.js';
@@ -83,32 +80,48 @@ function resize(){
   camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();
 }
 const assets={},loader=new GLTFLoader();
-let scenery;
+let scenery,makeFilm,filmBody;
 function setStage(stage,difficulty){
   document.body.dataset.map=stage.name;
   document.body.dataset.stage=stage.id;
   document.title='Shortfuse · OUTBREAK · '+stage.name+' · '+difficulty.name;
 }
-function buildMap(){
-  if(scenery){
-    // Only map-owned geometry is released. Weapons, rigs and effects stay bound.
-    scenery.removeFromParent();
-    const resources=new Set();
-    scenery.traverse(o=>{
-      if(o.isInstancedMesh)resources.add(o);
-      if(o.geometry&&!o.isSprite)resources.add(o.geometry);
-      if(o.material){resources.add(o.material);for(const map of Object.values(o.material))if(map?.isTexture)resources.add(map);}
-    });
-    for(const resource of resources)resource.dispose();
+function releaseMap(){
+  if(filmBody&&assets[hero]){
+    releaseRoots([assets[hero].scene]);
+    delete assets[hero];
   }
-  scenery=new T.Group();world.add(scenery);
-  animateMap=[yard,station,greenhouse,core][game.stage.id-1](scenery,game.stage);
+  if(!scenery)return;
+  scenery.removeFromParent();
+  releaseRoots([scenery]);
+  renderer.renderLists.dispose();
+  scenery=animateMap=world.background=world.fog=null;
+}
+function buildMap(create){
+  const next=new T.Group();
+  try {animateMap=create(next,game.stage);}
+  catch(error){releaseRoots([next]);throw error;}
+  scenery=next;world.add(scenery);
   world.background=scenery.background;world.fog=scenery.fog;
+}
+function squadGuns(){
+  return ['usp',...game.bots.map(p=>squadPrimary(game.stage,game.wave,p.slot))];
+}
+function prepareSounds(phase){
+  return audio.prepare(['countdownLast','deploy','boom',...phase.sounds,...cardSounds(game.party)],
+    [...squadGuns(),...Object.values(me.guns).filter(Boolean).map(g=>g.id)],game.party.map(p=>p.hero));
+}
+async function phaseModules(phase){
+  const i=game.stage.id-1;
+  const [create,exit]=await Promise.all([scenery?null:loadMap[i](),phase.final?loadFilm[i]():null]);
+  makeFilm=exit;
+  return create;
 }
 async function loadEnemy(id){
   const a=await loader.loadAsync('./assets/models/outbreak/'+id+'.glb');
   a.userData.speed=a.parser.json.animations.find(c=>c.name==='Run').extras.speedMps;
-  assets[id]=a;
+  // Keep authored attack timing without retaining the parser and GLB cache.
+  assets[id]={scene:a.scene,animations:a.animations,userData:a.userData,animationMeta:a.parser.json.animations};
 }
 export async function deploy({entry,difficulty,requested,singleStage=false,checkpoint=null}){
   const size=4;
@@ -161,18 +174,23 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.autoClear=false;
     resize();window.addEventListener('resize',resize);
-    const list=['Hands','Arsenal','WeaponDriver',armModel(hero),...game.bots.map(p=>p.hero),...entry.models];
-    list.push(hero);
+    const waiting=game.phase==='lost'||game.phase==='won';
+    const phase=waiting?{models:[]}:phaseAssets(game.stage,game.wave);
+    // A local body is only visible on a device, as an echo or in the departure film.
+    filmBody=!hasRemoteView(hero)&&hero!=='Suture'&&!game.bots.some(p=>p.hero===hero);
+    const list=[...new Set(['Hands','Arsenal','WeaponDriver',armModel(hero),...game.bots.map(p=>p.hero),...phase.models])];
+    if((!filmBody||phase.final)&&!list.includes(hero))list.push(hero);
     let loaded=0;draft.progress(3,'Đang tập hợp tổ đội…');
-    await Promise.all(list.map(async id=>{
+    const [create]=await Promise.all([waiting?null:phaseModules(phase),waiting?null:prepareSounds(phase),...list.map(async id=>{
       if(types[id])await loadEnemy(id);
       else assets[id]=await loadModel(loader,renderer,id);
       draft.progress(3+Math.floor(++loaded/list.length*84),'Đang tải trang bị và nhân vật · '+loaded+' / '+list.length);
-    }));
-    buildMap();
+    })]);
+    if(create)buildMap(create);
     const moon=new T.DirectionalLight(0xbcd9ff,1.65);moon.position.set(-3,4,1);
     view.add(new T.HemisphereLight(0xbfe0ff,0x886857,1.22),moon);
-    library=await prepareMatchSkins(loader,assets.Arsenal.scene,me,game.bots,runRandom(game.runId,'skins'));
+    library=await prepareMatchSkins(loader,assets.Arsenal.scene,me,game.bots,runRandom(game.runId,'skins'),
+      {botWeapons:waiting?[]:squadGuns()});
     observer=spectatorHands(assets.Hands,library,h=>loadModel(loader,renderer,armModel(h)));
     view.add(observer.hands);
     hands=assets.Hands.scene;view.add(hands);me.motion=createHandMotion(assets.Hands);
@@ -204,6 +222,7 @@ export async function deploy({entry,difficulty,requested,singleStage=false,check
     hud=display(game,camera);
     shop=supplyShop(game,()=>{if(state==='shop')game.start();},audio);
     draft.progress(96,entry.name+' · Vượt 4 đợt và hạ '+types[entry.boss].name+'.');
+    if(!waiting)await prepareStage();
     await draft.finish();draft.close();
     if(checkpoint)watchCampaign();
     if(game.phase==='lost')showDefeat();
@@ -301,35 +320,80 @@ function showCards(){
     b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
     b.onclick=()=>{
       if(!opening)return travel(i);
-      if(state==='cards'&&game.pickOpeningCard(i)){savePoint();watchCampaign();openShop();}
+      if(state==='cards'&&game.pickOpeningCard(i)){
+        savePoint();watchCampaign();
+        // The opening draw determines the squad's first card effects.
+        state='loading';
+        prepareSounds(phaseAssets(game.stage,game.wave)).then(openShop);
+      }
     };
     return b;
   }));
   state='cards';$('over').hidden=true;$('cardDraft').hidden=false;
 }
-async function travel(index){
-  if(state!=='cards'||!game.destination)return;
-  const stage=game.destination;
-  state='travel';
-  $('cardHeading').textContent='Đang tải '+stage.name+'…';
-  try{
-    await Promise.all(stage.models.filter(id=>!assets[id]).map(loadEnemy));
-  }catch(err){
-    console.error(err);state='cards';$('cardHeading').textContent='Chọn lại để tải '+stage.name;return;
-  }
-  if(!game.nextStage(index))return;
+function travel(index){
+  if(state!=='cards'||!game.destination||!game.nextStage(index))return;
   enterStage();
 }
+function prepareStage(){
+  return cast.prepare(()=>prepareGraphics(renderer,world,camera,view,viewCamera,smoke));
+}
 function enterStage(){
-  const stage=game.stage;
-  setStage(stage,game.difficulty);buildMap();
+  setStage(game.stage,game.difficulty);
   skills=game.skills;
-  visual.changeArena(stage.layout,game.arena);
+  visual.changeArena(game.layout,game.arena);
   caster.changeArena(game.arena,skills);
   cast.receive('travel');
   savePoint();
+  loadPhase();
+}
+async function loadPhase(){
+  state='loading';
+  const {stage,wave}=game,phase=phaseAssets(stage,wave);
+  $('cardDraft').hidden=true;
+  $('cardChoices').replaceChildren();
+  const missing=[...phase.models].filter(id=>!assets[id]);
+  if(phase.final&&filmBody&&!assets[hero])missing.push(hero);
+  // Some consecutive waves use exactly the same models.
+  $('phaseLoad').hidden=!!scenery&&!phase.final&&!missing.length;
+  $('phaseRoute').textContent=stage.name+' · Đợt '+(wave+1)+' / '+stage.waves.length;
+  $('phaseName').textContent=game.wavePlan.name;
+  $('phaseRetry').hidden=true;
+  $('phaseRetry').disabled=true;
+  $('phaseStatus').textContent='Đang chuẩn bị…';
+  // Let the browser paint the transition before switching the scene.
+  if(!$('phaseLoad').hidden)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  cast.trim(phase);
+  let ready=0;
+  try{
+    const results=await Promise.allSettled([phaseModules(phase),prepareSounds(phase),
+      library.load(undefined,squadGuns()),...missing.map(async id=>{
+      if(id===hero)assets[id]=await loadModel(loader,renderer,id);
+      else await loadEnemy(id);
+      $('phaseStatus').textContent='Đang tải nhân vật · '+(++ready)+' / '+missing.length;
+    })]);
+    const failure=results.find(task=>task.status==='rejected');
+    if(failure)throw failure.reason;
+    library.trim(()=>{
+      for(const bot of game.bots)bot.motion.clearFirearms();
+      observer.clearFirearms();
+    });
+    const create=results[0].value;
+    $('phaseStatus').textContent='Đang chuẩn bị hình ảnh…';
+    if(create)buildMap(create);
+    await prepareStage();
+  }catch(error){
+    console.error(error);
+    $('phaseLoad').hidden=false;
+    $('phaseStatus').textContent='Không tải được đợt này. Tiến trình vẫn được giữ.';
+    $('phaseRetry').disabled=false;
+    $('phaseRetry').hidden=false;
+    return;
+  }
+  $('phaseLoad').hidden=true;
   openShop();
 }
+$('phaseRetry').onclick=loadPhase;
 function hideBoard(){
   keys.delete('Tab');hud?.scoreboard(false);
   if($('hud').classList.contains('shopping')){
@@ -407,10 +471,8 @@ function respond(kind,p,q,amount,zone){
         pressed=drag=false;keys.clear();voices.reset();audio.resetRound();audio.hearing(0,0,false,0);
         const legacy=!renderer.capabilities.isWebGL2;
         const survivors=game.party.filter(p=>p.hp);
-        if(game.wavePlan.final)film=victory(assets,library,survivors,legacy);
-        else if(game.garden)film=descent(assets,library,survivors,legacy);
-        else if(game.dock)film=dockDeparture(assets,library,survivors,legacy);
-        else film=departure(assets,library,[...game.station.boarding.passengers.values()].filter(({p})=>p.hp),legacy);
+        const passengers=game.station?[...game.station.boarding.passengers.values()].filter(({p})=>p.hp):survivors;
+        film=makeFilm(assets,library,passengers,legacy);
         const next=stages[game.stage.id];
         $('departure').toggleAttribute('data-final',!next);
         $('departure').setAttribute('aria-label',next?'Rời '+game.stage.name:'Hoàn thành OUTBREAK');
@@ -433,7 +495,10 @@ function respond(kind,p,q,amount,zone){
       caster.cancel();visual.clear();ordnance.clear();
       state=game.phase;
       release();$('hud').hidden=true;voices.reset();audio.resetRound();
-      if(state==='shop')openShop();
+      if(state!=='shop'){
+        cast.trim();releaseMap();makeFilm=null;
+      }
+      if(state==='shop')loadPhase();
       else if(state==='won'&&game.extractionTime&&game.destination)showCards();
       else if(state==='lost'){
         savePoint();
@@ -672,10 +737,8 @@ function frame(){
     if(film)project(dt);
     return;
   }
-  for(let left=dt;left>1e-7&&state==='play'&&!film;left-=1/60){
-    const step=Math.min(left,1/60);
-    tick(step,left===dt?elapsed:0);
-  }
+  const steps=frameSteps(dt);
+  for(let i=0;i<steps&&state==='play'&&!film;i++)tick(dt/steps,i===0?elapsed:0);
   if(state!=='play')return;
   if(film){project(0);return;}
   if(game.intermission){

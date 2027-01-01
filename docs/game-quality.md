@@ -1,0 +1,36 @@
+# Quy chuẩn chất lượng game Shortfuse
+
+## Nạp tài nguyên theo trận, stage và phase
+
+Áp dụng cho mọi chế độ, kể cả nội dung bổ sung sau này. Trước khi thêm model, texture, skin, VFX, SFX hoặc phim chuyển cảnh, xác định lúc tài nguyên được dùng lần đầu, lúc có thể giải phóng và những đối tượng còn tham chiếu đến nó.
+
+| Phạm vi | Nạp khi nào | Giữ đến khi nào |
+| --- | --- | --- |
+| Trận đấu | Khi đã biết chế độ, bản đồ và đội hình | Đến hết trận với rig dùng chung, vũ khí khả dụng và tài nguyên của các đặc vụ tham gia |
+| Stage | Khi vào bản đồ tương ứng | Giữ cảnh nền, địa hình và vật thể xuyên suốt các phase của bản đồ. Giải phóng khi rời stage |
+| Phase hoặc đợt | Trước lúc bắt đầu đợt, dựa trên đội hình địch, vũ khí, thẻ và nhiệm vụ | Giữ phần đợt tiếp theo còn dùng. Thu hồi phần còn lại trước khi vào giao tranh |
+| Theo tình huống | Khi phát sinh nhu cầu, như lần đầu theo dõi một đồng đội | Giữ trong phạm vi cần dùng lại. Hủy yêu cầu đã hết hiệu lực hoặc bỏ qua kết quả trả về muộn |
+
+### Cách chuyển đợt
+
+1. Kết thúc mô phỏng của đợt cũ, lưu tiến trình và dừng các hiệu ứng, âm thanh còn chạy. Giữ nguyên kết quả chọn thẻ, điểm, trang bị và tiền.
+2. Lập danh sách tài nguyên từ luật chơi thực tế. Tính cả quân tiếp viện, model dùng chung, góc nhìn khi chết và nhân vật trong phim cuối màn.
+3. Tháo đối tượng cũ khỏi cảnh và các bộ nhớ đệm. Thu hồi geometry, skeleton, material, texture và ảnh giải mã khi không còn đối tượng nào khác sử dụng. Chỉ đóng WebGL context lúc kết thúc cả trận.
+4. Tải phần còn thiếu. Tận dụng thời gian chọn đội, cửa hàng hoặc nghỉ giữa đợt. Nếu cần chờ, hiển thị tên màn, đợt và trạng thái tải. Cho phép thử lại khi lỗi, tránh cộng thưởng hoặc chọn thẻ lần nữa.
+5. Chuẩn bị shader và âm thanh có thể kích hoạt ngay trong đợt. Kiểm tra cả đường vẽ trực tiếp và đường vẽ qua khói. Khôi phục trạng thái renderer trước khi trả quyền điều khiển. Bắt đầu tính thời gian chơi khi dữ liệu bắt buộc đã sẵn sàng.
+
+### Các điểm áp dụng
+
+- **OUTBREAK** dùng [danh sách tài nguyên theo đợt](../src/modes/campaign/phase-assets.js) và [luồng chuyển màn](../src/modes/campaign/scenario.js). Ở DOCK 07, đợt 1 và 2 chỉ dùng Walker và Runner. Spitter xuất hiện từ đợt 3 và Brute từ đợt 4. GREENHOUSE cần model Hive trong phim cuối màn. Alpha dùng chung model với Stalker. Đợt cuối HIVEMIND phải tính cả quân do boss gọi.
+- **TDM** giữ kết quả chọn skin của cả trận. Trong khoảng nghỉ, nạp skin và âm thanh cho nhóm súng tiếp theo. Giữ dao xuyên suốt các phase. Xem [thư viện skin](../src/weapons/match-skins.js).
+- **Đặt Bom và Xếp hạng** lấy bản đồ và đội hình đã chốt. Tính cả trang bị có thể mua, súng nhặt từ người khác và tay đồng đội cần khi theo dõi. Chế độ tập một mình chỉ cần tay người chơi.
+- **Phòng tập** nạp tay theo đặc vụ đang chọn, tháo tay cũ khi đổi người. Chỉ tải âm thanh thời tiết khi đội hình hoặc người tập có Bruma.
+
+## Kiểm tra trước khi phát hành
+
+Chạy `npm run test:quality` để kiểm tra nhanh. Các bài này cũng nằm trong `npm test` của quy trình phát hành. Chạy `npm run build` để xác nhận các module nạp theo nhu cầu được đóng gói.
+
+- Thử vào trận với cache trống, chơi lại, khôi phục checkpoint và chuyển qua các đợt liên tiếp. Trong Network, đối chiếu model, phim và âm thanh được yêu cầu với danh sách của từng đợt.
+- Chặn tạm một file bắt buộc giữa hai đợt, thử lại rồi kiểm tra đội hình, thẻ, tiền và tiến trình. Thử cả khi chơi lại stage sau khi thua.
+- Đo thời gian khung hình ở lần đầu gặp quái, bắn súng, tung khói, dựng tường và kích hoạt nhiều thẻ. So sánh cùng bản đồ, đội hình, độ phân giải, thiết bị và kịch bản. Theo dõi các khung chậm nhất và số shader tạo trong trận bên cạnh FPS trung bình.
+- Theo dõi số geometry, texture và bộ nhớ sau nhiều vòng chuyển màn. Kiểm tra tài nguyên riêng được giải phóng, tài nguyên chung vẫn hiển thị đúng. Phân biệt dung lượng tải xuống, bộ nhớ sau giải mã và cache HTTP của trình duyệt.

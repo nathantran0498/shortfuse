@@ -129,6 +129,10 @@ Kết thúc trận, màn hình kết quả chuyển sang MVP đội bạn sau 3,
 - MVP là người đứng đầu đội theo ACS. Khi bằng điểm, ưu tiên số mạng hạ gục cao hơn, rồi số hỗ trợ cao hơn, rồi số lần chết ít hơn.
 - HS% là số viên trúng đầu chia cho số viên trúng người địch. Không tính đạn trượt, dao hoặc kỹ năng. Di chuột lên ô HS% để xem hai số này. Dấu gạch ngang nghĩa là chưa có viên nào trúng địch.
 
+## Chất lượng game
+
+Mọi chế độ áp dụng [quy chuẩn nạp tài nguyên theo trận, stage và phase](docs/game-quality.md). Chỉ nạp dữ liệu cần dùng, chuẩn bị hiệu ứng trước giao tranh và thu hồi tài nguyên khi chuyển đợt. Chạy `npm run test:quality` khi thêm bản đồ, đặc vụ, quái, skin hoặc hiệu ứng mới.
+
 ## Cấu trúc và phát hành
 
 - `src/core` quản lý tài nguyên, điều khiển và dữ liệu người chơi. `src/modes` chứa logic đối kháng, trường tập và chiến dịch.

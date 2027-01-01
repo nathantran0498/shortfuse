@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,Texture} from '../vendor/three.module.min.js';
+import {frameSteps} from '../src/core/frame-steps.js';
+import {prepareGraphics} from '../src/core/prepare-graphics.js';
+import {createSmokePass} from '../src/effects/smoke.js';
+import {createArena,distance} from '../src/maps/arena.js';
+import {phaseAssets,trimEnemies} from '../src/modes/campaign/phase-assets.js';
+import {stages,codes,types,wavePlan,difficulties} from '../src/modes/campaign/scenario-stages.js';
+import {cardSounds} from '../src/modes/campaign/scenario-card-effects.js';
+
+test('Display timestamp rounding does not cause extra simulation steps',()=>{
+  assert.equal(frameSteps(0),0);
+  for(const hz of [30,60]){
+    const times=Array.from({length:hz+1},(_,i)=>Math.round(10000*i/hz)/10000);
+    for(let i=1;i<=hz;i++)assert.equal(frameSteps(times[i]-times[i-1],hz),1);
+    for(const dt of [.001,.012,.025,.034,.051,.099,.2,.5]){
+      const count=frameSteps(dt,hz);
+      assert(dt/count<=1/hz+.0005);
+      assert(Math.abs(count*(dt/count)-dt)<1e-9);
+    }
+  }
+});
+
+test('Graphics preparation restores the viewport and smoke target, including failed draws',async()=>{
+  const world={},view={},rect=new Vector4(2,4,800,450),saved=rect.clone();
+  let target=null,enabled=false,fail=false;
+  const compiled=[],draws=[];
+  const renderer={
+    capabilities:{isWebGL2:true},
+    getRenderTarget:()=>target,setRenderTarget:t=>target=t,
+    getDrawingBufferSize:v=>v.set(800,450),
+    getScissor:v=>v.copy(rect),getScissorTest:()=>enabled,setScissorTest:b=>enabled=b,
+    setScissor:(...v)=>v.length===1?rect.copy(v[0]):rect.set(...v),
+    compileAsync:async scene=>compiled.push([scene,target]),
+    render(scene){
+      if(fail&&scene===view)throw Error('test draw');
+      if(target)assert(target.scissorTest);
+      else assert(enabled&&rect.z===1&&rect.w===1);
+      draws.push([scene,target]);
+    }
+  };
+  const pass=createSmokePass(renderer);
+  await prepareGraphics(renderer,world,{},view,{},pass);
+  assert.equal(compiled.filter(([s])=>s===world).length,2);
+  assert(compiled.some(([s,t])=>s===world&&t?.depthTexture));
+  assert.equal(draws.length,3);
+  assert(!draws[0][1].scissorTest);
+  fail=true;
+  await assert.rejects(prepareGraphics(renderer,world,{},view,{},null),/test draw/);
+  assert.equal(target,null);assert(!enabled);assert.deepEqual(rect,saved);
+});
+
+test('Reused corners give the same clear detours as fresh maps for each set of known walls',()=>{
+  const layout={bounds:[15,15],walls:[[0,0,3,3,2],[-4,6,2,3,2]],spawns:[]};
+  const panels=[[0,3,7,.3,2,'fortification',0,.45],[4,-4,6,.3,2,'fortification',0,-.8]];
+  const map=createArena(layout);
+  function route(arena,p,goal){
+    let length=0;
+    for(let i=0;i<20;i++){
+      const q=arena.next(p,goal);
+      assert(q&&arena.open(p,q,.33));
+      length+=distance(p,q);
+      if(q===goal)return length;
+      p=q;
+    }
+    assert.fail('Did not reach the goal');
+  }
+  const pairs=[[-9,0,9,0],[0,10,0,-9],[-10,-6,9,7],[8,9,-8,-7]];
+  const baseline=pairs.map(([x,z,a,b])=>route(map,{x,z},{x:a,z:b}));
+  map.setWalls(panels);
+  for(const known of [[0,1],[0],[1],[]]){
+    const active=map.knownMap(known);
+    const fresh=createArena({...layout,walls:layout.walls.concat(known.map(i=>panels[i]))});
+    for(const [x,z,a,b] of pairs){
+      const path=m=>route(m,{x,z},{x:a,z:b});
+      assert(Math.abs(path(active)-path(fresh))<1e-8);
+    }
+  }
+  map.setWalls([]);
+  assert.deepEqual(pairs.map(([x,z,a,b])=>route(map,{x,z},{x:a,z:b})),baseline);
+});
+
+
+test('Phase assets cover all formations and reinforcements without loading later enemies or films',()=>{
+  for(const stage of stages)for(const [i,wave] of stage.waves.entries()){
+    const phase=phaseAssets(stage,i);
+    assert.equal(phase.final,i===3);
+    for(const difficulty of difficulties){
+      const plan=wavePlan(wave,difficulty);
+      const enemies=new Set([...(plan.groups.join('')+(plan.guards??[]).join(''))].map(c=>codes[c]));
+      assert.deepEqual(phase.enemies,enemies);
+      const models=new Set([...enemies].map(id=>types[id].model||id));
+      if(stage.id===3&&i===3)models.add('hive');
+      assert.deepEqual(phase.models,models);
+    }
+    assert.equal(phase.sounds.includes('uvScan'),!!wave.uv);
+    assert.equal(phase.sounds.includes('hiveCall'),!!wave.final);
+  }
+  assert.deepEqual(cardSounds([{cards:[]}]),[]);
+  assert.deepEqual(cardSounds([{cards:[{id:38}]},{cards:[{id:47}]}]),['cardCharge','cardEcho','cardShock']);
+});
+
+test('Dropping Alpha frees its private resources, keeping shared Stalker data until the next wave',()=>{
+  const released=[];
+  const image={close(){released.push('image');}};
+  const map=new Texture(image),other=new Texture(image),geo=new BoxGeometry();
+  const base=new MeshBasicMaterial({map}),cloak=new MeshBasicMaterial({map:other});
+  for(const [label,item] of Object.entries({map,other,geo,base,cloak}))
+    item.addEventListener('dispose',()=>released.push(label));
+  const assets={stalker:{scene:new Group().add(new Mesh(geo,base))},Hands:{}};
+  const idle=new Map([['alpha',[{root:new Mesh(geo,cloak)}]],['stalker',[{root:new Mesh(geo,base)}]]]);
+  trimEnemies(assets,idle,phaseAssets(stages[2],1));
+  assert.deepEqual([...idle.keys()],['stalker']);
+  assert.deepEqual(released.sort(),['cloak','other']);
+  trimEnemies(assets,idle,phaseAssets(stages[3],3));
+  assert.deepEqual(Object.keys(assets),['Hands']);
+  assert.equal(idle.size,0);
+  assert.deepEqual(released.sort(),['base','cloak','geo','image','map','other']);
+});

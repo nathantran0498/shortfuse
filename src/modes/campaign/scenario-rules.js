@@ -25,7 +25,7 @@ import {stages,types,attacks,tracks,uv,hivePhases,findDifficulty,wavePlan} from 
 export {stages,layout,gates,waves,types} from './scenario-stages.js';
 import {shotDelay} from '../../weapons/inventory.js';
 import {strikes,knifeDamage,chamberTime,weaponClip,actionRate} from '../../agents/hand-motion.js';
-import {shopItems,levels,upgrade,equipBots,supplyLimit,trait,hasTrait,pistolScale} from './scenario-kit.js';
+import {shopItems,levels,upgrade,equipBots,squadPrimary,supplyLimit,trait,hasTrait,pistolScale} from './scenario-kit.js';
 import {ammunition} from './scenario-ammo.js';
 export {shopItems};
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
@@ -201,7 +201,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       Object.assign(p,{x,z,guard:0,revive:0,loading:0,fireIn:chamberTime.AKDraw,burst:0,cooldown:0,bolt:0,
         yaw:Math.PI,height:0,rise:0,duck:0,duckTime:0,travel:0,focus:null,strafe:null});
       if(p.slot){
-        p.guns[1]=freshGun(stage!==stages[0]||s.wave>=2?(p.slot===2?'ak':'acr'):'mp5');
+        p.guns[1]=freshGun(squadPrimary(stage,s.wave,p.slot));
         if(stage.id>=2)p.armor=Math.max(stage.id>=3?50:25,p.armor);
       }
       p.botSlot=1;p.slash=null;

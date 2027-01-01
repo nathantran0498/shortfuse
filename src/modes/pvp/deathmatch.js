@@ -1,3 +1,5 @@
+import {frameSteps} from '../../core/frame-steps.js';
+import {prepareGraphics} from '../../core/prepare-graphics.js';
 import {uid} from '../../cloud/storage.js';
 import {reconnect,saveBoundary,flushRun,monitorRun} from '../../cloud/checkpoints.js';
 import {runRandom} from '../../core/checkpoint.js';
@@ -18,7 +20,7 @@ import {missionFor,shouldWork,chooseAction} from '../../bots/bot-turn.js';
 import {restockBot} from '../../bots/bot-utility.js';
 import {engage,retreat,navigate,disengage} from '../../bots/bot-movement.js';
 import {createStaff,callRound,directTeam,finishCalls,reportCast,reportAttack} from '../../bots/playbook.js';
-import {TeamDeathmatch} from './tdm.js';
+import {TeamDeathmatch,stages as portStages} from './tdm.js';
 import {createPortHud} from '../../ui/port-hud.js';
 
 import {createRadio,radioMenu} from '../../ui/tactical-radio.js';
@@ -404,7 +406,10 @@ function syncCamera() {
   camera.updateMatrixWorld();
 }
 
-let releaseAssets;
+let releaseAssets,portSkins;
+function portSounds(weapons,heroes){
+  return audio.prepare(['countdown','countdownLast'],weapons,heroes);
+}
 function releaseMatch() {
   cancelAnimationFrame(frameId);
   window.removeEventListener('resize',resize);
@@ -424,7 +429,7 @@ function releaseMatch() {
   sparks.clear();closeSparks.clear();
   clearMatchAI(roster,match,order);
   releaseAssets();
-  releaseAssets=null;
+  releaseAssets=portSkins=null;
   // Only the rendered scoreboard and its announcer remain. In particular,
   // no actor should retain a rig or the match's shared skin library.
   for(const p of roster) {
@@ -654,6 +659,9 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
       state='finishing';
     } else {
       report.clear();
+      const {weapons}=portStages[tdm.phase];
+      portSkins.load(weapons);
+      portSounds(weapons,roster.map(p=>p.hero));
       audio.play('countdown');
     }
   }
@@ -1073,6 +1081,8 @@ function advancePhase(dt) {
 function advancePort(dt) {
   const before=Math.ceil(tdm.seconds);
   if(tdm.advance(dt)) {
+    for(const p of roster)p.motion.clearFirearms();
+    portSkins.trim();
     reset();
     audio.play('lock',0);
   } else if(Math.ceil(tdm.seconds)<before) audio.play(tdm.seconds<=1?'countdownLast':'countdown');
@@ -1297,18 +1307,14 @@ const animating=()=>state==='play'||state==='finishing'||(state==='shop' && matc
 function frame(now) {
   const raw=Math.max(0,(now-previous)/1000);
   const frameTime=Math.min(raw,.5);
-  let delta=frameTime;
   previous=now;
   if(animating()) {
     const before=match?.buying?match.seconds:0;
     // Don't stretch the shop or break when rendering falls below 2 fps.
     if(raw>frameTime && tdm?.seconds) advancePort(raw-frameTime);
     if(raw>frameTime && (match?.buying || match?.phase==='break')) advancePhase(raw-frameTime);
-    while(delta>1e-8 && animating()) {
-      const dt=Math.min(.033,delta);
-      tick(dt);
-      delta-=dt;
-    }
+    const steps=frameSteps(frameTime,30);
+    for(let i=0;i<steps && animating();i++) tick(frameTime/steps);
     if(state==='end') return;
     if(match?.buying) {
       const cue=barrierCue(before,match.seconds);
@@ -1666,10 +1672,13 @@ try {
   const selected=new Set(selection.picks.flat());
   const models=[map,'WeaponDriver','Hands','Arsenal',...heroes.filter(hero=>selected.has(hero))];
   if(defuse) models.push('Case');
-  const views=(defuse?selection.picks[0]:selection.picks[0].slice(0,1)).filter(armModel);
+  const views=(defuse&&!solo?selection.picks[0]:selection.picks[0].slice(0,1)).filter(armModel);
   for(const hero of views) models.push(armModel(hero));
   let complete=0;
   selection.progress(8,'Đang tải bản đồ và trang bị');
+  const weapons=tdm?portStages[(reconnect?.round??1)-1].weapons:undefined;
+  const sounds=tdm?portSounds(weapons,[...selected]):audio.prepare(
+    ['defuseStart','defuseHalf','defused','beep','deploy','boom','countdownLast'],['usp'],[...selected]);
   const assets=await Promise.all(models.map(async name=>{
     const model=await asset(name);
     complete++;
@@ -1744,7 +1753,8 @@ try {
     p.motion.backupSlot=()=>p.guns[2]?2:3;
   }
   if(competitive) match.profile=seedLobby(currentRank(),roster,player,runRandom(player.runId,'rank'));
-  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player),runRandom(player.runId,'skins'));
+  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player),runRandom(player.runId,'skins'),{weapons});
+  if(tdm)portSkins=library;
   releaseAssets=()=>{
     const roots=new Set([world,view,...assets.map(asset=>asset.scene)]);
     for(const parts of library.variants.values()) {
@@ -1839,6 +1849,7 @@ try {
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&portDirty)checkpoint();});
   selection.progress(97,'Đang hoàn tất');
+  await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smokePass)]);
   await selection.finish();
   selection.close();
   selection=null;

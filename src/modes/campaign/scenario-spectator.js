@@ -55,5 +55,5 @@ export function spectatorHands(grip,library,loadArms){
     swayWeapon(hands,p.model.phase,bob);
     if(action?.gesture.lowering)hands.position.y-=.37*action.gesture.dip;
   }
-  return {hands,follow};
+  return {hands,follow,clearFirearms:()=>{select(null);motion.clearFirearms();}};
 }
