@@ -1,3 +1,4 @@
+import {visibleForPose} from '../core/weapon-visibility.js';
 import {makeFanGrip} from '../weapons/war-fan.js';
 import {rewindRack} from '../weapons/rewind-rack.js';
 import {hatchetGrip} from '../weapons/hatchet-motion.js';
@@ -128,7 +129,7 @@ class ArmPose extends Group {
     const sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
-        !pistol?.visible?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
+        !visibleForPose(pistol)?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
       );
       for(const {joint,driver,poses} of rotations)
         joint.quaternion.copy(driver.quaternion).multiply(poses[mode]);

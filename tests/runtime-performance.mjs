@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {PerspectiveCamera,Vector4,Group,Mesh,BoxGeometry,MeshBasicMaterial,MeshStandardMaterial,Scene,Texture} from '../vendor/three.module.min.js';
 import {actorVisibility} from '../src/modes/pvp/actor-visibility.js';
 import {frameSteps} from '../src/core/frame-steps.js';
-import {weaponVisibility} from '../src/core/weapon-visibility.js';
+import {visibleForPose,weaponVisibility} from '../src/core/weapon-visibility.js';
 import {thermalPass} from '../src/core/vision.js';
 import {enemyMask} from '../src/effects/enemy-outline.js';
 import {prepareContacts,prepareGraphics} from '../src/core/prepare-graphics.js';
@@ -197,8 +197,15 @@ test('Only fully collapsed weapon pivots are skipped and clip visibility survive
   pistol.scale.setScalar(0);
   draw.hide(rig);
   assert.ok(rifle.visible && flash.visible && !pistol.visible);
+  assert.ok(visibleForPose(pistol) && !visibleForPose(dagger));
   draw.restore();
   assert.ok(pistol.visible && !dagger.visible);
+  // A subsequent skill can intentionally hide the very same pivot.
+  pistol.visible=false;
+  draw.hide(rig);
+  assert.equal(visibleForPose(pistol),false);
+  draw.restore();
+  assert.equal(pistol.visible,false);
 });
 
 test('Contact warmup prepares outlines, allies and reveals off camera and restores state after a failed pass',()=>{
