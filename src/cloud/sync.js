@@ -80,6 +80,21 @@ export function acknowledge(state,packet,result){
   return {revision:result.revision,updatedAt:result.updatedAt,values:state.values,checkpoint,queue};
 }
 
+// Server-side grants and scheduled gifts can change the wallet without
+// consuming a client revision. A command queued during the GET still wins.
+export function reconcilePull(local,remote){
+  if(!remote.save||remote.revision<local.revision)throw Error('conflict');
+  if(local.queue.length)return local;
+  const lastGift=JSON.parse(local.values[careerKey]||'null')?.gifts?.last;
+  const giftChanged=remote.career?.gifts?.last?.at!==lastGift?.at;
+  const wallet=JSON.parse(local.values[walletKey]||'null');
+  const walletChanged=remote.save.wallet.coins!==wallet?.coins ||
+    remote.save.wallet.owned.length>(wallet?.owned?.length??0);
+  if(remote.revision>local.revision || !local.values[careerKey] || walletChanged || giftChanged ||
+    remote.checkpoint?.savedAt!==local.checkpoint?.savedAt)return cache(remote);
+  return local;
+}
+
 let timer,running,locked=false;
 export let status=uid?'loading':'signedOut';
 function report(value){
@@ -92,14 +107,9 @@ async function perform(pull){
     const remote=await request(user);
     const local=readCache();
     if(activeUser()!==uid)return;
-    if(!remote.save||remote.revision<local.revision)throw Error('conflict');
-    // The scheduled Worker can grant a gift without advancing the client's
-    // revision, including while the choice dialog is still on screen.
-    const lastGift=JSON.parse(local.values[careerKey]||'null')?.gifts?.last;
-    const giftChanged=remote.career?.gifts?.last?.at!==lastGift?.at;
-    const addedSkin=remote.save.wallet.owned.length>(JSON.parse(local.values[walletKey]||'null')?.owned?.length??0);
-    if((remote.revision>local.revision || !local.values[careerKey] || addedSkin || giftChanged || remote.checkpoint?.savedAt!==local.checkpoint?.savedAt) && !local.queue.length){
-      writeCache(uid,cache(remote));
+    const next=reconcilePull(local,remote);
+    if(next!==local){
+      writeCache(uid,next);
       window.dispatchEvent(new Event('shortfuse:refresh'));
     }
   }
