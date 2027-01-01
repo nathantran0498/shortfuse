@@ -1020,7 +1020,7 @@ function bot(p,dt) {
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!target && !plan && !rushing && !handsBusy(p) && attackDevice(p,dt,mode,map);
+  p.aimingDevice=!target && !plan && !rushing && !clue?.sound && !handsBusy(p) && attackDevice(p,dt,mode,map);
   if(target || spray) fight(p,target,plan,dt,map,spray);
   else if(plan) {
     steer(p,plan.watch,dt,true);

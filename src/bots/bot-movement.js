@@ -176,9 +176,17 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const fallen=b.loss && elapsed<b.checkUntil && distance(p,b.loss)<16;
   const watching=rear?task.route[Math.max(0,task.index-3)]:signal?.watch||task?.watch;
   const posted=task?.anchor && !task.trade && distance(p,goal)<1.25;
-  let look=posted && !(clue && distance(p,clue)<6 && map.open(p,clue))?signal?.watch||task.look||watching:
-    clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
-    fallen?b.loss:task?.look && distance(p,task.look)>.5?task.look:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
+  // Hearing changes the held angle even through cover. It grants neither
+  // a visible target nor permission to leave the assigned post.
+  const sound=clue?.sound && distance(p,clue.sound)>.18?clue.sound:null;
+  let look=sound;
+  if(!look && posted && !(clue && distance(p,clue)<6 && map.open(p,clue))) {
+    const flank=task.guardDrop && task.flankWatch?.until>elapsed && task.flankWatch;
+    look=signal?.watch||flank||task.look||watching;
+  } else if(!look) {
+    look=clue && distance(p,clue)>.55 && distance(p,clue)<20?clue:
+      fallen?b.loss:task?.look && distance(p,task.look)>.5?task.look:detour?b.detour.origin:distance(p,goal)>.5?waypoint:watching;
+  }
   if(!look || distance(p,look)<.18) {
     if(!(b.glanceUntil>elapsed)) {
       b.glanceUntil=elapsed+.65+Math.random()*1.1;
@@ -189,7 +197,7 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
     let yaw=angleTo(p,look);
     if(look===waypoint && d<2 && distance(waypoint,goal)>1)
       yaw+=MathUtils.clamp(turnError(angleTo(waypoint,goal),yaw),-.85,.85)*(1-d/2);
-    turnToward(p,yaw,dt);
+    turnToward(p,yaw,dt,!!sound);
   }
   // Only count a prepared angle while stationary, aligned and unoccupied.
   // Either side can set one up (including attackers guarding the bomb).

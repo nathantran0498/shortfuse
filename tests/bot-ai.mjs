@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {audibility,noiseKind} from '../src/audio/acoustics.js';
 import {bestClue,botShot,buyForBot,createBrain,findTarget,hear,navigationPace,predict} from '../src/bots/bot-ai.js';
+import {navigate} from '../src/bots/bot-movement.js';
 import {advanceJump,footsteps,jump,gait} from '../src/core/movement.js';
 import {guns,newAccount,freshGun} from '../src/weapons/loadout.js';
 import {synthesize} from '../src/audio/weapon-audio.js';
@@ -168,4 +169,41 @@ test('Stay on a visible opponent through small distance changes without retainin
   bot.sees=q=>q===other;
   assert.equal(findTarget(bot,[enemy,other],field,.2),other);
   assert.equal(findTarget(bot,[enemy],field,.3,8),undefined);
+});
+
+test('gunfire survives a simultaneous step in either order, including suppressed fire',()=>{
+  for(const gun of ['shot','suppressed']) for(const pair of [[gun,'step'],['step',gun]]) {
+    const p=actor(),enemy=actor(1,0,10);
+    hear(p,enemy,pair[0],1,field,zero);
+    hear(p,enemy,pair[1],1.02,field,zero);
+    const clue=bestClue(p,1.05,field);
+    assert.equal(clue.sound.kind,gun);
+    enemy.x=7;
+    assert.equal(clue.sound.x,0);
+    assert.ok(!bestClue(p,2.5,field).sound);
+  }
+});
+
+test('a nearby shot overrides an old sighting and competing footsteps without using live positions',()=>{
+  const p=actor(),front=actor(1,0,-4),runner={...actor(1,6),slot:2},shooter={...actor(1,0,6),slot:0};
+  findTarget(p,[front],field,1);
+  hear(p,runner,'step',2,field,zero);
+  hear(p,shooter,'shot',2,field,zero);
+  assert.equal(bestClue(p,2,field).sound.kind,'shot');
+  hear(p,runner,'step',2.28,field,zero);
+  assert.equal(bestClue(p,2.3,field).sound.z,6);
+  p.brain.tracks.delete(shooter.slot);
+  assert.equal(bestClue(p,2.31,field).sound.kind,'step');
+});
+
+test('deathmatch reacts at the edge of gunshot hearing without a squad order or a visible target',()=>{
+  const p=Object.assign(actor(),{plan:0,pitch:0,kit:{},motion:{slot:2}});
+  const patrol={x:0,z:-5},enemy=at(22);
+  const map={...field,ground:()=>0,next:()=>p};
+  hear(p,enemy,'shot',1,map,zero);
+  for(let i=0;i<30;i++) {
+    const now=1+i/60;
+    navigate(p,patrol,1/60,'normal',bestClue(p,now,map),map,map,[p],null,null,now,90);
+  }
+  assert.ok(Math.abs(p.group.rotation.y+Math.PI/2)<.1);
 });

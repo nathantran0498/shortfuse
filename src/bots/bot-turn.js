@@ -67,7 +67,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   if((!planting || p.remote) && !entering && !response && !b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
       (p.remote || (!changing && !p.motion.reloading))) {
     // A near corner is unsafe for a wind-up even before the rival appears.
-    const imminent=b.holding && clue && distance(p,clue)<9;
+    const imminent=b.holding && clue && (clue.sound || distance(p,clue)<9);
     const keep=now<b.keepUntil || (rushing && !target) || imminent;
     const casts=keep?keepWeapon(p.castSkills):p.castSkills;
     // Use the last confirmed angle from safety, never a hidden live opponent.
@@ -88,6 +88,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   const mode=rushing?'rush':signalFor(p,objective,now)?.mode||(rush?'rush':quiet?'quiet':'normal');
   if(target || rushing) {b.scan=null;b.detour=null;}
   let plan=!handsBusy(p) && prepareWeapon(p,target,now,map,roster,rushing,clue);
+  if(plan && !target && clue?.sound) plan.watch=clue.sound;
   if(b.escape) {
     const watch=target||clue||mission||b.escape;
     return {target,plan:{goal:b.escape,watch},mode:'rush',rushing:true,clue};

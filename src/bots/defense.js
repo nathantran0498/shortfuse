@@ -131,8 +131,28 @@ export function observeCase(c,bomb,allies,now,sees) {
 }
 
 function releasePost(p,t) {
-  t.reinforce=t.helping=t.guardDrop=t.sentAt=t.cover=null;
+  t.reinforce=t.helping=t.guardDrop=t.sentAt=t.cover=t.flankWatch=null;
   t.reinforceUntil=0;p.plan=0;
+}
+
+// One posted guard at a time checks an open flank. Probe the map only
+// when the watch changes and leave the pickup as the default assignment.
+function checkFlank(c,guards,task,now) {
+  if(now<c.nextFlankCheck) return;
+  const posted=guards.filter(p=>distance(p,task(p).reinforce)<1.25);
+  if(!posted.length) return;
+  const p=posted[(posted.indexOf(c.lastGuard)+1)%posted.length],t=task(p);
+  c.lastGuard=p;
+  c.nextFlankCheck=now+(posted.length>1?2.6:4);
+  t.checkSide=-(t.checkSide || 1);
+  const yaw=Math.atan2(t.guardDrop.x-p.x,t.guardDrop.z-p.z);
+  for(const range of [6,3]) for(const offset of [2.5,-2.5,Math.PI,Math.PI/2,-Math.PI/2]) {
+    const a=yaw+t.checkSide*offset;
+    const q={x:p.x+range*Math.sin(a),z:p.z+range*Math.cos(a)};
+    if(!c.floor.clear(q.x,q.z) || !c.floor.open(p,q)) continue;
+    t.flankWatch={...q,until:now+1.45};
+    return;
+  }
 }
 
 // Cover the pickup from different angles, without crowding the case itself.
@@ -157,7 +177,7 @@ function guardCase(order,bots,now) {
     }
     if(!post) continue;
     fixed.push(post);
-    Object.assign(t,{guardDrop:mark,reinforce:post,helping:site,cover:mark,forward:null,
+    Object.assign(t,{guardDrop:mark,flankWatch:null,reinforce:post,helping:site,cover:mark,forward:null,
       anchor:true,look:mark,sentAt:null,screen:null});
     p.brain.signal=null;p.plan=0;
     guards.push(p);
@@ -168,6 +188,7 @@ function guardCase(order,bots,now) {
     t.look=t.cover=mark;
     p.brain.holding=distance(p,t.reinforce)<1.6;
   }
+  checkFlank(c,guards,task,now);
   c.focus=site;c.lastProof=mark.time;
 }
 

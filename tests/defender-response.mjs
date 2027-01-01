@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {field,drill} from '../tools/arena/coordination.mjs';
 import {directTeam,reportAttack} from '../src/bots/playbook.js';
 import {navigate} from '../src/bots/bot-movement.js';
+import {angleTo,bestClue,findTarget,hear,turnError} from '../src/bots/bot-ai.js';
 import {missionFor} from '../src/bots/bot-turn.js';
 import {distance} from '../src/maps/arena.js';
 import {cameraSeesPoint} from '../src/bots/spotting.js';
@@ -146,4 +147,61 @@ test('Defenders reach the support posts on all ten site routes before returning,
     }
     assert.equal(incoming.size,0,map+' '+site.name+' arrival');
   }
+});
+
+test('posted guards turn to rear sounds through cover, hold position and reacquire the case after silence',()=>{
+  for(const rank of [0,9]) for(const kind of ['step','jump','land','shot','suppressed']) {
+    const {bomb,c,tick,bots,task,mission,order,roster,arena}=setup('lab',rank);
+    const enemy=bomb.carrier;
+    Object.assign(enemy,c.doors[0].edge);
+    bomb.drop(enemy);
+    tick(4,()=>true);
+    const p=bots.find(q=>task(q).guardDrop),post=mission(p,4);
+    Object.assign(p,post);
+    const yaw=p.group.rotation.y=angleTo(p,c.caseMark);
+    const rear={x:p.x+11*Math.sin(yaw),z:p.z+11*Math.cos(yaw)};
+    Object.assign(enemy,rear);
+    const wall={...arena,open:()=>false,next:()=>post};
+    hear(p,enemy,kind,4,wall,()=>0);
+    Object.assign(enemy,c.caseMark);
+    const face=now=>navigate(p,post,1/60,'normal',bestClue(p,now,wall),wall,arena,roster,order,bomb,now,90-now);
+    face(4);
+    assert.ok(Math.abs(turnError(yaw,p.group.rotation.y))<.1,'no snap turn');
+    for(let i=1;i<=60;i++) face(4+i/60);
+    assert.ok(Math.abs(turnError(angleTo(p,rear),p.group.rotation.y))<.1,kind);
+    assert.equal(findTarget(p,[{...enemy,...rear}],wall,5),undefined);
+    for(let i=61;i<=180;i++) face(4+i/60);
+    assert.ok(Math.abs(turnError(yaw,p.group.rotation.y))<.1);
+    assert.equal(distance(p,post),0);
+  }
+});
+
+test('idle guards take turns covering open flanks without changing their posts',()=>{
+  const {bomb,c,tick,bots,task,mission,arena,roster,order}=setup('lab');
+  Object.assign(bomb.carrier,c.doors[0].edge);
+  bomb.drop(bomb.carrier);
+  tick(4,()=>true);
+  const guards=bots.filter(p=>task(p).guardDrop);
+  for(const p of guards) {
+    Object.assign(p,mission(p,4));
+    p.group.rotation.y=angleTo(p,c.caseMark);
+  }
+  const checked=new Set();
+  for(let i=0;i<270;i++) {
+    const now=5+i/30;
+    tick(now,()=>true);
+    for(const p of guards)
+      navigate(p,mission(p,now),1/30,'normal',null,arena,arena,roster,order,bomb,now,90-now);
+    assert.ok(guards.some(p=>Math.abs(turnError(p.group.rotation.y,angleTo(p,c.caseMark)))<.3));
+    const watching=guards.filter(p=>task(p).flankWatch?.until>now);
+    assert.ok(watching.length<=1);
+    for(const p of watching) {
+      const q=task(p).flankWatch;
+      assert.ok(arena.open(p,q));
+      assert.ok(Math.abs(turnError(angleTo(p,q),angleTo(p,c.caseMark)))>1.5);
+      assert.equal(distance(p,mission(p,now)),0);
+      if(Math.abs(turnError(p.group.rotation.y,angleTo(p,q)))<.2) checked.add(p);
+    }
+  }
+  assert.ok(checked.size>=2);
 });

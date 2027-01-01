@@ -64,6 +64,9 @@ function observe(p,key,point,now,kind,quality) {
   return track;
 }
 
+const gunfire=kind=>kind==='shot' || kind==='suppressed';
+const movement=kind=>kind==='step' || kind==='jump' || kind==='land';
+
 export function hear(p,source,kind,now,arena,random=Math.random,weapon) {
   if(!p.hp || !source.hp || p.team===source.team || source.team===undefined) return;
   const strength=audibility(p.remote||p,source,kind,arena);
@@ -77,7 +80,14 @@ export function hear(p,source,kind,now,arena,random=Math.random,weapon) {
   const last=p.brain.tracks.get(source.slot);
   if(kind==='shot' && weapon==='m700' && p.mastery>.42)
     p.brain.boltWindow={until:now+1.14,slot:source.slot};
-  if(last && (now-last.time<.07 || (last.kind==='sight' && now-last.time<.16))) return;
+  // Running and firing often land in the same tick. Coalesce the weaker
+  // sound, regardless of callback order, and preserve direct sightings.
+  if(last) {
+    const age=now-last.time;
+    if(last.kind==='sight' && age<.16) return;
+    if(age<.07 && (!gunfire(kind) || gunfire(last.kind))) return;
+    if(age<.22 && gunfire(last.kind) && movement(kind)) return;
+  }
   const angle=random()*Math.PI*2;
   const error=(1.6-1.2*(p.mastery??.5))*(1-strength)**2*(kind==='step'?.72:1.15)*random();
   const guess={x:source.x+Math.cos(angle)*error,z:source.z+Math.sin(angle)*error};
@@ -104,14 +114,25 @@ export function predict(track,now,arena) {
 }
 
 export function bestClue(p,now,arena) {
-  let best,top=-Infinity;
+  let best,soundKey,top=-Infinity;
   for(const [key,track] of p.brain.tracks) {
     const age=now-track.time;
     if(age>2.4+3.6*(p.mastery??.5) || (track.kind==='sonar' && age>=1) || (track.kind==='illusion' && !p.kit?.paranoia)) {p.brain.tracks.delete(key);continue;}
-    const priority=track.quality*1.5-age-distance(p,track)*.06+(track.kind==='shot'?.4:0);
-    if(priority>top) {best=track;top=priority;}
+    const shot=gunfire(track.kind);
+    const fresh=shot?age<1.45:movement(track.kind) && age<1.05;
+    // A new personal sound can displace an old sighting. Keep a small
+    // bias toward the current source when several runners alternate.
+    const priority=track.quality*1.5-age-distance(p,track)*.06+(shot?.4:0)+
+      (fresh?1.4+(key===p.brain.listeningTo ? .32 : 0):0);
+    if(priority>top) {best=track;top=priority;soundKey=fresh?key:undefined;}
   }
-  return best && (p.mastery<.3?{x:best.x,z:best.z}:predict(best,now,arena));
+  p.brain.listeningTo=soundKey;
+  if(!best) return;
+  const clue=p.mastery<.3?{x:best.x,z:best.z}:predict(best,now,arena);
+  // Navigate by the estimated path, but turn toward the actual sound
+  // snapshot. Neither point follows a silent opponent.
+  if(soundKey!==undefined) clue.sound=best;
+  return clue;
 }
 
 export function angleTo(p,point) {
