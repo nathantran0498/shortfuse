@@ -72,6 +72,7 @@ export function fitWeapon(root,id,library,meter) {
     const pistol=find('USP');
     pistol.userData.drawTime??=0;
     pistol.userData.weaponId=id;
+    pistol.userData.rackProfile=skin?.userData.skin??id;
     pistol.userData.blossom=id==='usp' && skin?.userData.gripProfile==='cherry-blossom';
     pistol.userData.rewind=id==='bm93r' && !!skin;
     for(const child of pistol.children) {
