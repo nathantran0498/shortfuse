@@ -51,6 +51,7 @@ const moves={
   sandorb:  {ready:.40,...toss},
   sandstorm:{ready:.53,wind:.23,recover:.43}
 };
+export const cocoonRelease=moves.cocoon.ready+moves.cocoon.wind;
 export const usesDevice=kind=>Object.hasOwn(moves,kind);
 
 // The body stays in view while the first-person hands travel below the lens.

@@ -1,3 +1,4 @@
+import {incomingCocoon,cocoonMargin} from './bot-cocoon.js';
 import {distance,feet} from '../maps/arena.js';
 import {beams,hitsAgent} from '../effects/beams.js';
 import {barrageDelay,barrageDuration} from '../effects/zones.js';
@@ -5,7 +6,7 @@ import {checkpoint,defuseTime,plantTime} from '../modes/pvp/objective.js';
 import {angleTo,turnError} from './bot-ai.js';
 
 // Respect the same warnings as the player. Never track an untriggered alarm,
-// a projectile still in flight or a grenade on a different floor.
+// an unseen projectile or a grenade on a different floor.
 function warning(p,o,map,skills) {
   if(o.disabled || o.flying || o.owner===p && o.kind==='laser') return false;
   if(o.kind==='laser') return o.owner.hp && o.age<beams.laser.delay && hitsAgent(o,p);
@@ -27,6 +28,7 @@ function warning(p,o,map,skills) {
 }
 
 function margin(o,q,map) {
+  if(o.kind==='cocoon') return cocoonMargin(o,q.height!=null?q:{...q,duck:0,height:0,ground:map.ground(q.x,q.z)});
   if(o.kind==='laser') {
     const point={x:q.x,z:q.z,duck:0,height:0,ground:map.ground(q.x,q.z)};
     return hitsAgent(o,point)?-1:1;
@@ -38,7 +40,7 @@ function margin(o,q,map) {
 // every overlapping effect. In a corner take the path reducing exposure most.
 function exitPoint(p,hazards,map,roster,mission) {
   const first=hazards[0],beam=first.kind==='laser';
-  const away=beam?first.yaw+Math.PI/2:angleTo(first,p);
+  const away=first.kind==='cocoon'?Math.atan2(-first.dir.z,first.dir.x):beam?first.yaw+Math.PI/2:angleTo(first,p);
   const bearing=mission?angleTo(p,mission):p.group.rotation.y;
   let best,top=-Infinity;
   const near=hazards.some(o=>margin(o,p,map)<.35);
@@ -51,7 +53,7 @@ function exitPoint(p,hazards,map,roster,mission) {
       if(!map.clear(q.x,q.z) || map.respectsBase?.(p,q.z)===false || !map.open(p,q,.33)) break;
       let clearance=Infinity,enter=false;
       for(const o of hazards) {
-        if(o.kind!=='laser') {
+        if(o.kind!=='laser' && o.kind!=='cocoon') {
           const t=Math.max(0,Math.min(r,(o.x-p.x)*x+(o.z-p.z)*z));
           if(Math.hypot(p.x+t*x-o.x,p.z+t*z-o.z)<Math.min(o.radius,distance(p,o))-.05) {enter=true;break;}
         }
@@ -73,6 +75,10 @@ export function avoidDanger(p,skills,map,roster,objective,mission,now,left) {
   if(p.remote || p.kit.stun || p.kit.pulling || p.kit.channel) return;
   const active=[];
   for(const o of skills.objects) {
+    if(o.kind==='cocoon') {
+      if(incomingCocoon(p,o,skills)) active.push(o);
+      continue;
+    }
     if(o.kind!=='laser' && o.kind!=='barrage' && o.kind!=='grenade' && o.kind!=='alarm' && o.kind!=='disarm') continue;
     if(warning(p,o,map,skills)) active.push(o);
   }

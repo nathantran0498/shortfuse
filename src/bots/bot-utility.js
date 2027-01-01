@@ -97,7 +97,8 @@ export function keepWeapon(skills) {
   const guarded={...skills,keepGun:true,cast(p,key,...args) {
     const kind=kindOf(p,key);
     const recast=(kind==='anchor'||kind==='perfume'||kind==='interceptor') && skills.owned(p,kind);
-    if(!recast) return false;
+    // Suture evaluates the wind-up against the current duel in castCocoon.
+    if(!recast && kind!=='cocoon') return false;
     return skills.cast(p,key,...args);
   }};
   guardedKits.set(skills,guarded);
@@ -109,7 +110,7 @@ export function keepWeapon(skills) {
 export function checkedCasts(skills,map,roster,now,intent,call,saveGrenade=false) {
   return {...skills,cast(actor,key,yaw,pitch,buying,goal) {
     const kind=kindOf(actor,key),type=categories[kind];
-    if(skills.keepGun && !['anchor','perfume','interceptor'].includes(kind)) return false;
+    if(skills.keepGun && !['anchor','perfume','interceptor','cocoon'].includes(kind)) return false;
     let aim=goal||intent;
     if(aim && skills.separated?.(actor,aim) && (throwRanges[kind] || ['warp','mistJet','footdisc','sensor','interrupter'].includes(kind))) return false;
     const entry=call?.reserved?.entry;
@@ -238,5 +239,5 @@ export function teamCast(p,order,objective,skills,map,target,clue,now,dt,roster,
   if(!deny && (attack || plant || (!target && task.screen)) && (!attack || !plant || p.kit.E>1) &&
       coverWithSmoke(p,order,objective,casts,map,target||clue,now)) return;
   if(!target && prep && since<1.4) return;
-  botCast(p,casts,target||indirect,clue,dt,true);
+  botCast(p,casts,target||indirect,clue,dt,true,p.hero==='Suture'?{map,objective,now}:undefined);
 }

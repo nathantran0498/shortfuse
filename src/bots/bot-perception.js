@@ -1,9 +1,9 @@
 import {setupRanges} from '../agents/setup-ranges.js';
 import {seamPoint} from '../maps/mount-surface.js';
 import {intersectCover} from '../maps/wall-box.js';
-import {Vector3,Ray} from '../../vendor/three.module.min.js';
-import {distance} from '../maps/arena.js';
-import {noticeDevice,bypass} from './bot-ai.js';
+import {Vector3,Ray,MathUtils} from '../../vendor/three.module.min.js';
+import {distance,feet} from '../maps/arena.js';
+import {noticeDevice,bypass,angleTo,turnToward,turnError} from './bot-ai.js';
 import {metre} from '../effects/sand.js';
 
 const wallRay=new Ray();
@@ -46,6 +46,7 @@ export function visibleDevice(p,skills) {
   const eye=p.eyes.position;
   let best,nearest=Infinity;
   for(const o of skills.objects) {
+    if(o.kind==='cocoon') continue; // Rescue timing is handled before ordinary devices.
     const seam=o.kind==='rift' && !o.barrier;
     if(!seam && (!o.box || o.hp===undefined)) continue;
     if(o.owner.team===p.team || !skills.detectable(o,p.team,seam?eye:p)) continue;
@@ -82,6 +83,21 @@ export function inspectDevice(p,skills,arena,now,dt,mode,random=Math.random) {
     }
   }
   if(!rift) return o; // The seam is indestructible.
+}
+
+// Turn the actual camera. Recoil, spread, ammunition and cover still apply
+// to each shot, including the final round that frees a teammate.
+export function aimDevice(p,o,dt) {
+  const rescue=o.kind==='cocoon';
+  o.box.getCenter(aim);
+  const range=distance(p,aim),grip=rescue?(p.mastery??.5):0;
+  const yaw=angleTo(p,aim)-p.recoil.yaw*grip;
+  turnToward(p,yaw,dt,true);
+  const goal=Math.atan2(aim.y-feet(p)-1.63+.44*p.duck,range)-p.recoil.pitch*grip;
+  if(rescue) p.scoped=p.guns[p.motion.slot]?.id==='m700' && range>5 && !p.motion.busy;
+  p.pitch=MathUtils.damp(p.pitch,goal,14,dt);
+  const tolerance=Math.min(.05,(rescue ? .35 : .1)/Math.max(.1,range));
+  return Math.abs(p.pitch-goal)<tolerance && Math.abs(turnError(yaw,p.group.rotation.y))<tolerance;
 }
 
 export function detourGoal(p,now) {

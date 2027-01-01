@@ -93,6 +93,7 @@ export function engage(p,target,plan,dt,map,arena,elapsed) {
   }
   const dx=(target.x-p.x)/Math.max(.001,range),dz=(target.z-p.z)/Math.max(.001,range);
   if(p.motion.slot===3) {
+    if(p.brain.escape && plan) {retreat(p,plan,dt,arena);return;}
     if(p.kit.stun || target.team===p.team || Math.abs(feet(target)-feet(p))>1.6) return;
     if(range<1.6) p.motion.attack(Math.random()<.48);
     else {
@@ -140,11 +141,12 @@ export function navigate(p,mission,dt,mode,clue,map,arena,roster,order,objective
   const urgent=defuse && (objective.site?assigned || !p.team:!!p.team && left<22);
   const rear=task?.guardUntil>elapsed && task.rear && !assigned && !objective.site;
   const signal=signalFor(p,objective,elapsed);
-  const investigate=!b.protect && !signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
+  const nearbyCast=!clue?.cocoonFrom || distance(p,clue.cocoonFrom)<10;
+  const investigate=nearbyCast && !b.protect && !signal && !task?.anchor && !task?.holdBomb && !task?.saving && !task?.waitFor && !task?.deny && !task?.trade && !task?.retake && !task?.decoy && elapsed>=(b.disengageUntil||0) && clue && !assigned && !urgent && !rear && !task?.flank &&
     distance(p,clue)<(order?11:17) && distance(p,clue)>.9;
   const detour=!urgent && !(objective?.carrier===p && mode==='rush') && detourGoal(p,elapsed);
   if(p.goal && distance(p,p.goal)<.45) p.goal=null;
-  const peek=!signal?.goal && (!task?.anchor || b.pair?.until>elapsed || b.boltWindow?.until>elapsed) && !urgent && !assigned && !detour && !task?.saving &&
+  const peek=!clue?.cocoonFrom && !signal?.goal && (!task?.anchor || b.pair?.until>elapsed || b.boltWindow?.until>elapsed) && !urgent && !assigned && !detour && !task?.saving &&
     peekCorner(p,clue,map,elapsed);
   const goal=peek || detour || (investigate?clue:mission||p.goal||patrolPoint(p));
   const quiet=mode==='quiet'||!!detour;

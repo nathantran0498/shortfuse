@@ -148,7 +148,9 @@ function sightings(c,team,marks,sites,now) {
       c.trails.set(slot,{lane,late:isolated});
     }
     if(site && prev?.site && prev.site!==site && now-prev.time<20) c.rotated=true;
-    c.reports.set(slot,{...point(mark),time:now,site:site??prev?.site});
+    const report={...point(mark),time:now,site:site??prev?.site};
+    if(mark.cocoonFrom) report.cocoonFrom=mark.cocoonFrom;
+    c.reports.set(slot,report);
     if(now<10 && (team?mark.z<0:mark.z>2) && !c.pushes.has(slot)) c.pushes.set(slot,point(mark));
     if(site && now<30 && !c.holds.some(h=>distance(mark,h)<3)) c.holds.push(point(mark));
   }
@@ -192,7 +194,9 @@ export function directTeam(order,team,allies,marks,objective,now,left,seesCase) 
       coordinate(order,team,allies,marks.values(),sites,now,left,carrier);
   }
   const site=objective.site||(team?order.main:c.focus||sites[0]);
-  const live=[...c.reports.values()].filter(m=>now-m.time<1.5);
+  // A confirmed captive is lane information, not an active crossfire or
+  // a reason to send two teammates to peek the same corner.
+  const live=[...c.reports.values()].filter(m=>!m.cocoonFrom && now-m.time<1.5);
   const sorted=bots.slice().sort((p,q)=>distance(p,site)-distance(q,site));
   const front=sorted.find(p=>p!==carrier && !task(p).flank && !task(p).decoy && task(p).entry)||
     sorted.find(p=>p!==carrier && !task(p).flank && !task(p).decoy);

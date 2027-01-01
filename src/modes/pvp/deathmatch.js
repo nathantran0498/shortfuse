@@ -34,7 +34,7 @@ import {alloyAge} from '../../agents/bastion/bastion-motion.js';
 import {handsBusy} from '../../agents/hand-actions.js';
 import {updateGloves} from '../../agents/myth/myth-motion.js';
 import {reportLoss} from '../../bots/squad.js';
-import {inspectDevice,navigationMap} from '../../bots/bot-perception.js';
+import {inspectDevice,navigationMap,aimDevice} from '../../bots/bot-perception.js';
 import {createCasings} from '../../weapons/casings.js';
 import {localTravel,swayStrength,swayWeapon} from '../../agents/locomotion.js';
 import {createDashView} from '../../agents/speare/speare-dash.js';
@@ -57,7 +57,7 @@ import {dress,sleeves} from '../../agents/uniforms.js';
 import {audibility} from '../../audio/acoustics.js';
 import {createRadar} from '../../ui/radar.js';
 import {cameraSees,cameraSeesPoint,createSpotting} from '../../bots/spotting.js';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from '../../bots/bot-ai.js';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear} from '../../bots/bot-ai.js';
 import {createAnnouncer} from '../../audio/announcer.js';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js';
 import {savedName} from '../../ui/profile.js';
@@ -910,20 +910,13 @@ function fight(p,target,plan,dt,map,spray) {
   traceShot(p,p.eyes,p.recoil,p.scoped,error,shot.range);
 }
 
-const deviceAim=new T.Vector3();
-function attackDevice(p,dt,mode,map) {
+function attackDevice(p,dt,mode,map,rescue) {
   if(!p.guns[p.motion.slot]?.ammo || p.motion.reloading) return false;
-  const o=inspectDevice(p,skills,map,elapsed,dt,mode);
+  const o=rescue||inspectDevice(p,skills,map,elapsed,dt,mode);
   if(!o) return false;
-  const aim=o.box.getCenter(deviceAim);
   moveBot(p,arena,0,0,dt);
-  steer(p,aim,dt,true);
-  const goal=Math.atan2(aim.y-eyeHeight(p),distance(p,aim));
-  p.pitch=T.MathUtils.damp(p.pitch,goal,14,dt);
-  const tolerance=Math.min(.05,.1/Math.max(.1,distance(p,aim)));
-  if(Math.abs(p.pitch-goal)<tolerance && Math.abs(turnError(angleTo(p,aim),p.group.rotation.y))<tolerance &&
-     fire(p,currentGun(p)?.mode==='auto')) {
-    syncBotEyes(p);traceShot(p,p.eyes,p.recoil,false);
+  if(aimDevice(p,o,dt) && fire(p,currentGun(p)?.mode==='auto')) {
+    syncBotEyes(p);traceShot(p,p.eyes,p.recoil,p.scoped);
   }
   return true;
 }
@@ -1033,11 +1026,11 @@ function bot(p,dt) {
     advanceWeapon(p,dt);
     return;
   }
-  const {target,plan,mode,rushing,clue,push,spray}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
+  const {target,plan,mode,rushing,clue,push,spray,rescue}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!target && !plan && !rushing && !clue?.sound && !handsBusy(p) && attackDevice(p,dt,mode,map);
+  p.aimingDevice=!target && !plan && !rushing && !clue?.sound && !handsBusy(p) && attackDevice(p,dt,mode,map,rescue);
   if(target || spray) fight(p,target,plan,dt,map,spray);
   else if(plan) {
     steer(p,plan.watch,dt,true);
@@ -1834,6 +1827,13 @@ try {
     onDisabled(p) {if(p===player) notify('Thiết bị bị ngắt mạch');},
     onPing(ping) {
       for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
+    },
+    onAbility(event,o) {
+      if(event!=='control' || o.kind!=='cocoon') return;
+      spotting.capture(o,roster,elapsed);
+      const call=order?.calls?.[o.owner.team];
+      if(call) call.next=elapsed;
+      if(o.owner.team===player.team) notify('Suture đã bắt 1 địch · '+Math.round(distance(player,o)/metre)+' m');
     },
     onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {

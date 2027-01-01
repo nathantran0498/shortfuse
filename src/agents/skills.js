@@ -400,6 +400,11 @@ export function createSkills({roster,arena,layout={},walls,architecture,objectiv
   }
   // The hologram and live projectile share the same integration and collisions.
   function preview(p,kind,yaw,pitch,buying=false,shortThrow=false,wallYaw) {
+    if(kind==='cocoon') {
+      // Terrain only. A preview must never reveal a hidden occupant.
+      const hit=dockSurface.trace(eyes(p),forward(yaw,pitch),cocoon.range);
+      return {kind,valid:!!hit,at:hit?.pos,radius:cocoon.radius};
+    }
     if(kind==='laser') {
       const at={...eyes(p),yaw},length=beams.laser.range*metre;
       return {kind,valid:!buying && !p.kit.pulling,at,pitch,length,

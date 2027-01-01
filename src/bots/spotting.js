@@ -36,15 +36,33 @@ export function createSpotting() {
   function forget(target) {
     teams[1-target.team].delete(target.slot);
   }
+  // The allied radar already shows the prison through cover. Share that
+  // fixed point and Suture's firing lane, never the captive's live position.
+  function capture(o,roster,now) {
+    const {owner,target,start}=o;
+    const mark={x:o.x,z:o.z,lost:0,cocoonFrom:{x:start.x,z:start.z}};
+    teams[owner.team].set(target.slot,mark);
+    for(const p of roster) {
+      if(!p.hp || p.team!==owner.team || !p.brain) continue;
+      const b=p.brain;
+      b.tracks.delete(target.slot);
+      if(b.lastSeen?.slot===target.slot) b.lastSeen=null;
+      b.callout={...mark,time:now};
+    }
+  }
   function update(roster,canSee,dt,buying=false) {
     if(buying) {clear();return;}
     for(const target of roster) {
       const team=teams[1-target.team];
       if(!target.hp) {forget(target);continue;}
       const mark=team.get(target.slot);
+      if(mark?.cocoonFrom) {
+        if(target.kit?.cocoon) continue;
+        delete mark.cocoonFrom;
+      }
       let seen=false;
       for(const p of roster) {
-        if(!p.hp || p.team===target.team) continue;
+        if(!p.hp || p.kit?.cocoon || p.team===target.team) continue;
         const drone=p.remote?.kind==='drone' && p.remote.patrol;
         if((seen && !drone) || !canSee(p,target)) continue;
         seen=true;
@@ -69,9 +87,10 @@ export function createSpotting() {
     let best,range=Infinity;
     for(const mark of teams[p.team].values()) {
       const d=Math.hypot(mark.x-p.x,mark.z-p.z);
-      if(d<range) {range=d;best=mark;}
+      if(best && !best.cocoonFrom && mark.cocoonFrom) continue;
+      if(d<range || (best?.cocoonFrom && !mark.cocoonFrom)) {range=d;best=mark;}
     }
     return best;
   }
-  return {clear,forget,update,nearest,reports:team=>teams[team],contacts:team=>teams[team].values()};
+  return {clear,forget,capture,update,nearest,reports:team=>teams[team],contacts:team=>teams[team].values()};
 }

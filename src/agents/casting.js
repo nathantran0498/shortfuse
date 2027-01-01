@@ -1,3 +1,4 @@
+import {castCocoon} from '../bots/bot-cocoon.js';
 import {throwHeight} from './throw-motion.js';
 import {launchDrone,pilotDrone} from '../bots/bot-drone.js';
 import {wardenDecision} from '../bots/warden-bot.js';
@@ -265,21 +266,21 @@ export function botCast(p,skills,target,clue,dt,tactical=false,context) {
   };
   const throwAt=key=>use(key,floorPitch,true);
   if(target && k.X===full(p)) {
-    const pitch=p.hero==='Suture'?Math.atan2(dy-.46,d):p.hero==='Scout'?Math.atan2(dy,d):-.4;
+    const pitch=p.hero==='Scout'?Math.atan2(dy,d):-.4;
     const inReach=()=>{
       if(p.hero==='Miro') {
         const {valid,at,radius}=skills.preview(p,'lock',yaw,pitch);
         return valid && Math.hypot(distance(at,target),at.y-(target.ground||0)-(target.height||0))<=radius;
       }
-      if(p.hero==='Suture') return range<=25*metre && !target.kit?.cocoon;
       if(p.hero==='Vitra') return range<=optics.range*metre;
       if(p.hero==='Coda') return d<=aftershock.range && Math.abs(dy)<=aftershock.height;
       if(p.hero==='Speare') return d<=20*metre;
       if(p.hero==='Scout') return range<=beams.laser.range*metre;
       return true;
     };
-    if(inReach() && use('X',pitch)) {k.wait=2;return;}
+    if(p.hero==='Suture'?castCocoon(p,skills,target,context):inReach() && use('X',pitch)) {k.wait=2;return;}
   }
+  if(p.hero==='Suture' && skills.keepGun) return;
   if(p.hero==='Vitra') {
     const back=skills.owned(p,'anchor');
     if(back && p.hp<48 && distance(p,back)>2*metre) use('E');
