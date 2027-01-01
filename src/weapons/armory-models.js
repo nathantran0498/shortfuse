@@ -108,8 +108,10 @@ export function fitWeapon(root,id,library,meter) {
       replace(pivot,null,library);
     }
   }
-  find('AK47').userData.weaponId=id;
-  find('AK47').userData.firecracker=id==='acr' && finish?.userData?.gripProfile==='firecracker';
+  const rifle=find('AK47').userData;
+  rifle.weaponId=id;
+  rifle.orrery=!!finish && (id==='m1a'||id==='m700');
+  rifle.firecracker=id==='acr' && finish?.userData?.gripProfile==='firecracker';
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id==='ak'||id==='m1a';
   mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,finish??library);

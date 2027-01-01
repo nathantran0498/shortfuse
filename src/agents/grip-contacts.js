@@ -235,11 +235,12 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig,pressure) {
     pressure.amount=1-take;
     const lower=ease(t,.056,.179)-ease(t,.22,.412)+ease(t,1.72,1.849)-ease(t,1.918,2.03);
     target.copy(box.shift);
-    // The M700 lip sits just forward of the shared M1A contact.
-    if(id==='m700' && hero==='Bastion') target.z-=.0008;
     shift.copy(fore.shift).lerp(target.applyQuaternion(mag.quaternion).add(mag.position),take);
     shift.x-=.061*Math.sin(Math.PI*take);
     if(id==='ak') shift.x-=.015*(ease(t,1.714,1.79)-ease(t,1.79,1.92));
+    // Clear the lower magazine corner as the little finger opens.
+    if(id==='ak' && (hero==='Vitra'||hero==='Coda'))
+      shift.z-=.002*(ease(t,1.714,1.74)-ease(t,1.75,1.80));
     shift.y-=.078*lower;
     const spreadThumb=ease(t,.02,.066)-ease(t,.12,.19)+ease(t,1.9,1.97)-ease(t,2.02,2.08);
     shift.x+=.0045*ease(lower,0,.14)*spreadThumb;
@@ -287,7 +288,15 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig,pressure) {
     if(pull) {
       target.copy(pullGrip.shift).add(handle.position);
       target.x-=.064;
-      if(id==='acr' && !gun.userData.firecracker) target.x-=.009*(1-ease(t,.385,.49));
+      // Pass outside the raised Firecracker trim until the middle
+      // knuckle clears it. Finish at the original index-finger contact.
+      if(id==='acr') {
+        const wide=hero==='Myth'||hero==='Warden';
+        const start=gun.userData.firecracker && wide ? .46 : .385;
+        target.x-=.009*(1-ease(t,start,.49));
+      }
+      if(id==='mp5' && hero==='Vitra' && lifting)
+        target.z-=.001*(1-ease(t,.41,.45));
       target.y+=.226;
       target.z-=.001*pullOffset;
       shift.lerp(target,pull);
@@ -340,7 +349,13 @@ export function gripContacts(side,palm,pistol,long,knife,hero,rig,pressure) {
     // The AK stock overhangs the web of the thumb. Unwrap first, then
     // dip under its edge while moving out to the charging handle.
     const dip=ak?MathUtils.smoothstep(distance,.002,.033)-MathUtils.smoothstep(distance,.053,.135):0;
-    center.add(shift.set(reach*(gap+.024*(1-lift)),ak?-.044*dip:open*.012,open*back).applyQuaternion(gun.quaternion));
+    let lateral=reach*(gap+.024*(1-lift));
+    // On the M700 reload the thumb passes under the bolt knob before lift.
+    if(!sidePull && (hero==='Coda'||hero==='Scout'||hero==='Speare')) {
+      const t=gun.userData.magTime||0;
+      lateral+=.004*(MathUtils.smoothstep(t,1.88,1.906)-MathUtils.smoothstep(t,1.915,1.957));
+    }
+    center.add(shift.set(lateral,ak?-.044*dip:open*.012,open*back).applyQuaternion(gun.quaternion));
     if(open) {
       const release=ak?MathUtils.smoothstep(distance,.002,.021)-MathUtils.smoothstep(distance,.058,.115):open;
       for(const [i,f] of fingers.entries()) {
