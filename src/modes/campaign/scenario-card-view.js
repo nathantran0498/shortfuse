@@ -111,14 +111,14 @@ export function cardSlots(p){
   return html;
 }
 // A virtual pointer keeps the browser's mouse lock during combat. The shop uses its native cursor.
-export function cardHover(s){
-  const board=document.getElementById('board'),tip=document.getElementById('cardTip'),cursor=document.getElementById('tabCursor');
+export function cardHover(s,root=document){
+  const board=root.getElementById('board'),tip=root.getElementById('cardTip'),cursor=root.getElementById('tabCursor');
   let x,y,active,hovered;
   function refresh(){
     const locked=!!document.pointerLockElement;
     cursor.hidden=!locked;
     if(locked)cursor.style.transform='translate('+x+'px,'+y+'px)';
-    const target=document.elementFromPoint(x,y)?.closest('[data-member]');
+    const target=root.elementFromPoint(x,y)?.closest('[data-member]');
     if(hovered!==target){
       hovered?.classList.remove('inspecting');
       hovered=target;
@@ -137,19 +137,20 @@ export function cardHover(s){
     tip.style.left=Math.max(4,row.right+14+w>innerWidth?row.left-w-12:row.right+10)+'px';
     tip.style.top=Math.max(4,Math.min(row.top+(row.height-h)*.5,innerHeight-h-6))+'px';
   }
-  window.addEventListener('mousemove',e=>{
+  function move(e){
     if(board.hidden)return;
     if(document.pointerLockElement){
       x=Math.min(innerWidth-1,Math.max(0,x+e.movementX));
       y=Math.min(innerHeight-1,Math.max(0,y+e.movementY));
     }else{x=e.clientX;y=e.clientY;}
     refresh();
-  });
+  }
+  window.addEventListener('mousemove',move);
   function close(){
     tip.hidden=cursor.hidden=true;
     hovered?.classList.remove('inspecting');
     hovered=active=null;
     tip.replaceChildren();
   }
-  return {open(){x=innerWidth/2;y=innerHeight/2;},refresh,close};
+  return {open(){x=innerWidth/2;y=innerHeight/2;},refresh,close,dispose(){window.removeEventListener('mousemove',move);close()}};
 }

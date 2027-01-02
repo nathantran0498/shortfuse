@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Shortfuse · ECHO / TRANSIT</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+/*FONTS*/
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+:root{color-scheme:dark;--paper:#f3f7f9;--sea:#90f9e6;--glass:#0a1621e6;--t:#b9c9d1;--sun:#ffd183;--margin:clamp(18px,4.2vw,90px)}
+body{margin:0;background:#101726;color:var(--paper);overflow:hidden;font-family:Be,Arial,sans-serif}
+button{font:inherit;font-weight:600;cursor:pointer;background:var(--glass);border:1px solid #ddf1ff3d;color:inherit;border-radius:5px;font-size:13px;padding:11px 16px;pointer-events:auto}
+button:hover,button:focus-visible,button.on{color:var(--sea);background:#142d36;border-color:var(--sea)}
+[hidden]{display:none!important}
+canvas{width:100vw;height:100dvh;display:block;cursor:grab}
+canvas:active{cursor:grabbing}
+main,#loading{position:fixed;inset:0;pointer-events:none}
+#loading{display:grid;place-content:center;gap:12px;z-index:6;background:radial-gradient(ellipse at center,#193243,#07111c)}
+#loading b{font-size:38px;letter-spacing:-2px}
+#loading span,.code,.tag,small{font:600 12px ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase;color:var(--sea)}
+#loading i{height:2px;background:linear-gradient(90deg,transparent,var(--sea),transparent) -210px 0 / 210px 2px no-repeat;animation:scan 1.7s linear infinite}
+@keyframes scan{to{background-position:300px 0}}
+main{background:linear-gradient(#020b1994,transparent 16%,transparent 78%,#040e1dbc)}
+main.home{background:linear-gradient(90deg,#030f20b0,transparent 57%),linear-gradient(#000e2160,transparent 23%,transparent 50%,#041021e0 93%,#06101e)}
+header,nav,.row,.brand,.choices{display:flex;align-items:center}
+header{position:absolute;top:clamp(14px,4vh,54px);left:var(--margin);right:var(--margin);justify-content:space-between;gap:12px}
+.brand{gap:13px;font-weight:800;letter-spacing:2px;font-size:15px;text-shadow:1px 2px 8px #020e20}
+.logo{display:block;transform:skew(-20deg);width:6px;height:22px;background:var(--sea);box-shadow:9px 0 var(--sea),18px 0 var(--sea);margin-right:16px}
+.brand small{padding-left:16px;border-left:1px solid #ffffff7a;color:#f3f7fb}
+.row{gap:8px}
+#intro{position:absolute;left:var(--margin);bottom:clamp(124px,23vh,260px);text-shadow:1px 2px 14px #01152ae6}
+.tag{display:flex;gap:12px;align-items:center;color:#ffdeb0;font-size:13px;letter-spacing:2.3px}
+.tag:before{content:"";height:2px;width:32px;background:var(--sun)}
+h1{font-weight:800;margin:12px 0 7px -4px;line-height:1;letter-spacing:-.073em;font-size:clamp(58px,min(9.35vw,15vh),180px)}
+p{margin:0 0 24px;font-size:clamp(13px,1.35vw,20px);line-height:1.65;font-weight:600}
+.primary,button.primary:hover{border:none;color:#071b24;background:var(--sea);padding:15px 23px;font-size:15px}
+.primary:hover{filter:brightness(1.1)}
+.primary span{padding-left:28px}
+#intro .row button{height:52px}
+nav{gap:3px;position:absolute;left:var(--margin);right:var(--margin);bottom:5.4vh;align-items:stretch}
+nav button{flex:1;display:flex;align-items:center;text-align:left;gap:15px;padding:17px 1.4vw;color:#eef6f7;border:none;border-top:2px solid #b4c5ce80;border-radius:0;background:linear-gradient(#1a26348f,#1127380a);font-size:clamp(12px,1.15vw,18px)}
+nav button small{color:var(--sea);font-size:13px;letter-spacing:0}
+main:not(.home) nav{left:50%;transform:translateX(-50%);right:auto;top:clamp(14px,4vh,54px);bottom:auto;gap:2px;white-space:nowrap}
+main:not(.home) nav button{background:#061522ce;padding:9px 12px;font-size:12px;gap:8px;border:0;border-bottom:2px solid transparent;min-width:43px;justify-content:center}
+main:not(.home) nav button:not(.on) span{display:none}
+main:not(.home) nav button.on,main nav button:hover{border-color:var(--sea);background:#123745ea}
+#info{position:absolute;top:clamp(75px,14vh,160px);left:var(--margin);background:linear-gradient(95deg,#04131cef,#071622b8);border-left:3px solid var(--sea);padding:13px 21px 15px 18px;max-width:min(92%,365px)}
+#info b{display:block;font-size:19px;margin:4px 0}
+#info span,#hint{color:#d5e4ee;font-size:13px}
+#hint,#fbar,#warn,#toast,#coach,#reticle,#target{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#hint{bottom:4%;font-size:12px;text-shadow:1px 2px 5px #000}
+#fbar{bottom:14%;padding:10px 16px;cursor:pointer;background:#051420e8;color:var(--sea);border:1px solid #78f5dc91;font-size:14px}
+kbd{font:700 13px Be;background:var(--sea);color:#102333;padding:3px 8px;margin-right:10px;border-radius:2px}
+#toast,#warn{top:20%;padding:9px 18px;background:#0c1d2be8;font-size:13px;color:var(--sun);border-bottom:1px solid}
+#warn{top:29%;color:#ffcf7c}
+#reticle{top:50%;width:5px;height:5px;border-radius:99px;background:white;box-shadow:0 0 3px 1px #0b0d19}
+#target{display:flex;flex-direction:column;gap:7px;align-items:center;transform:translate(-50%,-77%);font-size:11px;text-shadow:0 1px 2px #01131b;font-weight:800}
+#target b{font-size:15px;line-height:21px;display:block;text-align:center;width:24px;height:24px;color:#9ffff0;border:2px solid var(--sea);background:#062b38cd;transform:rotate(45deg)}
+#target b span{display:block;transform:rotate(-45deg)}
+#target em{font-style:normal;background:var(--glass);padding:4px 7px;border-radius:3px}
+#coach{bottom:12%;display:flex;gap:4px}
+#coach button{padding:10px 14px}
+#pad,#duck{display:none}
+@media(max-width:960px){
+  .brand small{display:none}
+  #hint{font-size:10px}
+  nav button{gap:7px}
+  main:not(.home) nav button{padding:9px;min-width:34px}
+  main:not(.home) header button{padding:10px}
+  #info b{font-size:16px}
+}
+@media(pointer:coarse){
+  #pad,#duck{display:grid;position:absolute;bottom:8%;place-items:center;pointer-events:auto}
+  #pad{left:5%;width:100px;height:100px;border-radius:50%;background:#102e4369;border:2px solid #fff5}
+  #pad i{border-radius:50%;width:48%;height:48%;background:#fff7}
+  #duck{right:6%;border-radius:50%;height:64px;width:64px}#hint{display:none}
+  #fbar{bottom:11%}
+}
+@media(max-width:740px){
+  #tools{gap:4px}#tools button{font-size:11px;padding:9px}
+  .brand{font-size:11px;letter-spacing:1.5px}
+  main:not(.home) nav{top:66px;width:90%;justify-content:center}
+  main:not(.home) nav button{flex:0}#info{top:112px;padding:8px 11px}
+  #info b{font-size:14px}#info span,small,.code{font-size:10px}
+  #warn{top:42%}#toast{top:34%;max-width:90%;white-space:normal;text-align:center}
+  #hint{display:none}
+  #coach{width:92%;flex-wrap:wrap;justify-content:center}
+  #coach button{padding:8px;font-size:11px}
+  .home nav button{flex-direction:column;gap:5px;text-align:center;padding:9px 1px;font-size:10px}
+  .home nav small{font-size:11px}
+  #intro{bottom:21%}
+  #intro .row button{height:42px;padding:0 12px;font-size:12px}
+  p{margin-bottom:14px;font-size:12px}.tag{font-size:11px}
+}
+@media(max-height:540px){
+  #intro{bottom:26%}h1{font-size:54px}#intro p,.brand small,#hint{display:none}
+  .home nav button{padding:9px 4px}
+  #intro .row button{height:38px;padding:0 12px;font-size:12px}
+  main:not(.home) nav{top:15px;width:auto}main:not(.home) nav button{min-width:29px;padding:8px}
+  main:not(.home) nav button.on span{display:none}
+  #info{top:66px;padding:6px 10px}
+  #info span,.code{display:none}
+  #info b{font-size:13px}
+  #pad{height:76px;width:76px}
+}
+#freeze{width:40px;height:40px;display:grid;place-content:center;padding:0}
+#freeze:after{content:"";width:5px;height:13px;border:solid currentColor;border-width:0 3px}
+#freeze.stopped:after{height:0;width:0;border:7px solid transparent;border-left:11px solid currentColor;margin-left:8px}
+#screen{width:40px;height:40px;padding:0}
+main:not(.home) nav button{flex:none}
+@media(max-width:1140px){main:not(.home) .brand small{display:none}}
+@media(max-width:1000px){main:not(.home) nav button.on span{display:none}}
+@media(min-width:741px) and (max-width:870px){main:not(.home) nav{left:44%}}
+@media(max-width:740px) and (min-height:541px){
+main:not(.home) nav button.on span{display:inline}
+main:not(.home) nav{top:69px}
+header{top:15px}#info{top:117px}
+}
+@media(max-width:520px){
+#tools button{padding:8px;font-size:10px}
+#freeze,#screen{width:31px;height:33px;padding:0}
+#fbar{bottom:23%}
+}
+@media(max-width:384px){main:not(.home) .brand{font-size:0}main:not(.home) .brand i{margin-right:0}}
+@media(max-width:740px) and (max-height:540px){
+main:not(.home) .brand{display:none}main:not(.home) header{justify-content:flex-end}main:not(.home) nav{left:var(--margin);transform:none}
+}
+</style></head>
+<body><canvas id="scene"></canvas>
+<main id="hud" class="home" hidden>
+<header><div class="brand"><i class="logo"></i>SHORTFUSE<small>ECHO &nbsp; / &nbsp; 02</small></div>
+<div class="row" id="tools"><button id="home">Tổng quan</button><button id="orbit">Đoàn tàu</button><button id="freeze" aria-label="Dừng chuyển động"></button><button id="screen" aria-label="Toàn màn hình">⛶</button></div></header>
+<section id="intro"><div class="tag">ECHO &nbsp;/&nbsp; STAGE 02</div><h1>TRANSIT</h1><p>Ga số 0 &nbsp; · &nbsp; Khảo sát bản đồ 3D</p>
+<div class="row"><button class="primary" id="start">Vào nhà ga <span>→</span></button><button id="train">Xem đoàn tàu</button></div></section>
+<nav id="phases"></nav>
+<section id="info"><small id="zone"></small><b id="objective"></b><span id="tip"></span></section>
+<div id="reticle"></div><div id="target"><b><span id="arrow">•</span></b><em id="distance"></em></div>
+<div id="toast" hidden></div><div id="warn" hidden>⚠ &nbsp; Dầm thấp · Cúi người</div>
+<button id="fbar" hidden><kbd>F</kbd><span id="verb"></span></button>
+<div id="coach"></div><div id="hint"></div><div id="pad"><i></i></div><button id="duck">Cúi</button>
+</main>
+<div id="loading"><b>TRANSIT</b><span>Đang dựng tuyến đường sắt</span><i></i></div>
+<script>/*APP*/</script></body></html>

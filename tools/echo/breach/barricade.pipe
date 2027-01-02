@@ -1,0 +1,3 @@
+# Portable segmented precast wall, metres. X length, Y depth, Z up.
+_profile = extrude2d([(-0.52,0),(0.52,0),(0.52,0.20),(0.255,0.52),(0.19,1.04),(0.14,1.095),(-0.14,1.095),(-0.19,1.04),(-0.255,0.52),(-0.52,0.20)],-1.7,1.7) | rot(90,0,90)
+wall = _profile | cut(box(0.26,1.4,0.16),at=[(x,0,0) for x in (-0.72,0.72)]) | cut(cyl(0.055,1.6,axis=y),at=[(x,0,0.81) for x in (-1.28,1.28)]) | bevel(all,0.012,segs=2) | mat("concrete")

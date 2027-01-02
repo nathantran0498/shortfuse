@@ -6,19 +6,11 @@ import {campaignKey,progress,advanceProgress} from '../../core/campaign-progress
 import {commit} from '../../cloud/storage.js';
 import {readWallet,validateWallet,walletKey} from '../../weapons/skin-choice.js';
 
-const bonuses=[25,15,10];
+import {rankSquad,campaignReward} from './campaign-payout.js';
+export {rankSquad,campaignReward};
 const paid=new WeakMap();
 const intermissions=new WeakMap();
 
-// Party order drives spawns and controls. Sort a copy for both Tab and payout.
-export function rankSquad(party){
-  return [...party].sort((a,b)=>b.damage-a.damage||b.kills-a.kills||b.saves-a.saves||a.slot-b.slot);
-}
-
-export function campaignReward(damage,place,stages=4){
-  const base=Math.round(damage/100),bonus=Math.round((bonuses[place-1]??0)*stages/4);
-  return {place,damage,base,bonus,total:base+bonus};
-}
 export function saveScenario(s,cleared=false){
   if(!s.runId||paid.has(s))return;
   const snapshot=campaignSnapshot(s,cleared);

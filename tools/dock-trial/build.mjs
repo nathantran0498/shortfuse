@@ -45,7 +45,7 @@ if(Object.keys(result.metafile.inputs).some(path=>path.startsWith('src/cloud/'))
 if(process.argv.includes('--station'))put('models.html',await modelRoom());
 if(entry.exitScore)pack('assets/sounds/'+entry.exitScore);
 if(process.argv.includes('--code-only'))process.exit(0);
-for(const file of ['shortfuse.png','coin.svg','vendor/LICENSE','assets/textures','assets/voices/abilities','assets/voices/lock','assets/voices/ultimate-v2','assets/sounds/pick.mp3']){
+for(const file of ['shortfuse.png','coin.svg','vendor/LICENSE','assets/textures','assets/voices/abilities','assets/voices/lock','assets/voices/ultimate-v2','assets/sounds/pick.mp3','assets/sounds/lobby.mp3']){
   cpSync(file,join(out,file),{recursive:true});
 }
 for(const file of readdirSync('assets/voices/round'))if(file.includes('-ally-')){

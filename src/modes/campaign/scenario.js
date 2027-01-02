@@ -364,6 +364,9 @@ function respond(kind,p,q,amount,zone){
       hud.notify(p);audio.play(q||'confirm');
       break;
     case 'dock':
+      // Both inlets are within reach of the generator. A single held key
+      // must never start the generator on the final refuelling frame.
+      if(q==='power-ready')keys.delete('KeyF');
       if(q==='carry'||q==='connect'){
         pressed=false;scope.update(false);me.motion.equip(q==='carry'?2:1,true);
       }

@@ -1,4 +1,25 @@
-# OpenCV trong quy trình dựng model Shortfuse
+# Quy trình dựng và rig model Shortfuse
+
+Áp dụng cho nhân vật, kẻ địch, vũ khí, trang bị và tài sản bản đồ. Mỗi lần dựng mới hoặc chỉnh sửa đều dùng **Bob và OpenCV** trong quy trình tự động. Dùng Blender để tạo lưới, ghép chi tiết, làm vật liệu, rig và kiểm tra bản xuất theo phạm vi công việc.
+
+1. **Đối chiếu mẫu.** Dùng OpenCV đo đường bao, tỷ lệ và vị trí chi tiết đặc trưng. Giữ bản gốc để so sánh. Ghi rõ các mặt khuất phải suy ra từ hình tham chiếu.
+2. **Dựng hình.** Lưu các chi tiết tham số dưới dạng mã Bob `.pipe`. Chạy `bob eval` để kiểm tra các khối. Với lưới có sẵn, dùng `bob inspect --json` để phát hiện biên hở hoặc cạnh bất thường. Phân biệt khe hở có chủ đích với lỗi lưới.
+3. **Bề mặt và rig.** Dùng Blender ghép chi tiết, kiểm tra UV và vật liệu. Dùng OpenCV đo lại dáng, đọc các kênh texture và so các khung hình. Khi rig, kiểm tra riêng cấu trúc từng model, khớp ngón, điểm tì, giao lưới và chân tiếp đất. Đo đường bao 2D cần đi kèm kiểm tra lưới 3D khi đánh giá điểm chạm.
+4. **Kiểm tra đầu ra.** Mở lại GLB trong Blender, kiểm tra hình học bằng Bob và đối chiếu ảnh chiếu bằng OpenCV. Thử các góc nhìn và từng clip có trong phòng xem HTML ngoại tuyến. Với kẻ địch ECHO, dùng hiệu ứng tia trúng đạn của đặc vụ trong `src/core/reactions.js` cho đầu, thân, chân và cú đánh hạ gục. Hiệu ứng được phát ở điểm chạm trong trình xem, độc lập với lưới GLB.
+5. **Bàn giao.** Giữ mã dựng lại, lệnh chạy và kết quả kiểm tra cùng bản làm việc. Gửi HTML sau khi sửa model. Khi có VFX, gửi kèm video mẫu.
+
+## Chuyển động HELIOS trong ECHO
+
+Lần chỉnh này dùng năm rig gốc của Trooper, Specter, Marksman, Bulwark và Engineer. Các file gốc và các mốc va chạm, kích hoạt, nổ súng đều cần được giữ để đối chiếu. Xem [hướng dẫn dựng lại](../tools/echo/locomotion/README.md).
+
+1. **Đo theo từng cơ thể.** Đọc chiều dài xương, đế giày, vị trí thiết bị và trục ngón tay từ từng GLB. Dùng hệ mét, +Y hướng lên, +Z hướng di chuyển. So cả góc trước, góc nghiêng và góc ba phần tư khi chuyển trọng lượng. Quan sát bước tiếp đất, chịu lực, đạp mũi chân, pha bay và đổi chân. Đây là phần áp dụng từ cách đọc dáng và so chu kỳ của Rig Hero cho Spine 2D.
+2. **Giải chuyển động trước, chỉnh da sau.** Theo cách tách chuyển động và skinning của GameFactory-3A, đặt nhịp và quãng đường trước, giải khớp từ chân trụ lên hông và từ vật cầm về khuỷu tay. Đo trượt chân sau khi bù chuyển động của nhân vật. Chạy lại cùng clip với trọng số cũ và mới, so phân vị 99 và cực đại của tỷ số chiều dài cạnh khi biến dạng so với tư thế gốc. Kiểm tra hình tại khung có giá trị lớn. Giữ phần cứng và các điểm nắm cố định.
+3. **Kiểm tra trong Blender.** Theo tài liệu Blender Skills về character rigging, animation và asset QA, kiểm tra trọng số chuẩn hóa, tối đa bốn ảnh hưởng mỗi đỉnh, khớp cổ tay và các khoảng hở quanh phụ kiện. Quay lại file đã lưu, chuyển clip không theo thứ tự rồi so tọa độ xương cùng thời điểm. Kênh băng đạn và khóa nòng cần đặt lại ở cả những clip mà chúng đứng yên.
+4. **Kiểm tra trong phòng xem.** Phát các clip theo đồng hồ tuyệt đối. Tua về cùng khung hình sau khi nạp đạn, ngã hoặc tàng hình. So sánh bằng OpenCV. Phân biệt tay nắm chủ ý với giao cắt lưới. Kiểm tra chéo bằng tam giác của lưới biến dạng trong Blender. Chỉ phát hiệu ứng trúng đạn tại điểm va chạm đã xác nhận. Với cảnh mới, kiểm tra mặt đất, tỉ lệ và phương hướng từ camera người chơi, kiểm tra riêng va chạm và đường đi AI.
+
+Tài liệu đối chiếu gồm các mục motion, 3D object, 3D scene, VFX, game-feel và bộ đọc clip Blender trong GameFactory-3A, tài liệu gốc của [Rig Hero](https://github.com/enoch3712/rig-hero-skill) và [HumanML3D](https://github.com/EricGuo5513/HumanML3D). HumanML3D chuẩn có 22 khớp tới cổ tay ở 20 fps. Khi dùng để huấn luyện, cần kiểm tra quyền sử dụng dữ liệu gốc, ánh xạ trục và thời gian, tách tập kiểm thử và xử lý ngón tay, vũ khí riêng. Các clip của lần chỉnh này được giải từ rig có sẵn.
+
+## Môi trường
 
 Công cụ chạy ở máy làm asset, tách khỏi trang game và quy trình phát hành Pages. Dùng Python 3.12, Node 24 trở lên và các gói npm của dự án. Từ thư mục gốc chạy `python3 -m pip install -r tools/requirements-models.txt` trong môi trường Python dùng để dựng model. Nếu chưa có các gói npm, chạy `npm ci`. Kết quả mặc định nằm trong `.model-build/`. Có thể đặt `--output` riêng cho từng lần đo để giữ hai phiên bản.
 
@@ -12,7 +33,7 @@ npm run --silent model:bob -- Vitra Warden
 node --test tests/scout-arms.mjs
 ```
 
-Bob kiểm tra mỗi bàn tay có một khối kín, không có cạnh hở hoặc cạnh nối quá hai mặt. Công cụ đọc riêng bộ xương và trọng số trong GLB để kiểm tra năm chuỗi ngón, mỗi chuỗi ba đốt. Trường `tipVerticesOverHalfWeight` đếm số đỉnh chịu hơn 50% ảnh hưởng của từng đốt cuối. Cấu trúc đúng vẫn có thể bị chồng bề mặt khi gập ngón. Dùng bài kiểm thử chuyển động và kiểm tra vùng tiếp xúc bên dưới để rà tư thế thực tế. Bob chỉ dùng khi kiểm tra ngoại tuyến.
+Bob kiểm tra mỗi bàn tay có một khối kín, không có cạnh hở hoặc cạnh nối quá hai mặt. Công cụ đọc riêng bộ xương và trọng số trong GLB để kiểm tra năm chuỗi ngón, mỗi chuỗi ba đốt. Trường `tipVerticesOverHalfWeight` đếm số đỉnh chịu hơn 50% ảnh hưởng của từng đốt cuối. Cấu trúc đúng vẫn có thể bị chồng bề mặt khi gập ngón. Dùng bài kiểm thử chuyển động và kiểm tra vùng tiếp xúc bên dưới để rà tư thế thực tế. Bob chạy ngoại tuyến trong các bước dựng và kiểm tra.
 
 ## Kiểm tra sau khi rig hoặc thay skin
 

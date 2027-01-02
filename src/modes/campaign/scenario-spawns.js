@@ -1,3 +1,4 @@
+import {objectivePressure} from './objective-pressure.js';
 import {codes,types} from './scenario-stages.js';
 
 // A phase owns a repeating set of formations. Only the current pack and
@@ -6,7 +7,8 @@ export function reinforcements(s,add){
   const w=s.wavePlan,mission=s.objective,queue=[];
   const bosses=new Set(w.groups.join('').split('').filter(c=>types[codes[c]].boss));
   const waitForSignal=s.wave===3&&(!!s.dock||!!s.station);
-  let next=1.6,index=0,paused=false,signal=false;
+  const clock=objectivePressure(1.6);
+  let index=0,signal=false,powerReady=false;
   s.remaining=0;
   function closed(){
     if(mission.done)return true;
@@ -33,32 +35,40 @@ export function reinforcements(s,add){
     const group=w.groups[index%w.groups.length];
     // The Brute and Butcher belong to the defense after the rescue call.
     schedule(waitForSignal&&!mission.active?[...group].filter(c=>!types[codes[c]].boss).join(''):group,at);
-    index++;next=at+w.interval;
+    index++;
   }
-  if(w.final)pack(next);
+  if(w.final)pack(1.6);
   function advance(){
     const broken=s.dock?.defending&&!s.dock.device.hp;
-    if(broken)paused=true;
+    // No queued grunts can materialise behind a player after the objective
+    // or during a blackout. Keep required bosses, released once on repair.
+    const done=closed();
+    if((done||broken)&&!w.final){
+      for(let i=queue.length-1;i>=0;i--){
+        if(types[queue[i].type].boss)continue;
+        queue.splice(i,1);s.remaining--;
+      }
+    }
     if(!w.final&&!s.intermission){
-      if(closed()){
+      if(done){
         // Fast teams still face the required boss exactly once.
         if(bosses.size&&!s.garden?.powered)schedule([...bosses].join(''),s.clock);
-      }else if(!broken){
-        if(paused){
-          paused=false;next=s.clock;
+      }else{
+        if(s.dock?.generatorPending&&!powerReady){
+          // Refuelling is an intermediate milestone. Press the switch under
+          // attack, even if the last pack fell just before the second fill.
+          powerReady=true;clock.reset(s.clock);
         }
         if(index&&waitForSignal&&mission.active&&!signal){
           signal=true;index=1;
           // Dispatch starts the train clock even if the entry pack is
           // still arriving. Do not delay the last pack past the train.
-          next=s.clock+(s.station?Math.max(0,w.interval-mission.elapsed):0);
+          clock.reset(s.clock+(s.station?Math.max(0,w.interval-mission.elapsed):0));
         }
-        if(!queue.length&&s.clock+1e-8>=next)pack(s.clock);
+        if(clock.due(s.clock,w.interval,{repair:broken,busy:!!queue.length}))pack(s.clock);
       }
     }
-    // Finish a pack already in progress even during a blackout. A full
-    // arena skips further slots instead of saving a backlog for later.
-    if(queue.length&&s.clock+1e-8>=queue[0].at&&s.mobs.filter(z=>z.hp).length<w.liveLimit)add(queue.shift());
+    if(!broken&&queue.length&&s.clock+1e-8>=queue[0].at&&s.mobs.filter(z=>z.hp).length<w.liveLimit)add(queue.shift());
   }
   function brood(boss){
     const group=w.guards[boss.phase-1];

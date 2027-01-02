@@ -14,18 +14,20 @@ Chọn **Thường**, **Khó** hoặc **Ác Mộng**. Mức cao hơn có bầy �
 
 ### Lộ trình chiến dịch
 
+Trong OUTBREAK và bản thử ECHO, chừng nào mục tiêu tương tác còn dang dở, địch vẫn đến theo nhóm. Đội hoàn thành mục tiêu sẽ chặn các nhóm tiếp theo và chỉ cần dọn địch đã xuất hiện cùng boss bắt buộc của đợt. Khi thiết bị hỏng, địch mới tạm ngừng xuất hiện. Lần sửa thành công đầu tiên sẽ khởi động lại các đợt tấn công.
+
 Sau mỗi đợt thắng thông thường, **Wave [x] completed!** hiện cùng đồng hồ đếm ngược 5 giây. Số đợt tính từ 1 đến 4 trên mỗi bản đồ. Trong 5 giây này bạn vẫn có thể di chuyển, ngắm bắn, nạp đạn, dùng kỹ năng, vật phẩm và cứu đồng đội. Hết giờ, cửa hàng mở cho đợt kế tiếp. Ở DOCK 07 và STATION, đợt 4 kết thúc bằng cảnh rút lui, sau đó hiện thẻ chọn cho màn tiếp theo. Đoạn phim không cộng vào thời gian chơi, sát thương hay phần thưởng. Các bản thử một màn dừng ở bảng tổng kết. Khi cả đội bị hạ, bảng kết quả hiện ngay.
 
-- **Stage 01 · DOCK 07** có bốn đợt. Ở đợt cuối, giữ đèn hiệu sáng đủ 60 giây. Mỗi nhóm tiếp viện có 4 zombie ở Thường, 5 ở Khó hoặc 6 ở Ác Mộng. Brute đi cùng nhóm tiếp viện đầu tiên. Đèn hỏng sẽ tạm dừng cả đồng hồ lẫn tiếp viện. Bầy đã xuất hiện vẫn có thể tấn công. Khi thuyền cập bến, dọn sạch bầy còn lại rồi giữ F trong 1 giây tại điểm tập kết cuối cầu tàu. Những người còn sống bắn yểm trợ nhau, rút lên thuyền và rời DOCK 07 đi STATION.
+- **Stage 01 · DOCK 07** có bốn đợt. Ở đợt 2, mỗi bình cần 7,5 giây để nạp đầy. Khi đủ hai bình, zombie tiếp tục kéo tới. Nhả rồi giữ F trong 4 giây ở máy phát để khôi phục điện và cắt tiếp viện. Ở đợt cuối, giữ đèn hiệu sáng đủ 60 giây. Mỗi nhóm tiếp viện có 4 zombie ở Thường, 5 ở Khó hoặc 7 ở Ác Mộng. Brute đi cùng nhóm tiếp viện đầu tiên. Đèn hỏng sẽ tạm dừng cả đồng hồ lẫn tiếp viện. Bầy đã xuất hiện vẫn có thể tấn công. Khi thuyền cập bến, dọn sạch bầy còn lại rồi giữ F trong 1 giây tại điểm tập kết cuối cầu tàu. Những người còn sống bắn yểm trợ nhau, rút lên thuyền và rời DOCK 07 đi STATION.
 - Chọn một trong hai thẻ sau cảnh rời bến để đến **STATION**. Giữ nguyên đội, vũ khí, giáp, tiền, đồ dùng, nâng cấp, điểm X và thống kê. Mỗi người nhận 2 điểm X và $1.500 khi vào STATION. Chọn chơi riêng Stage 02 sẽ bắt đầu với $5.000, Máu cấp 1 và Sát thương cấp 1.
-- **Stage 02 · STATION** có bốn đợt với 145 zombie ở mức Thường. Dọn sạch từng đợt và hoàn thành nhiệm vụ để mở khu tiếp theo.
+- **Stage 02 · STATION** có bốn đợt. Dọn sạch từng đợt và hoàn thành nhiệm vụ để mở khu tiếp theo.
   1. **Thẻ điều độ** — Giữ F để lấy thẻ ở quầy phía Tây rồi quét tại quầy phía Đông. Cả đội giữ quyền truy cập nếu người nhặt bị hạ.
   2. **Hai nguồn điện** — Đóng cầu dao A và B, mỗi bên mất 6 giây. Bot sang cánh đối diện. Nhả F để chiến đấu mà vẫn giữ tiến độ. Một người sống sót có thể xử lý lần lượt cả hai bên.
   3. **Hộ tống pin nguồn** — Khởi động drone rồi giữ ít nhất một thành viên trong bán kính 4 m. Diệt zombie lọt vào vòng đỏ 2 m để drone tiếp tục hành trình 45 m tới trạm phía Bắc.
   4. **Chuyến tàu cuối** — Gọi tàu từ bàn điều độ. Tản ra giữ sân ga trong 37 giây, hạ Butcher và dọn sạch bầy còn lại rồi đi lên bậc vàng ở cửa giữa. Bot tự lên tàu. Khi tất cả người còn sống đã vào toa, cửa đóng và tàu rời ga đi GREENHOUSE. Trong chiến dịch, chọn thẻ sau đoạn phim để tới Stage 3.
 - Ra khỏi vòng độc của Bloater, nấp sau cột để tránh tiếng rít làm chậm và giảm thính giác của Screamer. Tiếng rít còn khiến zombie gần đó chạy nhanh hơn. Né sang bên khi Butcher giơ đao. Khi còn nửa máu, hắn gầm lên và vung đao thường xuyên hơn.
 - Từ đợt thứ hai ở STATION, ray nháy vàng trong 2,4 giây trước khi có điện trong 2 giây. Rời đường ray hoặc nhảy đúng lúc. Dụ zombie vào vùng điện để hạ chúng. Đội vẫn nhận tiền cho các mạng do ray điện hạ, nhưng không ai nhận thêm điểm X.
-- **Stage 03 · GREENHOUSE** có bốn đợt với 172 zombie ở mức Thường. Hoàn thành nhiệm vụ và dọn sạch từng đợt để đi tiếp.
+- **Stage 03 · GREENHOUSE** có bốn đợt. Hoàn thành nhiệm vụ và dọn sạch từng đợt để đi tiếp.
   1. **Bóng vô hình** — Đi theo mũi tên tím và bước lên máy phát UV A trong 0,85 giây. Khi chưa được UV soi, Stalker và Alpha ở trạng thái vô định hình, miễn mọi sát thương kể cả khi bị kỹ năng trinh sát đánh dấu. Xung UV làm chúng hiện hình trong 6 giây, kể cả quái vừa xuất hiện. Hai máy A và B hoạt động luân phiên, cách nhau ít nhất 13 giây. Bot hỗ trợ bật máy sau lượt hướng dẫn.
   2. **Hoa đêm** — Bật UV rồi bắn vỡ ba lõi vàng. Mỗi hoa giữ lại sát thương đã nhận khi khép cánh. Lõi hoa không cho điểm sát thương hoặc tiền thưởng.
   3. **Quang dẫn** — Chia nhau đi theo hai vòng sáng đang di chuyển. Khi một tia mất kết nối, tiến độ tạm dừng. UV tăng tốc dẫn sáng thêm 50%. Nếu chỉ còn một người sống, đi theo một trong hai vòng.
@@ -428,7 +430,7 @@ Bản Godot hiện chỉ có Trường Tập Bắn. Mở `godot/project.godot` b
 
 ## Mẫu tay và chuyển động
 
-Dùng [công cụ OpenCV cho model](docs/model-cv.md) để so mặt cắt của tay giữa dáng nghỉ và lúc cầm súng, kiểm tra giao lưới, dựng khối nháp và đọc texture.
+Mọi lần dựng, sửa và rig model đều dùng [quy trình Bob, OpenCV và Blender](docs/model-cv.md). Giữ mã nguồn để có thể dựng lại và kiểm tra chính tệp xuất trước khi bàn giao.
 
 Mở [trang xem tay](./hands.html) qua máy chủ web để thử từng ngón, cổ tay và khung xương. Chọn **Xem tay cầm USP** để phát từng động tác ở tốc độ thực hoặc chậm 4 lần.
 

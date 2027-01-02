@@ -1,0 +1,50 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Shortfuse · ECHO / NEXUS 04</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}body{margin:0;background:#071424;color:#f0fbff;overflow:hidden;font:400 14px Be,sans-serif;--cyan:#ffb79f;--glass:#081326dc}
+body,canvas{touch-action:none}canvas,#ui,#waiting{position:fixed;inset:0;width:100%;height:100%}
+canvas{cursor:grab}canvas:active{cursor:grabbing}#ui{pointer-events:none;background:linear-gradient(#030b1e9c,transparent 19%,transparent 76%,#02081bce)}
+button{font:600 12px Be,sans-serif;color:inherit;background:#07162ad9;border:1px solid #b5e1ff33;padding:9px 13px;border-radius:5px;pointer-events:auto;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:var(--cyan);border-color:#84fff48c;background:#102c41}button:focus-visible{outline:2px solid var(--cyan)}
+#brand{position:absolute;left:3vw;top:4vh;display:grid;grid-template-columns:auto auto;column-gap:15px;align-items:center;text-shadow:0 2px 8px #030912b3}
+#brand svg{height:48px;grid-row:span 2;color:var(--cyan)}
+#brand small{font-size:10px;letter-spacing:3.5px;font-weight:800;color:var(--cyan)}
+h1{font-size:26px;font-weight:800;letter-spacing:4px;margin:0}
+#bar{position:absolute;right:3vw;top:4vh;display:flex;gap:5px}
+#marker{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #12243077,0 0 4px #0b121e;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#route{position:absolute;bottom:6.9vh;left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap}
+#route button{display:flex;gap:9px;align-items:center;padding:10px 16px 11px;background:#0a182cd9}
+#route b{font-size:10px;color:var(--cyan);letter-spacing:1px}
+#route button.sel{background:var(--cyan);color:#081728;border-color:var(--cyan)}
+#route button.sel b{color:#23626b}#guide{position:absolute;bottom:2.5vh;left:0;width:100%;text-align:center;color:#c8e1ed;font-size:11px;font-weight:600}
+#note,#action{position:absolute;left:50%;transform:translateX(-50%);text-align:center;max-width:84vw;white-space:nowrap;text-shadow:0 1px 4px #041125}
+#note{bottom:16vh;font-size:13px;background:#051328b5;padding:6px 14px;border-radius:5px}
+#action{bottom:24vh;background:var(--glass);color:var(--cyan);font-size:14px}
+#note:empty,#action:empty,[hidden]{display:none!important}
+#panel{position:absolute;right:3vw;top:calc(4vh + 46px);padding:15px;width:min(326px,94vw);max-height:72vh;overflow:auto;background:#071328f5;border:1px solid #b7e5ff42;border-radius:9px;display:grid;gap:6px;grid-template-columns:1fr 1fr;pointer-events:auto;touch-action:pan-y}
+#panel small{grid-column:1/-1;padding:7px 1px;color:var(--cyan);letter-spacing:1.8px}#panel button{text-align:left;padding:9px}
+#waiting{background:radial-gradient(ellipse at 54% 13%,#15364d,#081223 70%);display:flex;justify-content:center;align-items:center;flex-direction:column;gap:10px;color:var(--cyan);letter-spacing:1.5px}
+#waiting strong{font-size:clamp(32px,6vw,77px);font-weight:800;letter-spacing:.21em;color:white}
+#waiting:after{content:"";width:210px;height:2px;background:linear-gradient(90deg,transparent,#86feff,transparent);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scaleX(.35);opacity:.36}}
+#stick{position:absolute;bottom:18vh;left:4vw;width:92px;height:92px;border:1px solid #d7f6ff70;border-radius:50%;pointer-events:auto;background:#08183371;display:none;touch-action:none}
+#stick i{position:absolute;left:28px;top:28px;background:#e3feffac;width:34px;height:34px;border-radius:50%}
+@media(pointer:coarse){#guide{display:none}#stick{display:block}#route{bottom:3vh}#route button{padding:9px}#note{bottom:14vh}#action{left:auto;right:4vw;transform:none}}
+@media(max-width:780px){#brand{top:2vh;column-gap:6px}#brand svg{height:29px}h1{font-size:16px}#brand small{font-size:7px}#bar{top:2vh}#bar button{padding:7px;font-size:10px}#route button{gap:5px;font-size:10px;padding:8px}#note{font-size:11px}#note,#action{white-space:normal;width:max-content}}
+@media(max-width:550px){#brand svg,#route b,#bar button:first-child{display:none}#route{gap:2px}#route button{font-size:9px;padding:7px 5px}#note{bottom:11vh}#action{max-width:45vw}}
+#note,#action{white-space:normal;width:max-content}#bar{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:650px){#lock{display:none}#route button{font-size:11px;padding:9px 7px;gap:2px}#route b{display:none}#action{bottom:30vh}#note{bottom:18vh;font-size:11px}#brand{left:2vw}#brand h1{font-size:13px}#bar{right:2vw}}
+</style></head><body>
+<canvas aria-label="NEXUS 3D"></canvas>
+<div id="ui">
+<div id="brand"><svg viewBox="0 0 54 52" fill="none" stroke="currentColor" stroke-width="3"><path d="M26 2 50 15v23L27 50 4 38V15Z M26 10 42 19v15L27 42 12 34V19Z M4 15l23 14 23-14M27 29v21"/></svg><small>ECHO &nbsp;/&nbsp; 04</small><h1>NEXUS</h1></div>
+<div id="bar"><button id="lock">Khóa chuột</button><button id="views">Góc xem ▾</button><button id="gear">Hiển thị ▾</button></div>
+<div id="marker"></div><div id="stick"><i></i></div>
+<button id="action"></button><div id="note"></div>
+<nav id="route" aria-label="Di chuyển nhanh"></nav>
+<div id="guide">WASD di chuyển　·　Shift chạy　·　Kéo chuột nhìn quanh　·　F tương tác　·　H ẩn / hiện giao diện</div>
+<div id="panel" hidden></div></div>
+<button style="position:fixed;right:2vw;top:2vh;opacity:.33" id="restore" hidden>HUD</button><div id="waiting"><span>SHORTFUSE　 /　 ECHO　04</span><strong>NEXUS</strong><span>Đang khởi động buồng lõi</span></div>
+<script>/*APP*/</script></body></html>

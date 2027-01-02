@@ -1,18 +1,17 @@
+import {campaignCounter,campaignClock} from './campaign-display.js';
 import {acidFootprint} from './acid-footprint.js';
 import {dockGuidance} from './dock-hud.js';
 import {campaignXP} from '../../core/career.js';
-import {cardSlots,cardHover} from './scenario-card-view.js';
-import {full} from '../../agents/agents.js';
+import {campaignTable,levelIcons} from './campaign-board.js';
+import {cardHover} from './scenario-card-view.js';
 import {campaignName} from '../../core/game-labels.js';
 import {showVitals,createWeaponPanel} from '../../ui/hud.js';
 import {medicDuration,medicPeriod,dronesLive} from './scenario-drones.js';
-import {upgrades} from './scenario-kit.js';
 import {itemArt} from './scenario-supplies.js';
 import * as T from 'three';
 import {concealed,threatened} from './scenario-hunters.js';
 import {tracks,uv,attacks,hivePhases,stages} from './scenario-stages.js';
 import {shopItems,types} from './scenario-rules.js';
-import {rankSquad} from './scenario-rewards.js';
 import {formatCoins} from '../../weapons/skin-choice.js';
 import {agentIcon} from '../../ui/avatars.js';
 import {money} from '../../weapons/loadout.js';
@@ -29,22 +28,7 @@ const stageMarks=[
   'M16 29V13m0 14Q3 26 3 12q13 0 13 15zm0 0q0-15 13-15 0 14-13 15zM11 11q1-5 5-9 4 4 5 9M9 18l7 8 7-8',
   'M16 2l12 7v14l-12 7-12-7V9zM16 9l6 3.5v7L16 23l-6-3.5v-7zM16 2v7M4 23l6-3.5m12 0 6 3.5'
 ];
-function levelIcons(p){
-  return upgrades.map(id=>{
-    const n=p.upgrades[id],label=shopItems[id].name+' · Cấp '+n+' / '+shopItems[id].prices.length;
-    return '<i data-upgrade="'+id+'" data-level="'+n+'" title="'+label+'" aria-label="'+label+'">'+itemArt(id)+'<em>'+n+'</em></i>';
-  }).join('');
-}
-function table(s,icons){
-  const row=(cells,self=false)=>'<div class="row'+(self?' self':'')+'">'+cells.map(value=>'<span>'+value+'</span>').join('')+'</div>';
-  return row(['Đặc vụ','Hạ gục','Sát thương','Cứu',...(icons?['Chiêu cuối','Nâng cấp','Thẻ']:[])])+rankSquad(s.party).map((p,i)=>row([
-    '<b>#'+(i+1)+'</b><img src="'+agentIcon(p.hero)+'">'+p.hero+(p===s.me?' · Bạn':''),
-    p.kills,formatCoins(p.damage),p.saves,...(icons?[
-      '<b class="ultColumn'+(p.kit.X>=full(p)?' charged':'')+'">'+p.kit.X+'/'+full(p)+'</b>',
-      '<span class="levels">'+icons.get(p)+'</span>',cardSlots(p)
-    ]:[])
-  ],p===s.me)).join('');
-}
+const table=(s,icons)=>campaignTable(s,icons,agentIcon,formatCoins);
 function showReward(reward,choosing){
   $('scenarioReward').hidden=!reward;
   $('xpResult').hidden=!reward;
@@ -204,21 +188,15 @@ export function display(s,camera){
     $('cross').hidden=scope||!me.hp;
     if(wave!==s.wave||stage!==s.stage){
       wave=s.wave;stage=s.stage;
-      $('stageMark').querySelector('path').setAttribute('d',stageMarks[stage.id-1]);
-      label('stageNumber','Màn '+String(stage.id).padStart(2,'0'));
-      label('currentStageName',stage.name);
-      label('stageTrack',stages.map(st=>'<i class="'+(st===stage?'current':st.id<stage.id?'reached':'')+'"></i>').join(''));
-      label('waves','Đợt '+(wave+1)+' <span>/ '+stage.waves.length+'</span>');
+      campaignCounter(document,{id:stage.id,name:stage.name,mark:stageMarks[stage.id-1],
+        wave:wave+1,waves:stage.waves.length,stages:stages.length});
       for(const p of s.party)icons.set(p,levelIcons(p));
       label('upgrades',icons.get(me));
     }
     scoreboard(board);
     const final=s.stage.waves[s.wave].final;
     const clearing=s.objective?.done||s.station?.arrived||s.dock?.arrived||s.garden?.powered;
-    label('left',String(final?Math.max(0,s.remaining-1):s.remaining));
-    label('enemyLabel',final?'Hộ vệ':clearing?'Còn lại':'Hiện có');
-    label('clock',showTime(s.time));
-    $('clock').classList.toggle('long',s.time>=6000);
+    campaignClock(document,s.time,final?Math.max(0,s.remaining-1):s.remaining,final?'Hộ vệ':clearing?'Còn lại':'Hiện có');
     for(const [p,row] of rows){
       set(row.querySelector('strong'),p.hp?String(Math.ceil(p.hp)):'✚');
       const bar=row.querySelector('i');

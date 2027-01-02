@@ -1,0 +1,42 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SHORTFUSE • ECHO / BREACH — Khu trung chuyển HELIOS</title><style>
+/*FONT*/
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#101c2a;margin:0;color:#f3f8fc;font:400 14px/1.45 Be,sans-serif;overflow:hidden}
+#scene,#fx{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#scene{cursor:grab}#scene:active{cursor:grabbing}
+#fx{pointer-events:none;background:linear-gradient(#07101e83,transparent 22%,transparent 75%,#010d1da8)}
+button{font:600 13px Be,sans-serif;color:inherit;background:#091420c9;backdrop-filter:blur(8px);border:1px solid #abccea45;cursor:pointer;box-shadow:0 3px 14px #0010221a;border-radius:5px;padding:10px 13px;white-space:nowrap}
+button:hover{background:#24425b}button.selected,button:focus-visible{color:#0d2330;background:#a9f6eb}
+button.selected em{color:#24434d}
+[hidden]{display:none!important}
+header{position:fixed;left:3vw;top:4vh;pointer-events:none;text-shadow:0 1px 5px #011a33}
+.mono,em{font:600 12px/1.3 monospace;letter-spacing:1.4px}
+header .mono{color:#adfff0}i{display:inline-block;transform:skew(-22deg);width:19px;height:13px;background:linear-gradient(90deg,#a9f6eb 30%,transparent 30% 40%,#a9f6eb 40% 67%,transparent 67% 77%,#a9f6eb 77%);margin-right:9px}
+h1{font-size:clamp(24px,2.75vw,42px);line-height:1.14;font-weight:800;letter-spacing:-1.25px;margin:6px 0}
+#task{color:#fff;font-size:14px;margin-top:9px;padding-left:10px;border-left:3px solid #aefbee;max-width:37vw;font-weight:600}
+#right{position:fixed;top:4vh;right:3vw;display:flex;flex-direction:column;align-items:end;gap:12px}
+#radar{width:clamp(134px,13vw,186px);height:auto;filter:drop-shadow(0 2px 10px #00173155)}
+nav,#buttons{display:flex;gap:6px}
+nav{position:fixed;bottom:7.4vh;left:50%;transform:translateX(-50%)}
+em{display:inline-block;margin-right:7px;color:#9ff5e5;letter-spacing:0}
+#hint,#action,#status{position:fixed;left:50%;transform:translateX(-50%);text-align:center}
+#hint{bottom:2.7vh;font-size:12px;white-space:nowrap;text-shadow:0 1px 4px #000;pointer-events:none}
+#action{bottom:24vh;background:#071721ed;border:1px solid #93ede0;color:#ecfffc;font-size:15px}
+#status{top:18%;padding:8px 14px;background:#0c192bf2;font-weight:600;border-left:3px solid #f79f60}
+#dot{width:5px;height:5px;outline:1px solid #07142199;background:white;border-radius:50%;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#load{position:fixed;inset:0;background:#101d2a;display:grid;place-items:center;z-index:10;text-align:center}
+#load strong{display:block;font-size:46px;letter-spacing:-2px}#load .mono{color:#abf4ec}
+#stick{position:fixed;left:5vw;bottom:18vh;width:95px;height:95px;border:1px solid #e3fbff77;background:#132a3e52;border-radius:50%;touch-action:none;display:none}
+#stick b{width:36px;height:36px;position:absolute;left:28px;top:28px;background:#fff9;border-radius:50%}
+@media(pointer:coarse){#stick{display:block}}
+@media(max-width:780px),(max-height:520px){nav{width:96vw;bottom:4vh;justify-content:center;gap:3px}header{top:3vh}h1{font-size:21px}header .mono{font-size:10px}#task{font-size:11px;max-width:52vw;margin-top:6px}
+#right{top:3vh;gap:7px}#radar{width:105px}#hint{display:none}button{font-size:11px;padding:8px}#action{font-size:12px}#status{font-size:11px;top:32%}#stick{bottom:20vh}}
+@media(max-width:530px){nav{display:grid;grid-template-columns:repeat(2,1fr);max-width:340px;bottom:2vh}#stick{bottom:16vh}#action{bottom:31vh}#radar{width:95px}#task{max-width:49vw}}
+</style></head><body>
+<canvas id="scene"></canvas><canvas id="fx"></canvas>
+<header><div class="mono"><i></i>ECHO &nbsp; / &nbsp; 01 &nbsp; BREACH</div><h1></h1><div id="task"></div></header>
+<div id="right"><div id="buttons"><button id="map">Bản đồ · M</button><button id="full" title="Toàn màn hình">⛶</button></div><canvas width="400" height="400" id="radar"></canvas></div>
+<nav aria-label="Đi tới khu vực"></nav><div id="hint"></div><div id="dot"></div><button id="action" hidden></button><div id="status" hidden></div><div id="stick"><b></b></div>
+<div id="load"><div><div class="mono">SHORTFUSE &nbsp; / &nbsp; ECHO</div><strong>BREACH</strong><div id="progress">Đang dựng đèo tuyết…</div></div></div>
+<script>/*GAME*/</script></body></html>

@@ -67,7 +67,7 @@ export function createReaction(scene,animations) {
 
 // A single dynamic draw call for every live streak. The tapered ends shrink
 // to a point as the burst dissipates, with a wider and longer fan for helmets.
-export function createSparks(scene) {
+export function createSparks(scene,random=Math.random) {
   const max=192, pool=Array.from({length:max},()=>({
     position:new T.Vector3(),velocity:new T.Vector3(),life:0
   }));
@@ -81,18 +81,18 @@ export function createSparks(scene) {
   let next=0;
   function burst(point,zone,angle,scale=1) {
     const head=zone==='head', count=head?17:zone==='body'?7:5;
-    const start=Math.random()*Math.PI*2;
+    const start=random()*Math.PI*2;
     for(let i=0;i<count;i++) {
       const spark=pool[next++%max];
-      const a=start+(i+Math.random()*.65)*2*Math.PI/count;
-      const speed=scale*(head?2.5:1.45)*(.55+Math.random()*.7);
-      spark.velocity.set(Math.cos(a),Math.sin(a),.18+Math.random()*.72)
+      const a=start+(i+random()*.65)*2*Math.PI/count;
+      const speed=scale*(head?2.5:1.45)*(.55+random()*.7);
+      spark.velocity.set(Math.cos(a),Math.sin(a),.18+random()*.72)
         .applyAxisAngle(up,angle).multiplyScalar(speed);
       spark.position.copy(point).addScaledVector(spark.velocity,.018);
       spark.length=speed*(head?.057:.034);
-      spark.width=scale*(head?.015:.011)*(.72+Math.random()*.53);
+      spark.width=scale*(head?.015:.011)*(.72+random()*.53);
       spark.gravity=scale*6;
-      spark.life=spark.duration=(head?.245:.155)+Math.random()*.065;
+      spark.life=spark.duration=(head?.245:.155)+random()*.065;
     }
   }
   function update(dt) {
@@ -110,6 +110,7 @@ export function createSparks(scene) {
     if(mesh.count) mesh.instanceMatrix.needsUpdate=true;
   }
   function clear() {
+    next=0;
     for(const s of pool) s.life=0;
     mesh.count=0;
   }

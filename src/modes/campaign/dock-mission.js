@@ -23,6 +23,7 @@ export function dockMission(s,event){
     filling:p=>wave===1&&cans.some(c=>c.filling===p),
     get carried(){return cans.find(c=>c.owner===me);},
     get delivered(){return cans.filter(c=>c.delivered).length;},
+    get generatorPending(){return wave===1&&d.delivered===2&&!d.done;},
     get defending(){return d.active&&d.elapsed<duration;},
     get arrived(){return wave===3&&d.elapsed>=duration;}
   };
@@ -80,7 +81,11 @@ export function dockMission(s,event){
     if(c.filled+1e-8<c.port.seconds)return;
     c.filled=c.port.seconds;c.delivered=true;c.worker=null;
     interrupt(p);
-    event('dock','Bình '+c.id.at(-1)+' đã đầy · '+d.delivered+'/2');
+    if(d.generatorPending){
+      // A bot can also finish the second tank while the player is holding F.
+      s.interact=false;
+      event('dock','Đã đầy hai bình · Khởi động máy phát để chặn tiếp viện','power-ready');
+    }else event('dock','Bình '+c.id.at(-1)+' đã đầy · '+d.delivered+'/2');
   }
   // One bot can service its inlet independently of the player. Only a
   // completed interaction frame spends time here, never a shooting frame.

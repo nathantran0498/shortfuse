@@ -36,7 +36,7 @@ export function dockTask(s){
   if(d.done||d.arrived&&s.remaining)return {icon:'clear',title:'Dọn sạch bầy còn lại',hint:'Còn '+s.remaining+' zombie'};
   if(d.wave===0)return {icon:'radio',title:'Gửi tín hiệu SOS',hint:'Dùng bộ đàm trong phòng trực'};
   if(d.wave===1){
-    if(d.delivered===2)return {icon:'generator',title:'Khởi động máy phát',hint:'Đã nạp đủ nhiên liệu'};
+    if(d.generatorPending)return {icon:'generator',title:'Khởi động máy phát',hint:'Nhả rồi giữ phím 4 giây để chặn tiếp viện'};
     const mine=d.cans.find(c=>c.worker===s.me),carry=d.carried;
     const ally=d.cans.find(c=>c.owner&&c.owner!==s.me||c.worker&&c.worker!==s.me);
     const title=carry?'Mang can '+carry.id.at(-1)+' về máy phát':mine?'Nạp bình '+mine.id.at(-1):
@@ -75,8 +75,8 @@ function fuelGauges(cans){
 }
 
 function summary(panel,s,key){
-  const task=s.nest?nestTask(s,key):s.garden?gardenTask(s):s.station?stationTask(s):dockTask(s),wave=s.wave;
-  const area=(s.nest?nestSigns:s.garden?gardenSigns:s.station?stationSigns:locations)[wave];
+  const task=s.assignment?.task??(s.nest?nestTask(s,key):s.garden?gardenTask(s):s.station?stationTask(s):dockTask(s)),wave=s.wave;
+  const area=s.assignment?.area??(s.nest?nestSigns:s.garden?gardenSigns:s.station?stationSigns:locations)[wave];
   const {icon,title,hint,count,hp,maxHP,seconds,drop,danger}=task;
   const tone=icon==='uv'?'uv':danger?'danger':icon==='defend'||icon==='boat'||icon==='train'||icon==='drone'?'safe':'goal';
   if(panel.dataset.tone!==tone)panel.dataset.tone=tone;
@@ -112,7 +112,7 @@ export function locateGoal(camera,eye,q,v,width,height){
   return {edge:0,x,y:Math.max(height*.23,Math.min(y-8,limit))};
 }
 
-function drawPins(pins,goals,camera,eye,near,v,panel){
+function drawPins(pins,goals,camera,eye,near,v,panel,mergeFuel=true){
   let first;
   const width=window.innerWidth,height=window.innerHeight;
   for(let i=0;i<pins.children.length;i++){
@@ -120,14 +120,15 @@ function drawPins(pins,goals,camera,eye,near,v,panel){
     if(!q||near===q){el.hidden=true;continue;}
     const kind=q.icon||glyph[q.id]||q.id||'defend';
     const pos=locateGoal(camera,eye,q,v,width,height);
-    if(panel&&pos.x<panel.right+70&&pos.y<panel.bottom+62){
+    const padding=mergeFuel?78:Math.min(141,64+(q.label?.length||0)*3.7);
+    if(panel&&pos.x<panel.right+padding&&pos.y<panel.bottom+62){
       if(pos.edge)pos.y=panel.bottom+24;
-      else pos.x=panel.right+78;
+      else pos.x=Math.min(width-94,panel.right+padding);
     }
     if(first&&Math.abs(pos.x-first.x)<178&&Math.abs(pos.y-first.y)<54){
       el.hidden=true;
       // Two locks viewed along the same aisle share a single waypoint.
-      if(first.kind==='footprint'||['flower','beam','vent','strand','cleaver','footprint'].includes(kind))continue;
+      if(!mergeFuel||first.kind==='footprint'||['flower','beam','vent','strand','cleaver','footprint'].includes(kind))continue;
       const name=kind==='bolt'?'Cầu dao ×2':first.kind!==kind?'Nhiên liệu ×2':kind==='pin'?'Chốt ×2':kind==='generator'?'Bình ×2':'Can ×2';
       drawPin(first.node,first,first.kind,name,first.range);
       continue;
@@ -145,11 +146,11 @@ function drawPin(el,{x,y,edge},kind,name,range){
   html(el,icons[kind]+(edge?'':'<strong>'+name+'</strong>')+'<span>'+range+'</span>');
 }
 
-export function dockGuidance(key){
-  const panel=document.getElementById('dockTask'),pins=document.getElementById('dockPins');
-  const prompt=document.getElementById('dockUse'),v=new Vector3();
+export function dockGuidance(key,root=document){
+  const panel=root.getElementById('dockTask'),pins=root.getElementById('dockPins');
+  const prompt=root.getElementById('dockUse'),v=new Vector3();
   return (s,camera,eye,help,hide)=>{
-    const d=s.nest??s.garden??s.station??s.dock;
+    const d=s.assignment??s.nest??s.garden??s.station??s.dock;
     panel.hidden=!d||hide||!!s.intermission;
     pins.hidden=panel.hidden||!s.me.hp;
     if(pins.hidden)prompt.hidden=true;
@@ -164,11 +165,11 @@ export function dockGuidance(key){
       const label=can&&elapsed>0?'nạp tiếp bình '+can.id.at(-1):near.label[0].toLowerCase()+near.label.slice(1);
       const verb=s.nest?(near.operator&&near.operator!==s.me?near.operator.hero+' đang thao tác':
         (near.operator?'Đang ':'Giữ để ')+(s.nest.wave?'cắt ':'')+label):near.operator===s.me?'Đang đóng cầu dao '+near.id:can?.filling?'Đang nạp bình '+can.id.at(-1):'Giữ để '+label;
-      const left=can||s.station||s.nest?Math.ceil((near.seconds-elapsed)*10-1e-8)/10:near.seconds;
+      const left=can||s.assignment||s.station||s.nest?Math.ceil((near.seconds-elapsed)*10-1e-8)/10:near.seconds;
       html(prompt,'<kbd>'+key('KeyF')+'</kbd><strong>'+verb+'</strong><span>'+String(left).replace('.',',')+' s</span><i></i>');
       prompt.style.setProperty('--held',Math.min(1,elapsed/near.seconds));
     }
     const goals=d.markers().sort((a,b)=>Number(b.icon==='footprint')-Number(a.icon==='footprint')||distance(eye,a)-distance(eye,b));
-    drawPins(pins,goals,camera,eye,near,v,(s.garden||s.nest)&&panel.getBoundingClientRect());
+    drawPins(pins,goals,camera,eye,near,v,(s.assignment||s.garden||s.nest)&&panel.getBoundingClientRect(),!s.assignment);
   };
 }

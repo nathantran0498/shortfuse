@@ -21,7 +21,7 @@ for(const level of difficulties)test('Every unfinished phase loops past its last
     advance(w.interval*(w.groups.length*2+1)+3);
     assert(seen.length>w.total,stage.name+' '+wave);
     assert.deepEqual(seen.filter(id=>types[id].boss),w.threats.filter(id=>types[id].boss));
-    const committed=seen.length+s.remaining;
+    const committed=seen.length; // Only enemies already on the map survive the cutoff.
     if(wave<3)mission.done=true;
     else if(s.garden)mission.powered=true;
     else mission.arrived=true;
@@ -77,7 +77,7 @@ test('Ticket collection continues pressure until the reader, then only the commi
   const n=arrivals.length;step(30*32);
   assert(arrivals.length>n);
   hold(stops.reader,60);assert(s.station.done);
-  const total=s.remaining+s.kills;
+  const total=arrivals.length;
   step(30*10);
   assert.equal(arrivals.length,total);
   assert.equal(s.phase,'shop');
@@ -103,4 +103,38 @@ test('A long fight at full HP keeps Hive calls interruptible and never duplicate
   step(30*12);
   assert.equal(arrivals.length,n);
   assert.equal(s.phase,'won');
+});
+
+for(const level of difficulties)test('DOCK 07 / '+level.id+' / fuel is not the switch, activation cancels unspawned members only',()=>{
+  const seen=[];
+  const s=scenario('Scout',(k,z)=>{if(k==='spawn'){seen.push(z);z.recover=999}},()=>.45,null,stages[0],level.id);
+  s.wave=s.cleared=1;s.start();
+  for(const p of s.bots){p.hp=0;p.downAt=0}
+  function step(n,kill=true){
+    for(let j=0;j<n;j++){
+      if(kill)for(const z of s.mobs)if(z.hp)s.hit(z,s.me,1e5);
+      s.tick(1/60);
+    }
+  }
+  for(const id of ['A','B']){
+    const take=q=>Object.assign(s.me,{x:q.x,z:q.z});
+    take(stations['fuel'+id]);s.interact=true;step(36);
+    take(stations['tank'+id]);step(450);
+    if(id==='B')assert.equal(s.interact,false);
+    s.interact=false;
+  }
+  assert.ok(s.dock.generatorPending);
+  assert.ok(s.remaining>0);
+  const first=seen.length;
+  step(60*50);
+  assert.ok(seen.length>first+s.wavePlan.total);
+  assert.equal(s.cleared,1);assert.equal(s.phase,'wave');
+  Object.assign(s.me,{x:stations.generator.x,z:stations.generator.z});
+  s.interact=true;step(239,false);assert.ok(!s.dock.done);
+  step(1,false);assert.ok(s.dock.done);
+  const n=seen.length;
+  assert.ok(s.remaining>0);
+  assert.equal(s.remaining,s.mobs.filter(z=>z.hp).length);
+  step(60*8,false);assert.equal(seen.length,n);assert.equal(s.intermission,0);
+  step(60*6);assert.equal(s.phase,'shop');assert.equal(seen.length,n);
 });

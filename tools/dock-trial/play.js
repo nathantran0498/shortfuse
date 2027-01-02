@@ -64,7 +64,7 @@ if(difficulty){
     'Gọi chuyến tàu đi GREENHOUSE. Trụ qua đợt tấn công của Butcher, dọn sạch sân ga rồi đi lên bậc vàng ở cửa giữa. Tàu chỉ chạy khi tất cả người còn sống đã vào toa.'
   ]:[
     'Tìm phòng điều hành, giữ F tại bộ đàm để gửi tín hiệu cầu cứu. Dọn sạch bầy zombie trước khi vào đợt tiếp theo.',
-    'Mang một can về đúng bình. Giữ F trong '+fuelTimeText+' để nạp đầy, nhả F để chiến đấu. Đồng đội sẽ lo can còn lại. Khởi động máy phát khi cả hai bình đầy.',
+    'Mang một can về đúng bình. Giữ F trong '+fuelTimeText+' để nạp đầy, nhả F để chiến đấu. Đồng đội sẽ lo can còn lại. Khi cả hai bình đầy, nhả rồi giữ F thêm 4 giây ở máy phát. Zombie vẫn tràn vào đến khi máy chạy.',
     'Tháo hai chốt, khởi động cần cẩu và giữ tủ điều khiển hoạt động trong 25 giây. Đồng đội có thể giúp sửa tủ.',
     'Giữ đèn sáng 60 giây. Đèn hỏng sẽ tạm dừng đồng hồ và các nhóm zombie mới. Sửa đèn để tiếp tục, dọn sạch bến rồi giữ F một giây ở cuối cầu tàu để cả đội rút lên thuyền.'
   ];
@@ -74,7 +74,7 @@ if(difficulty){
   buttons.forEach((button,i)=>button.onclick=()=>{
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     $('stageLore').textContent=tips[i];
-    if(entry.id>=3){
+    if(entry.id===1||entry.id>=3){
       link.href='index.html?difficulty=normal&wave='+(i+1);
       link.textContent=(i?'Thử riêng đợt '+(i+1):'Bắt đầu')+' · Thường →';
     }

@@ -33,7 +33,7 @@ function pier(level){
 }
 
 for(const [level,size,interval] of [['normal',4,8],['hard',5,7.2],['nightmare',7,5.2]]){
-  test('DOCK 07 · '+level+' finishes the current pack during a blackout, then starts one on repair',()=>{
+  test('DOCK 07 · '+level+' freezes arrivals immediately on blackout and starts a fresh pack on repair',()=>{
     const {s,d,spawns,step,hold}=pier(level);
     step(Math.round((1.6+interval+2)*30),true);
     assert.equal(spawns.length,2*size);
@@ -49,18 +49,22 @@ for(const [level,size,interval] of [['normal',4,8],['hard',5,7.2],['nightmare',7
     step(15*30);
     hold(stations.beacon,89);
     assert.equal(d.elapsed,t);
-    assert.equal(spawns.length,3*size+1);
-    assert.equal(s.remaining,size+1);
+    assert.equal(spawns.length,n);
+    assert.equal(s.remaining,n-2*size);
     assert.equal(s.mobs.filter(z=>z.hp).length,s.remaining);
     hold(stations.beacon,1);
     assert(d.device.hp>0&&!dockTask(s).paused);
-    assert.equal(spawns.length,3*size+2);
+    assert.equal(spawns.length,n+1);
     step(65*30,true);
     assert(d.arrived&&!d.done);
     const arrivals=spawns.filter(z=>z.active);
     assert.equal(arrivals.filter(z=>z.type==='brute').length,1);
-    const afterRepair=arrivals.slice(size+1);
-    assert.equal(afterRepair.length,size*Math.ceil((60-t)/interval));
+    const afterRepair=arrivals.slice(n-2*size);
+    const groups=Math.ceil((60-t)/interval);
+    // No member of the final formation is allowed to arrive after extraction.
+    assert.equal(afterRepair.length,Array.from({length:groups},(_,idx)=>
+      Array.from({length:size},(_,j)=>t+idx*interval+j*s.wavePlan.spawnSpacing).filter(v=>v<60-1e-6).length
+    ).reduce((a,b)=>a+b,0));
     for(let i=0;i<afterRepair.length;i+=size){
       assert(Math.abs(afterRepair[i].elapsed-t-interval*(i/size))<.05);
       assert(afterRepair[i].hp>0);

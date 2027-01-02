@@ -6,6 +6,7 @@ const values=new Map([
   ['shortfuse.career',JSON.stringify({unlockedAgents:heroes})]
 ]);
 export const uid=null;
+export const cacheKey=id=>"trial."+id;
 export const playerStorage={
   getItem:key=>values.get(key)??null,
   setItem:(key,value)=>values.set(key,String(value)),
