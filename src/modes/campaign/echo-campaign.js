@@ -12,14 +12,17 @@ export {lifetime};
 export const maps=['BREACH','TRANSIT','MIRAGE','NEXUS'];
 export const levels=difficulties.map(o=>o.name);
 export const bonus=index=>stages[index].entryBonus;
-export const chips={
-  empRounds:['EMP Rounds','Tăng 35% sát thương lên máy móc và Replica.'],
-  failsafe:['Failsafe','Khi máu xuống dưới 25%, nhận 50 giáp. Hồi sau 45 giây.'],
-  overclock:['Overclock','Giảm 20% thời gian hồi kỹ năng thường.'],
-  piercing:['Armor Piercing','30% sát thương xuyên qua khiên Bulwark.'],
-  feedback:['Feedback','Hồi 15 máu khi hạ Wasp, Sentry hoặc Replica.'],
-  plating:['Lớp giáp dự phòng','Giảm 12% sát thương nhận vào.']
-};
+function passive(id,title,body,style,tint){
+  return Object.freeze({id,title,body,style,tint,family:'ECHO',key:null});
+}
+export const chips=Object.freeze({
+  empRounds:passive(66,'EMP Rounds','Tăng 35% sát thương lên Wasp, Sentry, Juggernaut, Replica, Sentinel, Griffin và The Architect.','Chống máy móc','#66d9ff'),
+  failsafe:passive(67,'Failsafe','Khi máu xuống dưới 25%, giáp được phục hồi lên 50 điểm. Hồi sau 45 giây.','Sinh tồn','#74edbd'),
+  overclock:passive(68,'Overclock','Giảm 20% thời gian hồi của ba kỹ năng Q, C và E.','Hồi chiêu','#c3a1ff'),
+  piercing:passive(69,'Armor Piercing','Khi bắn vào khiên của Bulwark, 30% sát thương xuyên qua khiên và trúng mục tiêu.','Xuyên khiên','#ffac68'),
+  feedback:passive(70,'Feedback','Hồi 15 HP mỗi khi bạn hạ Wasp, Sentry hoặc Replica.','Hồi phục','#75edac'),
+  plating:passive(71,'Lớp giáp dự phòng','Giảm 12% sát thương bạn nhận trong suốt chiến dịch.','Phòng thủ','#91befd')
+});
 export const defaultTeam=['Myth','Scout','Bastion','Miro'];
 
 const blank=()=>({left:0,right:0,stack:0,smoke:0,rescue:0,samples:0});
@@ -31,10 +34,15 @@ export function campaign(team=defaultTeam,level=0){
   if(!Object.hasOwn(levels,level)||!Number.isInteger(level))throw Error('Độ khó không hợp lệ');
   return {stage:0,level,party:team.map(freshMember),habits:blank()};
 }
-export function describe(hero,key){
+export function echoCard(hero,key){
   const c=pool(hero)[key];
-  if(c)return [c.title,c.body.replaceAll('zombie','địch'),c.id,c.tint];
-  return [...chips[key],{empRounds:20,failsafe:7,plating:53,overclock:48,piercing:54,feedback:28}[key],'#80f5df'];
+  if(c)return {...c,body:c.body.replaceAll('zombie','địch')};
+  if(!Object.hasOwn(chips,key))throw Error('Thẻ ECHO không hợp lệ');
+  return chips[key];
+}
+export function describe(hero,key){
+  const {title,body,id,tint}=echoCard(hero,key);
+  return [title,body,id,tint];
 }
 export function restore(raw,now=Date.now()){
   try{

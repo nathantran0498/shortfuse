@@ -1,4 +1,4 @@
-// Standalone BREACH playtest. No cloud, save or wallet access.
+// ECHO combat simulation. The session controller owns persistence and payouts.
 import {cap,kill,shotEffect} from './echo-supplies.js';
 import {demolitionFor} from './scenario-ammo.js';
 import {cast,comm,traps} from './echo-kit.js';
@@ -146,7 +146,7 @@ export function battle(emitEvent=()=>{},seed=77,stage=null){
     }
     p.hurt=1.85;
     if(p.failsafe&&p.hp>0&&p.hp<p.max*.25&&!(p.nextShield>g.time)){
-      p.nextShield=g.time+45;p.armor=50;emit('scan',{pos:center(p)});
+      p.nextShield=g.time+45;p.armor=50;p.armorTier='heavy';emit('scan',{pos:center(p)});
     }
     emit('hurt',{p,src});
     if(!p.hp){

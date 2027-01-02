@@ -124,3 +124,27 @@ icons.push(
  pair(bullet(21,32,.55,-24,a))+bullet(50,28,.6)+l('M50 75C41 66 35 60 26 60A15 15 0 1 0 26 90C42 90 57 60 74 60A15 15 0 1 1 74 90Q63 90 50 75Z',w,8),
  at(reset(),50,50,1.04,-26)+bolt(49,49,.69)+glint(81,21,.78)+glint(16,78,.55,w)
 );
+
+// ECHO passives use their own faces and sockets, separate from the OUTBREAK reward pool.
+icons.push(
+ // 67 · EMP Rounds — cartridge with an electromagnetic pulse.
+ pulse(50,48,.98)+p('M36 66V38Q36 20 50 6Q64 20 64 38V66ZM34 71H66V80H34ZM32 84H68V92H32Z')+
+ p('M51 26L40 47H49L46 60L60 39H52L56 26Z',d),
+ // 68 · Failsafe — cardiac monitor on a reinforced plate.
+ p('M50 4L88 19V43Q88 77 50 96Q12 77 12 43V19ZM50 13L20 25V43Q20 71 50 86Q80 71 80 43V25Z')+
+ l('M6 49H32L42 31L54 66L65 43L71 49H94',a,6)+cross(50,76,.24),
+ // 69 · Overclock — chip, speedometer and needle.
+ pair(l('M16 62V34L28 22H40M16 36H7M16 51H4M16 66H8M32 22V12',a,5))+
+ l('M27 64A25 25 0 1 1 73 64',w,7)+p('M44 50L70 34L55 59Z',a)+circle(50,55,6,a)+
+ p('M18 73H40L35 84H24ZM46 73H58L53 84H41ZM64 73H83L76 84H59Z'),
+ // 70 · Armor Piercing — a round passes through a fractured barrier.
+ p('M35 13L48 9V31L39 38L48 46H35ZM35 55H48L41 65L48 72V91L35 87ZM55 8L66 13V35L58 41L55 31ZM55 61L66 54V86L55 92V73L50 65Z')+
+ p('M7 46H54V54H7ZM58 41H77L95 50L77 59H58Z',a)+l('M72 36L82 26M72 64L82 74',a,4),
+ // 71 · Feedback — recovery routed from a disabled drone.
+ pair(p('M7 19H36L40 30H16ZM18 35H34L30 45H23Z'))+
+ p('M36 33H64L72 41L61 53H39L28 41Z')+circle(50,42,7,d)+circle(50,42,3,a)+
+ pair(l('M23 54V66L30 73H35',a,5))+cross(50,73,.92),
+ // 72 · Reserve plating — three interlocking armor layers.
+ p('M50 7L93 28L50 50L7 28ZM50 18L28 28L50 39L72 28Z')+
+ p('M8 42L50 63L92 42V55L50 76L8 55Z',a)+p('M13 64L50 83L87 64V75L50 94L13 75Z')
+);

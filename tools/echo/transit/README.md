@@ -48,17 +48,4 @@ node "$D/offline.cjs" "$OUT/TRANSIT-3D.html"
 node --test tests/echo-transit.mjs tests/echo-breach-map.mjs tests/griffin.mjs
 ```
 
-## Gameplay thử nghiệm
-
-[Hướng dẫn chơi TRANSIT](PLAYTEST.md). Bản này dùng lại phần chiến đấu và giao diện BREACH. Đặt ECHO trỏ tới thư mục chứa các rig ECHO, CACHE trỏ tới thư mục nén, OUT là đường dẫn HTML cần tạo. Chạy từ thư mục gốc của Shortfuse.
-
-```sh
-python3 tools/echo/breach/pack.py "$ECHO" "$CACHE"
-python3 tools/echo/transit/griffin.py "$ECHO/Griffin/Motion/Griffin-Motion.glb" "$CACHE"
-python3 tools/echo/transit/griffin.py "$ECHO/Juggernaut/Motion/Juggernaut-Motion.glb" "$CACHE"
-python3 tools/echo/transit/griffin.py assets/models/Myth.glb "$CACHE"
-node tools/echo/transit/play-build.mjs "$CACHE" "$OUT"
-node --test tests/echo-transit*.mjs tests/echo-breach*.mjs tests/griffin.mjs
-```
-
-Khi cần cập nhật bộ kiểm thử va chạm theo bản đồ mới, đóng gói bản riêng với PLAY_CHECK=1, lấy JSON của check.view.map.blocks để cập nhật tests/fixtures/echo-transit-blocks.json. Bản phát cho người chơi bỏ biến này. Tệp HTML chứa sẵn cả nhạc phim và tài nguyên hình ảnh.
+[Chạy và kiểm tra chiến dịch ECHO](../campaign/README.md)

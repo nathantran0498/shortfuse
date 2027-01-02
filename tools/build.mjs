@@ -1,4 +1,3 @@
-import {releaseEcho} from './echo/campaign/release.mjs';
 import {matchModules} from './match-modules.mjs';
 import {options} from './cloud-options.mjs';
 import {build,transform} from 'esbuild';
@@ -22,7 +21,6 @@ for(const path of ['coin.svg','shortfuse.png','vendor/be-vietnam','vendor/LICENS
 writeFileSync(join(out,'.nojekyll'),'');
 const voices=packVoices('assets/voices',join(out,'assets/voices'));
 mkdirSync(join(out,'js'),{recursive:true});
-const echo=await releaseEcho(out);
 const pages=new Map(),entries=new Set();
 const script=/<script type="module" src="([^"]+)"><\/script>/g;
 const styles=/<link rel="stylesheet" href="([^"]+)"[^>]*>|<style>([\s\S]*?)<\/style>/g;
@@ -37,7 +35,7 @@ for(const file of readdirSync('.').filter(f=>f.endsWith('.html')).sort()) {
 const result=await build({
   entryPoints:[...entries],outdir:join(out,'js'),bundle:true,format:'esm',splitting:true,
   entryNames:'[name]-[hash]',chunkNames:'chunks/[name]-[hash]',target:'es2022',
-  alias:{three:resolve('vendor/three.module.min.js')},define:{__ECHO_RELEASE__:JSON.stringify(echo),__SHORTFUSE_CLOUD__:JSON.stringify(cloud),__VOICE_PACKS__:JSON.stringify(voices)},
+  alias:{three:resolve('vendor/three.module.min.js')},define:{__SHORTFUSE_CLOUD__:JSON.stringify(cloud),__VOICE_PACKS__:JSON.stringify(voices)},
   minify:true,legalComments:'inline',metafile:true
 });
 const bundles=new Map();

@@ -43,7 +43,7 @@ export function createVoiceBank(entries=index) {
     urls.clear();
     packs.clear();
   }
-  return {url,create,clear};
+  return {url,create,clear,has:name=>Object.hasOwn(entries,name)};
 }
 
 // Keep one native element per clip for Web Audio routing. Pending playback

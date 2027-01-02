@@ -96,6 +96,20 @@ export function vectorCard(o){
  </svg>`;
 }
 
+export function showCardDraft(hero,stage,next,offers,choose){
+  const $=id=>document.getElementById(id);
+  $('cardHeading').textContent='Chọn 1 trong 2 thẻ';
+  $('cardRoute').textContent=hero+' · '+stage+(next?' → '+next:'');
+  $('cardChoices').replaceChildren(...offers.map((c,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.dataset.chip=String(i);
+    b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
+    b.onclick=()=>choose(i);
+    return b;
+  }));
+  $('cardDraft').hidden=false;
+}
+
 const sockets=new WeakMap();
 export function cardSlots(p){
   // One card per stage. Damage totals can change every frame.

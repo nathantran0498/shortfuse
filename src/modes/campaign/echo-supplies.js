@@ -75,9 +75,11 @@ export function openStore(g,entry){
   }
   equipBots({stage,wave,bots,destination:stages[g.mapIndex+1],wavePlan:{final:g.mapIndex===3&&wave===3,groups:[['a','b','c','d']]}});
   for(const a of bots)a.refresh();
-  p.gunReceipts={};p.vestReceipt=null;p.armorBought=false;
+  p.gunReceipts={};p.vestReceipt=null;p.armorBought=false;p.spent=0;
+  if(p.armor&&!p.armorTier)p.armorTier=p.armor>25?'heavy':'light';
   const receipts={},carried={...p.guns};
   const count=k=>shopItems[k].prices?p.upgrades[k]:p[k];
+  g.count=count;
   g.price=k=>store[k]?offer(p,k).cost:count(k)>=supplyLimit(p,k)?0:shopItems[k].prices?.[count(k)]??shopItems[k].price;
   g.refundable=k=>store[k]?refundPrice(p,k):receipts[k]?(shopItems[k].prices?.[count(k)-1]??shopItems[k].price):0;
   g.available=k=>{

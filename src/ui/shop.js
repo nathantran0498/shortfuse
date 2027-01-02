@@ -56,7 +56,7 @@ function spec(symbol,label,value) {
   return `<div class="spec">${icon(symbol)}${label}<b>${value}</b></div>`;
 }
 
-export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRefund,extras=null}) {
+export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRefund,refundStore=id=>refundItem(player,id),extras=null}) {
   const shop=document.createElement('dialog');
   shop.id='shop';
   shop.setAttribute('aria-labelledby','shopTitle');
@@ -186,7 +186,7 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
       if(!practice) {
         const card=button.parentNode;
         card.querySelector('.undo')?.remove();
-        if(amount) card.append(undoButton(key,products[key].name,amount,()=>supply?extras.refund(key):refundItem(player,key)));
+        if(amount) card.append(undoButton(key,products[key].name,amount,()=>supply?extras.refund(key):refundStore(key)));
       }
       button.querySelector('span').textContent=deal.owned?(supply?'Đã đủ':'Đang dùng'):deal.blocked?'Đã có giáp nặng':
         deal.cost<0?'Hoàn '+money(-deal.cost):deal.exchange?'Bù '+money(deal.cost):money(deal.cost);
@@ -245,8 +245,12 @@ export function createShop(player,{practice=false,buy,close,canBuy=()=>true,onRe
   el('#closeShop').onclick=close;
   shop.oncancel=e=>{e.preventDefault();close();};
   return {
+    dialog:shop,
     open(round) {
-      if(extras) el('#closeShop').firstChild.textContent='Vào đợt '+round+' ';
+      if(extras){
+        el('#closeShop').firstChild.textContent='Vào đợt '+round+' ';
+        el('#closeShop').setAttribute('aria-label','Vào đợt '+round);
+      }
       el('#round').textContent=extras?extras.round(round):practice?'Trường tập bắn':(document.body.dataset.map||maps.port)+' · Ván '+round;
       el('.portrait').innerHTML=practice?'':`<img src="${agentIcon(player.hero)}" alt="">`;
       el('.buyClock').hidden=true;

@@ -92,7 +92,10 @@ const route=campaignRoute(location.search);
 if(route.screen==='draft'){
   try{
     const {deploy}=route.campaign==='echo'?await import('./echo-live.js'):await import('./scenario.js');
-    if(reconnect)Object.assign(route,{entry:stages[reconnect.stage-1],checkpoint:reconnect});
+    if(reconnect){
+      const campaignStages=route.campaign==='echo'?echoStages:stages;
+      Object.assign(route,{entry:campaignStages[reconnect.stage-1],checkpoint:reconnect});
+    }
     await deploy(route);
   }catch(error){
     console.error(error);

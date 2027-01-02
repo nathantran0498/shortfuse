@@ -60,7 +60,7 @@ import {actors} from './scenario-actors.js';
 import {spectatorHands} from './scenario-spectator.js';
 import {demolitionModel} from './scenario-grenade.js';
 import {ordnanceView} from './scenario-ordnance-view.js';
-import {vectorCard} from './scenario-card-view.js';
+import {showCardDraft} from './scenario-card-view.js';
 import {display} from './scenario-hud.js';
 import {saveScenario,saveIntermission,previewLoss,settleScenario} from './scenario-rewards.js';
 
@@ -302,23 +302,15 @@ $('nextStage').onclick=()=>{
 function showCards(){
   const offers=game.offerCards();
   const opening=game.phase==='cards';
-  $('cardHeading').textContent='Chọn 1 trong 2 thẻ';
-  $('cardRoute').textContent=hero+' · '+game.stage.name+(opening?'':' → '+game.destination.name);
-  $('cardChoices').replaceChildren(...offers.map((c,i)=>{
-    const b=document.createElement('button');
-    b.innerHTML=vectorCard(c);b.setAttribute('aria-label',c.title+' · '+c.body);
-    b.onclick=()=>{
-      if(!opening)return travel(i);
-      if(state==='cards'&&game.pickOpeningCard(i)){
-        savePoint();watchCampaign();
-        // The opening draw determines the squad's first card effects.
-        state='loading';
-        prepareSounds(phaseAssets(game.stage,game.wave)).then(openShop);
-      }
-    };
-    return b;
-  }));
-  state='cards';$('over').hidden=true;$('cardDraft').hidden=false;
+  state='cards';$('over').hidden=true;
+  showCardDraft(hero,game.stage.name,opening?null:game.destination.name,offers,i=>{
+    if(!opening)return travel(i);
+    if(state==='cards'&&game.pickOpeningCard(i)){
+      savePoint();watchCampaign();
+      state='loading';
+      prepareSounds(phaseAssets(game.stage,game.wave)).then(openShop);
+    }
+  });
 }
 function travel(index){
   if(state!=='cards'||!game.destination||!game.nextStage(index))return;

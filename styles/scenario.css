@@ -534,4 +534,7 @@ body[data-stage="4"] #over h1{color:#ffca7c}
   .campaignRail [data-slide]{font-size:11px;padding:.5em;gap:.4em}
   [data-campaign=echo] .campaignArt:before{background-position:80% 40%}
 }
-#echoGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:110;background:#071420}
+body[data-campaign=echo]{--stage-art:url(../assets/textures/echo/campaign.webp)}
+body[data-campaign=echo] #draft::before{background-image:var(--stage-art)}
+body[data-campaign=echo] :is(#cardDraft,#phaseLoad){z-index:2}
+body[data-campaign=echo] #shop .threats img{background:#122335;border-color:#f8ae72}

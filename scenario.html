@@ -12,9 +12,13 @@
 <link rel="stylesheet" href="./styles/party.css">
 <link rel="stylesheet" href="./styles/scenario.css"><link rel="stylesheet" href="./styles/dock-hud.css"><link rel="stylesheet" href="./styles/gifts.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="./styles/echo.css">
 </head>
 <body inert data-map="DOCK 07" data-mode="scenario">
 <canvas id="field" tabindex="-1"></canvas>
+<canvas id="echoOverlay" hidden aria-hidden="true"></canvas>
+<div id="echoTouch" hidden><div id="echoStick"><i></i></div></div>
+<section id="echoPanel" hidden></section>
 <main id="campaignMenu" hidden>
   <header>
     <a id="campaignBack" href="./#modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Chọn chế độ</span></a>

@@ -57,14 +57,4 @@ Các ảnh nguồn từ [Poly Haven](https://polyhaven.com/license) theo CC0. C�
 
 Phông Be Vietnam Pro theo OFL. Three.js theo MIT. Bản quyền và giấy phép đi kèm trong vendor của dự án.
 
-## Bản chơi thử ECHO-01-Play.html
-
-[Hướng dẫn chơi](PLAYTEST.md) · Bản thử có chiến đấu sử dụng cùng bản đồ, thay mẫu xe tĩnh bằng rig Sentinel. Biến ECHO trỏ đến thư mục model có các thư mục con Trooper/Motion, Marksman/Motion, Engineer/Motion, Bulwark/Motion, Wasp/Motion và Sentinel/Motion. CACHE là một thư mục tạm riêng, OUT là thư mục bàn giao. Chạy từ thư mục gốc dự án.
-
-```sh
-python3 -B tools/echo/breach/pack.py "$ECHO" "$CACHE/actors"
-node tools/echo/breach/play-build.mjs "$CACHE/actors" "$OUT/ECHO-01-Play.html"
-node --test tests/echo-breach*.mjs tests/sentinel.mjs
-```
-
-OpenCV thu nhỏ bản sao texture khi đóng gói. Tệp GLB gốc, rig và track hoạt ảnh được giữ nguyên. Tệp HTML chứa toàn bộ tài nguyên, không yêu cầu máy chủ hoặc thông tin đăng nhập. Không đặt PLAY_CHECK khi đóng gói bản gửi người chơi.
+[Chạy và kiểm tra chiến dịch ECHO](../campaign/README.md)

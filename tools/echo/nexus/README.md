@@ -1,6 +1,5 @@
 # Shortfuse · ECHO 04 / NEXUS
 
-[**ECHO-04-Play.html**](PLAYTEST.md) là bản chiến đấu bốn đợt, có đồng đội AI, ECHO Squad và hai cảnh kết.
 
 **NEXUS-3D.html** là bản đi thử ngoại tuyến. Mở file đã tải bằng Chrome hoặc Edge trên máy hỗ trợ WebGL 2. Chờ game giải nén mô hình. Góc đầu tiên nhìn vào The Architect. Bấm **1** nếu muốn đi từ cửa thang MIRAGE.
 
@@ -35,15 +34,4 @@ python3 tools/echo/nexus/validate.py
 
 Bộ dựng lấy vật liệu nền từ ba lớp bề mặt riêng của NEXUS và dùng lại lớp kính, lưới thông gió, mặt chống trượt cùng quy trình phản chiếu của các màn trước. Các hàm trong src/maps/nexus-layout.js cung cấp vùng đi lại, va chạm và kiểm tra đường đi cho bốn khu. Bản chiến đấu dùng cùng dữ liệu hình học để tính đường đạn, cửa khóa và đường đi của AI.
 
-## Đóng gói bản chiến đấu
-
-Chạy sau khi đã chuẩn bị mô hình NEXUS và các bản thử BREACH, TRANSIT, MIRAGE. `ECHO_PACK` trỏ tới thư mục các rig nén của BREACH, `MIRAGE_PACK` chứa Myth và Juggernaut, `ACTOR_DIR` chứa Architect và Replica. Mặc định dùng các thư mục trong `../scratch`. Để trống `PLAY_CHECK` khi xuất bản chơi thử.
-
-~~~sh
-python3 tools/echo/breach/pack.py ../shared/Shortfuse/ECHO ../scratch/echo-play/cache
-node tools/echo/mirage/pack.mjs
-node --test tests/echo-nexus*.mjs
-node tools/echo/nexus/play-build.mjs
-~~~
-
-Có thể truyền đường dẫn HTML đích làm đối số cuối. Bản HTML tự chứa mô hình, vật liệu, âm thanh, phông chữ và mã game.
+[Chạy và kiểm tra chiến dịch ECHO](../campaign/README.md)

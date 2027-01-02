@@ -10,8 +10,6 @@ HELIOS đã học được cách bốn đặc vụ chiến đấu. Nhưng nếu 
 
 [Bản đồ 3D NEXUS · Điều khiển phòng in, đấu trường và hướng dẫn dựng lại](../tools/echo/nexus/README.md)
 
-[Bản chơi thử riêng NEXUS · Điều khiển và phạm vi đã triển khai](../tools/echo/nexus/PLAYTEST.md)
-
 ## 01 · Đừng né vội
 
 **Mục tiêu trên HUD** · Dụ laser phá khóa 0/2 → Mở cửa kho dữ liệu → Dọn lính trên cầu.

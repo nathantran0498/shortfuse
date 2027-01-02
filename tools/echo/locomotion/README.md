@@ -10,7 +10,7 @@ python3 -B tools/echo/locomotion/build.py
 python3 -B tools/echo/locomotion/motion_test.py
 ```
 
-Có thể thêm một hoặc nhiều tên sau lệnh như `Engineer Bulwark`. Mỗi thư mục `<tên>/Motion/` cần file `<tên>-Motion.glb`, riêng Trooper dùng `Trooper-STV380.glb`. Để dựng lại phòng xem, đặt thêm `<tên>-Motion.html` gốc chứa đúng GLB đó. Chạy lại sẽ ghi đè các bản xuất tương ứng trong ECHO_OUT. Chỉ dùng các file nguồn nội bộ có thứ tự xương, kênh hoạt ảnh, thuộc tính và đơn vị như bản gốc.
+Có thể thêm một hoặc nhiều tên sau lệnh như `Engineer Bulwark`. Mỗi thư mục `<tên>/Motion/` cần file `<tên>-Motion.glb`, riêng Trooper dùng `Trooper-STV380.glb`. Nếu đã thu gọn phòng xem, dùng `python3 "$ECHO_ROOT/Sources/model-viewers.py" Engineer/Motion/Engineer-Motion.html` để khôi phục riêng phòng Engineer. Để dựng lại phòng xem, đặt thêm `<tên>-Motion.html` gốc chứa đúng GLB đó. Chạy lại sẽ ghi đè các bản xuất tương ứng trong ECHO_OUT. Chỉ dùng các file nguồn nội bộ có thứ tự xương, kênh hoạt ảnh, thuộc tính và đơn vị như bản gốc.
 
 - `retarget.py` dựng chu kỳ bước, giải tay và chân, giữ vật cầm theo bàn tay và chuyển động khi đổi trạng thái. Các clip di chuyển tại chỗ có độ dài mỗi chu kỳ tại `extras.<tên viết thường>.strides` theo mét. Trò chơi cần dịch chuyển nhân vật đúng độ dài này mỗi vòng, hoặc chỉnh tốc độ phát tương ứng.
 - `stv380-grip.json` là kết quả khớp hai bàn tay trong hệ tọa độ súng STV-380 của Trooper. Cần tính lại nếu đổi súng hay rig tay. OpenCV khép các lỗ nhỏ trên lát cắt bề mặt, sau đó bộ tối ưu lấy mẫu cả tam giác và giải riêng từng đốt ngón. Chạy kiểm tra giao cắt trên lưới thật sau khi giải.

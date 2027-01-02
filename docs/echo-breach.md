@@ -10,8 +10,6 @@ Một người chơi và ba bot. Mỗi người giữ đủ bộ kỹ năng. D�
 
 Xem [bản thiết kế 3D, hướng dẫn đi thử và quy trình kiểm tra](../tools/echo/breach/README.md).
 
-**Bản chơi thử ngoại tuyến** · [Hướng dẫn ECHO-01-Play.html](../tools/echo/breach/PLAYTEST.md). Myth là nhân vật chơi được. Scout, Bastion và Miro tự phối hợp, tìm đường và cứu đồng đội. Đoạn thoại dùng phụ đề. Bản thử kết thúc ở cửa TRANSIT, trước bước chọn CHIPSET. Kịch bản bên dưới cũng mô tả các cảnh và cơ chế dự kiến dành cho phiên bản chiến dịch đầy đủ.
-
 ## 01 · Qua cổng
 
 **Mục tiêu trên HUD** · Vượt cổng an ninh → Tập hợp trong kho → Giữ kho → Lấy thẻ chỉ huy → Quét thẻ mở cửa ra sân.
