@@ -24,7 +24,7 @@ export function updateApproach(order,allies,marks,bomb,now) {
   }
   const occupied=allies.some(q=>q.hp && bomb.siteAt(q)===site);
   const close=d<=12 && bomb.arena.open(carrier,site,.33);
-  const contested=[...marks.values()].some(m=>m.lost<.8 && distance(m,site)<8);
+  const contested=[...marks.values()].some(m=>!m.cocoonFrom && m.lost<.8 && distance(m,site)<8);
   if(bomb.siteAt(carrier) || (!contested && (occupied || close))) {
     squad.plantSite=site;
     squad.since=null;
@@ -63,7 +63,7 @@ export function rethinkEntry(order,bots,marks,bomb,now,left) {
   if(!p?.brain || !squad.run || pushing(squad,now) || left<22 ||
       now<5 || now<squad.retryAt || !order.approach) return;
   const task=order.assignments.get(p),arena=bomb.arena;
-  const reports=[...marks.values()].filter(m=>m.lost<1.4);
+  const reports=[...marks.values()].filter(m=>!m.cocoonFrom && m.lost<1.4);
   const blocked=p.brain.detour;
   if(blocked?.retreat && blocked.until>now) reports.push(blocked.origin);
   const stalled=now-squad.run.advanced;

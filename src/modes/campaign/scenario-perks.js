@@ -78,8 +78,14 @@ export function wavePerks(s,hit,event,random=Math.random){
     const a=p.perk;
     a.shield=Math.min(50-(a.view?.shield||0),Math.max(a.shield,n));a.protectedUntil=s.time+t;
   }
+  // Keep spatial cues at the trigger point unless the effect follows an actor.
+  function cue(kind,at,data){
+    if(!s.intermission&&!s.collapse)event('cardFx',{kind,...center(at),...data});
+  }
   function damage(z,p,n){
-    if(z.hp)hit(z,p,n,'body','card');
+    const hp=z.hp;
+    if(hp)hit(z,p,n,'body','card');
+    return z.hp<hp;
   }
   function nearby(o,r){
     return s.mobs.filter(z=>z.hp&&distance(o,z)<=r&&!s.skills.separated(o,z)&&s.arena.open(o,z));
@@ -95,17 +101,25 @@ export function wavePerks(s,hit,event,random=Math.random){
       for(const z of victims)damage(z,p,75);
       event('splash',{...at,y:.25},p,3.75);
     }
-    if(has(p,1,key))for(let i=1;i<=3;i++)after(i,()=>{
-      for(const z of nearby(at,2.5))damage(z,p,18);
-      event('splash',{...at,y:.18},p,2.5);
-    });
-    if(has(p,2,key))after(.35,()=>{
-      for(const z of nearby(at,4)){
-        if(boss(z)){damage(z,p,60);continue;}
-        const f=Math.min(1,1.4/(distance(z,at)||1));
-        s.arena.move(z,(at.x-z.x)*f,(at.z-z.z)*f);
-      }
-    });
+    if(has(p,1,key)){
+      const r=2.5;
+      cue('heat',at,{r,life:3});
+      for(let i=1;i<=3;i++)after(i,()=>{
+        for(const z of nearby(at,r))damage(z,p,18);
+      });
+    }
+    if(has(p,2,key)){
+      const r=4;
+      cue('pull',at,{r,life:.35});
+      after(.35,()=>{
+        for(const z of nearby(at,r)){
+          if(boss(z)){damage(z,p,60);continue;}
+          const f=Math.min(1,1.4/(distance(z,at)||1));
+          s.arena.move(z,(at.x-z.x)*f,(at.z-z.z)*f);
+          cue('drag',z,{target:z});
+        }
+      });
+    }
   }
   function moved(p,q){
     if(!q.hp)return;
@@ -115,10 +129,15 @@ export function wavePerks(s,hit,event,random=Math.random){
       const size=magazineSize(q,guns[gun.id]);
       gun.ammo=Math.min(size,gun.ammo+Math.ceil(size*.3));
     }
-    if(has(p,6,'E'))for(const z of nearby(q,3)){
-      damage(z,p,55);
-      const f=1.25/(distance(z,q)||1);
-      if(z.hp&&!boss(z))s.arena.move(z,(z.x-q.x)*f,(z.z-q.z)*f);
+    if(has(p,6,'E')){
+      const pulse={...center(q),r:3};
+      event('landingPulse',pulse);
+      event('sound','landingPulse',pulse);
+      for(const z of nearby(q,pulse.r)){
+        damage(z,p,55);
+        const f=1.25/(distance(z,q)||1);
+        if(z.hp&&!boss(z))s.arena.move(z,(z.x-q.x)*f,(z.z-q.z)*f);
+      }
     }
     if(has(p,7,'E'))shield(q,q.hp<q.maxHP*.4?45:30,4);
   }
@@ -133,6 +152,7 @@ export function wavePerks(s,hit,event,random=Math.random){
     }else{
       for(const q of s.party)if(q!==p&&q.hp&&q.perk.link>s.time&&distance(q,p)<=5){
         q.perk.link=0;shield(p,20,5);shield(q,20,5);
+        cue('link',p,{target:p,ally:q});
       }
       if(has(p,48,key)&&ready(p,48,8))longest(p,3,key);
       if(has(p,49,key))buff(p,'revive',6);
@@ -162,8 +182,10 @@ export function wavePerks(s,hit,event,random=Math.random){
   function control(p,key,o,z){
     if(!once(o,'cc',z))return;
     if(has(p,8,key))z.followUp={p,until:s.time+3};
-    if(has(p,10,key)&&!z.action?.fired&&attacks[z.action?.name])z.counter=s.time+4;
-    const duration=Math.max(z.kit.flash||0,z.kit.stun||0,z.kit.suppressed||0,z.kit.disarmed||0);
+    if(has(p,10,key)&&!z.action?.fired&&attacks[z.action?.name]){
+      z.counter=s.time+4;cue('counter',z,{target:z});
+    }
+    const duration=Math.max(z.kit.cocoon||0,z.kit.flash||0,z.kit.stun||0,z.kit.suppressed||0,z.kit.disarmed||0);
     if(has(p,9,key)||has(p,11,key))after(duration,()=>{
       if(!z.hp)return;
       if(has(p,9,key))slow(z,2.5,.3);
@@ -186,18 +208,31 @@ export function wavePerks(s,hit,event,random=Math.random){
       }
       tick(0);
     }
-    if(has(p,13,key)&&once(o,'spread'))for(const q of nearby(z,3))if(q!==z&&!boss(q))slow(q,2);
-    if(has(p,14,key)){z.focusUntil=s.time+3;z.focusShots=5;}
+    if(has(p,13,key)&&once(o,'spread')){
+      const r=3;
+      cue('spread',z,{r});
+      for(const q of nearby(z,r))if(q!==z&&!boss(q)){
+        slow(q,2);cue('slow',q,{target:q});
+      }
+    }
+    if(has(p,14,key)){
+      z.focusUntil=s.time+3;z.focusShots=5;cue('focus',z,{target:z});
+    }
     if(has(p,15,key))mark(z,4);
   }
   function beam(p,key,o,z){
     if(!once(o,'beam',z))return;
     o.cardHits=(o.cardHits||0)+1;
     if(has(p,37,key)&&(o.cardHits>=3||boss(z))&&once(o,'rapid'))buff(p,'haste',5,.2);
-    if(has(p,38,key)&&o.cardHits===1)after(1,()=>{
-      for(const q of nearby(z,3.5)){damage(q,p,50);if(!boss(q))slow(q,2,.25);}
-    });
-    if(has(p,39,key))z.crack=s.time+5;
+    if(has(p,38,key)&&o.cardHits===1){
+      const r=3.5;
+      cue('charge',z,{target:z,life:1});
+      after(1,()=>{
+        cue('echo',z,{r});
+        for(const q of nearby(z,r)){damage(q,p,50);if(!boss(q))slow(q,2,.25);}
+      });
+    }
+    if(has(p,39,key)){z.crack=s.time+5;cue('crack',z,{target:z});}
     if(has(p,36,key))damage(z,p,o.cardHits>=4?65:35);
   }
   function detect(p,key,z){
@@ -212,13 +247,21 @@ export function wavePerks(s,hit,event,random=Math.random){
   function device(p,key,o,q){
     if(!once(o,'trigger'))return;
     const at=center(q||o);
-    if(has(p,24,key))for(const z of nearby(at,3.5))damage(z,p,85);
+    if(has(p,24,key)){
+      const r=3.5;
+      cue('trigger',at,{r});
+      for(const z of nearby(at,r))damage(z,p,85);
+    }
     if(has(p,25,key))for(const z of nearby(at,6))mark(z,4);
     if(has(p,26,key)){
       if(o.kind==='gate')o.refillBonus=true;
       else shorten(p,key,5);
     }
-    if(has(p,27,key))fields.push({at,until:s.time+6,aid:new Set()});
+    if(has(p,27,key)){
+      const r=4,life=6,aid=new Set();
+      fields.push({at,r,until:s.time+life,aid});
+      cue('aid',at,{r,life,aid});
+    }
   }
   function screen(o,q,inside){
     const p=o.owner,k=o.key;
@@ -242,11 +285,17 @@ export function wavePerks(s,hit,event,random=Math.random){
     if(o.kind==='wall'||o.barrier||(o.kind==='gate'&&o.age>=.34)){
       if(!o.cardLine&&p.cards.some(c=>c.group===8&&c.key===key)){
         o.cardLine=segment(o);
-        if(has(p,33,key))for(const z of s.mobs)if(z.hp&&gap(o.cardLine,z)<=2.5)damage(z,p,65);
+        const line=o.cardLine,cover=has(p,32,key),support=has(p,34,key);
+        if(cover||support)cue('wall',o,{wall:o,line,r:3,cover,support,life:support?10:8});
+        if(has(p,33,key)){
+          const r=2.5;
+          cue('fireline',o,{line,r});
+          for(const z of s.mobs)if(z.hp&&gap(line,z)<=r)damage(z,p,65);
+        }
       }
       if(o.cardLine&&o.age<=10)for(const q of s.party)if(q.hp&&gap(o.cardLine,q)<=3){
         if(o.age<=8&&has(p,32,key))buff(q,'cover',.06,.18);
-        if(has(p,34,key)){buff(q,'kick',.06,.25);buff(q,'reload',.06,.2);}
+        if(has(p,34,key)){buff(q,'support',.06);buff(q,'kick',.06,.25);buff(q,'reload',.06,.2);}
       }
       return;
     }
@@ -283,9 +332,17 @@ export function wavePerks(s,hit,event,random=Math.random){
     if(!p.cards.length)return;
     if(kind==='remove'){
       if(o.refillBonus)shorten(p,key,5);
-      if(o.cardLine&&has(p,35,key))fields.push({line:o.cardLine,until:s.time+4});
+      if(o.cardLine&&has(p,35,key)){
+        const line=o.cardLine,r=1,life=4;
+        fields.push({line,r,until:s.time+life});
+        cue('fence',o,{line,r,life});
+      }
       if(o.lured){
-        if(has(p,40,key))for(const z of nearby(o,3.5))damage(z,p,95);
+        if(has(p,40,key)){
+          const r=3.5;
+          cue('decoy',o,{r});
+          for(const z of nearby(o,r))damage(z,p,95);
+        }
         if(has(p,41,key))for(const z of s.mobs)if(z.target===o&&!boss(z))z.recover=Math.max(z.recover,2);
       }
       return;
@@ -311,6 +368,7 @@ export function wavePerks(s,hit,event,random=Math.random){
     }
     if(kind==='lure'&&!o.lured){
       o.lured=true;
+      if(has(p,40,key))cue('armed',o,{target:o});
       if(has(p,42,key))for(const z of nearby(o,8).sort((a,b)=>distance(a,o)-distance(b,o)).slice(0,6))mark(z,4);
       if(has(p,43,key)){buff(p,'ambush',6);p.perk.ambush=5;}
     }
@@ -324,8 +382,21 @@ export function wavePerks(s,hit,event,random=Math.random){
     for(const o of s.skills.objects)areaEffects(o);
     fields=fields.filter(f=>f.until>s.time);
     for(const f of fields){
-      if(f.line){for(const z of s.mobs)if(z.hp&&gap(f.line,z)<=1)slow(z,.06);}
-      else for(const q of s.party)if(q.hp&&!f.aid.has(q)&&distance(q,f.at)<=4){heal(q,15);f.aid.add(q);}
+      if(f.line){
+        for(const z of s.mobs)if(z.hp&&gap(f.line,z)<=f.r){
+          if(once(f,'contact',z))cue('slow',z,{target:z});
+          slow(z,.06);
+        }
+      }
+      else for(const q of s.party)if(q.hp&&!f.aid.has(q)&&distance(q,f.at)<=f.r){
+        const before=q.hp;
+        heal(q,15);f.aid.add(q);
+        if(q.hp>before){
+          const prior=q.perk.mending;
+          q.perk.mending={at:s.time,amount:q.hp-before+(prior?.at===s.time?prior.amount:0)};
+          cue('heal',q,{target:q});
+        }
+      }
     }
     for(const p of s.party){
       const a=p.perk,k=p.kit;
@@ -347,7 +418,7 @@ export function wavePerks(s,hit,event,random=Math.random){
         if(v.targets.size&&has(p,45)&&ready(p,45,10)){buff(p,'speed',4,.25);buff(p,'kick',4,.35);}
         if(v.targets.size&&has(p,47)&&ready(p,47,15)){
           const recent=[...v.targets].filter(([z,t])=>z.hp&&s.time-t<=2).sort((a,b)=>b[1]-a[1]);
-          for(const [z] of recent.slice(0,4))damage(z,p,45);
+          for(const [z] of recent.slice(0,4))if(damage(z,p,45))cue('shock',z,{target:z,owner:p});
         }
       }
       if(value(p,'resist'))for(const k0 of ['chill','gateSlow','slow'])k[k0]=Math.max(0,k[k0]-dt);
@@ -356,7 +427,10 @@ export function wavePerks(s,hit,event,random=Math.random){
   }
   function incoming(p,amount,z){
     if(z?.weakened>s.time)amount*=boss(z)?.88:.75;
-    if(z?.action&&['AttackL','AttackR','Pounce','Cleave'].includes(z.action.name))amount*=1-value(p,'cover');
+    const cover=value(p,'cover');
+    if(cover&&z?.action&&['AttackL','AttackR','Pounce','Cleave'].includes(z.action.name)){
+      amount*=1-cover;cue('guard',p,{target:p});
+    }
     for(const a of [p.perk.view,p.perk]){
       if(!a?.shield)continue;
       const blocked=Math.min(a.shield,amount);a.shield-=blocked;amount-=blocked;
@@ -367,6 +441,7 @@ export function wavePerks(s,hit,event,random=Math.random){
     let mult=0,bonus=0;
     if(z.counter>s.time)mult+=.12;
     if(z.crack>s.time)mult+=.08;
+    const marked=mult>0||z.focusUntil>s.time&&z.focusShots>0;
     if(value(p,'slayer'))mult+=boss(z)?.18:.08;
     if(z.followUp?.p===p&&z.followUp.until>s.time){bonus+=45;z.followUp=null;}
     if(z.focusUntil>s.time&&z.focusShots>0){bonus+=10;z.focusShots--;}
@@ -374,6 +449,7 @@ export function wavePerks(s,hit,event,random=Math.random){
     if(mark?.p===p&&mark.until>s.time&&mark.left>0&&['head','core'].includes(zone)){bonus+=25;mark.left--;}
     if(value(p,'extra')&&p.perk.extra>0){bonus+=15;p.perk.extra--;}
     if(value(p,'ambush')&&p.perk.ambush>0){bonus+=20;p.perk.ambush--;}
+    if(marked)cue('markedHit',z,{target:z});
     return {multiplier:1+Math.min(.25,mult),bonus};
   }
   function killed(z,source){

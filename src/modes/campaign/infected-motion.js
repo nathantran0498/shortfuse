@@ -105,7 +105,7 @@ function fallHeading(z,arena,side){
 
 export function infectedMotion(root,nodes,asset,type,game){
   const mixer=new T.AnimationMixer(root),tracks=new Map();
-  const meta=asset.parser?.json?.animations||[];
+  const meta=asset.animationMeta??asset.parser?.json?.animations??[];
   for(const clip of asset.animations){
     const extras=meta.find(a=>a.name===clip.name)?.extras;
     const a=mixer.clipAction(clip);
@@ -130,7 +130,7 @@ export function infectedMotion(root,nodes,asset,type,game){
     restore();
     const dx=z.x-lastX,dz=z.z-lastZ,dist=Math.hypot(dx,dz);
     lastX=z.x;lastZ=z.z;
-    const dead=!z.hp,disabled=!dead&&(z.kit.stun||z.kit.flash||z.kit.disarmed);
+    const dead=!z.hp,disabled=!dead&&(z.kit.cocoon||z.kit.stun||z.kit.flash||z.kit.disarmed);
     const action=!dead&&!disabled&&z.action;
     const name=dead?'Death':disabled?'Hit':action?.name||'move';
     const change=state!==name;

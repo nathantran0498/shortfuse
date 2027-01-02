@@ -17,7 +17,7 @@ export function wording(id,hero,key,skill){
   AmoreC:'bắn tia đầu tiên',CodaE:'ghi nhận tiếng động đầu tiên',MiroQ:'phát hiện zombie đầu tiên',ScoutE:'bị giẫm lần đầu'
  }[cast];
  const wall=cast==='WardenE'?'cổng':'tường';
- const control=({MythC:'làm mù',VitraC:'làm mù',AmoreC:'làm mù',WardenX:'khóa đòn của',SutureQ:'áp chế',CodaC:'áp chế'})[cast]||'làm choáng';
+ const control=({MythC:'làm mù',VitraC:'làm mù',AmoreC:'làm mù',WardenX:'khóa đòn của',SutureX:'giam giữ',SutureQ:'áp chế',CodaC:'áp chế'})[cast]||'làm choáng';
  const line=cast==='CodaX'?'vòng choáng của '+s:s;
  switch(id){
   case 0:return `Khi ${s} ${explode}, gây thêm 75 sát thương lên mỗi zombie trong bán kính 3,75 m. Chỉ tính một lần mỗi lượt ném.`;

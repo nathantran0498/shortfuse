@@ -1,7 +1,7 @@
 import {distance} from '../../maps/arena.js';
 import {angleTo,turnError,turnToward,moveBot,laneVelocity} from '../../bots/bot-ai.js';
 import {gates,buySeconds} from './rounds.js';
-import {advanceJump,footsteps,jump,posture,runSpeed} from '../../core/movement.js';
+import {advanceJump,footsteps,jump,posture,movementSpeed} from '../../core/movement.js';
 
 // Project the first route crossing onto the friendly side of the barrier.
 // Reserve separate shoulders even when the entire squad takes one entrance.
@@ -46,7 +46,7 @@ export function caseRunner(roster,bomb,player,seconds) {
   return runner;
 }
 
-function walkToPost(p,goal,arena,roster,dt) {
+function walkToPost(p,goal,arena,roster,dt,low=false) {
   const d=distance(p,goal);
   if(d<.14) {p.brain.vx=p.brain.vz=0;return;}
   p.plan-=dt;
@@ -69,7 +69,7 @@ function walkToPost(p,goal,arena,roster,dt) {
   const waypoint=p.waypoint;
   if(!waypoint || distance(p,waypoint)<.02) return;
   const step=distance(p,waypoint);
-  const {vx,vz}=laneVelocity(p,roster,arena,waypoint,Math.min(runSpeed(p),Math.sqrt(60*step)));
+  const {vx,vz}=laneVelocity(p,roster,arena,waypoint,movementSpeed(p,false,low));
   moveBot(p,arena,vx,vz,dt,step);
   return waypoint;
 }
@@ -96,8 +96,9 @@ export function stageAttacker(p,arena,roster,seconds,dt,audio,collect,random=Mat
     } else state.low=true;
   }
   if(ready || collect || age>state.until) state.slash=false;
+  posture(p,!!state.low,dt);
   const goal=collect||state.side||state.goal;
-  const waypoint=(age>=state.delay || ready || collect) && walkToPost(p,goal,arena,roster,dt);
+  const waypoint=(age>=state.delay || ready || collect) && walkToPost(p,goal,arena,roster,dt,!!state.low);
   if(!ready && !waypoint && age>=(state.glanceAt??0)) {
     state.glanceAt=age+2+random()*4;
     state.lookUntil=age+.55+random()*.8;
@@ -108,9 +109,8 @@ export function stageAttacker(p,arena,roster,seconds,dt,audio,collect,random=Mat
   const yaw=angleTo(p,look);
   turnToward(p,yaw,dt);
   if(state.slash && Math.abs(turnError(yaw,p.group.rotation.y))<.18 && p.motion.attack(false)) state.slash=false;
-  posture(p,!!state.low,dt);
   const travel=Math.hypot(x-p.x,z-p.z);
-  if(audio) footsteps(p,travel,!p.height && !state.low,audio,p);
+  if(audio) footsteps(p,travel,!p.height && travel>3*dt,audio,p);
 }
 
 export function releaseBuy(p,task) {

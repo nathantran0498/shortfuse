@@ -18,12 +18,14 @@ import {handsBusy} from '../../agents/hand-actions.js';
 import {agents,startKit,pointFor,full,pace,rate} from '../../agents/agents.js';
 import {guns,freshGun,purchase,applyDamage,magazineSize} from '../../weapons/loadout.js';
 
-import {jump} from '../../core/movement.js';
+import {jump,gait,movementSpeed,moveAgent} from '../../core/movement.js';
+import {combatLane} from './scenario-tactics.js';
 import {hunter,concealed,scan,threatened,huntMotion} from './scenario-hunters.js';
 import {stages,types,attacks,tracks,uv,hivePhases,findDifficulty,wavePlan} from './scenario-stages.js';
 export {stages,layout,gates,waves,types} from './scenario-stages.js';
-import {strikes,knifeDamage} from '../../agents/hand-motion.js';
-import {shopItems,levels,upgrade,equipBots,supplyLimit,trait,hasTrait,pistolScale} from './scenario-kit.js';
+import {shotDelay} from '../../weapons/inventory.js';
+import {strikes,knifeDamage,chamberTime,weaponClip,actionRate} from '../../agents/hand-motion.js';
+import {shopItems,levels,upgrade,equipBots,squadPrimary,supplyLimit,trait,hasTrait,pistolScale} from './scenario-kit.js';
 import {ammunition} from './scenario-ammo.js';
 export {shopItems};
 const clamp=(x,a,b)=>Math.min(b,Math.max(x,a));
@@ -196,10 +198,10 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     for(const p of party){
       equipWave(p,difficulty.refill);
       const [x,z]=(s.garden?.spawns??layout.spawns)[p.slot];
-      Object.assign(p,{x,z,guard:0,revive:0,loading:0,fireIn:.55,burst:0,cooldown:0,bolt:0,
+      Object.assign(p,{x,z,guard:0,revive:0,loading:0,fireIn:chamberTime.AKDraw,burst:0,cooldown:0,bolt:0,
         yaw:Math.PI,height:0,rise:0,duck:0,duckTime:0,travel:0,focus:null,strafe:null});
       if(p.slot){
-        p.guns[1]=freshGun(stage!==stages[0]||s.wave>=2?(p.slot===2?'ak':'acr'):'mp5');
+        p.guns[1]=freshGun(squadPrimary(stage,s.wave,p.slot));
         if(stage.id>=2)p.armor=Math.max(stage.id>=3?50:25,p.armor);
       }
       p.botSlot=1;p.slash=null;
@@ -213,11 +215,14 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     event('start',s);return true;
   }
   function endDefense(){
-    // The last kill is final. Expire pools, temporary walls, active casts
-    // and the rail hazard before choosing the surviving passengers.
+    // Expire hazards and active casts before choosing surviving passengers.
     for(const p of bots)skills.cancelBot(p);
     skills.clear();ammo.grenades.length=0;s.pools.length=0;s.rail=null;s.interact=false;
-    for(const z of s.mobs)event('remove',z);
+    clearMobs();
+  }
+  function clearMobs(){
+    // Delayed card damage and melee attacks may still reference these targets.
+    for(const z of s.mobs){z.hp=0;event('remove',z);}
     s.mobs.length=0;units.length=party.length;
   }
   function beginBoarding(){
@@ -282,7 +287,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     const scale=secondary?1:(1+.2*(source?.upgrades?.damage||0))*(z.kit.weak?2:1);
     const amount=Math.min(z.hp,Math.round(value*scale+extra));
     z.hp-=amount;if(source)source.damage+=amount;
-    if(amount>0&&(!secondary||!z.hp||secondary==='area'&&s.time-(z.wound?.at??-1)>.18)){
+    if(amount>0&&(!secondary||!z.hp||(secondary==='area'||secondary==='card')&&s.time-(z.wound?.at??-1)>.18)){
       const lateral=source?(source.x-z.x)*Math.cos(z.yaw)-(source.z-z.z)*Math.sin(z.yaw):0;
       z.wound={at:s.time,zone,side:side||Math.sign(lateral)||(z.id%2?1:-1),force:Math.min(1.22,.66+amount/120)};
     }
@@ -342,17 +347,22 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
   function nearestDown(p){
     return party.filter(q=>!q.hp&&distance(p,q)<2.25&&arena.open(p,q)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
   }
-  function move(p,dest,step){
+  function travelSpeed(p,dt,keys){
+    const speed=keys?gait(p,keys,dt):movementSpeed(p);
+    return speed*(1+perks.value(p,'speed'));
+  }
+  function move(p,dest,speed,dt){
     const dx=dest.x-p.x,dz=dest.z-p.z,d=Math.hypot(dx,dz);
     if(d<.01)return;
-    if(!p.team)step*=pace(p)*(1+perks.value(p,'speed'));
-    else if(p.hinderedUntil>s.time)step*=1-p.hindered;
-    const f=Math.min(1,step/d),x=p.x,z=p.z;
-    arena.move(p,dx*f,dz*f);
+    if(p.team&&p.hinderedUntil>s.time)speed*=1-p.hindered;
+    const step=speed*dt,x=p.x,z=p.z;
+    moveAgent(p,arena,dx,dz,speed,dt,d);
     // Split a queue instead of continually walking into a blocked corner.
-    if(distance(p,{x,z})<step*.2){
+    const moved=Math.hypot(p.x-x,p.z-z);
+    if(moved<step*.2){
       const dir=(p.id||p.slot)%2?1:-1;
-      arena.move(p,-dir*dz*f,dir*dx*f);
+      const available=p.team?step:step-moved;
+      moveAgent(p,arena,-dir*dz,dir*dx,speed,dt,Math.min(d,available));
     }
   }
   function route(p,dest,speed,dt){
@@ -360,10 +370,13 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       p.goal=dest;p.via=arena.next(p,dest);p.navAt=s.time+.26;
       if(s.dock?.wave===1&&!p.team)p.via=s.dock.serviceRoute(p,p.via);
     }
-    if(p.via)move(p,p.via,speed*dt);
+    if(p.via)move(p,p.via,speed,dt);
   }
   function restore(p,q,dt){
-    if(!q.revive)q.fastRescue=!!perks.value(p,'revive');
+    if(!q.revive){
+      q.fastRescue=!!perks.value(p,'revive');
+      if(q.fastRescue)event('cardFx',{kind:'rescue',x:q.x,z:q.z,target:q,owner:p});
+    }
     p.yaw=angle(p,q);q.reviver=p;q.revive+=dt*(q.fastRescue?2/1.25:1);
     if(q.revive>=2){
       skills.onRespawn(q);
@@ -394,30 +407,10 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     return distance(z,p)<=spec.radius+pad&&
       (!spec.halfAngle||Math.cos(angle(z,p)-z.yaw)>=Math.cos(spec.halfAngle))&&arena.open(z,p);
   }
-  // Pick a short, clear lane. Keep facing the target and avoid stepping
-  // into cover, a teammate, a second pack, acid or a live track.
-  function strafe(p,target,dt){
-    if(!p.strafe||p.strafe.until<=s.time||p.strafe.target!==target||(!p.strafe.wait&&distance(p,p.strafe)<.14)){
-      const d=distance(p,target),heading=angle(p,target);
-      const side=p.strafe?-p.strafe.side:p.slot===2?-1:1;
-      const retreat=p.loading||d<6;
-      const turn=retreat?2.21:d>13?1.03:1.57;
-      let best=null,score=-Infinity;
-      for(const offset of [side*turn,-side*turn,side*2.66,-side*2.66]){
-        const a=heading+offset;
-        const to={x:p.x+2.55*Math.sin(a),z:p.z+2.55*Math.cos(a)};
-        if(!arena.clear(to.x,to.z)||!arena.open(p,to,.34)||!arena.open(to,target)||onRail(to,.45)||
-           s.pools.some(q=>inAcid(arena,q,to,.65))||party.some(q=>q!==p&&q.hp&&distance(to,q)<1.25))continue;
-        const gap=Math.min(6,...s.mobs.filter(z=>z.hp).map(z=>distance(z,to)));
-        const value=gap-Math.abs(Math.abs(offset)-turn)+(Math.sign(offset)===side?.35:0);
-        if(value>score){score=value;best={...to,side:Math.sign(offset)};}
-      }
-      p.strafe={...(best||{side,wait:true}),target,until:s.time+(best?.9+.12*p.slot:.28)};
-    }
-    if(!p.strafe.wait)move(p,p.strafe,(p.loading?3.25:2.45)*dt);
-  }
-  function bot(p,dt,rescue){
+  function bot(p,dt,rescue,down){
     const squad=s.dock?.squad,station=s.station;
+    // Recovery must keep ticking while rescuing, on assignment or evading.
+    p.casting=decay(p.casting,dt);
     const nest=s.nest;
     const working=nest?.worker===p||s.dock?.wave===1||squad?.mechanic===p||station?.worker===p;
     let item=p.guns[1],gun=guns[item.id];
@@ -433,23 +426,25 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       if(a.age<.43)return;
       p.slash=null;p.botSlot=1;event('weapon',p);
     }
-    p.fireIn=decay(p.fireIn,dt*rate(p)*(1+.1*p.upgrades.rapid)*(1+perks.value(p,'haste')));
-    if(p.loading){
-      p.loading=decay(p.loading,dt);
-      if(!p.loading)item.ammo=magazineSize(p,gun);
-    }
+    // Deliberate pauses between bursts are separate from the weapon clock.
+    p.fireIn=decay(p.fireIn,dt);
     const ready=!p.action&&!p.remote&&!p.kit.stun&&!p.kit.channel&&!handsBusy(p);
     if(ready&&p.med&&p.hp<=p.maxHP*.62&&p.maxHP-p.hp>=Math.min(60,p.maxHP*.5)&&s.time>=(p.healAt||0)){
       if(useSupply(p,'med'))p.healAt=s.time+3;
     }
-    const visible=ready&&p.grenade&&!p.kit.wait&&!p.loading&&!p.casting&&!rescue?[]:null;
-    let threat=null,cost=Infinity,contact=null,nearby=0;
+    const visible=[];
+    let threat=null,cost=Infinity,contact=null,nearby=0,nearest=null,gap=Infinity,close=0;
     for(const z of s.mobs)if(z.hp&&!concealed(z)&&!p.kit.flash&&arena.open(p,z)&&!skills.separated(p,z)&&(!skills.blocked(p,z)||z.kit.reveal||distance(p,z)<2.1)){
-      visible?.push(z);
+      visible.push(z);
       const d=distance(p,z);
       if(d<11)nearby++;
+      if(d<8)close++;
+      if(d<gap&&!(nest?.bait===p&&z.type==='butcher')){gap=d;nearest=z;}
       if(working&&d<(z.type==='runner'?7:5)&&(!contact||d<distance(p,contact)))contact=z;
       const priority=d-({spitter:4,runner:2,screamer:5,bloater:3,leap:4,stalker:7,alpha:12}[z.type]||0)-(z.target===me?2:0)-(z.action?2:0)
+        -(p.focus===z?1.5:0)-(d<2.7&&z.target===p?12:0)
+        -(down&&distance(z,down)<4.5?6:0)
+        -(me.hp&&z.target===me&&distance(z,me)<5?5:0)
         -(squad?.bonus(p,z,d)||station?.bonus(p,z)||nest?.priority(p,z)||0);
       if(priority<cost){threat=z;cost=priority;}
     }
@@ -459,6 +454,9 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     const incoming=s.mobs.find(z=>z.action&&!z.action.fired&&threatened(z.action,p,.45));
     const danger=s.pools.find(a=>inAcid(arena,a,p,.55));
     const retreat=nest?.avoid(p)||station?.retreat(p);
+    const urgent=gap<4.2||gap<6.2&&(close>=2||p.loading||p.hp<p.maxHP*.4||nearest.type==='runner');
+    // Finish a short step before turning back towards an occupied post.
+    const pressured=urgent||gap<7&&p.strafe?.retreat&&p.strafe.until>s.time;
     const safe=!rescue&&!unsafe&&!incoming&&!quake&&!danger&&!retreat;
     if(working){
       // Interrupt the task before considering fire, rescue, evasion or a new cast.
@@ -467,23 +465,29 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       if(nest?nest.operate(p,dt,quiet):station?station.operate(p,dt,quiet):s.dock.refuelBot(p,dt,quiet)||squad.mend(p,dt,quiet))return;
       if(contact&&(nest||station||squad.porter===p||squad.mechanic===p))threat=contact;
     }
-    if(safe&&visible?.length>=2&&!p.kit.suppressed&&!p.kit.dash&&!p.kit.pulling&&s.uv?.helper!==p){
+    const canThrow=ready&&p.grenade&&!p.kit.wait&&!p.loading&&!p.casting&&!p.kit.suppressed&&!p.kit.dash&&!p.kit.pulling;
+    if(safe&&!pressured&&canThrow&&visible.length>=2&&s.uv?.helper!==p){
       const plan=ammo.aim(p,visible);
       if(plan)skills.equipGrenade(p,plan,()=>useSupply(p,'grenade',plan.yaw,plan.pitch,plan.at));
     }
-    if(!safe&&p.remote?.kind==='camera')p.remote=null;
+    if((!safe||pressured)&&p.remote?.kind==='camera')p.remote=null;
     const onTask=nest?.assigned(p)||s.uv?.helper===p||s.garden?.tutorial||s.garden?.assigned(p);
     const firingWindow=threat&&hunter(threat)&&item.ammo;
-    if((safe&&!s.intermission&&!onTask&&!firingWindow)||p.remote)skills.useBot(p,threat,dt);
-    if(p.action||p.remote||p.kit.channel||p.kit.dash||p.kit.pulling||handsBusy(p))return;
+    if((safe&&!pressured&&!s.intermission&&!onTask&&!firingWindow)||p.remote)skills.useBot(p,threat,dt);
+    if(p.remote||p.kit.channel||p.kit.dash||p.kit.pulling)return;
+    const busy=p.action||handsBusy(p);
+    const speed=travelSpeed(p,dt);
     if(!threat?.hp)threat=null;
     const evade=s.mobs.find(z=>z.action&&!z.action.fired&&
       ['Cleave','GroundSlam','Rupture'].includes(z.action.name)&&inBurst(z,p,.4))||danger;
     const post=safe&&s.objective?.guard(p);
-    const claiming=s.uv?.helper===p||s.uv?.progress&&distance(p,uv.pads[s.uv.index])<=uv.radius;
+    const canSave=rescue&&!rescue.hp&&distance(p,rescue)<2.1&&arena.open(p,rescue);
+    const saveWindow=!busy&&canSave&&gap>(rescue.revive>0?2.5:close>=2?5:3.8);
+    const charging=s.uv?.progress&&distance(p,uv.pads[s.uv.index])<=uv.radius;
+    const claiming=s.uv?.helper===p||charging;
     if(unsafe){
       const dir=Math.sign(p.x-s.rail.x)||-Math.sign(p.x);
-      move(p,{x:p.x+dir,z:p.z},4.65*dt);
+      move(p,{x:p.x+dir,z:p.z},speed,dt);
     }else if(incoming){
       const a=incoming.action;
       let dir=angle(a,p);
@@ -491,57 +495,65 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
         const side=(p.x-a.sx)*Math.cos(a.yaw)-(p.z-a.sz)*Math.sin(a.yaw);
         dir=a.yaw+(side<0?-1:1)*Math.PI/2;
       }
-      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},4.95*dt);
+      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},speed,dt);
     }else if(quake){
       const dir=angle(quake,p);
-      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},4.5*dt);
+      move(p,{x:p.x+Math.sin(dir),z:p.z+Math.cos(dir)},speed,dt);
     }else if(evade){
       let a=angle(evade,p);
       if(evade.action?.name==='Cleave'&&distance(evade,p)<3.2){
         // The boss cannot turn mid-swing. Sidestep the closer edge of the fan.
         a=evade.yaw+Math.sign(Math.sin(a-evade.yaw)||1)*Math.PI/2;
       }
-      move(p,{x:p.x+Math.sin(a),z:p.z+Math.cos(a)},4.65*dt);
-    }else if(retreat)move(p,retreat,4.4*dt);
-    else if(rescue&&!rescue.hp&&distance(p,rescue)<2.1&&arena.open(p,rescue)&&(!threat||distance(p,threat)>2)){
+      move(p,{x:p.x+Math.sin(a),z:p.z+Math.cos(a)},speed,dt);
+    }else if(retreat)move(p,retreat,speed,dt);
+    else if(saveWindow){
       restore(p,rescue,dt);return;
-    }else if(rescue&&!rescue.hp)route(p,rescue,4.3,dt);
-    else if(!claiming&&threat&&distance(p,threat)<3.4&&!(nest?.bait===p&&threat.type==='butcher')){
-      const a=angle(threat,p);
-      move(p,{x:p.x+Math.sin(a+.36),z:p.z+Math.cos(a+.36)},2.45*dt);
+    }else if(pressured&&(!charging||gap<2.5)){
+      const lane=combatLane(s,p,nearest,visible,true,onRail);
+      if(!lane.wait)move(p,lane,speed,dt);
+    }else if(busy)return;
+    else if(rescue&&!rescue.hp){
+      route(p,rescue,speed,dt);
     }else if(post&&!claiming){
-      if(post.yaw==null||distance(p,post)>1.25)route(p,post,4.3,dt);
+      if(post.yaw==null||distance(p,post)>1.25)route(p,post,speed,dt);
       else if(!threat)p.yaw=post.yaw;
     }else if(s.uv?.helper===p){
-      route(p,uv.pads[s.uv.index],4.45,dt);
-    }else if(s.uv?.progress&&distance(p,uv.pads[s.uv.index])<=uv.radius){
-      // Stay on the switch until it fires, but keep the weapon active.
-    }else{
+      route(p,uv.pads[s.uv.index],speed,dt);
+    }else if(!charging){
       const leader=me.hp?me:party.find(q=>q.hp);
-      const follow=leader&&distance(leader,p)>7.2;
-      if(follow)route(p,leader,4.4,dt);
-      else if(threat)strafe(p,threat,dt);
-      else{
-        const find=s.mobs.find(z=>z.hp&&!concealed(z));
-        if(find)route(p,find,3.3,dt);
+      if(leader&&distance(leader,p)>7.2)route(p,leader,speed,dt);
+      else if(threat){
+        const lane=combatLane(s,p,threat,visible,false,onRail);
+        if(!lane.wait)move(p,lane,speed,dt);
+      }else{
+        // Regroup instead of chasing an unseen pack. Sweep for stragglers
+        // when the wave is almost clear.
+        const find=(s.objective?.done||s.dock?.arrived||station?.arrived||s.garden?.powered)&&s.remaining<=2&&s.mobs.find(z=>z.hp&&!concealed(z));
+        if(find)route(p,find,speed,dt);
         else if(me.hp){
           const spawns=s.garden?.spawns??layout.spawns;
           const [dx,dz]=spawns[p.slot],post={x:me.x+dx-spawns[0][0],z:me.z+dz-spawns[0][1]};
-          if(arena.clear(post.x,post.z)&&distance(p,post)>.45)route(p,post,2.9,dt);
+          if(arena.clear(post.x,post.z)&&distance(p,post)>.45)route(p,post,speed,dt);
         }
       }
     }
+    if(busy)return;
     if(nest?.bait&&threat?.type==='butcher'&&distance(p,threat)>2)threat=null;
-    const bloom=safe&&!p.kit.flash&&(nest??s.garden)?.aim(p,threat);
+    const bloom=safe&&!pressured&&!p.kit.flash&&(nest??s.garden)?.aim(p,threat);
     if(bloom)threat=bloom;
     const backup=threat&&!item.ammo&&!p.loading&&p.guns[2].infinite;
     if(p.botSlot!==(backup?2:1)){
       p.botSlot=backup?2:1;event('weapon',p);
-      p.fireIn=Math.max(p.fireIn,.18);
+      p.fireIn=Math.max(p.fireIn,backup?chamberTime.Draw:chamberTime.AKDraw);
     }
     if(backup){item=p.guns[2];gun=guns[item.id];}
     if(!item.ammo||(!threat&&item.ammo<magazineSize(p,gun)*.5)){
-      if(!p.loading){p.loading=(item.id==='mp5'?2.4:2.5)*perks.reloadTime(p);event('reload',p);}
+      if(!p.loading){
+        p.perk.reloadScale=perks.reloadTime(p);
+        p.loading=chamberTime[weaponClip('AKReload',item.id)]/actionRate('AKReload',item.id);
+        event('reload',p);
+      }
       return;
     }
     if(!threat){p.focus=null;return;}
@@ -550,20 +562,20 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     // acquisition delay. Use automatic fire at close range while covering.
     const covering=station?.active||station?.wave===1||s.dock&&(s.dock.defending||s.dock.wave===1);
     const focusUV=hunter(threat);
-    const rush=threat.type==='hive'&&(threat.coreOpen||threat.action?.name==='HiveCall')||focusUV||covering&&(nearby>=2||distance(p,threat)<7);
+    const rush=threat.type==='hive'&&(threat.coreOpen||threat.action?.name==='HiveCall')||focusUV||urgent||down&&distance(threat,down)<5||covering&&(nearby>=2||distance(p,threat)<7);
     if(p.focus!==threat){
       const snap=rush&&Math.cos(diff)>.65;
       p.focus=threat;p.fireIn=Math.max(p.fireIn,snap?.11+random()*.09:.25+random()*.28);
     }
     p.yaw+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-5.5*dt,5.5*dt);
-    if(p.fireIn||p.loading||p.casting||Math.cos(angle(p,threat)-p.yaw)<.975)return;
+    if(p.fireIn||p.cooldown>1e-8||p.loading||p.casting||p.motion?.fireBlocked||Math.cos(angle(p,threat)-p.yaw)<.975)return;
     if(!bloom&&!evade&&hasTrait(p,trait.assassin)&&distance(p,threat)<=1.55&&threat.hp<=75*(1+.2*p.upgrades.damage)){
       p.botSlot=3;p.slash={age:0,target:threat};event('slash',p);
       return;
     }
     if(!item.infinite)item.ammo--;
     if(!rush&&--p.burst<=0){p.burst=4+Math.floor(random()*4);p.fireIn=.45+random()*.38;}
-    else p.fireIn=gun.delay;
+    p.cooldown=shotDelay(gun,p.cooldown,gun.mode==='auto');
     event('shot',p,threat);
     if(bloom){(nest??s.garden).shoot(bloom,gun.damage.body*pistolScale(p,p.botSlot),p);return;}
     const d=distance(p,threat);
@@ -669,16 +681,16 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(z.type==='alpha'&&!z.enraged&&z.hp<=z.maxHP/2){
       z.enraged=true;z.special=Math.min(z.special,.6);event('enrage',z);
     }
-    if(k.disarmed||k.flash||k.stun||k.suppressed&&z.action&&attacks[z.action.name]){
+    if(k.cocoon||k.disarmed||k.flash||k.stun||k.suppressed&&z.action&&attacks[z.action.name]){
       if(z.action?.name==='Leap'){z.height=0;z.rise=0;arena.separate(z);}
       if(z.action?.name==='HiveCall'&&!z.action.fired)event('silenced',z);
       z.action=null;z.combo=false;
-      if(k.flash||k.stun||k.disarmed)return;
+      if(k.cocoon||k.flash||k.stun||k.disarmed)return;
     }
     if(z.action){
       const a=z.action;a.age+=dt*(k.slow||k.intoxicated?.5:1);
       if((a.name==='Leap'||a.name==='Ambush'||a.name==='Charge')&&!a.fired)huntMotion(z,a,arena);
-      if(a.name==='Pounce'&&a.age>.19&&a.age<.61)move(z,a,dt*7.6);
+      if(a.name==='Pounce'&&a.age>.19&&a.age<.61)move(z,a,7.6,dt);
       if(!a.fired&&a.age>=a.impact){a.fired=true;resolve(z,a);}
       if(a.age>=a.duration){
         if(a.name==='Charge'&&z.enraged&&z.action){
@@ -715,7 +727,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       const cost=p=>distance(z,p)+(arena.open(z,p)?0:4)-(p===z.target?1.6:0);
       const nearest=list=>list.sort((a,b)=>cost(a)-cost(b))[0];
       const devices=[...skills.objects].filter(o=>o.owner.hp&&!o.disabled);
-      const lure=devices.find(o=>['footdisc','echo'].includes(o.kind)&&distance(z,o)<10&&!k.deaf);
+      const lure=devices.find(o=>o.kind==='footdisc'&&distance(z,o)<10&&!k.deaf);
       if(k.paranoia)z.confuser=party.find(p=>p.hero==='Amore');
       const bait=nearest(devices.filter(o=>o.hp&&distance(z,o)<2.4&&['wall','disarm','lock','drone','alarm'].includes(o.kind)));
       const victim=k.paranoia&&nearest(s.mobs.filter(q=>q.hp&&q!==z&&distance(q,z)<12));
@@ -752,7 +764,7 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
         }
       }
       if(d<info.reach+(p.kind==='wall'?1.3:0)){
-        if(p.kind==='echo'||p.kind==='footdisc'){z.recover=.4;return;}
+        if(p.kind==='footdisc'){z.recover=.4;return;}
         const right=z.type!=='butcher'&&random()<.5;
         const t=({runner:.72,leap:.72,stalker:.72,alpha:.72,brute:1.24,bloater:1.24,butcher:1.24,hive:1.24}[z.type]||.87)*(right?.94:1);
         act(z,right?'AttackR':'AttackL',p,t,t*.49);return;
@@ -763,15 +775,23 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
   }
   // Only the fire interval and shot animation run faster. A bolt-action rifle
   // must finish cycling in the same shortened interval, even on the last shot.
-  function weaponStep(dt){
-    const elapsed=dt*(1+.1*me.upgrades.rapid)*rate(me)*(1+perks.value(me,'haste'));
-    me.cooldown=Math.max(0,me.cooldown)-elapsed;
-    if(me.motion.reloading){
-      me.perk.reloadScale??=perks.reloadTime(me);
-      return dt/me.perk.reloadScale;
+  function weaponStep(dt,p=me){
+    const elapsed=dt*(1+.1*p.upgrades.rapid)*rate(p)*(1+perks.value(p,'haste'));
+    p.cooldown=Math.max(0,p.cooldown)-elapsed;
+    if(p.loading||p.motion?.reloading){
+      p.perk.reloadScale??=perks.reloadTime(p);
+      return dt/p.perk.reloadScale;
     }
-    me.perk.reloadScale=null;
-    return me.bolt||['Fire','AKFire'].includes(me.motion.active)?elapsed:dt;
+    p.perk.reloadScale=null;
+    return p.bolt||['Fire','AKFire'].includes(p.motion?.active)?elapsed:dt;
+  }
+  function advanceBotWeapon(p,dt){
+    const step=weaponStep(dt,p);
+    if(p.action||p.remote||handsBusy(p))return;
+    p.motion?.advance(step);
+    if(!p.loading)return;
+    p.loading=p.loading>step+1e-8?p.loading-step:0;
+    if(!p.loading)p.guns[1].ammo=magazineSize(p,guns[p.guns[1].id]);
   }
   function tick(dt,elapsed=dt){
     if(s.phase!=='wave')return;
@@ -798,12 +818,16 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
       s.intermission=decay(s.intermission,elapsed);
       if(s.intermission<1e-8)return finish(true);
     }
-    scan(s,dt,event);
+    // Drive the rig on the same substeps as input, even at low frame rates.
+    for(const p of bots)if(p.hp)advanceBotWeapon(p,dt);
+    scan(s,dt,event,random);
     skills.advance(dt);if(s.collapse)return;
     perks.advance(dt);if(s.collapse)return;
     ammo.advance(dt);if(s.collapse)return;
     if(!s.intermission)power(dt);
     if(s.collapse)return;
+    const ongoing=party.find(q=>!q.hp&&q.reviver?.slot&&q.reviver.hp);
+    const medic=ongoing?.reviver;
     for(const p of party){
       p.guard=decay(p.guard,dt);
       p.reviver=null;
@@ -813,13 +837,20 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     if(!s.intermission)s.objective?.advance(dt,s.interact&&!helping&&!me.kit.stun&&!me.kit.channel&&!me.remote&&!me.kit.dash&&!me.kit.pulling);
     const down=party.find(p=>!p.hp&&!p.reviver&&s.time-p.downAt>.7&&!s.nest?.danger(p,.25)&&
       !(s.nest&&s.mobs.some(z=>z.action&&!z.action.fired&&(threatened(z.action,p,.4)||z.action.name==='Quake'&&inBurst(z,p)))));
-    const rescuer=down&&bots.filter(b=>b.hp).sort((a,b)=>distance(a,down)-distance(b,down))[0];
+    const rescuer=down&&(ongoing===down?medic:bots.filter(b=>b.hp&&!b.action&&!b.remote&&!b.kit.channel&&!b.kit.dash&&!b.kit.pulling)
+      .sort((a,b)=>distance(a,down)-distance(b,down))[0]);
     s.objective?.plan(rescuer);
     for(const p of bots)if(p.hp&&!s.collapse){
       const {x,z}=p;
-      bot(p,dt,p===rescuer?down:null);p.travel=distance(p,{x,z});
+      bot(p,dt,p===rescuer?down:null,down);p.travel=distance(p,{x,z});
     }
     for(const p of party)if(!p.reviver)p.revive=0;
+    // Either operator can finish refuelling. Retire the current pack and
+    // queued arrivals without awarding kills or cancelling player abilities.
+    if(!s.intermission&&s.dock?.wave===1&&s.dock.done){
+      spawns=null;s.remaining=0;clearMobs();
+      complete();return;
+    }
     for(const mob of s.mobs){
       if(mob.hp){
         const {x,z}=mob;mob.life+=dt;hunt(mob,dt);mob.travel=distance(mob,{x,z});
@@ -843,5 +874,5 @@ export function scenario(hero='Scout',event=()=>{},random=Math.random,lineup=nul
     else if(!s.remaining&&s.station?.arrived&&s.station.doorTime>=.67)beginBoarding();
     else if(!s.remaining&&!s.collapse&&!s.intermission&&(!s.objective||s.objective.done))complete();
   }
-  return Object.assign(s,{nextStage,retryStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,melee,weaponStep,tick,nearestDown});
+  return Object.assign(s,{nextStage,retryStage,start,buy,price,limit,count,bullet:ammo.bullet,grenades:ammo.grenades,refundPrice,refund,restoreGun,use,hit,melee,travelSpeed,weaponStep,tick,nearestDown});
 }

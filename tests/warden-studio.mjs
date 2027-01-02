@@ -26,7 +26,7 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
   scene.add(body,hands);
   dress(body,model,'Warden');sleeves(hands,'Warden',arms);
   function checkFreeHand(key,first) {
-    if(key!=='C' && key!=='E') return;
+    if(key==='X') return;
     if(first) {
       const glove=hands.getObjectByName('WardenGloveL');
       const p=new T.Vector3();
@@ -102,7 +102,8 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
         scene.updateMatrixWorld(true);
         assert.ok(cam.position.toArray().every(Number.isFinite));
         assert.equal(weapon.visible,false);
-        checkFreeHand(key,first);
+        // Recasting after placement has a separate two-hand button gesture.
+        if(key!=='Q'||take.landed<0)checkFreeHand(key,first);
         assert.ok(device.matrixWorld.elements.every(Number.isFinite));
         if(first) for(const side of 'LR') {
           const {bones}=hands.getObjectByName('WardenGlove'+side).skeleton;
@@ -115,8 +116,20 @@ test('Warden studio | hold, release, surface contact and clean rig switches in b
       };
       sample(.43);sample(.9);
       if(first && !perform) {
+        if(key==='Q'){
+          // Measure visible geometry in the hands camera, excluding the glove.
+          const lens=new T.PerspectiveCamera(60,16/9,.025,3),bounds=new T.Box3(),p=new T.Vector3();
+          device.traverseVisible(mesh=>{
+            if(mesh.isMesh)for(let j=0;j<mesh.geometry.attributes.position.count;j++){
+              mesh.getVertexPosition(j,p).applyMatrix4(mesh.matrixWorld);
+              bounds.expandByPoint(p.project(lens));
+            }
+          });
+          assert.ok(bounds.min.x>0 && bounds.max.x<1 && bounds.min.y>-1);
+          assert.ok(bounds.getSize(p).y/2<.37,'Q covers less than 37% of the screen height');
+        }
         const check=gripSurface(device,'device');
-        for(const side of key==='Q'||key==='X'?'LR':'R') {
+        for(const side of key==='X'?'LR':'R') {
           const glove=hands.getObjectByName('WardenGlove'+side);
           const {collisions,gap}=check(glove);
           if(key==='C') {

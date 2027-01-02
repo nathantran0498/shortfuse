@@ -47,7 +47,7 @@ export function hiveMission(s,event,hurt,inBurst){
     get needsLight(){return wave===2&&towers.some(q=>q.charge<2);},
     get lock(){
       if(wave!==2||!s.uv?.active)return null;
-      const q=towers[1-s.uv.index];return q.locks[q.charge]??null;
+      const q=towers[s.uv.index];return q.locks[q.charge]??null;
     },
     get targetsLeft(){return panels.filter(q=>!sealed.has(q.gate));},
     near,markers,advance,plan,operate,interrupt,fell,cut,shoot,orderBot,aim,
@@ -138,7 +138,7 @@ export function hiveMission(s,event,hurt,inBurst){
     q.hp=Math.max(0,q.hp-Math.round(amount*(1+.2*p.upgrades.damage)));
     q.flash=s.clock;
     if(!q.hp){
-      const tower=towers[1-s.uv.index];
+      const tower=towers[s.uv.index];
       tower.charge++;
       if(!d.needsLight){d.proof=1.24;tell('Hai trụ đã đồng bộ · Dụ The Hive lao vào trụ','uvScan');}
       else tell(tower.charge===2?'Trụ '+tower.sign+' đã có điện':'Đã phá khóa · Bắn khóa tiếp theo','stationRelay');

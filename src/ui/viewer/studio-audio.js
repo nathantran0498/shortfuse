@@ -1,3 +1,4 @@
+import {prepareCocoon} from '../../audio/cocoon-audio.js';
 import {synthesize} from '../../audio/weapon-audio.js';
 import {wardenPlayer,studioDialogue} from '../../audio/warden-audio.js';
 import {weatherPlayer} from '../../audio/bruma-audio.js';
@@ -7,7 +8,7 @@ import {weatherPlayer} from '../../audio/bruma-audio.js';
 export function studioAudio() {
   const warden=wardenPlayer(),weather=weatherPlayer();
   const speakers=new Map(),buffers=new Map(),sources=new Set();
-  let ctx,speech;
+  let ctx,speech,request;
   function unlock(){ctx=warden.unlock();}
   function clear(){
     warden.clear();weather.clear();speech?.clear();
@@ -16,19 +17,24 @@ export function studioAudio() {
   }
   function play(name,speed){
     if(!buffers.has(name)){
+      if(name==='cocoonContain') return;
       const samples=synthesize(name,ctx.sampleRate);
       const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);
       buffer.copyToChannel(samples,0);buffers.set(name,buffer);
     }
     const node=ctx.createBufferSource();
     node.buffer=buffers.get(name);node.playbackRate.value=speed;
-    const gain=ctx.createGain();gain.gain.value=.32;
+    const gain=ctx.createGain();gain.gain.value=name==='cocoonContain'?.06:.32;
     node.connect(gain);gain.connect(ctx.destination);
     node.onended=()=>{sources.delete(node);node.disconnect();gain.disconnect();};
     sources.add(node);node.start();
   }
   function update(action,speed,paused,enemy) {
     if(!action)return;
+    if(ctx && action.kind==='cocoon' && !request) {
+      request=new AbortController();
+      prepareCocoon(ctx,buffers,request.signal);
+    }
     if(action.kind==='warden')return warden.update(action,speed,paused,enemy);
     if(!speakers.has(action.hero))speakers.set(action.hero,studioDialogue(action.hero));
     speech=speakers.get(action.hero);

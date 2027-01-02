@@ -1,6 +1,6 @@
 // Three.js objects frequently share geometry, textures and skeletons across
 // several agents. Dispose each resource once, including unused loaded assets.
-export function releaseGraphics(renderer,scenes) {
+function collectRoots(scenes) {
   const resources=new Set(),images=new Set();
   function collect(resource) {
     if(!resource?.dispose || resources.has(resource)) return;
@@ -12,7 +12,8 @@ export function releaseGraphics(renderer,scenes) {
   }
   for(const scene of scenes) {
     scene.traverse(node=>{
-      collect(node.geometry);
+      // Three.js uses one shared quad for all sprites, even across scenes.
+      if(!node.isSprite)collect(node.geometry);
       collect(node.skeleton);
       collect(node.shadow);
       if(Array.isArray(node.material)) node.material.forEach(collect);
@@ -20,9 +21,19 @@ export function releaseGraphics(renderer,scenes) {
       if(node.isInstancedMesh) collect(node);
     });
   }
-  for(const item of resources) item.dispose();
-  for(const image of images) image.close();
-  for(const scene of scenes) scene.clear();
+  return {resources,images};
+}
+
+export function releaseRoots(scenes,retained=[]) {
+  const {resources,images}=collectRoots(scenes);
+  const shared=collectRoots(retained);
+  for(const item of resources)if(!shared.resources.has(item))item.dispose();
+  for(const image of images)if(!shared.images.has(image))image.close();
+  for(const scene of scenes)scene.clear();
+}
+
+export function releaseGraphics(renderer,scenes) {
+  releaseRoots(scenes);
   renderer.dispose();
   renderer.forceContextLoss?.();
 }

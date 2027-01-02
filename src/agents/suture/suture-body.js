@@ -1,5 +1,6 @@
 import {MathUtils,Quaternion,Vector3} from '../../../vendor/three.module.min.js';
 import {armRig,palm,reachArm} from '../hand-poses.js';
+import {cocoonCore} from './cocoon-view.js';
 import {cordTo,lightTips,riftLights,warpOrb} from './suture-light.js';
 
 const v=(...args)=>new Vector3(...args),ease=MathUtils.smoothstep;
@@ -11,6 +12,8 @@ export function sutureBody(rig,tools) {
   const right=arms[1],fore=rig.getObjectByName('R_Forearm');
   const sphere=tools.getObjectByName('Suture_Q'),marks=tools.getObjectByName('Suture_C');
   const reel=tools.getObjectByName('Gadget_E'),thread=reel.getObjectByName('Gadget_E_10');
+  const pod=tools.getObjectByName('Suture_X'),core=cocoonCore();
+  pod.clear().add(core);
   const orb=warpOrb(),tips=riftLights();
   sphere.clear().add(orb);marks.clear().add(tips);
   return (key,state,pitch)=>{
@@ -19,7 +22,9 @@ export function sutureBody(rig,tools) {
     const basis=rig.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromAxisAngle(v(1,0,0),pitch));
     const origin=world(arms[0].shoulder).lerp(world(right.shoulder),.5);
     const point=(x,y,z)=>v(x,y,z).applyQuaternion(basis).add(origin);
-    if(key==='Q') {
+    if(key==='Q'||key==='X') {
+      const focus=key==='X'?pod:sphere;
+      sphere.visible=false;
       const press=Math.max(push,spent?ease(windTime,.04,.16):0);
       const depth=-.393-.132*press+.072*pull;
       for(const [i,arm] of arms.entries()) {
@@ -28,11 +33,11 @@ export function sutureBody(rig,tools) {
         const frame=palm(v(-s*(.94-.68*press),s*(.15-.29*press),-1),v(1,0,-s*.94));
         arm.move(target,frame,.25-.21*press,basis,weight,v(s,-.71,.22));
       }
-      sphere.visible=!spent && charge>0 && weight>0;
-      sphere.position.copy(tools.worldToLocal(point(0,-.036,depth)));
-      sphere.quaternion.identity();
-      sphere.scale.setScalar(.068*charge*state.size*ease(weight,.7,1));
-      orb.userData.sample(age,pull);
+      focus.visible=!spent && charge>0 && weight>0;
+      focus.position.copy(tools.worldToLocal(point(0,-.036,depth)));
+      focus.quaternion.identity();
+      focus.scale.setScalar(.068*charge*state.size*ease(weight,.7,1));
+      (key==='X'?core:orb).userData.sample(age,pull);
     } else if(key==='C') {
       const cut=ease(windTime,.032,.232);
       const frame=palm(v(-.23,1-.41*cut,-.42-.58*cut),v(.61,.46,1));

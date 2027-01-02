@@ -1,3 +1,5 @@
+import {trimEnemies,rigCounts} from './phase-assets.js';
+import {cardEffects} from './scenario-card-effects.js';
 import {infectedEffects} from './infected-effects.js';
 import {infectedMotion} from './infected-motion.js';
 import {concealed} from './scenario-hunters.js';
@@ -17,8 +19,21 @@ import {distance} from '../../maps/arena.js';
 
 function enemy(asset,legacy,type,game){
   const root=cloneRig(asset.scene);
+  // pose() updates all joints for traces and effects. The world root is
+  // fixed, so the render traversal can reuse those same matrices.
+  root.matrixWorldAutoUpdate=false;
   if(legacy)root.traverse(adaptSkinning);
-  const nodes={};root.traverse(o=>{if(o.isBone)nodes[o.name]=o;});
+  const nodes={};
+  root.traverse(o=>{
+    if(o.isBone)nodes[o.name]=o;
+    if(o.isSkinnedMesh){
+      // Outbreak bodies are rooted at the feet. Leave room for the full
+      // attack and fall, including bosses. Keep posing bones for hits even
+      // when the skinned surface is outside the camera frustum.
+      o.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),types[type].boss?6:3.5);
+      o.frustumCulled=true;
+    }
+  });
   const skin=type==='hive'?hiveSkin(root,nodes):types[type].cloak?hunterSkin(root,type==='alpha'):null;
   return {root,nodes,skin,...infectedMotion(root,nodes,asset,type,game)};
 }
@@ -68,6 +83,7 @@ export function actors(scene,game,assets,library,audio,legacy){
   ];
   let bounds=walls();
   const fx=new T.Group();scene.add(fx);
+  const cards=cardEffects(fx,game,audio),lastImpact=new WeakMap();
   const updateCharges=chargePaths(fx),effects=infectedEffects(fx,game);
   for(const p of game.bots){
     const model=p.model=createScout(assets.WeaponDriver);
@@ -76,6 +92,44 @@ export function actors(scene,game,assets,library,audio,legacy){
     p.pose=holdDevice(model.scene);p.grenadeModel=demolitionModel();
     bindArsenal(p,library,model.scene);audio.bind(p.motion,p);
   }
+  function makeEnemy(type){
+    return enemy(assets[types[type].model||type],legacy,type,game);
+  }
+  let compiled=false;
+  async function prepare(compile){
+    const counts=rigCounts(game.wavePlan);
+    let slice=performance.now();
+    for(const [type,count] of counts){
+      if(!idle.has(type))idle.set(type,[]);
+      const pool=idle.get(type);
+      if(!pool.length)compiled=false;
+      while(pool.length<count){
+        pool.push(makeEnemy(type));
+        if(performance.now()-slice>6){
+          await new Promise(resolve=>setTimeout(resolve,0));
+          slice=performance.now();
+        }
+      }
+    }
+    if(compiled)return;
+    // A hidden preview can compile but never uploads its vertex buffers.
+    // Exercise the first idle pose and one scissored draw per enemy type.
+    const previews=new T.Group(),culled=[];
+    for(const type of counts.keys()){
+      const actor=idle.get(type).at(-1);
+      actor.reset({id:0,life:0,hp:1,kit:{},x:0,z:0,height:0,yaw:0});
+      previews.add(actor.root);
+    }
+    previews.traverse(o=>{
+      if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;culled.push(o);}
+    });
+    scene.add(previews);
+    try {await compile();compiled=true;}
+    finally {
+      for(const o of culled)o.frustumCulled=true;
+      previews.removeFromParent();previews.clear();
+    }
+  }
   function release(z){
     const entry=live.get(z);if(!entry)return;
     entry.root.removeFromParent();live.delete(z);
@@ -83,17 +137,13 @@ export function actors(scene,game,assets,library,audio,legacy){
   }
   function receive(kind,p,who,zone){
     effects.receive(kind,p,who);
+    cards.receive(kind,p,zone);
     if(kind==='spawn'){
       if(!idle.has(p.type))idle.set(p.type,[]);
-      const actor=idle.get(p.type).pop()||enemy(assets[types[p.type].model||p.type],legacy,p.type,game);
+      const actor=idle.get(p.type).pop()||makeEnemy(p.type);
       actor.reset(p);live.set(p,actor);scene.add(actor.root);
     }else if(kind==='travel'){
       bounds=walls();
-      // The next map has a different pool of enemies.
-      for(const [id,pool] of idle)if(!game.stage.enemies.includes(id)){
-        for(const actor of pool)actor.root.traverse(o=>o.skeleton?.dispose());
-        idle.delete(id);
-      }
     }else if(kind==='remove')release(p);
     else if(kind==='end'){
       for(const z of live.keys())release(z);
@@ -114,9 +164,17 @@ export function actors(scene,game,assets,library,audio,legacy){
     }else if(kind==='reload')p.motion.play('AKReload');
     else if(kind==='save'&&p.slot){p.model.reaction.reset();p.motion.equip(1,true);}
     else if(kind==='hurt'&&p.slot)p.model.reaction.play('HitBody',p.hp?null:'Back');
-    else if(kind==='hit'&&who?.slot){
+    else if(kind==='hit'&&(zone==='card'||who?.slot)){
       const bone=live.get(p)?.nodes[zone==='head'?'Head':zone==='legs'?(p.wound?.side<0?'R_Calf':'L_Calf'):'Spine02'];
-      if(bone)sparks.burst(P.setFromMatrixPosition(bone.matrixWorld),zone,p.yaw,.56);
+      if(bone){
+        P.setFromMatrixPosition(bone.matrixWorld);
+        if(zone==='card'){
+          if(game.time-(lastImpact.get(p)??-1)<.1)return;
+          lastImpact.set(p,game.time);
+          sparks.burst(P,'body',p.yaw,1.15);
+        }
+        else sparks.burst(P,zone,p.yaw,.56);
+      }
     }
   }
   function update(dt,eye=game.me){
@@ -129,7 +187,9 @@ export function actors(scene,game,assets,library,audio,legacy){
         const saving=game.party.some(q=>q.reviver===p);
         const member=game.station?.boarding?.passengers.get(p);
         p.duck=T.MathUtils.damp(p.duck,member?.settled?member.mark.duck:saving?1:0,14,dt);
-        m.update(dt,Math.hypot(dx,dz)/Math.max(.001,dt),p.duck,!!p.action,localTravel(dx,dz,root.rotation.y));
+        // Combat advances weapons on simulation substeps. While boarding
+        // the train, let the last pose settle on the animation clock.
+        m.update(dt,Math.hypot(dx,dz)/Math.max(.001,dt),p.duck,!game.station?.boarding,localTravel(dx,dz,root.rotation.y));
         p.lastX=p.x;p.lastZ=p.z;
       }
       if(p.action&&!p.action.gesture.lowering){
@@ -141,7 +201,7 @@ export function actors(scene,game,assets,library,audio,legacy){
     for(const [z,actor] of live){
       actor.pose(z,dt);actor.skin?.(z,eye.remote||eye);
     }
-    effects.update(dt,live);
+    effects.update(dt,live);cards.update(eye);
   }
   function trace(ray,reach=75,knife=false,waterShot){
     let best=reach,hit;
@@ -171,5 +231,5 @@ export function actors(scene,game,assets,library,audio,legacy){
     else if(!knife)waterShot?.(ray,reach,game.time);
     return hit;
   }
-  return {receive,update,trace};
+  return {receive,update,trace,prepare,trim:keep=>trimEnemies(assets,idle,keep,keep&&rigCounts(game.wavePlan))};
 }

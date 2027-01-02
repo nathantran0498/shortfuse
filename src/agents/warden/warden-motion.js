@@ -31,7 +31,6 @@ export function wardenTake(key,perform) {
 // foot plates, while the canister is held around its narrower centre.
 const contact={
   QR:{wrist:[0.103,-0.0347,0.1075],curl:[-0.0188,-0.0204,0.0723,0.0],thumb:[0.0591,-0.0206]},
-  QL:{wrist:[0.1065,-0.0345,0.1125],curl:[0.0079,0.0029,0.0733,0.0],thumb:[-0.0394,0.0463]},
   CR:{wrist:[0.1038,0.0091,0.063],curl:[-0.1343,-0.0202,0.081,0.0939],thumb:[-0.3195,-0.6125]},
   ER:{wrist:[0.0759,-0.0437,0.1022],curl:[-0.1,-0.0866,0.066,0.0],thumb:[0.1081,-0.0344]},
   XR:{wrist:[0.1426,-0.0355,0.116],curl:[-0.0579,-0.02,0.0791,-0.0],thumb:[-0.1167,-0.1006]},
@@ -45,7 +44,7 @@ const grips={
 };
 function bodyCast(arms,action,tool,basis,origin){
   const {key,age,time:t,landed}=action;
-  const dock=key==='Q',can=key==='C',gate=key==='E',disc=key==='X',single=can||gate;
+  const dock=key==='Q',can=key==='C',gate=key==='E',disc=key==='X',single=dock||can||gate;
   const grip=grips[key],lift=S(age,0,disc?.64:.52),low=1-lift;
   const wind=S(t,disc?-.54:-.42,-.206)*(1-S(t,-.206,.014));
   const push=S(t,-.207,.074),open=S(t,-.018,.15),recover=S(t,.095,.64);
@@ -56,7 +55,7 @@ function bodyCast(arms,action,tool,basis,origin){
     grip.pitch-.26*low-(can?.29:.16)*wind-(gate?.41:.15)*push,
     (gate?.23:0)-.22*wind+(gate?-.64:.07)*push,
     can?-.17-.21*wind:gate?-.22:-.075*wind,'YXZ'));
-  const seat=v(single?.161:0,-.098+(can?.044:0),-.377);
+  const seat=v(dock?.105:single?.161:0,-.098+(can?.044:0),-.377);
   seat.x+=(can?.081:gate?.027:disc?.041:0)*wind-(gate?.157:can?.072:0)*push;
   seat.y+=-.217*low+settle+.004*Math.sin(3.3*age)+(can?.125:disc?-.047:.006)*wind+
     (dock?-.059:disc?.096:.058)*push;
@@ -77,7 +76,7 @@ function bodyCast(arms,action,tool,basis,origin){
     wrist.applyQuaternion(tilt).add(seat);
     frame.premultiply(tilt);
     if(free){
-      // C and E leave the other hand relaxed beside the hip.
+      // Q, C and E leave the other hand relaxed beside the hip.
       wrist.set(-.27-.024*wind,-.465+.017*wind,-.125-.04*wind+.032*push);
       frame.copy(palm(v(.08,-.93,-.38),v(-.16,.34,-.85)));bend=.30;
     }else{
@@ -126,10 +125,12 @@ export function wardenRig(rig,first) {
     const open=S(t,-.032,.083),fall=S(t,.102,.51);
     const tap=dock?S(landed,recast-.51,recast-.08)*(1-S(landed,recast+.1,recast+.44)):0;
     const press=S(landed,recast-.09,recast)*(1-S(landed,recast,recast+.14));
-    const y=(one?-.121:-.064)-.49*(1-raise)+.005*Math.sin(3.4*age)+.022*lock;
-    const center=v((one?.171:0)+(can?.108:disc?.084:wall?.04:0)*wind-(wall?.23:can?.095:0)*drive,
+    // Keep the fitted grip at full scale. Hold Q farther from the lens
+    // and to the right, clear of the crosshair.
+    const y=(dock?-.125:one?-.121:-.064)-.49*(1-raise)+.005*Math.sin(3.4*age)+.022*lock;
+    const center=v((dock?.15:one?.171:0)+(can?.108:disc?.084:wall?.04:0)*wind-(wall?.23:can?.095:0)*drive,
       y+(can?.065:wall?.031:0)+wind*(can?.144:disc?-.045:.045)+drive*(dock?-.103:disc?.11:.054),
-      -.43+wind*.109-.193*drive);
+      (dock?-.57:-.43)+wind*.109-.193*drive);
     const tilt=q().setFromEuler(new Euler((wall?.96:disc?.48:can?.14:.185)-.41*(1-raise)+.125*lock-.35*wind-.22*drive,
       wall?.32-.84*drive:disc?-.45*wind:(can?-.34:0)+.092*Math.sin(age*2),can?-.23-.32*wind:wall?-.35:disc?-.26*wind:0,'YXZ'));
     const offset={Q:.057,C:.071,E:.032,X:.036}[key];
@@ -141,7 +142,7 @@ export function wardenRig(rig,first) {
     }
     setDeviceContact(rig,gripFrame,key,S(raise,0,.8)*(1-S(t,-.012,.104)));
     for(const [i,s] of [-1,1].entries()){
-      const idle=one&&i===0;
+      const idle=(dock||one)&&i===0;
       const spread=one?.038:disc?.111:.091;
       const wrist=v(s*(spread+.069*open),one?-.059:disc?-.066:-.087,one?.092:.107);
       const forward=v(-s*(one?.28:.48),one?.43:.04,-1);

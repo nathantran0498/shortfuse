@@ -7,7 +7,7 @@ import {avatar} from './avatars.js';
 import {currentGun,guns} from '../weapons/loadout.js';
 
 const el=id=>document.getElementById(id);
-function write(node,value) {
+export function write(node,value) {
   if(node.textContent!==String(value)) node.textContent=value;
 }
 

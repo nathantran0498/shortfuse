@@ -1,12 +1,11 @@
 import {shotLength,skillDemo} from './skill-demo.js';
 import {updateGloves} from '../../agents/myth/myth-motion.js';
-import {dress} from '../../agents/uniforms.js';
 import {kindOf} from '../../agents/skills.js';
 import {castMotion,usesDevice} from '../../agents/cast-motion.js';
 import {metre} from '../../effects/sand.js';
 import {holdDevice} from '../../effects/skill-view.js';
 import {createDashView} from '../../agents/speare/speare-dash.js';
-import {cloneRig,createScout} from '../../agents/scout.js';
+import {cloneRig} from '../../agents/scout.js';
 
 export const moves={
   Walk:['Đi bộ',2.5], Run:['Chạy',6.35], Backpedal:['Lùi',2.5,{x:0,z:1}],
@@ -40,23 +39,8 @@ export function rehearsal(hero,key,perform) {
     }};
 }
 
-export function studioEcho(body,outfit,o) {
-  const clone=createScout(body);
-  dress(clone.scene,outfit,'Suture');
-  clone.motion.equip(o.slot,true);clone.update(1,0);
-  let fired=false;
-  return {scene:clone.scene,dispose(){
-    clone.scene.userData.deform.dispose();
-    clone.scene.traverse(o=>o.skeleton?.dispose());
-  },update(dt) {
-    if(o.fired && !fired) {fired=true;clone.motion.play('Fire');}
-    clone.update(dt,0);clone.scene.rotation.y=o.yaw;
-    clone.scene.userData.deform.pose(dt,clone.motion);
-  }};
-}
-
 const accents={reflect:[-.12,.16],anchor:[.14,-.14],dash:[.16,.12],armor:[0,0]};
-export function skillStage(scene,body,hands,animations,createEcho) {
+export function skillStage(scene,body,hands,animations) {
   let demo,take;
   const dash=createDashView(cloneRig(hands));
   scene.add(dash.rig);
@@ -70,7 +54,7 @@ export function skillStage(scene,body,hands,animations,createEcho) {
     if(take!==action) {
       if(take)clear();
       take=action;
-      demo=skillDemo(scene,action,first,createEcho);
+      demo=skillDemo(scene,action,first,first?hands:body);
     }
     const {kind,gesture,age}=action;
     const {player}=demo;

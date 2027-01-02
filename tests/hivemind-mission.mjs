@@ -88,18 +88,40 @@ test('Solo fallback when Butcher dies with both strands intact',()=>{
   assert(d.done);
 });
 
+test('HIVEMIND can repeat a pad and exposes only the next unbroken lock on its side',()=>{
+  const s=mission(2),d=s.nest;
+  s.me.guard=30;
+  stand(s.me,uv.pads[0]);advance(s,.85);
+  d.shoot(d.lock,100,s.me);
+  const next=d.towers[0].locks[1];
+  assert.equal(d.lock,next);
+  advance(s,8);assert.equal(d.lock,null);
+  d.shoot(next,100,s.me);assert.equal(next.hp,90);
+  advance(s,3.5);assert.equal(s.uv.index,0);
+  assert.equal(d.lock,null);assert(s.uv.progress<1e-8);
+  stand(s.me,uv.pads[0]);advance(s,.85);
+  assert.equal(d.lock,next);
+  assert.match(nestTask(s).hint,/A2/);
+});
+
 test('UV protection and ordered locks persist even if Alpha falls before the second pulse',()=>{
   const s=mission(2),d=s.nest;
   s.bots.forEach(p=>{p.hp=0;});
+  s.me.guard=30;
   advance(s,7.2);
   const alpha=s.mobs.find(z=>z.type==='alpha');
   s.hit(alpha,s.me,100000);assert(alpha.hp);
-  stand(s.me,uv.pads[0]);advance(s,.87);assert(s.uv.active);
+  stand(s.me,uv.pads[0]);advance(s,.85);
+  assert.equal(s.uv.active,8);assert.equal(d.lock,d.towers[0].locks[0]);
   s.hit(alpha,s.me,100000);assert(d.alphaKilled);
   d.shoot(d.towers[0].locks[1],500,s.me);assert.equal(d.towers[0].charge,0);
   d.shoot(d.lock,90,s.me);d.shoot(d.lock,90,s.me);assert(!d.done);
-  s.uv.active=0;s.uv.cooldown=0;
-  stand(s.me,uv.pads[1]);advance(s,.87);assert(d.lock);
+  advance(s,8);
+  assert.equal(s.uv.active,0);assert(Math.abs(s.uv.cooldown-3.5)<1e-8);
+  assert.deepEqual(d.markers(),[]);assert.equal(s.uv.helper,null);
+  advance(s,3.5);
+  assert.equal(s.uv.index,1);assert.equal(d.markers()[0].label,'Máy UV B');
+  stand(s.me,uv.pads[1]);advance(s,.85);assert.equal(d.lock,d.towers[1].locks[0]);
   d.shoot(d.lock,90,s.me);d.shoot(d.lock,90,s.me);assert(d.proof>0&&!d.done);
   d.advance(1.3,false);assert(d.done);
 });

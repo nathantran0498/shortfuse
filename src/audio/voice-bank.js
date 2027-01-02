@@ -7,6 +7,8 @@ export function createVoiceBank(entries=index) {
   let controller=new AbortController();
   function url(name,version='') {
     const entry=entries[name];
+    // In local builds the match and studio both load the loose recordings.
+    if(name.startsWith('ultimate-v2/suture-')) version='?v=sutureX2';
     if(!entry) return './assets/'+(name.includes('/')?'voices/':'sounds/')+name+'.mp3'+version;
     if(urls.has(name)) return urls.get(name);
     const [file,start,size]=entry,{signal}=controller;

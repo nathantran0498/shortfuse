@@ -209,7 +209,7 @@ export function createSmokePass(renderer) {
   });
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
   quad.frustumCulled=false;scene.add(quad);
-  return (world,camera,objects,limit=0,outlines=false,team,coldSight=false)=>{
+  const pass=(world,camera,objects,limit=0,outlines=false,team,coldSight=false,preview=false)=>{
     let n=0;
     for(const o of objects) if(o.kind==='smoke' && n<spheres.length) {
       spheres[n].set(o.x,o.y+(o.sand?0:centreHeight),o.z,o.radius);
@@ -221,9 +221,13 @@ export function createSmokePass(renderer) {
     }
     uniforms.limit.value=limit;
     uniforms.coldSight.value=coldSight;
-    if(!n && !limit && !outlines) {renderer.render(world,camera);return;}
+    if(!n && !limit && !outlines && !preview) {renderer.render(world,camera);return;}
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x,size.y);
+    if(preview){
+      target.scissor.set(0,0,1,1);
+      target.scissorTest=true;
+    }
     uniforms.outlines.value=outlines;
     uniforms.pixel.value.set(1/size.x,1/size.y);
     renderer.setRenderTarget(target);
@@ -236,4 +240,43 @@ export function createSmokePass(renderer) {
     renderer.render(scene,screen);
     return target.depthTexture;
   };
+  // Exercise the composite and its full-size depth attachment without
+  // shading a full screen. Offscreen targets have their own scissor state.
+  pass.preview=(world,camera,outlines)=>{
+    try {
+      return pass(world,camera,[],0,outlines,null,false,true);
+    } finally {
+      target.scissorTest=false;
+      target.scissor.copy(target.viewport);
+      renderer.setRenderTarget(null);
+    }
+  };
+  pass.prepare=async(world,camera)=>{
+    const previous=renderer.getRenderTarget();
+    const composite=renderer.compileAsync(scene,screen);
+    renderer.getDrawingBufferSize(size);
+    target.setSize(size.x,size.y);
+    let shaders;
+    try {
+      // compileAsync submits shader work synchronously. Never leave this
+      // target bound while awaiting the GPU or loading the next map.
+      renderer.setRenderTarget(target);
+      shaders=renderer.compileAsync(world,camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    await Promise.all([composite,shaders]);
+    // Only a single pixel is needed to exercise the depth path.
+    target.scissor.set(0,0,1,1);
+    target.scissorTest=true;
+    try {
+      renderer.setRenderTarget(target);
+      renderer.render(world,camera);
+    } finally {
+      target.scissorTest=false;
+      target.scissor.copy(target.viewport);
+      renderer.setRenderTarget(previous);
+    }
+  };
+  return pass;
 }

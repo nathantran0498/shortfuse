@@ -33,8 +33,11 @@ export function createReaction(scene,animations) {
   }
   function play(name,source) {
     age=0;
-    scene.userData.deform?.hit?.(name,source);
-    hit=hits.get(name);
+    // The native skeleton already flinches in pose(). Applying the driver's
+    // offsets again after the weapon socket is solved displaces only the prop.
+    const native=scene.userData.deform;
+    native?.hit?.(name,source);
+    hit=native?.hit?null:hits.get(name);
     if(!source) return;
     weapon.visible=false;
     fall=mixer.clipAction(T.AnimationClip.findByName(animations,'Death'+source));

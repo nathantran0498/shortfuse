@@ -68,10 +68,10 @@ test('Fuel can be dropped, collected once, or recovered after its carrier falls'
   assert.equal(d.guard(helper),stations.tankB);
   helper.hp=0;d.advance(.1,false);
   assert(!d.cans[1].owner);
-  use(s,stations.tankA,7.5);assert.equal(d.delivered,1);
-  use(s,stations.fuelB,1);use(s,stations.tankB,7.5);
+  use(s,stations.tankA,4);assert.equal(d.delivered,1);
+  use(s,stations.fuelB,1);use(s,stations.tankB,4);
   assert.equal(d.delivered,2);
-  use(s,stations.generator,4);assert(d.done);
+  assert(d.done);assert.deepEqual(d.targets(),[]);
 });
 test('The crane and beacon pause on damage, resume after repair and require extraction',()=>{
   for(const i of [2,3]){
@@ -124,7 +124,7 @@ test('A squad traverses the full dock without teleporting, extracts and leaves i
   assert(s.start());assert.equal(s.dock,null);
 });
 
-test('Both inlets take 7.5 independent seconds. Releasing F, moving and switching operators preserve fuel',()=>{
+test('Both inlets take 4 independent seconds. Releasing F, moving and switching operators preserve fuel',()=>{
   const s=setup(1),d=s.dock,[a,b]=d.cans;
   const bot=s.bots[0];
   use(s,stations.fuelA,.6);
@@ -133,15 +133,15 @@ test('Both inlets take 7.5 independent seconds. Releasing F, moving and switchin
   assert.equal(d.guard(bot),stations.tankB);
   go(s.me,stations.tankB);assert(!d.near());
   go(s.me,stations.tankA);go(bot,stations.tankB);
-  d.advance(6,true);assert(d.refuelBot(bot,6,true));
-  assert.deepEqual([a.filled,b.filled],[6,6]);
+  d.advance(2.5,true);assert(d.refuelBot(bot,2.5,true));
+  assert.deepEqual([a.filled,b.filled],[2.5,2.5]);
   assert(d.filling(s.me)&&d.filling(bot));
   d.advance(1,false);assert(!d.filling(s.me));assert(!d.carried);
   d.refuelBot(bot,1,true);
   go(s.me,stations.tankB);assert(!d.near());
-  d.advance(1,true);assert.equal(b.filled,7);
+  d.advance(1,true);assert.equal(b.filled,3.5);
   bot.hp=0;d.advance(.5,false);
-  assert.equal(b.filled,7);assert(!b.worker);assert(b.connected);
+  assert.equal(b.filled,3.5);assert(!b.worker);assert(b.connected);
   d.advance(.49,true);assert.equal(d.delivered,0);
   d.advance(.01,true);assert.equal(d.delivered,1);
   go(s.me,stations.tankA);d.advance(1.49,true);
@@ -149,8 +149,8 @@ test('Both inlets take 7.5 independent seconds. Releasing F, moving and switchin
   go(s.me,stations.generator);d.advance(2,true);assert.equal(d.delivered,1);
   go(s.me,stations.tankA);d.advance(.01,true);
   assert.equal(d.delivered,2);
-  assert.deepEqual([a.filled,b.filled],[7.5,7.5]);
-  assert(!d.done);assert(!d.filling(s.me));
+  assert.deepEqual([a.filled,b.filled],[4,4]);
+  assert(d.done);assert(!d.filling(s.me));
 });
 test('A bot stops pouring for a nearby zombie, fires, resumes and never shoots while pouring',()=>{
   const s=setup(1),d=s.dock,bot=s.bots[0];
@@ -209,4 +209,38 @@ test('Switching to a paused inlet frees the old inlet for a teammate without los
   assert.equal(d.guard(bot),stations.tankA);
   assert.equal(a.worker,bot);
   assert(Math.abs(a.filled-3)<1e-7&&Math.abs(b.filled-3)<1e-7);
+});
+
+test('The second tank ends the wave even with live and queued zombies, without awarding free kills',()=>{
+  const s=setup(1);
+  for(const p of s.bots)p.kit.wait=p.fireIn=999;
+  for(let i=0;i<51;i++)s.tick(1/30);
+  assert(s.mobs.length&&s.remaining>s.mobs.length);
+  const kills=s.kills,cash=s.me.cash;
+  use(s,stations.fuelB,.6);use(s,stations.tankB,4);
+  use(s,stations.fuelA,.6);use(s,stations.tankA,119/30);
+  assert(!s.dock.done);
+  s.interact=true;s.tick(1/30);
+  assert(s.dock.done);assert.equal(s.intermission,5);
+  assert.equal(s.cleared,2);assert.equal(s.remaining,0);assert.equal(s.mobs.length,0);
+  assert.equal(s.kills,kills);assert.equal(s.me.cash,cash);
+  for(let i=0;i<150;i++)s.tick(1/30);
+  assert.equal(s.phase,'shop');assert.equal(s.wave,2);assert.equal(s.cleared,2);
+});
+
+test('Either operator can finish the last hundredth of a second on every difficulty',()=>{
+  for(const level of ['normal','hard','nightmare'])for(const botLast of [true,false]){
+    const s=scenario('Myth',undefined,()=>.42,null,stages[0],level);
+    s.wave=s.cleared=1;s.start();
+    const d=s.dock,helper=s.bots[0];
+    const move=(p,q)=>Object.assign(p,{x:q.x,z:q.z});
+    move(s.me,stations.fuelA);d.advance(.6,true);
+    move(helper,stations.fuelB);d.guard(helper);
+    move(s.me,stations.tankA);move(helper,stations.tankB);
+    d.advance(botLast?4:3.99,true);d.refuelBot(helper,botLast?3.99:4,true);
+    assert.equal(d.delivered,1);assert(!d.done);
+    s.interact=!botLast;s.tick(.01);
+    assert.equal(d.delivered,2);assert.equal(s.intermission,5);
+    assert.equal(s.cleared,2);
+  }
 });

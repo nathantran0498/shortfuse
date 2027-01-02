@@ -3,7 +3,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = .33;
 
 export const feet=p=>(p.ground||0)+p.height;
-function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=>0,roof,overhead},roster=[]) {
+function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=>0,roof,overhead},roster=[],baseGraph={}) {
   const inBase=p=>!!baseLine && (p.team?-p.z:p.z)>=baseLine;
   // A spawn places the agent inside. After crossing out, even a partial step
   // through the barrier must keep moving out until the whole body is clear.
@@ -66,10 +66,13 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
 
   // Clip a segment to each obstacle. Expand the boxes for walking, but not aiming.
   function open(a,b,pad=0,fromY,toY) {
+    return clearSegment(boxes,a,b,pad,fromY,toY);
+  }
+  function clearSegment(obstacles,a,b,pad,fromY,toY) {
     const vx=b.x-a.x,vz=b.z-a.z;
     const left=Math.min(a.x,b.x)-pad,right=Math.max(a.x,b.x)+pad;
     const near=Math.min(a.z,b.z)-pad,far=Math.max(a.z,b.z)+pad;
-    for(const wall of boxes) {
+    for(const wall of obstacles) {
       if(!wall.frame && (wall.left>right || wall.right<left || wall.near>far || wall.far<near)) continue;
       let start=0,end=1,x=a.x,z=a.z,dx=vx,dz=vz;
       const f=wall.frame;
@@ -105,9 +108,11 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     return true;
   }
 
-  // Visibility graph. Cache the cost and first hop between all pairs of corners.
-  const nodes=[];
-  for(const b of boxes) {
+  // Only new panels can invalidate an existing line between two static
+  // corners. Reuse the original edges for both physics and team knowledge.
+  const extra=boxes.slice(baseGraph.wallCount??0);
+  const nodes=baseGraph.nodes?.filter(q=>!extra.some(b=>touches(b,q.x,q.z)))??[];
+  for(const b of extra) {
     for(const x of [b.left-.47,b.right+.47])
       for(const z of [b.near-.47,b.far+.47]) {
         const f=b.frame;
@@ -115,19 +120,29 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
         if(clear(node.x,node.z)) nodes.push(node);
       }
   }
-  function graph(nodes) {
-    const costs=nodes.map(a=>nodes.map(b=>open(a,b,radius)?distance(a,b):Infinity));
-    const hops=nodes.map(()=>nodes.map((_,i)=>i));
-    for(let k=0;k<nodes.length;k++) for(let i=0;i<nodes.length;i++) for(let j=0;j<nodes.length;j++) {
-      const cost=costs[i][k]+costs[k][j];
-      if(cost<costs[i][j]) {
-        costs[i][j]=cost;
-        hops[i][j]=hops[i][k];
+  function graph(nodes,source,panels) {
+    const edges=nodes.map(()=>[]);
+    const index=new Map(nodes.map((node,i)=>[node,i]));
+    function link(i,j,cost){
+      edges[i].push({to:j,cost});
+      edges[j].push({to:i,cost});
+    }
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i],prior=source.index?.get(a);
+      if(prior!==undefined){
+        for(const edge of source.edges[prior]){
+          const j=index.get(source.nodes[edge.to]);
+          if(j!==undefined && j<i && (!panels || clearSegment(panels,a,nodes[j],radius)))
+            link(i,j,edge.cost);
+        }
+      }else{
+        for(let j=0;j<i;j++)if(open(a,nodes[j],radius))link(i,j,distance(a,nodes[j]));
       }
     }
-    return {nodes,costs,hops,approaches:new Map()};
+    return {nodes,index,edges,approaches:new Map()};
   }
-  const full=graph(nodes),regions=new Map();
+  const full=graph(nodes,baseGraph,extra),regions=new Map();
+  if(!baseGraph.nodes)Object.assign(baseGraph,{nodes,index:full.index,edges:full.edges,wallCount:boxes.length});
   // A shortest path between two legal buy positions can leave spawn and
   // re-enter it. Restrict every intermediate corner, not just the last step.
   function region(a,b) {
@@ -135,7 +150,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     // directional access checks, both on the goal and on intermediate turns.
     if(!respectsBase(a,b.z)) return;
     if(baseLine && (a.team??a.owner?.team)!==undefined && Math.abs(a.z)<baseLine) {
-      if(!regions.has('field')) regions.set('field',graph(nodes.filter(q=>Math.abs(q.z)<=baseLine-radius)));
+      if(!regions.has('field')) regions.set('field',graph(nodes.filter(q=>Math.abs(q.z)<=baseLine-radius),full));
       return regions.get('field');
     }
     if(!limits) return full;
@@ -146,12 +161,37 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     }
     if(b.z<=low || b.z>=high) return;
     const key=low+','+high;
-    if(!regions.has(key)) regions.set(key,graph(nodes.filter(q=>q.z>low && q.z<high)));
+    if(!regions.has(key)) regions.set(key,graph(nodes.filter(q=>q.z>low && q.z<high),full));
     return regions.get(key);
   }
 
-  // Static goals (sites, holding angles and route markers) share the same
-  // reachable final corners. Bound the cache for moving sound contacts.
+  // Run Dijkstra backwards from a requested goal. All actors heading
+  // there share the result. Avoid an all-pairs rebuild on a wall change.
+  function approach({nodes,edges,approaches},goal){
+    const key=goal.x+','+goal.z;
+    if(approaches.has(key))return approaches.get(key);
+    const costs=new Float64Array(nodes.length),hops=new Uint32Array(nodes.length);
+    const visited=new Uint8Array(nodes.length);
+    for(let i=0;i<nodes.length;i++){
+      costs[i]=open(nodes[i],goal,radius)?distance(nodes[i],goal):Infinity;
+      hops[i]=i;
+    }
+    while(true){
+      let best=Infinity,next=-1;
+      for(let i=0;i<nodes.length;i++)if(!visited[i] && costs[i]<best){
+        best=costs[i];next=i;
+      }
+      if(next<0)break;
+      visited[next]=1;
+      for(const {to,cost} of edges[next])if(best+cost<costs[to]){
+        costs[to]=best+cost;hops[to]=next;
+      }
+    }
+    if(approaches.size>=128)approaches.delete(approaches.keys().next().value);
+    const route={costs,hops};
+    approaches.set(key,route);
+    return route;
+  }
   function next(a,b) {
     // A bot can land on the stone during a fight. Rejoin the floor graph
     // at the rim, also when investigating a contact on top.
@@ -161,31 +201,13 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     const paths=region(a,b);
     if(!paths) return;
     if(open(a,b,radius)) return b;
-    const {nodes,costs,hops,approaches}=paths;
-    const key=b.x+','+b.z;
-    let ends=approaches.get(key);
-    if(!ends) {
-      ends=[];
-      for(let j=0;j<nodes.length;j++) {
-        const n=nodes[j];
-        if(open(n,b,radius)) ends.push({j,end:distance(n,b)});
-      }
-      if(approaches.size>=128) approaches.delete(approaches.keys().next().value);
-      approaches.set(key,ends);
-    }
+    const {nodes}=paths,{costs,hops}=approach(paths,b);
     let best=Infinity,goal;
-    for(let i=0;i<nodes.length;i++) {
-      const n=nodes[i],first=distance(a,n);
-      if(first>=best) continue;
-      // Reject costly paths before performing a wall trace.
-      let cost=best,via;
-      for(const {j,end} of ends) {
-        const candidate=first+costs[i][j]+end;
-        if(candidate<cost) {cost=candidate;via=j;}
-      }
-      if(via===undefined || !open(a,n,radius)) continue;
+    for(let i=0;i<nodes.length;i++){
+      const n=nodes[i],first=distance(a,n),cost=first+costs[i];
+      if(cost>=best || !open(a,n,radius))continue;
       best=cost;
-      goal=first<.06 ? nodes[hops[i][via]] : n;
+      goal=first<.06 ? nodes[hops[i]] : n;
     }
     return goal;
   }
@@ -203,7 +225,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
   // Respawns, landings and returns to an anchor may start inside another body.
   // Find a free point on this side of walls and gates without pushing the other actor.
   function separate(p) {
-    if(!p.hp || p.kit?.pulling) return;
+    if(!p.hp || p.kit?.cocoon || p.kit?.pulling) return;
     const y=(p.ground||0)+(p.height||0),q=blocker(p,p.x,p.z,y);
     if(!q) return;
     const angle=Math.atan2(p.z-q.z,p.x-q.x);
@@ -218,6 +240,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
     }
   }
   function move(p,dx,dz) {
+    if(p.kit?.cocoon) return;
     if(!roster.includes(p) || !p.hp) return moveTerrain(p,dx,dz);
     // Short steps also cover dashes and knockback. Project contact onto the
     // outside of the blocking circle so oblique movement slides past it.
@@ -274,7 +297,7 @@ function buildArena({bounds,walls,spawns,attackSpawns,baseLine,patrol,ground=()=
 // Keep the public object stable for bots, the bomb, camera and dropped items.
 export function createArena(layout,roster=[]) {
   let gates=null;
-  const base=buildArena(layout,roster);
+  const baseGraph={},base=buildArena(layout,roster,baseGraph);
   const arena={...base};
   function use(graph) {
     graph.setGates(gates);
@@ -288,12 +311,12 @@ export function createArena(layout,roster=[]) {
     if(!known.length) return base;
     if(known.length===panels.length) return arena;
     const key=known.join(',');
-    if(!paths.has(key)) paths.set(key,buildArena({...layout,walls:layout.walls.concat(known.map(i=>panels[i]))}));
+    if(!paths.has(key)) paths.set(key,buildArena({...layout,walls:layout.walls.concat(known.map(i=>panels[i]))},[],baseGraph));
     return paths.get(key);
   };
   arena.setWalls=extra=>{
     panels=extra;paths.clear();
-    use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)},roster):base);
+    use(extra.length?buildArena({...layout,walls:layout.walls.concat(extra)},roster,baseGraph):base);
   };
   use(base);
   return arena;

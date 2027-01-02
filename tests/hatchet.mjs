@@ -4,6 +4,7 @@ import {gripSurface} from './grip-surface.js';
 import {readFileSync} from 'node:fs';
 import * as module from 'node:module';
 import {buyGoldsmith,goldsmithHatchet,selectGoldsmith,readWallet} from '../src/weapons/skin-choice.js';
+import {kerisPose} from '../src/weapons/keris-motion.js';
 import {hatchetPose} from '../src/weapons/hatchet-motion.js';
 import {createHandMotion,strikes} from '../src/agents/hand-motion.js';
 import {bodyGrips,viewGrips} from '../src/weapons/hatchet-grips.js';
@@ -42,6 +43,15 @@ test('The middle of the trapezoid edge crosses the reticle on contact',()=>{
     assert(travel.y<-.05);
     if(kind==='Slash') assert(travel.x*side<-.1);
     else assert(Math.abs(travel.x)<.01);
+  }
+});
+
+test('Keris keeps its edge and point on the original contact at impact',()=>{
+  for(const [action,side,y] of [['Slash',1,.284],['Slash',-1,.284],['Stab',1,.418]]) {
+    const p=new Vector3(),q=new Quaternion();
+    kerisPose(action,strikes[action].impact,side,true,p,q);
+    const impact=new Vector3(0,y,0).applyQuaternion(q).add(p);
+    assert(Math.hypot(impact.x,impact.y)<.003,action+' '+side);
   }
 });
 
@@ -93,6 +103,30 @@ test('Both rigs keep the grip through each swing and share the stock hit clock',
     for(const hero of heroes) {
       dress(body,await load(hero),hero);
       sleeves(arms,hero,await load(hero+'Arms'));
+      const right=arms.getObjectByName(hero+'GloveR').skeleton;
+      const left=arms.getObjectByName(hero+'GloveL').skeleton;
+      const wrist=right.getBoneByName('Glove_wristR');
+      const cuff=right.getBoneByName('Glove_upperSleeveR');
+      const neutral=new Quaternion();
+      for(const dagger of [keris,skin]) {
+        fitWeapon(arms,'dagger',{skins:{dagger}});
+        // The extreme wrist bends occur on recovery, after the hit clock.
+        for(const [clip,time,dir] of [['KnifeHold',0,1],['KnifeDraw',.32,1],
+          ['Slash',.21,1],['Slash',.25,1],['Slash',.125,-1],['Slash',.25,-1],
+          ['Stab',.3,1],['Stab',.342,1]]) {
+          observer.play(clip,time,dir);
+          arms.updateMatrixWorld(true);
+          const label=[hero,dagger.name,clip,time,dir].join(' ');
+          assert(wrist.quaternion.angleTo(neutral)<=.78001,label+' wrist');
+          if(dagger===skin && clip==='Stab')
+            assert(left.getBoneByName('Glove_wristL').quaternion.angleTo(neutral)<=.78001,label+' support');
+          if(cuff) {
+            const p=new Vector3(0,-.2,0).applyMatrix4(cuff.matrixWorld);
+            assert(p.z>.055 || p.y<.58*p.z-.07 || Math.abs(p.x)>-1.03*p.z+.09,label+' sleeve end');
+          }
+        }
+      }
+      observer.reset();
       const native=body.userData.deform;
       // The hooked pommel swings back toward the right sleeve on recovery.
       for(const rig of [arms,body])fitWeapon(rig,'dagger',{skins:{dagger:keris}});

@@ -27,7 +27,7 @@ test('Every recording survives packing byte for byte and appears only once',t=>{
     assert.deepEqual(packs.get(pack).subarray(offset,offset+size),original,file);
     assert(!existsSync(join(out,file)));
   }
-  assert.equal(packs.size,2*heroes.length);
+  assert.equal(packs.size,2*heroes.length+1);
   for(let i=0;i<heroes.length;i++) {
     const roster=Array.from({length:10},(_,n)=>({hero:heroes[(i+n)%heroes.length],team:n<5?0:1}));
     const paths=new Set();
@@ -35,7 +35,11 @@ test('Every recording survives packing byte for byte and appears only once',t=>{
     assert.equal(paths.size,11);
     for(const {hero,team} of roster) {
       const id=hero.toLowerCase();
-      if(team) assert(paths.has('ultimate-v2/'+id+'-enemy'));
+      if(team && hero==='Suture') {
+        const pack=manifest['ultimate-v2/suture-enemy'][0];
+        assert(paths.has(pack));
+        assert.equal(manifest['ultimate-v2/suture-caught-enemy'][0],pack);
+      } else if(team) assert(paths.has('ultimate-v2/'+id+'-enemy'));
       else assert([...paths].some(f=>f.startsWith('packs/'+id+'-team-')));
     }
   }

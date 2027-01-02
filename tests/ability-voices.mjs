@@ -397,42 +397,38 @@ test('Vitra rotates anchor and return calls independently and keeps a blocked an
   assert.deepEqual(ally.heard,['abilities/vitra-e-recast-a']);
 });
 
-test('Suture echo replies wait for each other and the ultimate, stay team-only and expire on reset',()=>{
+test('Suture X cast and capture use the listener side, wait their turn and reset with the round',()=>{
   const self={hero:'Scout',team:0,x:0,z:0};
-  const ally={hero:'Suture',team:0,x:20,z:0},enemy={...ally,team:1};
-  const loaded=[],calls=[];
-  const voices=createAbilityVoices({
-    preloadAnnouncement:name=>loaded.push(name),
-    announce(name,level,far){
-      const voice={name,far,paused:false,pause(){this.paused=true;}};
-      calls.push(voice);
-      return voice;
-    }
-  },self);
-  voices.preload([ally,enemy]);
-  voices.speak(ally,'X');
-  for(const p of [enemy,ally]) {
-    voices.speak(p,'x-first-detect');
-    voices.speak(p,'x-destroyed');
+  for(const team of [0,1]){
+    const p={hero:'Suture',team,hp:100,x:20,z:0};
+    const loaded=[],calls=[];
+    const voices=createAbilityVoices({
+      preloadAnnouncement:name=>loaded.push(name),
+      announce(name,level,far,speaker){
+        const voice={name,far,speaker,paused:false,pause(){this.paused=true;}};
+        calls.push(voice);
+        return voice;
+      }
+    },self);
+    voices.preload([p]);
+    const side=team?'enemy':'ally';
+    const expected=['ultimate-v2/suture-'+side,'ultimate-v2/suture-caught-'+side];
+    assert.deepEqual(loaded.filter(n=>n.startsWith('ultimate-v2/')),expected);
+    voices.speak(p,'X');
+    voices.speak(p,'x-caught');
+    voices.advance(.25);
+    assert.equal(calls.length,1);
+    calls[0].ended=true;
+    voices.advance(.1);
+    voices.advance(.3);
+    assert.deepEqual(calls.map(v=>v.name),expected);
+    assert(calls.every(v=>v.far===undefined && v.speaker===p));
+    calls[1].ended=true;
+    voices.speak(p,'x-caught');
+    voices.reset();
+    voices.advance(.1);
+    assert.equal(calls.length,2);
   }
-  voices.advance(.26);
-  assert.equal(calls.length,1);
-  calls[0].ended=true;
-  voices.advance(.1);
-  voices.advance(.26);
-  assert.equal(calls.length,2);
-  assert(!calls[1].paused);
-  calls[1].ended=true;
-  voices.advance(.1);
-  assert.deepEqual(calls.map(v=>v.name),['ultimate-v2/suture-ally','abilities/suture-x-first-detect-a','abilities/suture-x-destroyed-a']);
-  assert(calls.every(v=>loaded.includes(v.name)));
-  assert(calls[1].far() && calls[2].far());
-  calls[2].ended=true;
-  voices.advance(.1);
-  voices.speak(ally,'x-first-detect');
-  voices.reset();
-  voices.advance(.1);
-  assert.equal(calls.length,3);
 });
 
 test('Death stops only this agent, silences queued and late events and allows fresh calls after respawning',()=>{
@@ -449,7 +445,7 @@ test('Death stops only this agent, silences queued and late events and allows fr
   voices.speak(self,'X');
   voices.speak(self,'Q');
   voices.speak(ally,'X');
-  voices.speak(self,'x-destroyed');
+  voices.speak(self,'x-caught');
   voices.elimination(self,'head',0);
   self.hp=0;
   voices.onDeath(self);

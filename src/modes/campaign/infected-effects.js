@@ -131,6 +131,11 @@ export function infectedEffects(parent,game){
       floor.finish();return;
     }
     if(kind==='remove'){trails.delete(p);return;}
+    if(kind==='landingPulse'){
+      const y=game.arena.ground(p.x,p.z);
+      wavesAt.push({...p,y,color:0x6debd9,landing:true,at:game.time});
+      return;
+    }
     if(kind==='acidImpact'||kind==='acidBlocked'){
       const blocked=kind==='acidBlocked';
       spray(p.point,blocked?16:38,true,blocked?2.3:4.7,p.contact?.normal);
@@ -263,7 +268,21 @@ export function infectedEffects(parent,game){
     for(let i=wavesAt.length-1;i>=0;i--){
       const w=wavesAt[i],u=(game.time-w.at)/.69;
       if(u>=1){wavesAt.splice(i,1);continue;}
-      floor.draw(w,w,w.r,3,w.color,u,1-(1-u)**4,1-smoothstep(u,.34,1),w.half);
+      const progress=1-(1-u)**4;
+      floor.draw(w,w,w.r,3,w.color,u,progress,1-smoothstep(u,.34,1),w.half);
+      // Lift short streaks off the front so the caster sees the pulse at eye level.
+      if(w.landing&&u<.7){
+        stamp.quaternion.identity();
+        for(let j=0;j<28;j++){
+          const angle=tau*j/28,r=w.r*progress;
+          const x=w.x+Math.sin(angle)*r,z=w.z+Math.cos(angle)*r;
+          const h=(.38+.48*random(j))*Math.sin(Math.PI*u/.7);
+          stamp.position.set(x,w.y+h,z);
+          if(!game.arena.open(w,stamp.position)||game.skills.separated(w,stamp.position))continue;
+          stamp.scale.set(.046,h*.85,.046);
+          put(stream,w.color,2*(1-u/.7));
+        }
+      }
     }
     floor.finish();
     for(let i=clouds.length-1;i>=0;i--){

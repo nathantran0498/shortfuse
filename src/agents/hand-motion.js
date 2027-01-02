@@ -153,6 +153,7 @@ export function createHandMotion({scene, animations}, companion) {
   if(secondary) secondary.userData.drawTime=0;
   const blade=scene.getObjectByName('Dagger');
   const viewBlade=scene.getObjectByName('WeaponMount')?null:blade;
+  const baseHand=viewBlade && scene.getObjectByName('HandR');
   if(viewBlade) viewBlade.userData.stroke=0;
   let slashSide=-1;
   const actions=new Map();
@@ -171,6 +172,14 @@ export function createHandMotion({scene, animations}, companion) {
     current.time>=chamberTime[weaponClip(action,weaponId)];
   const reloading = () => (name()==='Reload' || name()==='AKReload') && !chambered();
   const busy = () => name()===draw[slot] || reloading();
+
+  function poseMelee(clip,time) {
+    if(slot!==3 || !viewBlade) return;
+    // While spectator sleeves load, the stock fist follows the baked dagger
+    // track. Only the fan has a separate folded pose for that fist.
+    if(baseHand?.visible && !viewBlade.userData.warFan) return;
+    viewMelee(viewBlade,clip,time,slashSide);
+  }
 
   function stopLowering() {
     if(!lowering) return;
@@ -200,7 +209,7 @@ export function createHandMotion({scene, animations}, companion) {
     current.play();
     current.time=offset;
     mixer.update(0);
-    if(slot===3) viewMelee(viewBlade,clip,offset,slashSide);
+    poseMelee(clip,offset);
     motion.skinEffects?.forEach(effect=>effect.sample(clip,offset));
     motion.onInterval?.(clip,-1,offset);
   }
@@ -262,7 +271,7 @@ export function createHandMotion({scene, animations}, companion) {
     motion.onInterval?.(name(),current.time,current.time+seconds);
     mixer.update(seconds);
     motion.skinEffects?.forEach(effect=>effect.sample(action,current.time));
-    if(slot===3) viewMelee(viewBlade,action,current.time,slashSide);
+    poseMelee(action,current.time);
     if (!current.isRunning()) {
       if (queued && queued!==slot) equip(queued,true);
       else if (hold[slot]) play(hold[slot]);
@@ -293,7 +302,7 @@ export function createHandMotion({scene, animations}, companion) {
     current.time=source.time;
     mixer.update(0);
     motion.skinEffects?.forEach(effect=>effect.sample(source.active,source.time));
-    if(slot===3) viewMelee(viewBlade,source.active,source.time,slashSide);
+    poseMelee(source.active,source.time);
   }
   const motion={
     play, reset, advance, equip, attack, mirror, holster, boltRate:1,
@@ -306,6 +315,7 @@ export function createHandMotion({scene, animations}, companion) {
     get weaponId() {return weaponId;},
     get time() { return lowering?.time??current?.time??0; },
     get lowering() { return !!lowering; },
+    get holsterDip() { return lowering?MathUtils.smoothstep(lowering.time,0,switchTime):0; },
     get slot() { return slot; },
     get slashSide() {return slashSide;},
     get warFan() {return !!blade?.userData.warFan;},

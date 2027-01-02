@@ -26,8 +26,9 @@ export function weaponPanel(panel,keyLabel,art=id=>'assets/textures/'+id+'.webp?
     <div class="bar"></div>`;
   const image=panel.querySelector('img');
   let lastSize;
-  return p=>{
-    if(panel.hidden!==(p.hp===0)) panel.hidden=p.hp===0;
+  return (p,concealed=false)=>{
+    const hidden=concealed||p.hp===0;
+    if(panel.hidden!==hidden)panel.hidden=hidden;
     if(panel.hidden) return;
     const slot=p.motion.slot, gun=currentGun(p), item=p.guns[slot];
     const fan=slot===3 && p.motion.warFan,axe=slot===3 && p.motion.hatchet,keris=slot===3 && p.motion.keris;

@@ -231,3 +231,17 @@ test('Per-limb hit reactions preserve the attack, planted foot and skinned death
     assert(nodes.Head.getWorldPosition(point).y>1);
   }
 });
+
+test('Landing pulse shows its three-metre footprint and raised streaks, plays a finite cue and fades',()=>{
+  const s=trial(),scene=new T.Scene(),fx=infectedEffects(scene,s);
+  fx.receive('landingPulse',{x:0,z:0,r:3});
+  s.time+=.15;fx.update(.15,new Map());
+  const ring=scene.getObjectByName('Infected footprint'),streaks=scene.getObjectByName('Strike trails');
+  assert(ring.visible&&streaks.count>0);
+  assert.equal(ring.material.uniforms.radius.value,3);
+  assert.equal(ring.material.uniforms.tint.value.getHex(),0x6debd9);
+  s.time+=.6;fx.update(.6,new Map());
+  assert(!ring.visible);assert.equal(streaks.count,0);
+  const samples=synthesize('landingPulse');
+  assert(samples.every(Number.isFinite)&&samples.some(n=>Math.abs(n)>.1));
+});

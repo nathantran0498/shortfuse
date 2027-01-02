@@ -26,7 +26,7 @@ export const agents={
     Q:ability('Bẻ Cong Không Gian',250,'Bắn tia xuyên tường, áp chế người trúng chiêu và làm lộ kẻ địch.'),
     C:ability('Bức Tường Vô Định',300,'Vẽ vết nứt ẩn trên tường, chỉ lộ khi địch đến gần. Khi địch đi qua, vết nứt báo động và dựng tường trong suốt không thể phá.'),
     E:ability('Sợi Dây Thực Tại',0,'Tạo điểm neo để kéo bản thân hoặc đồng đội đã nối dây trở về.'),
-    X:ability('Thực Tế Ảo',0,'Tạo bản sao canh gác. Khi thấy địch, bản sao giả tiếng súng, làm lộ mục tiêu rồi biến mất.',8)},
+    X:ability('Kén Không Gian',0,'Bắn tia giam một kẻ địch trong kén. Khi chạm địa hình, tia bắt địch gần tâm nổ nhất, kể cả sau tường. Đồng đội của nạn nhân có thể phá kén để giải cứu.',8)},
   Speare:{role:'Vanguard',color:'#edaa65',
     Q:ability('Cầu Choáng',300,'Quả cầu nảy khi va chạm rồi phát nổ, làm choáng mọi người xung quanh.'),
     C:ability('Nhiễu Loạn',250,'Ném khối năng lượng tạo vùng che tầm nhìn. Kẻ địch bên trong nghe thấy tiếng nhiễu.'),
@@ -68,7 +68,7 @@ export const available=(picks,team)=>heroes.filter(h=>!picks[team].includes(h));
 export function startKit(p,reset,defuse) {
   const old=reset?null:p.kit;
   p.kit={Q:old?.Q||0,C:old?.C||0,E:1+(old?.extra?1:0),extra:old?.extra||false,X:old?.X??(defuse?3:0),
-    reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
+    cocoon:0,reflect:0,weak:0,channel:0,placed:{},refundable:{Q:0,C:0,E:0},calm:0,intoxicated:0,paranoia:0,pressure:0,chill:0,cyclone:0,wildSight:0,mistSight:0,quicksand:0,nearsight:0,suppressed:0,tether:0,cooldown:0,kills:0,dash:null,deaf:0,jammed:false,slow:0,armor:0,haste:0,stun:0,flash:0,regen:0,reveal:0,flight:0,boost:false,wait:2};
 }
 export const full=p=>agents[p.hero].X.max;
 export function pointFor(p,event) {
@@ -139,5 +139,5 @@ export function tickKit(p,dt) {
 }
 // Concussion halves the current movement and firing rates, including buffs.
 const speedFactor=kit=>(kit?.slow ? .2 : 1)*(kit?.stun ? .5 : 1);
-export const pace=p=>p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.gateSlow || p.kit?.chill || p.kit?.pressure ? .5 : 1)*(p.kit?.quicksand?sand.slowFactor:1);
+export const pace=p=>p.kit?.cocoon || p.kit?.channel?0:(p.kit?.haste?1.35:1)*speedFactor(p.kit)*(p.kit?.gateSlow || p.kit?.chill || p.kit?.pressure ? .5 : 1)*(p.kit?.quicksand?sand.slowFactor:1);
 export const rate=p=>(p.kit?.boost?1.35:1)*speedFactor(p.kit);

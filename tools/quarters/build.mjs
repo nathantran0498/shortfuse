@@ -9,6 +9,7 @@ const out=resolve('.model-build/quarters');
 const read=f=>readFileSync(f,'utf8');
 const save=(f,s)=>writeFileSync(join(out,f),s);
 mkdirSync(join(out,'styles'),{recursive:true});
+cpSync('node_modules/three-mesh-bvh/LICENSE',join(out,'vendor/three-mesh-bvh-LICENSE'));
 for(const file of ['shortfuse.png','coin.svg','vendor/be-vietnam','vendor/LICENSE','assets/sounds','assets/models','assets/textures']){
   cpSync(file,join(out,file),{recursive:true,filter:p=>!/(outbreak|[\\/](LabKit|Quay|Port|TempleKit|HeistKit)\.glb$)/.test(p)});
 }

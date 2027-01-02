@@ -109,7 +109,7 @@ test('Higher mastery reacts and groups shots better, uses intel and has a coordi
     const p={team:0,mastery,x:0,z:0,group:{rotation:{y:0}},brain:createBrain(),cooldown:0};
     if(alert) p.brain.tracks.set(2,{x:0,z:-12,time:1.6,vx:0,vz:0,kind:'shot'});
     assert.equal(findTarget(p,[enemy],field,2,35,()=>.5),enemy);
-    return [p.cooldown,botShot(p,enemy,{id:'ak',mode:'auto'},3,0,()=>.8).lateral];
+    return [p.brain.reaction,botShot(p,enemy,{id:'ak',mode:'auto'},3,0,()=>.8).lateral];
   }
   const low=trial(0),high=trial(1);
   assert.ok(low[0]>high[0] && low[1]>high[1] && high[0]>trial(1,true)[0]);

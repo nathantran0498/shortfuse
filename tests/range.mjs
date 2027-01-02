@@ -83,3 +83,23 @@ test('Free practice never expires and the optional drill resets on completion or
   assert.match(drill.hit(targets[4]),/5.00/);
   assert.equal(drill.remaining,0);assert(targets.every(t=>t.visible));
 });
+
+test('Target shadows update only when a target disappears, respawns or the drill resets',()=>{
+  const targets=[{visible:true},{visible:true}];
+  let changes=0;
+  const drill=targetDrill(targets,()=>changes++);
+  drill.reset();
+  for(let i=0;i<120;i++)drill.tick(1/60);
+  assert.equal(changes,0);
+  drill.hit(targets[0]);
+  drill.tick(.74);
+  assert.equal(changes,1);
+  drill.tick(.02);
+  assert.equal(changes,2);
+  drill.reset(true);
+  drill.hit(targets[1]);
+  drill.tick(1);
+  assert.equal(changes,3);
+  drill.reset();
+  assert.equal(changes,4);
+});

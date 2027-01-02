@@ -1,5 +1,4 @@
-import {pace} from '../agents/agents.js';
-import {runSpeed} from '../core/movement.js';
+import {movementSpeed} from '../core/movement.js';
 import {distance,feet} from '../maps/arena.js';
 import {checkpoint,defuseTime,reach} from '../modes/pvp/objective.js';
 import {angleTo,turnError,turnToward,moveBot} from './bot-ai.js';
@@ -89,7 +88,7 @@ export function smokeResponse(p,call,bomb,map,now) {
   const elapsed=age-delay;
   if(tap && check) {
     // Budget the run through slow fields using the speed the bot actually has.
-    const travel=Math.max(0,distance(p,bomb.position)-reach)/Math.max(.1,runSpeed(p)*pace(p));
+    const travel=Math.max(0,distance(p,bomb.position)-reach)/Math.max(.1,movementSpeed(p));
     const remaining=(tap.half?checkpoint:defuseTime)-age;
     if(elapsed>(tap.half ? .53 : .78) || remaining<travel+.45) return push;
   }

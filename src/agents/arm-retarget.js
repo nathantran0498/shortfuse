@@ -1,3 +1,4 @@
+import {visibleForPose} from '../core/weapon-visibility.js';
 import {makeFanGrip} from '../weapons/war-fan.js';
 import {rewindRack} from '../weapons/rewind-rack.js';
 import {hatchetGrip} from '../weapons/hatchet-motion.js';
@@ -111,6 +112,7 @@ class ArmPose extends Group {
     const gripBones=[...digits,...joints.filter(b=>b.name.endsWith('meta'+side))];
     const axeGrip=hatchetGrip(hero,side,gripBones,true);
     let fanGrip;
+    const dialAxis=upper && side==='R' && new Vector3(hero==='Miro'?-.43:-.35,.83,-.42).normalize();
     const pressure={amount:0},sight=new Vector3(),lateral=new Vector3();
     const fitGrip=gripContacts(side,palm,pistol,long,knife,hero,rig,pressure);
     // These left gloves have a different palm plane from the animation rig.
@@ -127,7 +129,7 @@ class ArmPose extends Group {
     const sample=()=>{
       // A one-handed cast may use the off hand while the weapon stays drawn.
       const mode=side==='L' && rig.userData.offHandGrip || (
-        !pistol?.visible?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
+        !visibleForPose(pistol)?'utility':knife.scale.x>.5?'knife':long.scale.x>.5?'rifle':'gun'
       );
       for(const {joint,driver,poses} of rotations)
         joint.quaternion.copy(driver.quaternion).multiply(poses[mode]);
@@ -207,11 +209,14 @@ class ArmPose extends Group {
         rack();
         center.copy(palm.position).applyQuaternion(root.quaternion).add(root.position);
       }
+      const dialTime=upper && mode==='rifle' && long.userData.orrery && presentation.userData.inspectTime;
+      const show=dialTime ? ease(dialTime,.04,.48)-ease(dialTime,3.37,3.81) : 0;
       if(upper || braced || inspect) {
         // Keep the forearm on the shoulder-to-grip line while supporting
         // a primary. Blend back to the authored elbow on release. The
         // counter-rotation preserves every contact in weapon space.
         target.copy(anchor).sub(presentation.position).applyQuaternion(inverse.copy(presentation.quaternion).invert());
+        if(show && side==='L' && hero==='Bruma') target.y-=.075*show;
         if(shortGrip)target.x+=knife.userData.warFan?.083:.155;
         if(shortGrip && knife.userData.warFan)
           target.y-=.327*MathUtils.smoothstep(-center.z,.44,.625);
@@ -261,6 +266,25 @@ class ArmPose extends Group {
         if(depth*along>0 || Math.abs(along)<.08) direction.addScaledVector(lateral,-depth);
         direction.addScaledVector(lateral,-along*(bracing?.018:.078));
         direction.add(point).normalize();
+        // The Orrery dial opens on the right side of the stock. Keep the
+        // elbow outside its rim while turning the rifle, without sliding the
+        // trigger hand. Miro's wider cuff also needs space on the Luna reload.
+        if(upper && side==='R' && mode==='rifle' && long.userData.orrery) {
+          const mag=long.userData.magTime;
+          const reload=hero==='Miro' && long.userData.weaponId==='m700'
+            ? ease(mag,0,.3)-ease(mag,1.86,1.94) : 0;
+          if(show || reload) {
+            direction.applyQuaternion(inverse.copy(long.quaternion).invert());
+            if(show) {
+              // Tuck the elbow under the stock. Keeping it behind the stock
+              // exposes the cut end of the sleeve as the dial fills the view.
+              target.y-=.52*show;
+              direction.lerp(dialAxis,show);
+            }
+            if(reload) direction.x+=Math.min(0,-.7*Math.hypot(direction.y,direction.z)-direction.x)*reload;
+            direction.normalize().applyQuaternion(long.quaternion);
+          }
+        }
         turn.setFromUnitVectors(point,direction);
         // A short upper arm amplifies a small change at the wrist. Bound
         // the elbow angle using the available shoulder-to-wrist reach.
@@ -275,11 +299,12 @@ class ArmPose extends Group {
         palm.quaternion.copy(root.quaternion).invert().multiply(aim);
         root.position.copy(center).sub(point.copy(palm.position).applyQuaternion(root.quaternion));
       }
-      if(stroke || mode==='gun' && pistol.userData.weaponId || mode==='rifle' && long.userData.weaponId) {
+      const fixedGrip=grasp>0;
+      if(fixedGrip || stroke || mode==='gun' && pistol.userData.weaponId || mode==='rifle' && long.userData.weaponId) {
         // The support solve can add bend after the initial wrist limit.
         // Transfer the excess to the elbow without moving any contact.
         const flex=palm.quaternion.angleTo(identity);
-        const cap=stroke && pivot ? .78 : 1.18;
+        const cap=fixedGrip && knife.userData.warFan ? limit : (fixedGrip || stroke && pivot) ? .78 : 1.18;
         if(flex>cap) {
           center.copy(palm.position).applyQuaternion(root.quaternion).add(root.position);
           aim.multiplyQuaternions(root.quaternion,palm.quaternion);
@@ -294,6 +319,11 @@ class ArmPose extends Group {
         }
       }
       if(upper) {
+        // Once the wrist has straightened, aim the far end of the sleeve
+        // below the camera on the cross-body swing and the extended stab.
+        if(fixedGrip && !knife.userData.warFan && side==='R') {
+          target.y-=.46*ease(-center.z,.37,.54);
+        }
         point.copy(root.position).sub(target).normalize().applyQuaternion(inverse.copy(root.quaternion).invert());
         sleeve.quaternion.setFromUnitVectors(axis,point);
         fold.quaternion.identity().slerp(sleeve.quaternion,.5);
@@ -344,4 +374,16 @@ export function showArmRig(rig,hero,asset,profile) {
     if(arm.display) arm.display.name=arm.visible?'WristProjector':'ParkedDisplay';
   }
   return !!view.active;
+}
+
+// The practice range can cycle through the whole roster on one rig.
+// Return detached arms to the caller for disposal with their source GLB.
+export function detachInactiveArms(rig){
+  const view=forearmProfiles.get(rig),removed=[];
+  if(view)for(const [hero,pair] of view.arms){
+    if(hero===view.active)continue;
+    for(const arm of pair)removed.push(arm.removeFromParent());
+    view.arms.delete(hero);
+  }
+  return removed;
 }

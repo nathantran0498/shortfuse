@@ -2,7 +2,7 @@
 // reads their alpha before smoke and nearsight, without a second geometry pass.
 const variants=new WeakMap();
 const devices=new Set(['trap','satchel','drone','camera','alarm','lock','atomizer','perfume',
-  'echo','rift','tether','wall','sensor','footdisc','interrupter','shockorb','scrambler','sandorb','flash']);
+  'cocoon','rift','tether','wall','sensor','footdisc','interrupter','shockorb','scrambler','sandorb','flash']);
 
 function marked(source,screen,utility) {
   let pair=variants.get(source);
@@ -55,8 +55,7 @@ export function enemyMask(screen) {
   function addUtility(o,scene,eye) {
     // The skill view already applies stealth, setup and remote-camera visibility.
     if(!scene.visible || o.owner.team===eye.team) return;
-    if(o.echoScene) add(o.echoScene);
-    else if(o.flying || devices.has(o.kind)) add(scene,true);
+    if(o.flying || devices.has(o.kind)) add(scene,true);
   }
   function restore() {
     while(active.length) {

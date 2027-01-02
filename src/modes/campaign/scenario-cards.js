@@ -17,7 +17,7 @@ const families=[
     [6,'Sóng đáp','Thoát vây'],
     [7,'Rút lui an toàn','Sinh tồn']
   ]},
-  {name:'Ngắt đòn',tint:'#c6a0ff',skills:'ScoutQ VitraC MythC SpeareQ SpeareX AmoreC CodaC CodaX SutureQ WardenX',cards:[
+  {name:'Ngắt đòn',tint:'#c6a0ff',skills:'ScoutQ VitraC MythC SpeareQ SpeareX AmoreC CodaC CodaX SutureQ SutureX WardenX',cards:[
     [8,'Đòn bồi','Sát thương'],
     [9,'Hụt đà','Giữ đường'],
     [10,'Phản công','Đồng đội'],
@@ -35,7 +35,7 @@ const families=[
     [18,'Cửa thoát','Cơ động'],
     [19,'Đón đầu','Giữ đường']
   ]},
-  {name:'Phát hiện',tint:'#e5d589',skills:'ScoutC ScoutE ScoutX MiroE CodaE SutureQ SutureX AmoreC VitraX WardenE WardenX',cards:[
+  {name:'Phát hiện',tint:'#e5d589',skills:'ScoutC ScoutE ScoutX MiroE CodaE SutureQ AmoreC VitraX WardenE WardenX',cards:[
     [20,'Điểm yếu','Bắn súng'],
     [21,'Lan tín hiệu','Trinh sát'],
     [22,'Thưởng săn','Hồi chiêu'],
@@ -59,13 +59,13 @@ const families=[
     [34,'Điểm tựa','Bắn súng'],
     [35,'Rào thứ hai','Giữ đường']
   ]},
-  {name:'Tia và sóng quét',tint:'#ffa777',skills:'ScoutX SutureQ BrumaQ SpeareX VitraX CodaX WardenX',cards:[
+  {name:'Tia và sóng quét',tint:'#ffa777',skills:'ScoutX SutureQ SutureX BrumaQ SpeareX VitraX CodaX WardenX',cards:[
     [36,'Xuyên phá','Sát thương'],
     [37,'Chớp thời cơ','Bắn súng'],
     [38,'Dội âm','Giữ đường'],
     [39,'Rạn giáp','Đồng đội']
   ]},
-  {name:'Đánh lạc hướng',tint:'#eb9aff',skills:'CodaQ SutureX',cards:[
+  {name:'Đánh lạc hướng',tint:'#eb9aff',skills:'CodaQ',cards:[
     [40,'Mồi nổ','Sát thương'],
     [41,'Âm vang','Giữ đường'],
     [42,'Săn theo đàn','Trinh sát'],

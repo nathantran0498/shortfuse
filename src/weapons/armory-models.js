@@ -54,7 +54,7 @@ export function fitWeapon(root,id,library,meter) {
     const part=skin?.name;
     const keris=part==='Keris',fan=part==='WarFan',hatchet=part==='Hatchet';
     const mounted=replace(blade,keris||fan||hatchet?part:null,skin);
-    bindFan(blade,fan?mounted:null,!!view);
+    bindFan(blade,fan?mounted:null,fan && view && find('HandR'));
     if(keris||fan) {
       mounted.position.set(0,0,0);
       mounted.quaternion.identity();
@@ -72,6 +72,7 @@ export function fitWeapon(root,id,library,meter) {
     const pistol=find('USP');
     pistol.userData.drawTime??=0;
     pistol.userData.weaponId=id;
+    pistol.userData.rackProfile=skin?.userData.skin??id;
     pistol.userData.blossom=id==='usp' && skin?.userData.gripProfile==='cherry-blossom';
     pistol.userData.rewind=id==='bm93r' && !!skin;
     for(const child of pistol.children) {
@@ -107,8 +108,10 @@ export function fitWeapon(root,id,library,meter) {
       replace(pivot,null,library);
     }
   }
-  find('AK47').userData.weaponId=id;
-  find('AK47').userData.firecracker=id==='acr' && finish?.userData?.gripProfile==='firecracker';
+  const rifle=find('AK47').userData;
+  rifle.weaponId=id;
+  rifle.orrery=!!finish && (id==='m1a'||id==='m700');
+  rifle.firecracker=id==='acr' && finish?.userData?.gripProfile==='firecracker';
   find('Rifle').visible=!variant;
   find('AKCarrier').visible=id==='ak'||id==='m1a';
   mount(find('LeftCharge'),id==='mp5'||id==='acr'?'leftHandle':null,finish??library);
@@ -146,6 +149,15 @@ export function bindArsenal(actor,library,...rigs) {
     const effects=attach && views.length?views.map(attach):null;
     installed[slot]={id,parts,meter,orrery,effects,firecracker,blossom};
   }
+  // Detach the previous TDM phase's meshes before disposing their textures.
+  actor.motion.clearFirearms=()=>{
+    for(const slot of [1,2])if(installed[slot]){
+      installed[slot].effects?.forEach(effect=>effect.dispose());
+      for(const rig of rigs)fitWeapon(rig,slot===1?'ak':'usp',library.stock??library);
+      delete installed[slot];
+    }
+    actor.motion.skinEffects=actor.motion.rewind=actor.motion.orrery=null;
+  };
   // The buy panel can open before the first draw of the melee weapon.
   if(weaponParts(library,actor,melee).skins?.dagger) install(3,melee);
   actor.motion.onEquip=slot=>{

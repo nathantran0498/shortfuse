@@ -51,6 +51,7 @@ function plumes(root){
   }),192);
   mesh.frustumCulled=false;mesh.renderOrder=3;root.add(mesh);
   const mat=new T.Matrix4(),color=new T.Color();
+  mesh.setColorAt(0,color);mesh.instanceColor.setUsage(T.DynamicDrawUsage);
   mesh.count=0;
   return {
     puff(x,y,z,w,h,t,seed,opacity){

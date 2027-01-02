@@ -179,7 +179,8 @@ export function studioDialogue(hero){
     const hit=action.reply??(key==='Q'&&landed>=intercepts[0]?'q-first-intercept':
       key==='E'&&landed>=crossing?'e-detect':null);
     if(hit&&!action.reported&&(!voice||voice.ended||voice.error)){
-      action.reported=true;play(hit);
+      action.reported=true;
+      play(hit==='x-caught'?(enemy?'caught-enemy':'caught-ally'):hit);
     }
     if(voice&&!voice.ended&&!voice.error){
       voice.playbackRate=speed;

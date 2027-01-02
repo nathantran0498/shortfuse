@@ -491,22 +491,53 @@ test('Reality tether respects aim, cover, range, cooldown, expiry and either end
   Object.assign(c,{x:0,z:-4});assert(!s.cast(a,'E',0,0,false,c));
 });
 
-test('Echo locks the best gun and facing at placement and fires once with no actual damage',()=>{
-  const sounds=[];
-  const calls=[];
-  const {a,b,k,s,events,cast,step}=match('Suture',[[0,-3,1,.5,5]],(...args)=>sounds.push(args),(...args)=>calls.push(args));
-  k.X=8;a.guns={1:{id:'acr'},2:{id:'usp'}};
-  const o=cast('X');a.guns={};a.x=9;
-  Object.assign(b,{x:0,z:-6});
-  step(1.49);assert(!o.active);step(.01);assert(o.active && !o.fired);
-  b.z=4;step(.1);assert(!o.fired);
-  b.x=8;b.z=-25*metre;step(.1);assert(!o.fired);
-  b.x=3;b.z=-6;step(.01);
-  assert(o.fired);assert.equal(b.kit.reveal,2);assert(!events.length);
-  assert.deepEqual(calls,[[a,'x-first-detect']]);
-  step(.27);assert(!s.objects.has(o));
-  assert.deepEqual(calls,[[a,'x-first-detect'],[a,'x-destroyed']]);
-  assert.deepEqual(sounds.filter(([n])=>n==='rifle').map(([n,p,id])=>[p.x,p.z,id]),[[0,0,'acr']]);
+test('Cocoon takes the direct hit, interrupts actions and releases once after seven seconds',()=>{
+  const calls=[],sounds=[];
+  const {a,b,c,k,s,cast,step}=match('Suture',[],name=>sounds.push(name),(...args)=>calls.push(args));
+  k.X=8;
+  Object.assign(b,{x:0,z:-6,remote:{}});Object.assign(c,{x:.33,z:-5.71,team:b.team});
+  const o=cast('X');
+  assert.equal(k.X,0);
+  step(.2);assert(!o.target);assert.equal(effectWindow(o),undefined);
+  step(.11);
+  assert.equal(effectWindow(o).seconds,b.kit.cocoon);
+  assert.equal(o.target,b);assert(!c.kit.cocoon);
+  assert.equal(b.remote,null);assert.equal(pace(b),0);
+  jump(b);assert.equal(b.rise,0);
+  assert(!s.cast(b,'E',0,0));assert.deepEqual(calls,[[a,'x-caught']]);
+  step(6.94);assert(b.kit.cocoon>0);
+  step(.03);assert(!b.kit.cocoon && !s.objects.has(o) && pace(b)>0);
+  assert.deepEqual(sounds,['cocoonFire','cocoonBurst','cocoonSeal','cocoonContain','cocoonBreak']);
+  assert.equal(calls.length,1);
+});
+
+test('Cocoon bursts at the near wall face and selects the closest enemy through cover',()=>{
+  const {a,b,c,k,s,cast,step}=match('Suture',[[0,-5,8,.5,4]]);
+  k.X=8;
+  Object.assign(b,{x:.37,z:-6.1});
+  Object.assign(c,{team:b.team,x:-1.65,z:-4.6});
+  const o=cast('X');
+  step(.3);
+  assert.equal(o.impact.z,-4.75);
+  assert.equal(o.target,b);assert(!c.kit.cocoon);
+  assert.equal(o.hp,200);
+  assert.equal(s.intersect(new Ray(new Vector3(.37,1.63,-9),new Vector3(0,0,1)),6).o,o);
+  s.hitObject(o,200,a.team);assert.equal(o.hp,200);
+  s.hitObject(o,199,b.team);assert.equal(o.hp,1);
+  s.hitObject(o,1,b.team);assert(!b.kit.cocoon && !s.objects.has(o));
+});
+
+test('Ground bursts include the exact radius, exclude allies and resolve ties by slot',()=>{
+  const {a,b,c,k,s,cast,step}=match('Suture');
+  k.X=8;
+  Object.assign(b,{slot:3,x:2.5*metre,z:-5});
+  Object.assign(c,{slot:1,team:b.team,x:-2.5*metre,z:-5});
+  const o=cast('X',-Math.atan2(1.63,5));step(.3);
+  assert.equal(o.target,c);
+  s.endRound();assert(!c.kit.cocoon && !s.objects.has(o));
+  k.X=8;b.x+=.01;c.team=a.team;c.x=0;
+  const miss=cast('X',-Math.atan2(1.63,5));step(.3);
+  assert(miss.burst && !miss.target);
 });
 
 test('Reveal sounds once at the affected player, not on refresh, for both agents',()=>{
@@ -546,14 +577,19 @@ test('Rift preview and recall use the wall seam, even before a round goes live',
   assert.equal(k.C,1);assert(!k.placed.C);
 });
 
-test('Echo cannot scan a target in smoke and resolves only when smoke clears',()=>{
-  const {a,b,c,k,s,cast,step}=match('Suture');
+test('Cocoon passes smoke, respects the range limit and emits no capture line on a miss',()=>{
+  const calls=[];
+  const {a,b,c,k,s,cast,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
   c.hero='Bastion';c.x=6;
   assert(s.cast(c,'E',0,0,false,{x:0,z:-5}));
-  Object.assign(b,{x:0,z:-10});k.X=8;
-  const o=cast('X');step(15);
-  assert(o.active && !o.fired && !b.kit.reveal);
-  step(1);assert(o.fired && b.kit.reveal);
+  Object.assign(b,{x:0,z:-26*metre});k.X=8;
+  const miss=cast('X');step(1.6);
+  assert(!miss.target && !s.objects.has(miss));
+  assert.deepEqual(calls,[]);
+  b.z=-10;k.X=8;
+  const o=cast('X');step(.55);
+  assert.equal(o.target,b);assert.deepEqual(calls,[[a,'x-caught']]);
+  s.clear();assert(!b.kit.cocoon);
 });
 
 test('Suppression prevents early recall until expiry. A dead ally leaves no active tether.',()=>{
@@ -1423,25 +1459,14 @@ test('Standard destructible setups survive 39 damage and break at 40',()=>{
   }
 });
 
-test('Suture X shares 100 HP between the projector and the standing echo',()=>{
+test('Vitra blocks a direct cocoon without passing it on to the next enemy',()=>{
   const calls=[];
-  const {a,b,k,s,cast,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
-  k.X=8;
-  const o=cast('X');
-  const shoot=y=>s.intersect(new Ray(new Vector3(0,y,4),new Vector3(0,0,-1)),5);
-  assert.equal(shoot(1.6),undefined);
-  assert.equal(shoot(.1).o,o);
-  s.hitObject(o,45,1-o.owner.team);
-  step(1.5);
-  assert.equal(shoot(1.6).o,o);
-  assert.equal(s.intersect(new Ray(new Vector3(0,1.63,0),new Vector3(0,0,-1)),5),undefined);
-  s.hitObject(o,54,1-o.owner.team);
-  assert.equal(o.hp,1);
-  s.hitObject(o,1,1-o.owner.team);
-  Object.assign(b,{x:0,z:-4});
-  step(.2);
-  assert(!s.objects.has(o) && !b.kit.reveal);
-  assert.deepEqual(calls,[[a,'x-destroyed']]);
+  const {b,c,k,cast,step}=match('Suture',[],undefined,(...args)=>calls.push(args));
+  Object.assign(b,{x:0,z:-5});b.kit.reflect=2;
+  Object.assign(c,{x:.6,z:-5,team:b.team});k.X=8;
+  const o=cast('X');step(.3);
+  assert(o.burst && !o.target && !b.kit.reflect);
+  assert.deepEqual(calls,[]);
 });
 
 test('Bots use the landing point for Miro X and place a nearby sensor for a distant sound',()=>{

@@ -15,12 +15,13 @@ const berths=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>({x:x+lift.x,z:z+lift.z}
 
 export function greenhouseMission(s,event){
   const {me,party,wave}=s;
+  const coreHP=Math.round(800*s.difficulty.hp);
   const jobs=new Map(),sightline={x:0,z:0};
   let marksman=null;
   const tell=msg=>event('garden',msg);
   const d={
     spawns:wave===2?[[0,13.85],[-4.8,13],[4.8,13],[0,16.25]]:s.layout?.spawns,
-    wave,tutorial:wave===0,flowers:flowers.map(f=>({...f,hp:175,maxHP:175})),openedAt:null,
+    wave,tutorial:wave===0,flowers:flowers.map(f=>({...f,hp:coreHP,maxHP:coreHP})),openedAt:null,
     beams:[-1,1].map((k,i)=>({x:k*1.96,z:relay.start,id:'beam'+i,icon:'beam',radius:relay.radius,
       label:i?'Tia cam':'Tia xanh',occupied:false,anchor:1.2})),
     progress:0,core:null,carrier:null,powered:false,done:false,

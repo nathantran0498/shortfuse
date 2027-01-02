@@ -27,7 +27,7 @@ import {createLocomotion} from '../../agents/locomotion.js';
 import {skillIcon,rolePaths} from '../agent-symbols.js';
 import {origins} from '../../agents/origins.js';
 import {agentCard,agentIcon} from '../avatars.js';
-import {moves,rehearsal,skillStage,canEquip,recallAt,studioEcho} from './viewer-motion.js';
+import {moves,rehearsal,skillStage,canEquip,recallAt} from './viewer-motion.js';
 import {agents,keys} from '../../agents/agents.js';
 import {agentRoster} from '../../core/agent-access.js';
 import {readCareer} from '../../core/career-account.js';
@@ -163,7 +163,7 @@ try {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.clear();});
   let outfit;
   const projectMap=weatherMap(canvas,hands.scene,fpCamera);
-  const stage=skillStage(scene,model,hands.scene,hands.animations,o=>studioEcho(body,outfit,o));
+  const stage=skillStage(scene,model,hands.scene,hands.animations);
   const service=[model,hands.scene].map(rig=>bindCase(rig,new T.Group()));
   const terminal=makeDefuser(),bomb=bombAsset.scene,socket=new T.Vector3();
   scene.add(bomb);bomb.visible=false;
@@ -213,7 +213,7 @@ try {
   };
   function frameHands() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const centered=current==='Inspect'||action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','echo','lock'].includes(action.kind);
+    const centered=current==='Inspect'||action?.kind==='warden' || current==='Defuse' || action && ['pressure','coldSmoke','mistJet','cyclone','sandwall','sandstorm','quicksand','sandorb','warp','tether','smoke','barrage','laser','cocoon','lock'].includes(action.kind);
     // Keep both hands in frame even in a narrow character studio.
     // The side-mounted canister and gate extend further than the discs.
     const knife=!action && slot===3 && current!=='Defuse';

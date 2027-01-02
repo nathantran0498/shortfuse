@@ -1,3 +1,4 @@
+import {rescueCocoon} from './bot-cocoon.js';
 import {entryUtility} from './bot-entry.js';
 import {smokeResponse} from './bot-concealment.js';
 import {signalFor} from './radio-strategy.js';
@@ -44,7 +45,7 @@ export function shouldWork(p,objective,mission,now,left) {
   }
   // The entire painted zone is a legal plant, regardless of an earlier waypoint.
   if(action==='defuse' && objective.worker!==p && distance(p,mission)>=1.2) return false;
-  const threat=now-p.brain.callout?.time<1 && distance(p,p.brain.callout)<12;
+  const threat=!p.brain.callout?.cocoonFrom && now-p.brain.callout?.time<1 && distance(p,p.brain.callout)<12;
   return workDecision(p,objective,left,now,threat);
 }
 
@@ -57,23 +58,33 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
   const call=order?.calls?.[p.team];
   const response=!target && smokeResponse(p,call,objective,map,now);
   const rushing=urgent || !!response;
-  const clue=bestClue(p,now,map)||spotting.nearest(p);
+  const contactInfo=bestClue(p,now,map)||spotting.nearest(p);
+  // A captive is a lane to watch, not a target for more utility.
+  const clue=contactInfo?.cocoonFrom?null:contactInfo;
   if(target) {
     b.keepUntil=now+.22+.26*(p.mastery??.5);
-    b.lastSeen={x:target.x,z:target.z,ground:target.ground,height:target.height,slot:target.slot,time:now};
+    b.lastSeen={x:target.x,z:target.z,ground:target.ground,height:target.height,duck:target.duck,slot:target.slot,team:target.team,time:now};
+  }
+  const stopWorker=target && target===objective?.worker;
+  const rescue=rescueCocoon(p,p.castSkills,roster,target,clue,now,rushing || stopWorker || handsBusy(p));
+  if(rescue) {
+    prepareWeapon(p,target,now,map,roster,true,clue);
+    b.scan=b.detour=null;
+    return {rescue,mode:'normal'};
   }
   const changing=target && p.guns[1]?.ammo===0 && p.guns[2]?.ammo && (p.motion.slot!==2 || p.motion.busy);
-  const entering=!planting && !target && entryUtility(p,call,task,objective,mission,response,map,roster,now,left);
-  if((!planting || p.remote) && !entering && !response && !b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
+  const entering=!b.rescue && !planting && !target && entryUtility(p,call,task,objective,mission,response,map,roster,now,left);
+  if((!planting || p.remote) && !b.rescue && !entering && !response && !b.escape && !(order?.calls && target && b.readyAt>now) && !p.kit.stun && !map.inBase(p) &&
       (p.remote || (!changing && !p.motion.reloading))) {
     // A near corner is unsafe for a wind-up even before the rival appears.
-    const imminent=b.holding && clue && distance(p,clue)<9;
+    const imminent=b.holding && clue && (clue.sound || distance(p,clue)<9);
     const keep=now<b.keepUntil || (rushing && !target) || imminent;
     const casts=keep?keepWeapon(p.castSkills):p.castSkills;
     // Use the last confirmed angle from safety, never a hidden live opponent.
     const contact=b.lastSeen && now-b.lastSeen.time<1.6?b.lastSeen:b.callout;
     const known=contact && now-contact.time<1.6?contact:null;
-    const indirect=!p.remote && !p.kit.flash && !keep && known && !map.open(p,known)?known:null;
+    const recentWall=p.hero==='Suture' && known && known===b.lastSeen && now-known.time<.65;
+    const indirect=!p.remote && !p.kit.flash && (!keep || recentWall) && known && !known.cocoonFrom && !map.open(p,known)?known:null;
     if(order?.calls) teamCast(p,order,objective,casts,map,target,clue,now,dt,roster,indirect);
     else if(!order || !coverWithSmoke(p,order,objective,casts,map,target||clue,now))
       botCast(p,checkedCasts(casts,map,roster,now,target||indirect||clue),target||indirect,clue,dt,!!order,{map,now,roster});
@@ -87,7 +98,8 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
     order.style==='slow'||task.flank||task.rear||p.style==='patient') && p.z>-24;
   const mode=rushing?'rush':signalFor(p,objective,now)?.mode||(rush?'rush':quiet?'quiet':'normal');
   if(target || rushing) {b.scan=null;b.detour=null;}
-  let plan=!handsBusy(p) && prepareWeapon(p,target,now,map,roster,rushing,clue);
+  let plan=!handsBusy(p) && prepareWeapon(p,target,now,map,roster,rushing || !!b.rescue,clue);
+  if(plan && !target && clue?.sound) plan.watch=clue.sound;
   if(b.escape) {
     const watch=target||clue||mission||b.escape;
     return {target,plan:{goal:b.escape,watch},mode:'rush',rushing:true,clue};
@@ -97,7 +109,7 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
       disengage(p,b.crossThreat,now,map,roster);
     if(b.alone && now>=b.readyAt) {
       for(const mark of call.reports.values()) {
-        if(now-mark.time<1 && distance(mark,target)>3 && distance(mark,p)<18) {
+        if(!mark.cocoonFrom && now-mark.time<1 && distance(mark,target)>3 && distance(mark,p)<18) {
           disengage(p,mark,now,map,roster);break;
         }
       }
@@ -105,5 +117,5 @@ export function chooseAction(p,order,objective,mission,map,roster,spotting,now,l
     if(now<b.disengageUntil && b.exit && distance(p,b.exit)>.2) plan={goal:b.exit,watch:target};
   }
   if(response?.push && b.routeGoal && distance(b.routeGoal,response.push)>.25) p.plan=0;
-  return {target,plan,mode,rushing,clue:response?.push||clue,...response};
+  return {target,plan,mode,rushing,clue:response?.push||contactInfo,...response};
 }

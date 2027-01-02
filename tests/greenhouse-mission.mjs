@@ -6,8 +6,8 @@ import {concealed} from '../src/modes/campaign/scenario-hunters.js';
 import {lift,relay,descentSeconds} from '../src/modes/campaign/greenhouse-mission.js';
 import {gardenTask} from '../src/modes/campaign/greenhouse-hud.js';
 
-function start(wave=0){
-  const s=scenario('Myth',(k,z)=>{if(k==='spawn')z.recover=1e4;},()=>.45,null,stages[2]);
+function start(wave=0,onScan=()=>{}){
+  const s=scenario('Myth',(k,z)=>{if(k==='spawn')z.recover=1e4;if(k==='scan')onScan();},()=>.45,null,stages[2]);
   s.wave=s.cleared=wave;
   assert(s.start());
   for(const b of s.bots)b.fireIn=b.kit.wait=999;
@@ -30,7 +30,7 @@ test('The opening UV lesson reserves A while the other groups continue to enter'
   stand(s.me,uv.pads[0]);tick(s,.5);assert(s.uv.progress>.49);
   s.me.height=1;s.tick(1/60);assert.equal(s.uv.progress,0);
   s.me.height=0;tick(s,.85);
-  assert(!d.tutorial);assert.equal(s.uv.active,6);assert.equal(s.uv.index,1);
+  assert(!d.tutorial);assert.equal(s.uv.active,8);assert.equal(s.uv.index,0);
   assert(!concealed(s.mobs[0]));tick(s,.6);assert(s.mobs.every(z=>!concealed(z)));
 });
 
@@ -56,14 +56,24 @@ test('Stalker and Alpha require UV for bullets, secondary damage, skills, melee 
   }
 });
 
+test('Each of the three flower cores scales with the standard stage HP multiplier',()=>{
+  for(const [mode,hp] of [['normal',800],['hard',920],['nightmare',1160]]){
+    const s=scenario('Myth',()=>{},()=>.45,null,stages[2],mode);
+    s.wave=s.cleared=1;s.start();
+    assert.deepEqual(s.garden.flowers.map(f=>[f.hp,f.maxHP]),[[hp,hp],[hp,hp],[hp,hp]]);
+  }
+});
+
 test('Flower cores only take hits while open, retain damage, and give no combat or bounty credit',()=>{
   const s=start(1),d=s.garden,p=s.me;
   const [f]=d.flowers,cash=p.cash;
   d.shoot(f,1000,p);assert.equal(f.hp,f.maxHP);
   stand(p,uv.pads[1]);tick(s,.86);assert.equal(d.markers().length,3);
   d.shoot(f,20,p);const hp=f.hp;assert(hp>0&&hp<f.maxHP);
-  tick(s,6.1);d.shoot(f,1000,p);assert.equal(f.hp,hp);
-  stand(p,uv.pads[0]);tick(s,8);
+  tick(s,8);d.shoot(f,1000,p);assert.equal(f.hp,hp);
+  assert(!s.uv.active);assert.doesNotMatch(gardenTask(s).hint,/UV [AB]/);
+  tick(s,3.5);assert.equal(s.uv.index,0);assert.match(gardenTask(s).hint,/UV A.*8 giây/);
+  stand(p,uv.pads[0]);tick(s,.85);assert.equal(f.hp,hp);
   for(const f of d.flowers)d.shoot(f,1000,p);
   s.tick(1/60);assert(d.done);
   assert.equal(p.kills,0);assert.equal(p.damage,0);assert.equal(p.cash,cash);
@@ -85,14 +95,15 @@ test('The split relay stops when a beam is abandoned, accelerates with UV and ad
 
 test('Bots can open and clear the flowers, run the other beam and operate the pads without scripted movement',()=>{
   for(const wave of [1,2]){
-    const s=start(wave),d=s.garden;
+    let scans=0;
+    const s=start(wave,()=>scans++),d=s.garden;
     for(const p of s.bots)p.fireIn=0;
     while(!d.done&&s.clock<68){
       if(wave===2)stand(s.me,d.beams[0]);
       s.tick(1/30);
     }
     assert(d.done,'Bots stalled in phase '+(wave+1));
-    assert(s.uv.cooldown||s.uv.index!==wave%2);
+    assert(scans>0);
   }
 });
 

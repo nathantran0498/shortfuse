@@ -296,3 +296,21 @@ test('Only repeated isolated late sightings add a flank watch, and the read is l
     assert.equal(next.calls[1].history.flank,undefined);
   }
 });
+
+test('A confirmed cocoon informs the caller without sending a pair to duel the captive',()=>{
+  const {red,order,objective}=fixture();
+  const mark={x:1,z:0,lost:0,cocoonFrom:{x:0,z:9}};
+  const reports=new Map([[2,mark]]);
+  directTeam(order,1,red,reports,objective,20,55);
+  const call=order.calls[1];
+  assert.equal(call.firstContact,20);
+  assert.equal(call.reports.size,1);
+  assert.deepEqual(call.reports.get(2).cocoonFrom,mark.cocoonFrom);
+  assert(!red.some(p=>p.brain.pair));
+  // A real sighting on release replaces the same entry and restores combat.
+  reports.set(2,{x:2,z:0,lost:0});
+  directTeam(order,1,red,reports,objective,21,54);
+  assert.equal(call.reports.size,1);
+  assert(!call.reports.get(2).cocoonFrom);
+  assert.equal(red.filter(p=>p.brain.pair).length,2);
+});

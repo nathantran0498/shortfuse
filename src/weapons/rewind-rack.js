@@ -35,6 +35,44 @@ const slimFit={
   Coda:[0,0,0.056,-0.0448,0.0051,-0.047,-0.0923]
 };
 
+// Additional corrections in the slide frame, keyed by GLB finish (or the
+// stock weapon id). Lateral shift in mm, then thumb to little finger in rad.
+// Apply only while the support hand takes the slide, never to the magazine.
+const rackTrim={
+  'The Hive - P228':{
+    Amore:  [0,-.071,.021,0,0,0],
+    Bastion:[0,0,.024,0,.025,.085],
+    Bruma:  [0,-.108,0,0,0,0],
+    Coda:   [0,-.045,.016,0,0,.042],
+    Dune:   [0,-.064,.030,0,0,.034],
+    Miro:   [0,0,.012,0,0,0],
+    Myth:   [-.5,0,.027,.041,.064,0],
+    Scout:  [0,-.022,.024,0,0,.126],
+    Speare: [0,-.048,.015,0,0,.046],
+    Suture: [0,-.044,.022,0,.030,0],
+    Vitra:  [0,-.052,.024,0,.021,0],
+    Warden: [-1.4,0,0,0,0,.045]
+  },
+  'Jadestone - P228':{
+    Bruma:[0,.095,0,-.045,0,0]
+  },
+  'Rewind - B.M93R':{
+    Amore:  [-1.2,0,.016,.014,.014,0],
+    Bastion:[-1.5,0,.021,.021,.021,0],
+    Miro:   [0,0,.013,0,0,0],
+    Speare: [0,-.022,0,0,0,0],
+    Vitra:  [0,-.044,.006,0,0,0],
+    Warden: [-1.1,0,0,0,0,.018]
+  },
+  bm93r:{
+    Bruma: [0,.115,-.087,0,0,0],
+    Coda:  [0,.049,-.042,0,0,0],
+    Scout: [0,.060,-.028,0,0,0],
+    Speare:[0,.025,-.043,0,0,0],
+    Suture:[0,.026,-.055,0,0,0]
+  }
+};
+
 export function rewindRack(hero,pistol,forearm,palm,limit) {
   const fit=poses[hero];
   if(!fit || !pistol) return;
@@ -77,7 +115,9 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
     const out=drawing?ease(drawTime,.158,.297)-ease(drawTime,.321,.4)+ease(drawTime,.605,.668)-ease(drawTime,.711,.78):ease(t,hero==='Speare'?1.33:1.34,1.425)-ease(t,1.454,1.536)+ease(t,1.737,1.82)-ease(t,1.856,1.94);
     const up=drawing?ease(drawTime,.267,.343)-ease(drawTime,.373,.428)+ease(drawTime,.571,.617)-ease(drawTime,.655,.712):ease(t,1.41,1.505)-ease(t,1.525,1.579)+ease(t,1.705,1.757)-ease(t,1.776,1.875);
     frame.copy(pistol.quaternion).multiply(local);
+    const trim=rackTrim[pistol.userData.rackProfile]?.[hero];
     offset.fromArray(fit).multiplyScalar(.001*take);
+    if(trim) offset.x+=trim[0]*.001*take;
     if(adjust) {
       offset.x+=adjust[0]*.001*take;
       offset.y+=adjust[1]*.001*take;
@@ -97,7 +137,8 @@ export function rewindRack(hero,pistol,forearm,palm,limit) {
         joint.copy(forearm.quaternion).multiply(palm.quaternion);
         if(bone.parent!==palm) joint.multiply(bone.parent.quaternion);
         axis.set(0,0,1).applyQuaternion(frame).applyQuaternion(joint.invert());
-        bone.quaternion.premultiply(turn.setFromAxisAngle(axis,(fit[6+i]+(adjust?adjust[i+2]:0))*take));
+        const spread=fit[6+i]+(adjust?adjust[i+2]:0)+(trim?trim[i+1]:0);
+        bone.quaternion.premultiply(turn.setFromAxisAngle(axis,spread*take));
         limit(bone);
         if(i===0 && fit[11]) {
           axis.applyQuaternion(joint.copy(bone.quaternion).invert());

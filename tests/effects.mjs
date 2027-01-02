@@ -68,7 +68,7 @@ test('Equipped actions show only valid mouse gestures, without visible instructi
     Bastion:['','place rotate','pin confirm','pin confirm'],
     Myth:['','toss shortToss','',''],
     Miro:['place cancel','toss shortToss','mount cancel','place cancel'],
-    Suture:['fire cancel','mount cancel','ally self','place cancel']
+    Suture:['fire cancel','mount cancel','ally self','fire cancel']
   };
   for(const hero of heroes) for(const [i,key] of keys.entries()) {
     const p={hero,kit:{[key]:agents[hero][key].max}},kind=kindOf(p,key);

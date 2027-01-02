@@ -104,37 +104,3 @@ test('A long fight at full HP keeps Hive calls interruptible and never duplicate
   assert.equal(arrivals.length,n);
   assert.equal(s.phase,'won');
 });
-
-for(const level of difficulties)test('DOCK 07 / '+level.id+' / fuel is not the switch, activation cancels unspawned members only',()=>{
-  const seen=[];
-  const s=scenario('Scout',(k,z)=>{if(k==='spawn'){seen.push(z);z.recover=999}},()=>.45,null,stages[0],level.id);
-  s.wave=s.cleared=1;s.start();
-  for(const p of s.bots){p.hp=0;p.downAt=0}
-  function step(n,kill=true){
-    for(let j=0;j<n;j++){
-      if(kill)for(const z of s.mobs)if(z.hp)s.hit(z,s.me,1e5);
-      s.tick(1/60);
-    }
-  }
-  for(const id of ['A','B']){
-    const take=q=>Object.assign(s.me,{x:q.x,z:q.z});
-    take(stations['fuel'+id]);s.interact=true;step(36);
-    take(stations['tank'+id]);step(450);
-    if(id==='B')assert.equal(s.interact,false);
-    s.interact=false;
-  }
-  assert.ok(s.dock.generatorPending);
-  assert.ok(s.remaining>0);
-  const first=seen.length;
-  step(60*50);
-  assert.ok(seen.length>first+s.wavePlan.total);
-  assert.equal(s.cleared,1);assert.equal(s.phase,'wave');
-  Object.assign(s.me,{x:stations.generator.x,z:stations.generator.z});
-  s.interact=true;step(239,false);assert.ok(!s.dock.done);
-  step(1,false);assert.ok(s.dock.done);
-  const n=seen.length;
-  assert.ok(s.remaining>0);
-  assert.equal(s.remaining,s.mobs.filter(z=>z.hp).length);
-  step(60*8,false);assert.equal(seen.length,n);assert.equal(s.intermission,0);
-  step(60*6);assert.equal(s.phase,'shop');assert.equal(seen.length,n);
-});

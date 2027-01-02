@@ -440,7 +440,7 @@ for(const hero of ['Warden','Bruma','Vitra','Scout','Coda','Amore','Speare','Myt
       d.pose(.1,motion);verify();
       assert(!p.kit.dash && mount.visible);
     }
-    const skills=['Warden','Bruma'].includes(hero)?{}:hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'echo'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
+    const skills=['Warden','Bruma'].includes(hero)?{}:hero==='Vitra'?{C:'prism',X:'optic'}:hero==='Scout'?{Q:'satchel',C:'drone',E:'trap',X:'laser'}:hero==='Miro'?{Q:'alarm',C:'grenade',E:'camera',X:'lock'}:hero==='Dune'?{Q:'sandwall',C:'quicksand',E:'sandorb',X:'sandstorm'}:hero==='Bastion'?{C:'wall',E:'smoke',X:'barrage'}:hero==='Suture'?{Q:'warp',C:'rift',E:'tether',X:'cocoon'}:hero==='Myth'?{C:'flash'}:hero==='Speare'?{Q:'shockorb',C:'scrambler',X:'surge'}:hero==='Coda'?{Q:'footdisc',C:'interrupter',E:'sensor',X:'aftershock'}:{C:'atomizer',E:'perfume',X:'wild'};
     for(const [key,kind] of Object.entries(skills)) {
       const gesture=castMotion(kind);
       for(let i=0;i<60;i++) {
@@ -482,7 +482,7 @@ for(const hero of ['Warden','Bruma','Vitra','Scout','Coda','Amore','Speare','Myt
             assert(left.distanceTo(right)>.4);
             assert(world(device).distanceTo(left.lerp(right,.5))<.13,'sand between both palms');
           } else assert(world(device).distanceTo(world(grip))<.26);
-          if(hero==='Suture' && key==='Q') {
+          if(hero==='Suture' && (key==='Q'||key==='X')) {
             const centre=world(device),radius=device.getWorldScale(new T.Vector3()).x;
             const v=new T.Vector3();
             let gap=Infinity;

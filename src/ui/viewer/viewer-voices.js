@@ -8,15 +8,16 @@ import {roundLines} from '../../audio/round-voices.js';
 const groups=[
   ['Đặc vụ','lock','Q','C','E','invalid'],
   ['Chiến thuật',...Object.keys(radioLabels)],
-  ['Chiêu cuối','ally','enemy'],
-  ['Tình huống','q-first-intercept','c-detect','e-detect','e-first-detect','e-recast','x-first-detect','x-destroyed'],
+  ['Chiêu cuối','ally','enemy','caught-ally','caught-enemy'],
+  ['Tình huống','q-first-intercept','c-detect','e-detect','e-first-detect','e-recast'],
   ['Giao tranh','kill','headshot','mirror','c-kill','x-kill','x-nearsighted-kill','ace']
 ];
 const labels={
   ...radioLabels,
   lock:'Khóa đặc vụ',ally:'X · Đồng minh',enemy:'X · Đối phương',invalid:'Đặt sai vị trí',
   'q-first-intercept':'Q · Đánh chặn lần đầu','c-detect':'C · Phát hiện địch','e-detect':'E · Phát hiện địch','e-recast':'E · Tái kích hoạt',
-  'e-first-detect':'E · Phát hiện đầu tiên','x-first-detect':'X · Phát hiện địch','x-destroyed':'X · Bản sao biến mất',
+  'e-first-detect':'E · Phát hiện đầu tiên',
+  'caught-ally':'X · Bắt trúng · Đồng minh','caught-enemy':'X · Bắt trúng · Đối phương',
   mirror:'Hạ đối thủ cùng đặc vụ',kill:'Hạ địch',headshot:'Headshot',ace:'ACE','c-kill':'Hạ địch bằng C','x-kill':'Hạ địch bằng X',
   'x-nearsighted-kill':'X · Hạ địch bị cận thị'
 };

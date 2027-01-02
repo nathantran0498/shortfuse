@@ -6,7 +6,8 @@ import {distance} from '../maps/arena.js';
 import {personality,adjustConfidence} from './bot-profile.js';
 import {attackStyle,planRound} from './tactics.js';
 import {coordinate,updateApproach,rethinkEntry,reviseCall} from './squad.js';
-import {checkpoint,defuseTime} from '../modes/pvp/objective.js';
+import {movementSpeed} from '../core/movement.js';
+import {checkpoint,defuseTime,reach} from '../modes/pvp/objective.js';
 
 const point=o=>({x:o.x,z:o.z});
 const nearSite=(p,sites)=>sites.find(s=>distance(p,s)<14);
@@ -147,7 +148,9 @@ function sightings(c,team,marks,sites,now) {
       c.trails.set(slot,{lane,late:isolated});
     }
     if(site && prev?.site && prev.site!==site && now-prev.time<20) c.rotated=true;
-    c.reports.set(slot,{...point(mark),time:now,site:site??prev?.site});
+    const report={...point(mark),time:now,site:site??prev?.site};
+    if(mark.cocoonFrom) report.cocoonFrom=mark.cocoonFrom;
+    c.reports.set(slot,report);
     if(now<10 && (team?mark.z<0:mark.z>2) && !c.pushes.has(slot)) c.pushes.set(slot,point(mark));
     if(site && now<30 && !c.holds.some(h=>distance(mark,h)<3)) c.holds.push(point(mark));
   }
@@ -191,7 +194,9 @@ export function directTeam(order,team,allies,marks,objective,now,left,seesCase) 
       coordinate(order,team,allies,marks.values(),sites,now,left,carrier);
   }
   const site=objective.site||(team?order.main:c.focus||sites[0]);
-  const live=[...c.reports.values()].filter(m=>now-m.time<1.5);
+  // A confirmed captive is lane information, not an active crossfire or
+  // a reason to send two teammates to peek the same corner.
+  const live=[...c.reports.values()].filter(m=>!m.cocoonFrom && now-m.time<1.5);
   const sorted=bots.slice().sort((p,q)=>distance(p,site)-distance(q,site));
   const front=sorted.find(p=>p!==carrier && !task(p).flank && !task(p).decoy && task(p).entry)||
     sorted.find(p=>p!==carrier && !task(p).flank && !task(p).decoy);
@@ -239,7 +244,7 @@ export function directTeam(order,team,allies,marks,objective,now,left,seesCase) 
         p!==carrier && !t.flank && left>12) t.trade=b.loss;
     if(objective.site) {
       if(!team) {
-        const impossible=left<need+Math.max(0,distance(p,objective.position)-1.7)/6.6;
+        const impossible=left<need+Math.max(0,distance(p,objective.position)-reach)/Math.max(.1,movementSpeed(p));
         const outnumbered=b.alone && enemyCount>=3 && left<need+5;
         t.saving=p.mastery>.35 && !p.finalBuy && p.guns[1] && (impossible || outnumbered);
         if(!t.saving && allies.length>1 && p.mastery>.42 && left>need+7 && d<12 && d>5 &&

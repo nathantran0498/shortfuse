@@ -4,9 +4,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {SignJWT,generateKeyPair} from 'jose';
 import {serve,identity} from '../worker/index.js';
-import {nextPacket,acknowledge} from '../src/cloud/sync.js';
+import {nextPacket,acknowledge,reconcilePull} from '../src/cloud/sync.js';
 import {options} from '../tools/cloud-options.mjs';
-import {newWallet,gildedSpring} from '../src/weapons/skin-choice.js';
+import {newWallet,gildedSpring,walletKey} from '../src/weapons/skin-choice.js';
 import {matchCoins,parseSave} from '../src/core/player-save.js';
 import {season} from '../src/modes/pvp/ranked.js';
 
@@ -135,6 +135,20 @@ test('Rank and match coins are computed from the board, never from the submitted
   assert.notEqual(result.save.ranked.elo,2999);
   assert.equal(result.save.wallet.coins,matchCoins(match));
   assert.equal((await api('PATCH',packet(2,cmd))).status,422);
+});
+test('A server wallet adjustment refreshes once at the same revision without replacing pending actions',()=>{
+  const save=parseSave(JSON.stringify(guest));
+  const remote={revision:3,updatedAt:1,save};
+  const local=reconcilePull({queue:[],revision:2,values:{}},remote);
+  assert.equal(reconcilePull(local,remote),local);
+  save.wallet.coins+=500;
+  remote.updatedAt++;
+  const updated=reconcilePull(local,remote);
+  assert.equal(JSON.parse(updated.values[walletKey]).coins,save.wallet.coins);
+  assert.equal(reconcilePull(updated,remote),updated);
+  local.queue.push({type:'buy',id:'goldsmith',active:true});
+  assert.equal(reconcilePull(local,remote),local);
+  assert.throws(()=>reconcilePull(updated,{...remote,revision:2}),/conflict/);
 });
 test('Pending commands keep a stable request ID across refreshes, even with changes during a sync',()=>{
   const data={revision:3,queue:[{type:'buy',id:'goldsmith',active:true}],values:{local:true}};

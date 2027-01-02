@@ -27,7 +27,7 @@ export const types={
 export const codes={w:'walker',r:'runner',s:'spitter',b:'brute',o:'bloater',h:'screamer',k:'butcher',l:'leap',t:'stalker',a:'alpha',q:'hive'};
 export const waves=[
   {name:'Tín hiệu cầu cứu',tip:'Vào phòng điều hành, dùng bộ đàm gọi cứu hộ.',groups:['www','www','wrw','wwww','wrrw'],interval:4.7,doors:3},
-  {name:'Khôi phục nguồn điện',tip:'Mỗi bình cần '+fuelTimeText+'. Ngừng nạp để chiến đấu mà vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
+  {name:'Khôi phục nguồn điện',tip:'Nạp đầy bình A và B, mỗi bình '+fuelTimeText+'. Nhả phím vẫn giữ tiến độ.',groups:['wrwr','wwrw','rrww','wwwrr','rwrwr','wrwr'],interval:4.3,doors:5},
   {name:'Mở đường ra bến',tip:'Tháo hai chốt container rồi vận hành cần cẩu.',groups:['swww','rwrwr','swrws','rrwww','rwsww','wsrrw'],interval:4.6,doors:5},
   {name:'Ánh đèn cuối cùng',tip:'Giữ đèn sáng 60 giây. Khi đèn tắt, dọn nhóm hiện tại rồi sửa đèn để tiếp tục.',groups:['wwrr','bwrww','srww','rrww','wsrw'],interval:8,doors:5}
 ].map(schedule);
@@ -44,7 +44,7 @@ const metroWaves=[
   {name:'Chuyến tàu cuối',tip:'Gọi tàu đi GREENHOUSE. Né đòn bổ của Butcher, dọn sạch sân ga rồi lên tàu.',groups:['wwrho','krr','swow','rrhw','rrwso','osrw','hwrrw','rrwsr'],interval:4.9,doors:6,liveRails:true}
 ].map(schedule);
 // Two open beds beside the atrium are kept clear for the UV switches.
-export const uv={pads:[{x:-9,z:2},{x:9,z:2}],radius:1.8,charge:.85,expose:6,cycle:13};
+export const uv={pads:[{x:-9,z:2},{x:9,z:2}],radius:1.8,charge:.85,expose:8,recharge:3.5};
 const glasshouse={
   bounds:[22,22],roof:[0,0,44,44,8.55,8.2],
   spawns:[[0,4],[-3.2,1.2],[3.2,1.2],[0,7.6]],
@@ -63,7 +63,7 @@ const glasshouse={
 };
 const gardenWaves=[
   {name:'Bóng vô hình',tip:'Bước lên máy phát UV A và đứng yên 0,85 giây để hiện hình Stalker.',uv:true,groups:['tlrrw','wwwrw','rrlws','owwrw','rtwwr','rrwwo','wslwr','lwrwr'],interval:4.25,doors:5},
-  {name:'Hoa đêm',tip:'Bật UV để hoa mở cánh. Bắn vỡ ba lõi hổ phách trước khi chúng khép lại.',groups:['twrwt','rowwr','twrtw','rrwow','ttwrwr','otwwlr','rwlwt','wrrtow'],interval:4.5,doors:7,uv:true},
+  {name:'Hoa đêm',tip:'Bật UV để mở ba lõi vàng trong 8 giây. Lõi giữ nguyên máu còn lại khi hoa khép.',groups:['twrwt','rowwr','twrtw','rrwow','ttwrwr','otwwlr','rwlwt','wrrtow'],interval:4.5,doors:7,uv:true},
   {name:'Quang dẫn',tip:'Mỗi người theo một vòng sáng. Dẫn cả hai tia tới thang nâng.',groups:['htwlw','olwwr','rwrth','trwlr','hwlww','wltorr','twrrw','wwlht','lwrrtw'],interval:4.35,doors:8,uv:true},
   {name:'Lõi đầu đàn',tip:'Bật UV để hạ Alpha. Đưa lõi của nó tới thang nâng dẫn xuống HIVEMIND.',groups:['tlwrw','arr','lsww','rwrtr','swrrw','ltwrr','twsww','lwtrr','rtwrw'],interval:5,doors:8,uv:true}
 ].map(schedule);

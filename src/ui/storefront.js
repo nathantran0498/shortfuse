@@ -150,7 +150,7 @@ function showProduct(root,preview,item,path,backLabel) {
   const bonus=pairBonus(item,wallet),giftName=bonus?.name.split(' - ')[1];
   const [series,model]=name.split(' - ');
   const descriptions={
-    'gilded-spring-acr':'Dải lửa đỏ vàng chạy dọc thân súng khi rút, thay băng và ngắm nghía. Mỗi phát bắn tung một chùm pháo sáng ở đầu nòng.',
+    'gilded-spring-acr':'Dải lửa đỏ vàng chạy dọc thân súng khi rút súng và thay băng. Khi ngắm nghía, những tia pháo hoa nhỏ lóe lên theo dải lửa.',
     'gilded-spring-usp':'Cành đào dát vàng trên nền sơn đỏ. Khi rút súng, thay băng hay ngắm nghía, những cánh hoa theo gió lướt dọc thân súng.',
     'gilded-spring-war-fan':'Mười hai nan quạt mạ vàng mở ra bức tranh dê trắng giữa núi non. Quạt xòe khi chém chéo, khép lại khi lấy đà đánh mạnh.',
     p228:'Thanh trượt thon tròn bằng ngọc bích đánh bóng. Ánh sáng lướt trên những vân xanh sữa, từ đường mây khảm vàng đến mặt ngọc trên tay cầm.',

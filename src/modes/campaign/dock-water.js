@@ -173,6 +173,7 @@ function reflections(mesh,u,cinematic){
   const target=new T.WebGLRenderTarget(512,288,{depthBuffer:true});
   const mirror=new T.PerspectiveCamera(),eye=new T.Vector3(),forward=new T.Vector3(),focus=new T.Vector3();
   const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();
+  const lastView=new T.Matrix4(),lastProjection=new T.Matrix4();
   let last=-Infinity;
   u.mirror.value=target.texture;
   mesh.material.addEventListener('dispose',()=>{target.dispose();u.ripples.value.dispose();});
@@ -183,8 +184,12 @@ function reflections(mesh,u,cinematic){
     if(eye.y<=level||(!cinematic&&(eye.x<6||eye.z> -5||forward.z>.55))){
       u.mirrored.value=0;return;
     }
-    if(u.mirrored.value&&u.time.value>=last&&u.time.value-last<1/30-.001)return;
+    // The water shader still runs every frame. Only reuse the reflection
+    // longer when both the camera and the moored vessel are stationary.
+    const idle=!cinematic&&!u.drive.value&&lastView.equals(cam.matrixWorld)&&lastProjection.equals(cam.projectionMatrix);
+    if(u.mirrored.value&&u.time.value>=last&&u.time.value-last<(idle?1/10:1/30)-.001)return;
     last=u.time.value;
+    lastView.copy(cam.matrixWorld);lastProjection.copy(cam.projectionMatrix);
     eye.y=2*level-eye.y;forward.y*=-1;
     mirror.position.copy(eye);mirror.up.set(0,1,0).transformDirection(cam.matrixWorld);mirror.up.y*=-1;
     mirror.lookAt(focus.copy(eye).add(forward));mirror.updateMatrixWorld(true);
@@ -196,7 +201,7 @@ function reflections(mesh,u,cinematic){
     clip.multiplyScalar(2/clip.dot(q));
     e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
     mirror.projectionMatrixInverse.copy(proj).invert();
-    const previous=renderer.getRenderTarget();
+    const previous=renderer.getRenderTarget(),auto=scene.matrixWorldAutoUpdate;
     // A wharf reflection never reveals gameplay enemies behind obstacles.
     // Only scenery and the moving vessel need a second draw during combat.
     const hidden=[];
@@ -205,9 +210,12 @@ function reflections(mesh,u,cinematic){
     });
     mesh.visible=false;
     try{
+      // The outer render has already updated the scene for this frame.
+      scene.matrixWorldAutoUpdate=false;
       renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,mirror);
       u.mirrored.value=1;
     }finally{
+      scene.matrixWorldAutoUpdate=auto;
       for(const o of hidden)o.visible=true;
       mesh.visible=true;renderer.setRenderTarget(previous);
     }

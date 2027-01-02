@@ -1,3 +1,4 @@
+import {preloadMatch} from '../core/match-preload.js';
 import {offerReconnect} from '../ui/reconnect.js';
 import {ensureSession,blockSession} from './session.js';
 import {uid,accountKey,activeUser} from './storage.js';
@@ -46,6 +47,7 @@ async function launch(){
   if(!uid){
     const {setupAccount}=await import('../ui/account.js');
     boot.hidden=true;
+    preloadMatch();
     return setupAccount(user);
   }
   // An old browser save or a stale cache key is never a login.
@@ -72,7 +74,7 @@ async function launch(){
     setupAccount(user);
     await import('../ui/lobby.js');
     boot.hidden=true;
-    await offerReconnect(mode);
+    if(!await offerReconnect(mode))preloadMatch();
     return;
   }
   if(await offerReconnect(mode))return;

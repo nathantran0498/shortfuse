@@ -13,7 +13,7 @@ for(const [hero,offset,skills,kinds] of [
   ['Amore',0,['Q_Calm','C_Atomizer','E_Perfume','X_Wild'],['atomizer','perfume','wild']],
   ['Dune',0,['Q_Sandwall','C_Quicksand','E_Sandorb','X_Sandstorm'],['sandwall','quicksand','sandorb','sandstorm']],
   ['Speare',0,['Q_ShockOrb','C_Scrambler','E_Dash','X_Surge'],['shockorb','scrambler','surge']],
-  ['Suture',0,['Q_Warp','C_Rift','E_Tether','X_Echo'],['warp','rift','tether','echo']],
+  ['Suture',0,['Q_Warp','C_Rift','E_Tether','X_Echo'],['warp','rift','tether','cocoon']],
   ['Miro',0,['Q_Alarm','C_Grenade','E_Camera','X_Lock'],['alarm','grenade','camera','lock']],
   ['Myth',-.029,['Q_Haste','C_Flash','E_SkyStep','X_Overdrive'],['flash']],
   ['Bastion',-.047,['Q_Alloy','C_Fortify','E_Smoke','X_Barrage'],['wall','smoke','barrage']]
@@ -456,7 +456,7 @@ for(const [hero,offset,skills,kinds] of [
         verify(kind);
         checkFingerLimits(kind);
         if(i===41 && ['satchel','drone','trap','laser','footdisc','interrupter','sensor','aftershock',
-          'atomizer','perfume','wild','alarm','grenade','camera','lock','flash','wall','cyclone','pressure','mistJet','scrambler','echo'].includes(kind)) {
+          'atomizer','perfume','wild','alarm','grenade','camera','lock','flash','wall','cyclone','pressure','mistJet','scrambler'].includes(kind)) {
           const mount=hero==='Bruma'?rig.getObjectByName('Bruma_'+{cyclone:'X',pressure:'C',mistJet:'Q'}[kind]):
             rig.getObjectByName('Presentation').children.find(part=>part.children[0]?.userData.gripScale);
           assert(mount?.visible,kind);
@@ -465,7 +465,7 @@ for(const [hero,offset,skills,kinds] of [
             const {collisions,gap}=check(glove);
             assert.deepEqual(collisions,{},kind+' '+glove.name+' '+JSON.stringify(collisions));
             const free=glove.name.endsWith('L') && ['satchel','interrupter','grenade','flash'].includes(kind);
-            if(!free && !['pressure','mistJet','scrambler','echo'].includes(kind))
+            if(!free && !['pressure','mistJet','scrambler'].includes(kind))
               for(const finger of ['index','middle','ring','little','thumb'])
                 assert(gap[finger]<.0035,kind+' '+glove.name+' '+finger+' '+gap[finger]);
           }
@@ -511,7 +511,7 @@ for(const [hero,offset,skills,kinds] of [
             assert(gap>(kind==='quicksand'?.052:.082),'orb intersects fingers at '+i);
           }
         }
-        if(hero==='Suture' && kind==='warp' && !gesture.lowering) {
+        if(hero==='Suture' && (kind==='warp'||kind==='cocoon') && !gesture.lowering) {
           const mount=rig.getObjectByName('Presentation').children.find(
             part=>part.children[0]?.userData.gripScale);
           assert.equal(mount.children[0].visible,!gesture.spent);
@@ -527,7 +527,7 @@ for(const [hero,offset,skills,kinds] of [
                 const depth=v.dot(axis);
                 if(depth>0) gap=Math.min(gap,v.addScaledVector(axis,-depth).length()/depth);
               }
-              assert(gap*centre.length()>radius+.005,glove.name+' overlaps Q at '+i);
+              assert(gap*centre.length()>radius+.005,glove.name+' overlaps '+kind+' at '+i);
             }
           }
         }

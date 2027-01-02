@@ -1,15 +1,22 @@
+import {createAbilityVoices} from '../../audio/ability-voices.js';
+import {prepareMapRays} from '../../maps/static-raycast.js';
+import {detachInactiveArms} from '../../agents/arm-retarget.js';
+import {releaseRoots} from '../../core/match-cleanup.js';
+import {frameSteps} from '../../core/frame-steps.js';
+import {weaponVisibility} from '../../core/weapon-visibility.js';
+import {prepareContacts,prepareGraphics} from '../../core/prepare-graphics.js';
 import {rewindInspect} from '../../weapons/rewind-inspect.js';
 import {goldsmithLibrary} from '../../weapons/goldsmith.js';
 import {createCasings} from '../../weapons/casings.js';
 import {strideCycle,swayStrength,swayWeapon} from '../../agents/locomotion.js';
-import {createWeaponPanel,showClock} from '../../ui/hud.js';
+import {createWeaponPanel,showClock,write} from '../../ui/hud.js';
 import {createRadar} from '../../ui/radar.js';
 import {Recoil} from '../../weapons/recoil.js';
 import {createScope} from '../../ui/scope.js';
 import {bindArsenal} from '../../weapons/armory-models.js';
 import {createShop} from '../../ui/shop.js';
 import {createMarks} from '../../effects/surface-marks.js';
-import {gait,footsteps,jump,advanceJump} from '../../core/movement.js';
+import {gait,moveAgent,footsteps,jump,advanceJump} from '../../core/movement.js';
 import {createWeaponAudio} from '../../audio/weapon-audio.js';
 import {createSettings} from '../../ui/settings.js';
 import {actionCode,keyLabel} from '../../core/controls.js';
@@ -21,12 +28,11 @@ import * as T from 'three';
 import {GLTFLoader} from '../../../vendor/GLTFLoader.js';
 import {createHandMotion,knifeDamage} from '../../agents/hand-motion.js';
 import {createArena,distance,feet} from '../../maps/arena.js';
-import {agents,keys as skillKeys,startKit,pace,rate} from '../../agents/agents.js';
+import {agents,keys as skillKeys,startKit,rate} from '../../agents/agents.js';
 import {agentRoster} from '../../core/agent-access.js';
 import {readCareer} from '../../core/career-account.js';
 import {agentIcon} from '../../ui/avatars.js';
-import {dress,sleeves} from '../../agents/uniforms.js';
-import {createScout} from '../../agents/scout.js';
+import {sleeves} from '../../agents/uniforms.js';
 import {hasRemoteView,remoteOperator} from '../../agents/remote-operator.js';
 import {createSkills} from '../../agents/skills.js';
 import {casting,remoteView} from '../../agents/casting.js';
@@ -48,8 +54,11 @@ import {equipPractice,measureHit,targetDrill} from './range-rules.js';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'),dialog=$('menu'),button=dialog.querySelector('button');
 const hud=$('hud'),dot=$('dot'),picker=$('agents');
+const weaponDraw=weaponVisibility();
 const world=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.025,125);
 const view=new T.Scene(),viewCamera=new T.PerspectiveCamera(60,1,.02,3);
+world.matrixAutoUpdate=false;
+let sunShadow;
 const loader=new GLTFLoader(),keys=new Set(),ray=new T.Raycaster();
 const scope=createScope(camera,canvas),recoil=new Recoil(),brass=createCasings(view,16);
 const showWeapon=createWeaponPanel($('score'));
@@ -61,6 +70,7 @@ let renderer,hands,inspect,motion,marks,architecture,arena,targets,dummies,enemi
 let skills,visual,caster,smoke,thermal,concussion,library;
 const audio=createWeaponAudio(dialog,camera,kind=>radar?.emit(kind),player,
   source=>skills?.separated(camera.position,source));
+const voices=createAbilityVoices(audio,player);
 const settings=createSettings({audio,menu:dialog,reticle:dot});
 let state='ready',held=false,dragged=false,previous=0,clickToAim=false;
 let yaw=0,pitch=0,step=0,bob=0,toastTime=0,reportTime=0;
@@ -79,7 +89,9 @@ function hints() {
     .map(([code,label])=>'<span><kbd>'+keyLabel(code)+'</kbd> '+label+'</span>').join('');
 }
 function reset(hero,arms) {
+  voices.reset();audio.resetRound();
   caster.cancel();skills.clear();visual.clear();drill.reset();
+  sunShadow.needsUpdate=true;
   brass.clear();radar.clear();marks.clear();recoil.reset();
   yaw=step=bob=toastTime=reportTime=0;pitch=-.065;
   $('toast').textContent='';$('report').hidden=true;
@@ -91,6 +103,8 @@ function reset(hero,arms) {
     [p.x,p.z]=p.home;
     p.flash=p.recent=p.total=p.height=p.rise=0;
     p.group.position.set(p.x,0,p.z);
+    if(p.label) p.label.position.set(p.x,2.13,p.z);
+    p.group.updateMatrixWorld(true);
   }
   for(const slot of [1,2]) player.guns[slot]=freshGun(player.guns[slot].id);
   motion.reset();
@@ -110,15 +124,14 @@ function syncCamera() {
 }
 function updateHUD(dt) {
   const preview=visual.update(skills,player,camera,dt,caster.active,player.remote,false);
-  radar.draw(player,roster,yaw,null,false,[],skills.objects,skills.pings,skills.blasts,undefined,preview);
-  showWeapon(player);
-  $('score').hidden=!!(caster.active||player.remote);
+  radar.draw(player,roster,yaw,null,false,[],skills.objects,skills.pings,skills.blasts,undefined,preview,dt);
+  showWeapon(player,!!(caster.active||player.remote));
   dot.style.opacity=state==='play'&&!scope.active&&!caster.active?.map?'1':'0';
-  $('challenge').hidden=!drill.remaining;
+  $('challenge').toggleAttribute('hidden',!drill.remaining);
   if(drill.remaining) {
     showClock(Math.ceil(drill.remaining),false);
-    $('targets').textContent=drill.hits+' / '+targets.length+' bia';
-    $('hits').textContent='●'.repeat(drill.hits)+'○'.repeat(targets.length-drill.hits);
+    write($('targets'),drill.hits+' / '+targets.length+' bia');
+    write($('hits'),'●'.repeat(drill.hits)+'○'.repeat(targets.length-drill.hits));
   }
 }
 function report(dummy,value,zone,meters) {
@@ -174,16 +187,13 @@ function tick(dt) {
   const result=drill.tick(dt);
   if(result) {notify(result);hints();}
   skills.tick(dt,false);
-  const k=player.kit,x=player.x,z=player.z;
+  if(player.hero==='Suture') voices.advance(dt);
+  const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW');
   advanceJump(player,dt,audio);arena.separate(player);
-  const speed=gait(player,keys,dt)*pace(player);
+  const speed=gait(player,keys,dt);
   if(player.remote?.kind==='drone') skills.drive(player.remote,dt,dx,dz);
-  const length=k.channel||k.dash||k.pulling||player.remote?0:Math.hypot(dx,dz);
-  if(length) {
-    const d=dt*speed/length;
-    arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
-  }
+  moveAgent(player,arena,dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw),speed,dt);
   const ax=axis('ArrowRight','ArrowLeft')*dt*700,ay=axis('ArrowDown','ArrowUp')*dt*700;
   if((ax||ay) && !caster.active?.map && !caster.turn(ax,ay)) aim(ax,ay);
   const travel=Math.hypot(player.x-x,player.z-z);
@@ -202,9 +212,12 @@ function tick(dt) {
   for(const item of Object.values(player.guns)) item.reserve=guns[item.id].reserve;
   for(const p of dummies) {
     p.recent-=dt;p.flash-=dt;
-    p.group.position.set(p.x,feet(p),p.z);
+    const pos=p.group.position,y=feet(p);
+    if(pos.x===p.x&&pos.y===y&&pos.z===p.z)continue;
+    sunShadow.needsUpdate=true;
+    pos.set(p.x,y,p.z);
     if(p.label) p.label.position.set(p.x,feet(p)+2.13,p.z);
-    p.group.updateMatrixWorld();
+    p.group.updateMatrixWorld(true);
   }
 }
 function render(dt) {
@@ -223,7 +236,8 @@ function render(dt) {
       player.hero==='Vitra' && k.lightKey?showVitraHands(hands,k.lightKey==='Q'?'reflect':'anchor',k.lightAge,k.lightRecall):
       handsBusy(player)?showAlloyHands(hands,alloyAge(k)):null;
     const grip=inspect.show();
-    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
+    weaponDraw.hide(hands);
+    try {renderer.render(view,viewCamera);} finally {weaponDraw.restore();grip?.();restore?.();}
   }
   if(effects.stun) concussion(effects.stun);
 }
@@ -233,12 +247,15 @@ function frame(now) {
   const dt=state==='play'?Math.min(.5,Math.max(0,(now-previous)/1000)):0;
   previous=now;
   if(!dt && state!=='ready') return;
-  for(let left=dt;left>1e-8;left-=1/60) tick(Math.min(left,1/60));
+  const steps=frameSteps(dt);
+  for(let i=0;i<steps;i++) tick(dt/steps);
   for(const p of dummies) for(const mesh of p.group.children)
     mesh.material.emissive.setHex(p.flash>0?0x933313:0);
   swayWeapon(hands,step,bob);
   if(caster.active?.gesture.lowering) hands.position.y-=.37*caster.active.gesture.dip;
-  syncCamera();operator.update(dt,caster.active);updateHUD(dt);render(dt);
+  syncCamera();operator.update(dt,caster.active);
+  player.model.scene.matrixWorldAutoUpdate=player.model.scene.visible;
+  updateHUD(dt);render(dt);
 }
 function leave(next) {
   scope.update(false);hud.hidden=true;dot.style.opacity='0';
@@ -275,16 +292,21 @@ const shop=createShop(player,{
 });
 function closeShop() {shop.close();resume();}
 button.onclick=resume;
-let echoAssets;
 async function choose(hero) {
   state='loading';
   $('pickStatus').textContent='Đang tải '+hero+'…';
   try {
     const [arms,driver,body]=await Promise.all([asset(armModel(hero)),
-      ...((hero==='Suture'||hasRemoteView(hero))?[asset('WeaponDriver'),asset(hero)]:[])]);
-    if(hero==='Suture') echoAssets=[driver,body];
+      ...(hasRemoteView(hero)?[asset('WeaponDriver'),asset(hero)]:[])]);
+    const previousArms=armModel(player.hero);
+    await audio.prepare([],Object.values(player.guns).map(g=>g.id),[hero]);
     operator.equip(hero,driver,body);
     reset(hero,arms);
+    if(previousArms!==armModel(hero)&&models.has(previousArms)){
+      const previous=await models.get(previousArms);
+      models.delete(previousArms);
+      releaseRoots([previous.scene,...detachInactiveArms(hands)],[hands]);
+    }
     resume();
   } catch(err) {
     console.error(err);state='picker';
@@ -363,26 +385,14 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(actionCode(e.code));window.onblur=pause;
 document.onvisibilitychange=()=>{if(document.hidden)pause();};
 
-function createEcho(o) {
-  const model=createScout(echoAssets[0]);
-  dress(model.scene,echoAssets[1],'Suture');
-  o.echoScene=model.scene;
-  const copy={motion:model.motion,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
-  bindArsenal(copy,library,model.scene);
-  model.motion.equip(o.slot,true);model.update(1,0);
-  const chest=model.scene.getObjectByName('Chest');
-  let fired=false;
-  return {scene:model.scene,update(dt) {
-    if(o.fired && !fired) {fired=true;model.motion.play(o.slot===1?'AKFire':'Fire');}
-    model.update(dt,0);model.scene.rotation.y=o.yaw;chest.rotation.x=o.pitch*.7;
-    model.scene.userData.deform.pose(dt,model.motion);
-  }};
-}
 function light(scene,shadow=false) {
   scene.add(new T.HemisphereLight(0xfff8e0,0x91afb1,1.87));
   const sun=new T.DirectionalLight(0xfff1d4,2);
   sun.position.set(-18,31,12);scene.add(sun);
   if(shadow) {
+    // Only the drill targets and mannequins move under this fixed light.
+    sunShadow=sun.shadow;
+    sunShadow.autoUpdate=false;
     sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
     Object.assign(sun.shadow.camera,{left:-36,right:36,bottom:-36,top:36,far:90});
     sun.shadow.normalBias=.023;sun.shadow.bias=-.00015;
@@ -402,15 +412,20 @@ try {
   resize();window.addEventListener('resize',resize);
   world.background=new T.Color(0x97cbe4);world.fog=new T.Fog(0xc0deea,27,78);
   light(world,true);light(view);
+  const sounds=audio.prepare([],['ak','usp'],['Scout']);
   const [grip,arsenal,arms,driver,body]=await Promise.all(['Hands','Arsenal',armModel('Scout'),'WeaponDriver','Scout'].map(asset));
   operator.equip('Scout',driver,body);
   await document.fonts.load('800 32px "Be Vietnam"').catch(()=>{});
   const range=createRange(world);
   ({architecture,targets,dummies}=range);
+  await prepareMapRays(architecture);
+  ray.firstHitOnly=true;
   const {layout}=range;
   roster.push(...dummies);
   enemies=dummies.filter(p=>p.team!==player.team);
-  drill=targetDrill(targets);arena=createArena(layout,roster);radar=createRadar(layout);
+  for(const p of dummies)p.group.matrixWorldAutoUpdate=false;
+  drill=targetDrill(targets,()=>{sunShadow.needsUpdate=true;});
+  arena=createArena(layout,roster);radar=createRadar(layout);
   const walls=arena.boxes.map(b=>new T.Box3(new T.Vector3(b.left,b.base,b.near),new T.Vector3(b.right,b.height,b.far)));
   hands=grip.scene;view.add(hands);inspect=rewindInspect(hands);
   marks=createMarks(world,grip.animations,architecture);
@@ -423,15 +438,19 @@ try {
   audio.bind(motion);
   smoke=createSmokePass(renderer);
   thermal=thermalPass(renderer,world,camera,enemies);concussion=concussionPass(renderer);
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smoke,createEcho);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smoke);
   skills=createSkills({roster,arena,layout,architecture,walls,damage:skillDamage,
     alert:(_,text)=>notify(text),fx:visual.effect,
+    onDetect(p,key){if(key==='x-caught') voices.speak(p,key);},
     onCast(p,key,voiceKey) {
+      if(p.hero==='Suture' && key==='X') voices.speak(p,voiceKey);
       if(p.hero==='Vitra' && key==='E') p.kit.lightRecall=voiceKey==='e-recast';
     },
     sound:(name,source,id)=>audio.play(name,0,source,id)});
   caster=casting(player,skills,visual,arena,hands,notify,null,grip.animations,null);
   reset('Scout',arms);world.updateMatrixWorld(true);
+  await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smoke)]);
+  prepareContacts(renderer,world,camera,enemies,smoke,thermal);
   button.disabled=false;button.textContent='Bắt đầu tập';
   requestAnimationFrame(frame);
 } catch(err) {

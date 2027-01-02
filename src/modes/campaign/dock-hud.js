@@ -33,10 +33,10 @@ const html=(el,value)=>{
 
 export function dockTask(s){
   const d=s.dock;
+  if(d.wave===1&&d.done)return {icon:'generator',title:'Đã khôi phục nguồn điện',hint:'Cả hai bình đã đầy',count:d.delivered};
   if(d.done||d.arrived&&s.remaining)return {icon:'clear',title:'Dọn sạch bầy còn lại',hint:'Còn '+s.remaining+' zombie'};
   if(d.wave===0)return {icon:'radio',title:'Gửi tín hiệu SOS',hint:'Dùng bộ đàm trong phòng trực'};
   if(d.wave===1){
-    if(d.generatorPending)return {icon:'generator',title:'Khởi động máy phát',hint:'Nhả rồi giữ phím 4 giây để chặn tiếp viện'};
     const mine=d.cans.find(c=>c.worker===s.me),carry=d.carried;
     const ally=d.cans.find(c=>c.owner&&c.owner!==s.me||c.worker&&c.worker!==s.me);
     const title=carry?'Mang can '+carry.id.at(-1)+' về máy phát':mine?'Nạp bình '+mine.id.at(-1):
@@ -117,7 +117,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel,mergeFuel=true){
   const width=window.innerWidth,height=window.innerHeight;
   for(let i=0;i<pins.children.length;i++){
     const el=pins.children[i],q=goals[i];
-    if(!q||near===q){el.hidden=true;continue;}
+    if(!q||near===q){el.toggleAttribute('hidden',true);continue;}
     const kind=q.icon||glyph[q.id]||q.id||'defend';
     const pos=locateGoal(camera,eye,q,v,width,height);
     const padding=mergeFuel?78:Math.min(141,64+(q.label?.length||0)*3.7);
@@ -126,7 +126,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel,mergeFuel=true){
       else pos.x=Math.min(width-94,panel.right+padding);
     }
     if(first&&Math.abs(pos.x-first.x)<178&&Math.abs(pos.y-first.y)<54){
-      el.hidden=true;
+      el.toggleAttribute('hidden',true);
       // Two locks viewed along the same aisle share a single waypoint.
       if(!mergeFuel||first.kind==='footprint'||['flower','beam','vent','strand','cleaver','footprint'].includes(kind))continue;
       const name=kind==='bolt'?'Cầu dao ×2':first.kind!==kind?'Nhiên liệu ×2':kind==='pin'?'Chốt ×2':kind==='generator'?'Bình ×2':'Can ×2';
@@ -139,7 +139,7 @@ function drawPins(pins,goals,camera,eye,near,v,panel,mergeFuel=true){
   }
 }
 function drawPin(el,{x,y,edge},kind,name,range){
-  el.hidden=false;
+  el.toggleAttribute('hidden',false);
   el.style.left=x+'px';el.style.top=y+'px';
   if(el.dataset.edge!==String(edge))el.dataset.edge=edge;
   if(el.dataset.kind!==kind)el.dataset.kind=kind;
@@ -149,16 +149,23 @@ function drawPin(el,{x,y,edge},kind,name,range){
 export function dockGuidance(key,root=document){
   const panel=root.getElementById('dockTask'),pins=root.getElementById('dockPins');
   const prompt=root.getElementById('dockUse'),v=new Vector3();
+  // Read after layout, never after writing the HUD in the frame loop.
+  let bounds;
+  const observer=new ResizeObserver(()=>{
+    bounds=panel.hidden?null:panel.getBoundingClientRect();
+  });
+  observer.observe(panel);
+  observer.observe(document.documentElement);
   return (s,camera,eye,help,hide)=>{
     const d=s.assignment??s.nest??s.garden??s.station??s.dock;
-    panel.hidden=!d||hide||!!s.intermission;
-    pins.hidden=panel.hidden||!s.me.hp;
-    if(pins.hidden)prompt.hidden=true;
+    panel.toggleAttribute('hidden',!d||hide||!!s.intermission);
+    pins.toggleAttribute('hidden',panel.hidden||!s.me.hp);
+    if(pins.hidden)prompt.toggleAttribute('hidden',true);
     if(panel.hidden)return;
     summary(panel,s,key);
     if(pins.hidden)return;
     const near=d.near();
-    prompt.hidden=!near||!!help;
+    prompt.toggleAttribute('hidden',!near||!!help);
     if(!prompt.hidden){
       const can=d.cans?.find(c=>c.port===near);
       const elapsed=can?can.filled:near.held??(d.action===near?d.progress:0);
@@ -170,6 +177,6 @@ export function dockGuidance(key,root=document){
       prompt.style.setProperty('--held',Math.min(1,elapsed/near.seconds));
     }
     const goals=d.markers().sort((a,b)=>Number(b.icon==='footprint')-Number(a.icon==='footprint')||distance(eye,a)-distance(eye,b));
-    drawPins(pins,goals,camera,eye,near,v,(s.assignment||s.garden||s.nest)&&panel.getBoundingClientRect(),!s.assignment);
+    drawPins(pins,goals,camera,eye,near,v,(s.assignment||s.garden||s.nest)&&bounds,!s.assignment);
   };
 }

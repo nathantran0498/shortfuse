@@ -199,6 +199,11 @@ test('QUARTERS | silks and awnings stay anchored while free hems catch the wind'
   camera.position.set(23.25,1.63,18.26);camera.lookAt(31,5,21);
   assert(animate(2,camera));
   const snapshot=silk.array.slice();
+  camera.position.set(-13,1.63,18.26);camera.lookAt(31,5,21);
+  assert(animate(2.01,camera));
+  assert.deepEqual(silk.array,snapshot);
+  assert(animate(2.08,camera));
+  assert.notDeepEqual(silk.array,snapshot);
   animate(3);animate(2);
   assert.deepEqual(silk.array,snapshot);
   for(const pos of [[-3.65,-.65],[23.25,18.26]])assert(arena.clear(...pos));

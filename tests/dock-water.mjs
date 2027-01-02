@@ -67,3 +67,31 @@ test('DOCK 07 · the bow, rails and fenders stay clear of the quay throughout do
   assert.equal(stop.drive.value,0);
   sail.water.mesh.material.dispose();
 });
+
+test('Dock reflections reuse stationary views and restore scene updates after a failed draw',()=>{
+  const scene=new T.Scene(),boat=new T.Group(),camera=new T.PerspectiveCamera();
+  const water=harbourWater(scene,false);
+  camera.position.set(20,1.63,-20);
+  let draws=0,target=null;
+  const renderer={
+    getRenderTarget:()=>target,setRenderTarget:t=>target=t,clear(){},
+    render(world){assert.equal(world.matrixWorldAutoUpdate,false);draws++;}
+  };
+  function draw(t,speed=0){
+    water.update(t,boat,berth.x,berth.z,0,speed);
+    scene.updateMatrixWorld();camera.updateMatrixWorld();
+    water.mesh.onBeforeRender(renderer,scene,camera);
+    assert.equal(scene.matrixWorldAutoUpdate,true);
+    assert.equal(target,null);
+  }
+  for(let i=0;i<60;i++)draw(i/60);
+  assert.equal(draws,10);
+  camera.rotation.y=.1;draw(.96);assert.equal(draws,11);
+  draw(1,2);assert.equal(draws,12);
+  renderer.render=()=>{throw Error('test draw');};
+  assert.throws(()=>draw(1.2),/test draw/);
+  assert.equal(scene.matrixWorldAutoUpdate,true);
+  assert.equal(target,null);
+  assert(water.mesh.visible);
+  water.mesh.material.dispose();
+});

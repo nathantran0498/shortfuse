@@ -15,7 +15,7 @@ const changes={
   Scout:{C:'Lái drone bằng WASD để đánh dấu zombie ở phía trước. Bấm lại C để thoát.'},
   Coda:{Q:'Đĩa bước chân dụ zombie chạy theo âm thanh. Kích hoạt lại để dừng.',C:'Xung ngắt đòn đặc biệt và áp chế zombie trong vùng trong 4 giây. Vật chắn chặn xung.'},
   Warden:{Q:'Đặt rồi tái kích hoạt để bắn hạ tối đa 3 quả axit của Spitter trong 8 giây.',X:'Sau 6 giây, quét 12,5 m. Khóa đòn tấn công của zombie trong 8 giây và làm lộ chúng trong 2 giây.'},
-  Suture:{X:'Đặt bản sao canh gác. Tiếng súng giả thu hút zombie và làm lộ mục tiêu.'},
+  Suture:{X:'Bắn tia tối đa 25 m, giam một zombie trong 7 giây. Nếu trúng địa hình, kén bắt zombie gần tâm nhất trong bán kính 2,5 m, kể cả sau tường.'},
   Amore:{E:'Đặt máy rồi tái kích hoạt để phun khói. Zombie mất dấu con mồi và đánh chậm hơn.',X:'Cả đội chỉ bị Cận Thị khi ở trong vùng hương. Zombie bị Cận Thị và Hoang Tưởng, có thể tấn công lẫn nhau.'},
   Miro:{E:'Gắn camera lên tường, bấm E để quan sát và đánh dấu zombie trong tầm nhìn.',X:'Đặt thiết bị phát xung làm chậm di chuyển và tốc độ tấn công của zombie.'},
   Vitra:{Q:'Khiên chặn hiệu ứng bất lợi đầu tiên, kể cả một lần trúng axit.'}
@@ -72,6 +72,7 @@ export function squadSkills(s,units,layout,event,hit){
     if(!p.kit[key])return false;
     const gesture=castMotion(kind,p.motion?p:null);
     gesture.commit();
+    skills.equipCue(p,kind);
     p.action={gesture,key,kind,yaw,pitch,at:at===p?p:at&&{x:at.x,z:at.z}};
     return true;
   }
@@ -95,7 +96,6 @@ export function squadSkills(s,units,layout,event,hit){
   function useBot(p,target,dt){
     if(p.action)return;
     const k=p.kit;
-    p.casting=Math.max(0,p.casting-dt);
     if(p.remote){
       const o=p.remote;
       if(o.kind==='drone')skills.drive(o,dt,0,-1);
@@ -117,8 +117,8 @@ export function squadSkills(s,units,layout,event,hit){
     const owned=kind=>skills.owned(p,kind);
     k.wait=.65;
     if(k.tether&&p.hp<40&&skills.pull(p))return;
-    if(target&&k.X>=full(p)&&!k.boost&&(target.type===s.stage.boss||s.mobs.filter(z=>z.hp).length>=3)){
-      if(use('X',p.hero==='Warden'?down: p.hero==='Miro'?-.58:0)){k.wait=1.75;return;}
+    if(target&&(p.hero!=='Suture'||d<=25*metre&&!target.kit.cocoon)&&k.X>=full(p)&&!k.boost&&(target.type===s.stage.boss||s.mobs.filter(z=>z.hp).length>=3)){
+      if(use('X',p.hero==='Warden'?down: p.hero==='Miro'?-.58:p.hero==='Suture'?Math.atan2((target.ground||0)-(p.ground||0)-.55,d):0)){k.wait=1.75;return;}
     }
     if(p.hero==='Warden'&&owned('interceptor')&&s.mobs.some(z=>z.hp&&z.type==='spitter')&&use('Q'))return;
     // Review the camera in safe intervals instead of leaving Miro's E unused.

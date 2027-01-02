@@ -1,3 +1,8 @@
+import {prepareMapRays} from '../../maps/static-raycast.js';
+import {actorVisibility} from './actor-visibility.js';
+import {frameSteps} from '../../core/frame-steps.js';
+import {weaponVisibility} from '../../core/weapon-visibility.js';
+import {prepareContacts,prepareGraphics} from '../../core/prepare-graphics.js';
 import {uid} from '../../cloud/storage.js';
 import {reconnect,saveBoundary,flushRun,monitorRun} from '../../cloud/checkpoints.js';
 import {runRandom} from '../../core/checkpoint.js';
@@ -18,7 +23,7 @@ import {missionFor,shouldWork,chooseAction} from '../../bots/bot-turn.js';
 import {restockBot} from '../../bots/bot-utility.js';
 import {engage,retreat,navigate,disengage} from '../../bots/bot-movement.js';
 import {createStaff,callRound,directTeam,finishCalls,reportCast,reportAttack} from '../../bots/playbook.js';
-import {TeamDeathmatch} from './tdm.js';
+import {TeamDeathmatch,stages as portStages} from './tdm.js';
 import {createPortHud} from '../../ui/port-hud.js';
 
 import {createRadio,radioMenu} from '../../ui/tactical-radio.js';
@@ -29,7 +34,7 @@ import {alloyAge} from '../../agents/bastion/bastion-motion.js';
 import {handsBusy} from '../../agents/hand-actions.js';
 import {updateGloves} from '../../agents/myth/myth-motion.js';
 import {reportLoss} from '../../bots/squad.js';
-import {inspectDevice,navigationMap} from '../../bots/bot-perception.js';
+import {inspectDevice,navigationMap,aimDevice} from '../../bots/bot-perception.js';
 import {createCasings} from '../../weapons/casings.js';
 import {localTravel,swayStrength,swayWeapon} from '../../agents/locomotion.js';
 import {createDashView} from '../../agents/speare/speare-dash.js';
@@ -44,7 +49,7 @@ import {enemyMask,enemyFor} from '../../effects/enemy-outline.js';
 import {createSkills,metre,kindOf} from '../../agents/skills.js';
 import {skillView,holdDevice} from '../../effects/skill-view.js';
 import {casting,remoteView} from '../../agents/casting.js';
-import {agents,heroes,keys as skillKeys,startKit,full,pointFor,pace,rate} from '../../agents/agents.js';
+import {agents,heroes,keys as skillKeys,startKit,full,pointFor,rate} from '../../agents/agents.js';
 import {prepareDefense} from '../../bots/tactics.js';
 import {chooseRoster,teamSize} from '../../ui/draft.js';
 import {enterParty,pvpParty} from '../../ui/party.js';
@@ -52,7 +57,7 @@ import {dress,sleeves} from '../../agents/uniforms.js';
 import {audibility} from '../../audio/acoustics.js';
 import {createRadar} from '../../ui/radar.js';
 import {cameraSees,cameraSeesPoint,createSpotting} from '../../bots/spotting.js';
-import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear,turnError} from '../../bots/bot-ai.js';
+import {trackKey,angleTo,botSees,botShot,moveBot,turnToward,createBrain,hear} from '../../bots/bot-ai.js';
 import {createAnnouncer} from '../../audio/announcer.js';
 import {plantSounds,showAlloyHands,showMythHands,showVitraHands} from './case-motion.js';
 import {savedName} from '../../ui/profile.js';
@@ -62,14 +67,14 @@ import {blindMap,currentRank,maps} from '../../core/player-save.js';
 import {seedLobby} from './ranked.js';
 import {showResults} from '../../ui/results.js';
 import {trackMissions} from '../../core/mission-account.js';
-import {createKillFeed,createWeaponPanel,createScoreStrip,showClock,showVitals} from '../../ui/hud.js';
+import {createKillFeed,createWeaponPanel,createScoreStrip,showClock,showVitals,write} from '../../ui/hud.js';
 import {Recoil} from '../../weapons/recoil.js';
 import {Objective,fusePulse} from './objective.js';
 import {DefuseMatch,gates,roundSeconds,suddenDeathCash,barrierCue} from './rounds.js';
 import {createBarriers} from '../../maps/barriers.js';
 import {createCase,dockLighting,signs} from '../../maps/quay.js';
 import {createBombCamera,spectateTarget} from './bomb-camera.js';
-import {gait,footsteps,jump,advanceJump,posture,walkSpeed} from '../../core/movement.js';
+import {gait,moveAgent,footsteps,jump,advanceJump,posture} from '../../core/movement.js';
 import {createScope,normalFov,scopeFov} from '../../ui/scope.js';
 import {bindArsenal,followArsenal} from '../../weapons/armory-models.js';
 import {createShop} from '../../ui/shop.js';
@@ -96,7 +101,11 @@ const showWeapon=createWeaponPanel($('#score'));
 let radar,observer,following,bombCamera;
 let held=false,drops,marks,architecture,toast='',toastTime=0,round=0,frameId;
 function notify(text) {toast=text;toastTime=1.9;}
+const weaponDraw=weaponVisibility();
 const world=new T.Scene(), view=new T.Scene();
+// The view is fixed. Let inactive spectator and dash rigs opt out.
+view.matrixAutoUpdate=false;
+const visibility=actorVisibility();
 const brass=createCasings(world),closeBrass=createCasings(view,16);
 
 // Render the observed shooter's case in the same pass as their weapon.
@@ -358,7 +367,6 @@ function reset(restoring=null) {
     for(const p of roster) if(p!==player) restockBot(p,snapshots.filter(q=>q.team===p.team),match);
   }
   feed.clear();
-  announcer.start(player.team,match);
   for(const p of roster) {
     if(defuse) refillInventory(p);
     spawn(p);
@@ -368,8 +376,15 @@ function reset(restoring=null) {
     order=callRound(objective.layout,roster,arena,match.staff);
   }
   if(match) prepareBuy(order,roster,arena);
-  if(defuse) voices.openRound(roster,round,mapKey,announcer.duration);
+  // The first round is fitted under the loader. Wait until the canvas is
+  // ready before starting its audio and captions, including on reconnect.
+  if(state!=='ready')announceRound();
   hud();
+}
+
+function announceRound() {
+  announcer.start(player.team,match);
+  if(defuse) voices.openRound(roster,round,mapKey,announcer.duration);
 }
 
 const eyeHeight=p=>1.63+feet(p)-.44*p.duck;
@@ -387,7 +402,7 @@ function syncBotEyes(p) {
 
 const eye=new T.Vector3(), focus=new T.Vector3();
 function syncCamera() {
-  scope.update(state==='play' && !handsBusy(player) && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
+  scope.update(state==='play' && !player.kit?.cocoon && !handsBusy(player) && !player.remote && !caster?.active && player.hp && objective?.worker!==player && currentGun(player)?.id==='m700' && !player.motion.busy,player.bolt && player.motion.time>0);
   eye.set(player.x,eyeHeight(player),player.z);
   camera.position.copy(eye);
   // Defuse positions the camera once before the first round creates the kit.
@@ -404,7 +419,10 @@ function syncCamera() {
   camera.updateMatrixWorld();
 }
 
-let releaseAssets;
+let releaseAssets,portSkins;
+function portSounds(weapons,heroes){
+  return audio.prepare(['countdown','countdownLast'],weapons,heroes);
+}
 function releaseMatch() {
   cancelAnimationFrame(frameId);
   window.removeEventListener('resize',resize);
@@ -424,7 +442,7 @@ function releaseMatch() {
   sparks.clear();closeSparks.clear();
   clearMatchAI(roster,match,order);
   releaseAssets();
-  releaseAssets=null;
+  releaseAssets=portSkins=null;
   // Only the rendered scoreboard and its announcer remain. In particular,
   // no actor should retain a rig or the match's shared skin library.
   for(const p of roster) {
@@ -654,6 +672,9 @@ function damage(p,by,value,bulletZone=null,contact=null,skill=null) {
       state='finishing';
     } else {
       report.clear();
+      const {weapons}=portStages[tdm.phase];
+      portSkins.load(weapons);
+      portSounds(weapons,roster.map(p=>p.hero));
       audio.play('countdown');
     }
   }
@@ -666,6 +687,7 @@ function fire(p,repeat=false) {
 }
 
 const surfaceRay=new T.Raycaster(),eyeRay=new T.Raycaster();
+surfaceRay.firstHitOnly=eyeRay.firstHitOnly=true;
 let firstShotBox=0;
 // Temple's render mesh includes tapered pillars and the raised floor. Its
 // rectangular navigation bounds would otherwise close visible gaps. Keep
@@ -684,12 +706,20 @@ function melee(p,strike) {
   const steep=p===player && Math.abs(pitch)>.95;
   let closest=strike.range, victim;
   for(const q of roster) {
-    if(steep||q.team===p.team||!q.hp||q.shield||Math.abs(feet(q)-feet(p))>1.6) continue;
+    if(steep||q.kit.cocoon||q.team===p.team||!q.hp||q.shield||Math.abs(feet(q)-feet(p))>1.6) continue;
     const d=distance(p,q);
     const facing=(p.x-q.x)*Math.sin(angle)+(p.z-q.z)*Math.cos(angle);
     if(d<=closest && facing>=strike.arc*d && arena.open(p,q)) {
       closest=d;
       victim=q;
+    }
+  }
+  if(!steep) for(const shell of skills.objects) {
+    if(shell.kind!=='cocoon'||!shell.hp||shell.owner.team===p.team || Math.abs(feet(p)-shell.y)>1.6) continue;
+    const d=distance(p,shell),facing=(p.x-shell.x)*Math.sin(angle)+(p.z-shell.z)*Math.cos(angle);
+    if(d<=closest+.6 && facing>=strike.arc*d && arena.open(p,shell)) {
+      skills.hitObject(shell,knifeDamage(strike,p,shell.target,angle+Math.PI),p.team);
+      return;
     }
   }
   if(victim) damage(victim,p,knifeDamage(strike,p,victim,victim===player?yaw:victim.group.rotation.y));
@@ -707,7 +737,7 @@ function melee(p,strike) {
 }
 
 function shoot(heavy=false,repeat=false) {
-  if(state!=='play'||!player.hp||handsBusy(player)||player.kit.dash||caster.active||player.remote||match?.buying||objective?.worker===player) return;
+  if(state!=='play'||!player.hp||player.kit.cocoon||handsBusy(player)||player.kit.dash||caster.active||player.remote||match?.buying||objective?.worker===player) return;
   if(player.motion.slot===3) {
     if(!player.kit.stun && player.motion.attack(heavy)) player.shield=0;
     return;
@@ -731,7 +761,7 @@ function traceShot(shooter,lens,kick,scoped,error,range) {
   const surface=surfaceRay.intersectObject(architecture,true)[0];
   let closest=Math.min(coverDistance(surfaceRay,surface),skills.barrierDistance(ray.origin,ray.direction)), victim, zone, contact;
   for(const p of roster) {
-    if(p===shooter || !p.hp || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
+    if(p===shooter || !p.hp || p.kit.cocoon || (p.team===shooter.team && !shooter.kit.paranoia)) continue;
     const impact=p.hitZones(ray,closest);
     if(!impact) continue;
     closest=impact.d;
@@ -833,19 +863,15 @@ function control(dt) {
   const disabled=player.kit.channel || player.kit.stun>0 || player.kit.pulling || player.kit.dash;
   if(disabled) objective?.interrupt(player);
   const working=!disabled && !player.remote && !caster.active && defuse && !player.height && !match?.buying && usingCase() && operate(player,dt);
-  const speed=(player.hero==='Scout'||player.hero==='Speare'||player.hero==='Coda') && player.kit.channel?0:gait(player,keys,dt,working)*pace(player);
+  const speed=gait(player,keys,dt,working);
   const x=player.x,z=player.z;
   const dx=axis('KeyD','KeyA'), dz=axis('KeyS','KeyW');
   if(player.remote?.kind==='drone' && !disabled) skills.drive(player.remote,dt,dx,dz);
-  const length=working||player.kit.channel||player.kit.dash||player.kit.pulling||player.remote?0:Math.hypot(dx,dz);
-  if(length) {
-    const d=dt*speed/length;
-    arena.move(player,(dx*Math.cos(yaw)+dz*Math.sin(yaw))*d,(dz*Math.cos(yaw)-dx*Math.sin(yaw))*d);
-  }
+  if(!working) moveAgent(player,arena,dx*Math.cos(yaw)+dz*Math.sin(yaw),dz*Math.cos(yaw)-dx*Math.sin(yaw),speed,dt);
   aim(axis('ArrowRight','ArrowLeft')*700*dt,axis('ArrowDown','ArrowUp')*700*dt);
   const travel=Math.hypot(player.x-x,player.z-z);
   bob=swayStrength(bob,player.height?0:travel/dt,player.duck,dt);
-  footsteps(player,travel,!player.height && speed>3,audio);
+  footsteps(player,travel,!player.height && travel>3*dt,audio);
   recoil.advance(dt,player.height?6.6:travel/dt);
   player.model.update(dt,player.height?0:travel/dt,player.duck,!!caster.active || handsBusy(player),localTravel(player.x-x,player.z-z,yaw));
   const strike=caster.active?null:advanceWeapon(player,dt);
@@ -884,20 +910,13 @@ function fight(p,target,plan,dt,map,spray) {
   traceShot(p,p.eyes,p.recoil,p.scoped,error,shot.range);
 }
 
-const deviceAim=new T.Vector3();
-function attackDevice(p,dt,mode,map) {
+function attackDevice(p,dt,mode,map,rescue) {
   if(!p.guns[p.motion.slot]?.ammo || p.motion.reloading) return false;
-  const o=inspectDevice(p,skills,map,elapsed,dt,mode);
+  const o=rescue||inspectDevice(p,skills,map,elapsed,dt,mode);
   if(!o) return false;
-  const aim=o.box.getCenter(deviceAim);
   moveBot(p,arena,0,0,dt);
-  steer(p,aim,dt,true);
-  const goal=Math.atan2(aim.y-eyeHeight(p),distance(p,aim));
-  p.pitch=T.MathUtils.damp(p.pitch,goal,14,dt);
-  const tolerance=Math.min(.05,.1/Math.max(.1,distance(p,aim)));
-  if(Math.abs(p.pitch-goal)<tolerance && Math.abs(turnError(angleTo(p,aim),p.group.rotation.y))<tolerance &&
-     fire(p,currentGun(p)?.mode==='auto')) {
-    syncBotEyes(p);traceShot(p,p.eyes,p.recoil,false);
+  if(aimDevice(p,o,dt) && fire(p,currentGun(p)?.mode==='auto')) {
+    syncBotEyes(p);traceShot(p,p.eyes,p.recoil,p.scoped);
   }
   return true;
 }
@@ -928,6 +947,7 @@ function botSkills(skills) {
     gesture.commit();
     // Lock the aim point at wind-up. Only a self-tether needs a live actor.
     if(target && target!==p) target={x:target.x,z:target.z};
+    skills.equipCue(p,kind);
     p.action={kind,key,gesture,yaw,pitch,target,slot:p.motion.slot};
     return true;
   }};
@@ -946,7 +966,7 @@ function advanceCast(p,dt) {
     return false;
   }
   if(kind!=='smoke' && kind!=='coldSmoke' && kind!=='barrage') {
-    if(kind==='surge'||kind==='aftershock') {
+    if(kind==='cocoon'||kind==='surge'||kind==='aftershock') {
       p.group.rotation.y=yaw;
       p.pitch=pitch;
       p.brain.turn=0;
@@ -1006,11 +1026,11 @@ function bot(p,dt) {
     advanceWeapon(p,dt);
     return;
   }
-  const {target,plan,mode,rushing,clue,push,spray}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
+  const {target,plan,mode,rushing,clue,push,spray,rescue}=chooseAction(p,order,objective,mission,map,roster,spotting,elapsed,remaining(),dt);
   if(p.action || p.kit.dash || p.kit.pulling) {syncBotEyes(p);return;}
   if(p.remote) {syncBotEyes(p);advanceWeapon(p,dt);return;}
   const oldX=p.x,oldZ=p.z;
-  p.aimingDevice=!target && !plan && !rushing && !handsBusy(p) && attackDevice(p,dt,mode,map);
+  p.aimingDevice=!target && !plan && !rushing && !clue?.sound && !handsBusy(p) && attackDevice(p,dt,mode,map,rescue);
   if(target || spray) fight(p,target,plan,dt,map,spray);
   else if(plan) {
     steer(p,plan.watch,dt,true);
@@ -1022,7 +1042,7 @@ function bot(p,dt) {
   const speed=travel/dt;
   p.bob=swayStrength(p.bob,p.height?0:speed,p.duck,dt);
   syncBotEyes(p);
-  footsteps(p,travel,speed>walkSpeed+.001,audio,p);
+  footsteps(p,travel,!p.height && speed>3,audio,p);
   const strike=advanceWeapon(p,dt,speed,localTravel(p.x-oldX,p.z-oldZ,p.group.rotation.y));
   if(strike && !p.kit.stun) melee(p,strike);
 }
@@ -1077,6 +1097,8 @@ function advancePhase(dt) {
 function advancePort(dt) {
   const before=Math.ceil(tdm.seconds);
   if(tdm.advance(dt)) {
+    for(const p of roster)p.motion.clearFirearms();
+    portSkins.trim();
     reset();
     audio.play('lock',0);
   } else if(Math.ceil(tdm.seconds)<before) audio.play(tdm.seconds<=1?'countdownLast':'countdown');
@@ -1142,7 +1164,17 @@ function tick(dt) {
     p.cooldown=Math.max(0,p.cooldown)-dt*rate(p);
     p.motion.boltRate=p.model.motion.boltRate=rate(p);
     p.shield=Math.max(0,p.shield-dt);
-    if(p===player) {
+    if(p.kit.cocoon) {
+      objective?.interrupt(p);
+      p.scoped=false;
+      if(p===player) {
+        held=drag=false;
+        caster.cancel();scope.update(false);syncCamera();
+      } else {
+        p.endCast?.();syncBotEyes(p);
+      }
+      p.model.update(dt,0,p.duck);
+    } else if(p===player) {
       if(portHud?.picking && !arena.inBase(p)) portHud.close();
       if(!portHud?.picking) control(dt);
     }
@@ -1222,7 +1254,7 @@ function visibleCast(o) {
   return Math.max(Math.abs(castScreen.x),Math.abs(castScreen.y),Math.abs(castScreen.z))<=1 &&
     !skills.covered(camera.position,castPoint) && !skills.blocked(camera.position,castPoint,pov,o);
 }
-function hud(preview) {
+function hud(preview,dt) {
   board.update(match?.score || score,match?.round??tdm?.phase??1);
   $('#hud').classList.toggle('redLeft',player.team===1);
   if(!solo) showScoreStrip(objective,skills.objects);
@@ -1234,46 +1266,45 @@ function hud(preview) {
     barriers.update(elapsed);
   } else showClock(time,!!objective?.site && !intermission && state!=='finishing');
   const pov=following||player;
-  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast,preview);
+  radar.draw(pov,roster,following?following.group.rotation.y:yaw,objective,match?.buying,spotting.contacts(player.team),zonesActive()?skills.objects:[],skills.pings,skills.blasts,visibleCast,preview,dt);
   const points=t=>match?match.score[t]:defuse?alive(t).length:tdm.kills[t];
-  $('#blue').textContent=points(player.team);
-  $('#orange').textContent=points(1-player.team);
-  caseView?.update(solo);
+  write($('#blue'),points(player.team));
+  write($('#orange'),points(1-player.team));
+  const roundLabel=intermission?'VÁN TIẾP THEO':match?.buying?'MUA ĐỒ · VÁN '+round:
+    match&&(!objective.site||state==='finishing')?'VÁN '+round+(match.overtime?' · OVERTIME':' · ĐẾN '+match.winTarget):null;
+  const mission=match&&clickToAim?'Nhấp vào sân để ngắm':match?.buying?
+    (player.team && !objective.carrier?'Chạy qua bom để nhặt':'Mua đồ trước khi rào mở'):null;
+  caseView?.update(solo,roundLabel,mission);
   if(defuse) {
-    $('#task').hidden=!!bombCamera;
-    $('#hud footer').hidden=!!bombCamera;
+    $('#task').toggleAttribute('hidden',!!bombCamera);
+    $('#hud footer').toggleAttribute('hidden',!!bombCamera);
   }
   if(match) {
-    $('#hud').dataset.phase=match.phase;
-    $('#buyKey').hidden=!match.buying;
-    if(!objective.site || state==='finishing') $('#clockLabel').textContent='VÁN '+round+(match.overtime?' · OVERTIME':' · ĐẾN '+match.winTarget);
+    if($('#hud').dataset.phase!==match.phase) $('#hud').dataset.phase=match.phase;
+    $('#buyKey').toggleAttribute('hidden',!match.buying);
     if(match.buying) {
       barriers.update(match.seconds);
-      $('#clockLabel').textContent='MUA ĐỒ · VÁN '+round;
-      $('#mission').textContent=player.team && !objective.carrier?'Chạy qua bom để nhặt':'Mua đồ trước khi rào mở';
       if(state==='shop') shop.setTime(time);
     }
-    if(clickToAim) $('#mission').textContent='Nhấp vào sân để ngắm';
-    if(intermission) $('#clockLabel').textContent='VÁN TIẾP THEO';
-    $('#result').hidden=!intermission && state!=='finishing';
+    $('#result').toggleAttribute('hidden',!intermission && state!=='finishing');
     if(intermission || state==='finishing') {
       const won=objective.winner===player.team;
       $('#result').dataset.won=won;
-      $('#outcome').textContent=won?'Thắng ván '+round:'Thua ván '+round;
+      write($('#outcome'),won?'Thắng ván '+round:'Thua ván '+round);
       const bonus=match.nextBonus[player.team];
       let payout=match.reward?'+'+money(match.reward)+(bonus?' · +'+money(bonus)+' ván sau':''):'';
       if(intermission && (match.overtime || match.suddenDeath))
         payout=(match.overtime?'Overtime':'Ván quyết định')+' · '+money(suddenDeathCash)+' · 5 điểm ulti';
       else if(intermission && !match.ranked && match.round+1===match.switchRound)
         payout='Đổi phe · '+money(pistolCash)+' · 3 điểm ulti';
-      $('#why').textContent=objective.reason+(payout?' · '+payout:'');
-      $('#nextRound').textContent=intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận';
+      write($('#why'),objective.reason+(payout?' · '+payout:''));
+      write($('#nextRound'),intermission?'Ván tiếp theo sau '+time+' giây':'Kết thúc trận');
     }
   }
   showVitals(pov);
   if(defuse && $('#cash').dataset.value!==String(pov.cash)) {
     $('#cash').dataset.value=pov.cash;
-    $('#cash').textContent=money(pov.cash);
+    write($('#cash'),money(pov.cash));
   }
   const item=player.hp && objective?.worker!==player && drops.hovered(player,camera);
   const retrieve=player.hp && match?.buying && skills.recallable(player,camera,item);
@@ -1281,38 +1312,33 @@ function hud(preview) {
   $('#pickup').classList.toggle('tetherWindow',!!tether);
   if(tether) $('#pickup').style.setProperty('--remaining',Math.max(0,1-tether.age/effectDuration.tether));
   const use='['+keyLabel('KeyF')+'] ';
-  $('#pickup').textContent=tether?use+'Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?use+'Thu hồi '+agents[player.hero][retrieve.key].name:item?use+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'';
-  $('#toast').textContent=toastTime>0?toast:'';
-  showWeapon(pov);
-  if(caster.active || pov.remote) $('#score').hidden=true;
+  write($('#pickup'),tether?use+'Kéo '+(tether.target===player?'về neo':tether.target.name+' về neo')+' · '+Math.ceil(tether.target.kit.tether)+'s':retrieve?use+'Thu hồi '+agents[player.hero][retrieve.key].name:item?use+guns[item.id].name+'  ·  '+item.ammo+' / '+item.reserve:'');
+  write($('#toast'),toastTime>0?toast:'');
+  showWeapon(pov,!!(caster.active || pov.remote));
   $('#cross').classList.toggle('hit',hit>0);
-  $('#cross').hidden=!!caster.active?.map||!pov.hp||scope.active||state==='finishing';
+  $('#cross').toggleAttribute('hidden',!!caster.active?.map||!!pov.kit.cocoon||!pov.hp||scope.active||state==='finishing');
   $('#damage').style.opacity=bombCamera?0:pov.hp?hurt*.55:.28;
   const notice=$('#notice');
   notice.classList.toggle('spectating',!!following || !!bombCamera);
-  if(bombCamera) notice.textContent=objective.winner===null?'Đang xem bom · Rê chuột để xoay':'';
-  else if(following) notice.textContent='Đang xem · '+following.name+
-    (alive(player.team).length>1?'　LMB › Tiếp　RMB ‹ Trước':'');
-  else if(player.hp || tdm?.seconds || state==='finishing') notice.textContent='';
-  else notice.textContent=defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây';
+  if(bombCamera) write(notice,objective.winner===null?'Đang xem bom · Rê chuột để xoay':'');
+  else if(following) write(notice,'Đang xem · '+following.name+
+    (alive(player.team).length>1?'　LMB › Tiếp　RMB ‹ Trước':''));
+  else if(player.hp || tdm?.seconds || state==='finishing') write(notice,'');
+  else write(notice,defuse?'Bạn đã bị hạ. Chờ ván sau nhé.':'Hồi sinh sau '+Math.ceil(player.dead)+' giây');
 }
 
 const animating=()=>state==='play'||state==='finishing'||(state==='shop' && match?.buying);
 function frame(now) {
   const raw=Math.max(0,(now-previous)/1000);
   const frameTime=Math.min(raw,.5);
-  let delta=frameTime;
   previous=now;
   if(animating()) {
     const before=match?.buying?match.seconds:0;
     // Don't stretch the shop or break when rendering falls below 2 fps.
     if(raw>frameTime && tdm?.seconds) advancePort(raw-frameTime);
     if(raw>frameTime && (match?.buying || match?.phase==='break')) advancePhase(raw-frameTime);
-    while(delta>1e-8 && animating()) {
-      const dt=Math.min(.033,delta);
-      tick(dt);
-      delta-=dt;
-    }
+    const steps=frameSteps(frameTime,30);
+    for(let i=0;i<steps && animating();i++) tick(frameTime/steps);
     if(state==='end') return;
     if(match?.buying) {
       const cue=barrierCue(before,match.seconds);
@@ -1326,21 +1352,21 @@ function frame(now) {
     closeSparks.update(Math.min(frameTime,.09));
     const pov=following||player;
     const preview=visual.update(skills,pov,camera,frameTime,caster.active,pov.remote,match?.buying,zonesActive());
-    hud(preview);
+    hud(preview,frameTime);
   }
   for(const p of roster) {
+    // Apply the skill dip before the body locks its weapon to the hand.
+    accent(p,p.chest,1);
     const body=p.model.scene.userData.deform;
     body?.pose?.(animating()?frameTime:0,p.motion,p.duck,p.height,p===player?caster?.active:p.action,
       objective?.worker===p && !objective.site?objective.progress:0,p.kit?.calm,p.kit?.dash,p.kit,p.remote);
   }
   renderer.clear();
-  for(const p of roster) {accent(p,p.chest,1);p.model.reaction.apply();}
-  // Only hide the body whose eyes we are using. Smoke clips individual
-  // pixels at their depth, including weapons and extended arms.
-  const hidden=following && !following.remote && following.group.visible;
-  if(hidden) following.group.visible=false;
+  for(const p of roster) p.model.reaction.apply();
   const eye=following||player;
   caseView?.connect(view,camera,viewCamera,eye,observer);
+  visibility.prepare(camera,roster,following);
+  for(const p of roster)if(p.group?.visible)weaponDraw.hide(p.model.scene);
   // Paranoia changes friend/foe recognition for the observer only.
   if(outlines && !match?.buying && !visual?.insideStatic) {
     for(const p of roster) if(enemyFor(eye,p) && p.group?.visible!==false) outlines.add(p.model.scene);
@@ -1362,20 +1388,25 @@ function frame(now) {
       renderer.render(world,camera);
       world.fog=fog;world.background=background;
     } else renderer.render(world,camera);
+    outlines?.restore();
+    world.fog=fogBefore;
+    thermal(eye,match?.buying,limit,sceneDepth,skills.separated,caseView?.groundCase);
   } finally {
     outlines?.restore();
     world.fog=fogBefore;
+    weaponDraw.restore();
+    visibility.restore();
+    for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   }
-  thermal(eye,match?.buying,limit,sceneDepth,skills.separated,caseView?.groundCase);
-  if(hidden) following.group.visible=true;
-  for(const p of roster) {p.model.reaction.restore();accent(p,p.chest,-1);}
   audio.hearing(eye.hp && effects?.deaf,eye.hp && effects?.jammed && state==='play',limit>0,state==='play' && eye.hp?effects?.cyclone:0);
   showComms(audio.calls);
-  if(!eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
+  if(!eye.kit?.cocoon && !eye.remote && (following || (player.hp && !player.model.scene.visible)) && !scope.active && state!=='ready') {
     updateGloves(following?observer.hands:hands,eye.kit,animating()?frameTime:0);
     const sliding=!!eye.kit?.dash && !!dashView;
     hands.visible=!following && !sliding;
-    if(observer) observer.hands.visible=!!following && !sliding;
+    hands.matrixWorldAutoUpdate=hands.visible;
+    if(observer) observer.hands.matrixWorldAutoUpdate=observer.hands.visible=!!following && !sliding;
+    if(dashView) dashView.rig.matrixWorldAutoUpdate=sliding;
     if(sliding) dashView.pose(eye.kit.dash,following?eye.group.rotation.y:yaw);
     renderer.clearDepth();
     const rig=following?observer.hands:hands;
@@ -1387,7 +1418,8 @@ function frame(now) {
       handsBusy(eye)?showAlloyHands(rig,alloyAge(eye.kit)):
       eye.lightGesture?showVitraHands(rig,eye.lightGesture.kind,eye.kit.lightAge,eye.lightGesture.recall):null;
     const grip=following?null:inspect.show();
-    try {renderer.render(view,viewCamera);} finally {grip?.();restore?.();}
+    weaponDraw.hide(rig);
+    try {renderer.render(view,viewCamera);} finally {weaponDraw.restore();grip?.();restore?.();}
     accent(eye,rig,-1);
     if(sliding) dashView.rig.visible=false;
   }
@@ -1425,11 +1457,7 @@ function resume() {
   if(state==='end') {location.reload();return;}
   audio.start();
   if(state==='ready') {
-    if(reconnect){
-      restoreMatch(reconnect,match??tdm,roster);
-      tasks.completed.push(...reconnect.completed);
-    }else checkpoint();
-    reset(reconnect);
+    announceRound();
     monitorRun(player.runId,()=>state==='play'||state==='shop');
     voices.preload(roster);
   }
@@ -1478,7 +1506,7 @@ canvas.onmousedown=e=>{
     }
     return;
   }
-  if(player.remote) return;
+  if(player.remote || player.kit.cocoon) return;
   if(caster.active && (e.button===0||e.button===2)) {caster.click(e,yaw,pitch);return;}
   if(e.button===0||e.button===2){drag=true;held=e.button===0;shoot(e.button===2);}
 };
@@ -1517,7 +1545,7 @@ window.onkeydown=e=>{
   keys.add(code);
   if(e.repeat) return;
   if(code==='Escape') {pause();return;}
-  if(!player.hp || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;
+  if(!player.hp || player.kit.cocoon || player.kit.channel || player.kit.dash || (player.kit.stun && !player.remote && !['Space','Digit1','Digit2'].includes(code))) return;
   if(handsBusy(player) && code!=='Space') return;
   const key=code.startsWith('Key')?code.slice(3):null;
   if(skillKeys.includes(key)) {
@@ -1670,10 +1698,13 @@ try {
   const selected=new Set(selection.picks.flat());
   const models=[map,'WeaponDriver','Hands','Arsenal',...heroes.filter(hero=>selected.has(hero))];
   if(defuse) models.push('Case');
-  const views=(defuse?selection.picks[0]:selection.picks[0].slice(0,1)).filter(armModel);
+  const views=(defuse&&!solo?selection.picks[0]:selection.picks[0].slice(0,1)).filter(armModel);
   for(const hero of views) models.push(armModel(hero));
   let complete=0;
   selection.progress(8,'Đang tải bản đồ và trang bị');
+  const weapons=tdm?portStages[(reconnect?.round??1)-1].weapons:undefined;
+  const sounds=tdm?portSounds(weapons,[...selected]):audio.prepare(
+    ['defuseStart','defuseHalf','defused','beep','deploy','boom','countdownLast'],['usp'],[...selected]);
   const assets=await Promise.all(models.map(async name=>{
     const model=await asset(name);
     complete++;
@@ -1686,6 +1717,7 @@ try {
   stage='scene';
   selection.progress(80,'Đang dựng bản đồ');
   architecture=port.scene;
+  await prepareMapRays(architecture);
   setupLights(architecture);
   marks=createMarks(world,grip.animations,architecture);
   const layout=port.scene.getObjectByName(map).userData;
@@ -1748,7 +1780,8 @@ try {
     p.motion.backupSlot=()=>p.guns[2]?2:3;
   }
   if(competitive) match.profile=seedLobby(currentRank(),roster,player,runRandom(player.runId,'rank'));
-  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player),runRandom(player.runId,'skins'));
+  const library=await prepareMatchSkins(loader,arsenal.scene,player,roster.filter(p=>p!==player),runRandom(player.runId,'skins'),{weapons});
+  if(tdm)portSkins=library;
   releaseAssets=()=>{
     const roots=new Set([world,view,...assets.map(asset=>asset.scene)]);
     for(const parts of library.variants.values()) {
@@ -1785,28 +1818,8 @@ try {
   outlines=enemyMask(!!smokePass);
   thermal=thermalPass(renderer,world,camera,roster);
   concussion=concussionPass(renderer);
-  function createEcho(o) {
-    const model=createScout(scout);
-    dress(model.scene,assets[models.indexOf('Suture')],'Suture');
-    o.echoScene=model.scene;
-    const copy={motion:model.motion,skinLoadout:o.owner.skinLoadout,guns:{[o.slot]:{id:o.weapon,skin:o.weaponSkin}}};
-    bindArsenal(copy,library,model.scene);
-    model.motion.equip(o.slot,true);
-    model.update(1,0);
-    const chest=model.scene.getObjectByName('Chest');
-    let fired=false;
-    return {scene:model.scene,update(dt) {
-      if(o.fired && !fired) {
-        fired=true;
-        model.motion.play(o.slot===1?'AKFire':'Fire');
-      }
-      model.update(dt,0);
-      model.scene.rotation.y=o.yaw;
-      chest.rotation.x=o.pitch*.7;
-      model.scene.userData.deform.pose(dt,model.motion);
-    }};
-  }
-  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,createEcho);
+  visual=skillView(world,player,roster,layout,hands,viewCamera,arena,!!smokePass,
+    p=>p===following?observer?.hands:null);
   skills=createSkills({roster,arena,layout,architecture,objective,walls:wallBoxes,
     damage:(target,source,value,key)=>damage(target,source,value,null,null,key),
     alert:(team,text,o)=>{
@@ -1816,6 +1829,13 @@ try {
     onDisabled(p) {if(p===player) notify('Thiết bị bị ngắt mạch');},
     onPing(ping) {
       for(const p of alive(ping.team)) p.brain?.tracks.set(ping,{x:ping.x,z:ping.z,vx:0,vz:0,time:elapsed,quality:1,kind:'sonar'});
+    },
+    onAbility(event,o) {
+      if(event!=='control' || o.kind!=='cocoon') return;
+      spotting.capture(o,roster,elapsed);
+      const call=order?.calls?.[o.owner.team];
+      if(call) call.next=elapsed;
+      if(o.owner.team===player.team) notify('Suture đã bắt 1 địch · '+Math.round(distance(player,o)/metre)+' m');
     },
     onDetect:voices.speak,onFollowUp:voices.speak,
     onCast(p,key,voiceKey) {
@@ -1843,6 +1863,17 @@ try {
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&portDirty)checkpoint();});
   selection.progress(97,'Đang hoàn tất');
+  await Promise.all([sounds,prepareGraphics(renderer,world,camera,view,viewCamera,smokePass)]);
+  selection.progress(98,'Đang chuẩn bị hiển thị đặc vụ');
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(reconnect){
+    restoreMatch(reconnect,match??tdm,roster);
+    tasks.completed.push(...reconnect.completed);
+  }else checkpoint();
+  reset(reconnect);
+  const fieldAgents=roster.filter(p=>p!==player);
+  for(const p of fieldAgents)p.model.scene.userData.deform?.pose(0,p.motion,p.duck,p.height,null,0,0,null,p.kit);
+  prepareContacts(renderer,world,camera,fieldAgents,smokePass,thermal,outlines);
   await selection.finish();
   selection.close();
   selection=null;

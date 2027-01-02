@@ -96,7 +96,7 @@ export function rewindInspect(rig) {
       turn.setFromEuler(angles.set(.07+.13*roll,(solar?1.02:1.3)+(solar?.46:.22)*focus,-.07+(solar?.17:.29)*roll,'YXZ')).multiply(inverse);
       turn.slerp(identity,1-lift);
       mount.quaternion.premultiply(turn);
-      mount.position.set(-.04+.06*focus,-.008+.042*focus,-.553+.211*focus)
+      mount.position.set(-.04+.06*focus,-.008+.005*focus,-.553+.211*focus)
         .lerp(target,1-lift).sub(point.applyQuaternion(turn));
       mount.userData.inspectTime=t;
       return restore;

@@ -127,8 +127,8 @@ test('A cut stops at a corner and does not bleed onto hidden faces or the next w
 
 console.log('Weapon audio cues, blade direction and clipping across panels passed');
 
-test('Spatial reveal pulse, echo and warp are distinct generated sounds',()=>{
-  const samples=['revealed','warp','echo'].map(name=>synthesize(name));
+test('Spatial reveal pulse, cocoon and warp are distinct generated sounds',()=>{
+  const samples=['revealed','warp','cocoonFire'].map(name=>synthesize(name));
   for(const s of samples) {
     assert(s.some(v=>Math.abs(v)>.1));
     assert(s.every(v=>Math.abs(v)<=1));
@@ -154,11 +154,13 @@ test('Selection, lock and countdown use distinct cues and all results have audio
 test('Nearsight cuts off overlapping radio static without muting other cues',async t=>{
   const {createWeaponAudio}=await import('../src/audio/weapon-audio.js');
   const played=[],stopped=[];
+  let contexts=0;
   const input={valueAsNumber:65},label={querySelector:()=>input};
   const oldDoc=globalThis.document,oldAudio=globalThis.AudioContext;
   t.after(()=>{globalThis.document=oldDoc;globalThis.AudioContext=oldAudio;});
   globalThis.document={createElement:()=>label};
   globalThis.AudioContext=class {
+    constructor(){contexts++;}
     currentTime=0;
     state='running';
     createGain(){return {connect:x=>x,gain:{setTargetAtTime(){}}};}
@@ -170,7 +172,11 @@ test('Nearsight cuts off overlapping radio static without muting other cues',asy
     }
   };
   const audio=createWeaponAudio({querySelector:()=>({before(){}})});
+  await audio.prepare(['stormWarning']);
+  assert.equal(contexts,0);
+  assert.equal(played.length,0);
   audio.start();
+  assert.equal(contexts,1);
   audio.hearing(false,true);
   assert.equal(played.length,1);
   audio.hearing(false,true,true);
@@ -216,6 +222,9 @@ test('Cyclone isolates positioned sound, cuts lingering shots and releases its w
   const isolated=p=>stormDistance([wall],eye,{x:p.x-eye.x,z:p.z-eye.z})<=1;
   const audio=createWeaponAudio(menu,{position:eye,matrixWorld:new T.Matrix4()},undefined,eye,isolated);
   audio.start();await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(files,[]);
+  audio.weather(true);audio.weather(true);
+  await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(files,weatherClips.map(weatherURL));
   audio.play('rifle',1,far);
   wall.age=storm.form;
@@ -392,4 +401,21 @@ test('Side switch clears static, shot ducking and old announcements while preser
   assert.equal(limiter.curve[2304],.5);
   assert.ok(limiter.curve.every(v=>Math.abs(v)<.97));
   audio.endMatch();
+});
+
+test('Cocoon decodes the studio effects and ignores late completion after a scene change',async t=>{
+  const {prepareCocoon,cocoonClips}=await import('../src/audio/cocoon-audio.js');
+  const previous=globalThis.fetch;
+  t.after(()=>globalThis.fetch=previous);
+  const buffers=new Map(),request=new AbortController();
+  globalThis.fetch=async path=>({arrayBuffer:async()=>readFileSync(new URL('../'+path,import.meta.url))});
+  const context={decodeAudioData:async data=>data.byteLength};
+  await prepareCocoon(context,buffers,request.signal);
+  assert.equal(buffers.size,5);
+  for(const name of cocoonClips) assert(buffers.get(name)>8000);
+  buffers.clear();
+  const pending=prepareCocoon(context,buffers,request.signal);
+  request.abort();
+  await pending;
+  assert.equal(buffers.size,0);
 });

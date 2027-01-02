@@ -90,10 +90,16 @@ test('Brute slam can be dodged and acid is delayed and expires',()=>{
   }
 });
 test('Play all waves, keep upgrades, count one bounty per kill, empty wave entities',()=>{
-  let total=0;
-  const seen=new Set(),s=sim('Myth',(kind,z)=>{if(kind==='spawn'){seen.add(z.type);total++;}});
+  let total=0,bounty=0;
+  const seen=new Set(),s=sim('Myth',(kind,z)=>{
+    if(kind==='spawn')seen.add(z.type);
+    // Refuelling can end the wave with survivors. Only lethal hits pay.
+    if(kind==='hit'&&!z.hp){total++;bounty+=types[z.type].bounty;}
+  });
   s.buy('damage');
   for(let i=0;i<4;i++){
+    const wallet=s.cash;
+    bounty=0;
     assert.equal(s.wave,i);assert(s.start());assert.equal(s.damage,1);
     for(let frame=0;frame<60*120&&s.phase==='wave';frame++){
       operateDock(s);
@@ -109,8 +115,9 @@ test('Play all waves, keep upgrades, count one bounty per kill, empty wave entit
     }
     assert.equal(s.phase,i<3?'shop':'won');
     assert.equal(s.remaining,0);assert.equal(s.mobs.length,0);assert.equal(s.pools.length,0);
+    assert.equal(s.cash,wallet+bounty+(i<3?s.stage.waveBonus:0));
     if(i===0){assert.equal(s.cash,430);assert(!s.buy('m700'));}
-    if(i===1){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
+    if(i===2){assert(s.buy('m700'));assert.equal(s.me.guns[1].id,'m700');}
   }
   assert.equal(seen.size,4);assert.equal(s.kills,total);assert.equal(s.cleared,4);
   assert(s.bots.every(b=>b.kills>0));
@@ -340,4 +347,23 @@ test('Five regular kills or one boss grant a personal point. A boss does not spe
   step(s,1.7);s.hit(s.mobs[0],s.me,100000);assert.equal(s.me.kit.X,7);
   assert.equal(s.me.kills,6);assert.equal(helper.kit.X,6);
   assert.equal(sim('Warden').me.regularKills,0);
+});
+
+test('Suture X interrupts an OUTBREAK attack and speaks once for the captured zombie',()=>{
+  const calls=[];
+  const s=sim('Suture',(type,p,event)=>{if(type==='skillVoice'&&p.hero==='Suture')calls.push(event);});
+  s.start();
+  for(const bot of s.bots)bot.kit.wait=bot.fireIn=999;
+  step(s,1.61);
+  const z=s.mobs[0],p=s.me;
+  Object.assign(z,{x:p.x,z:p.z-1.1,recover:0});
+  s.tick(1/60);assert(z.action);
+  p.kit.X=8;
+  assert(s.skills.cast(p,'X',0,0));
+  step(s,.2);
+  assert(z.kit.cocoon>6 && !z.action);
+  const at=[z.x,z.z,p.hp];
+  step(s,.8);
+  assert.deepEqual([z.x,z.z,p.hp],at);
+  assert.deepEqual(calls,['X','x-caught']);
 });
