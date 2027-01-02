@@ -2,6 +2,12 @@
 
 Bản web có [Trường tập bắn](./range.html), TDM, Đặt Bom, Xếp hạng và [Chiến dịch](./scenario.html). Chọn chế độ trong sảnh. Riêng Xếp hạng sẽ tự bốc bản đồ. TDM 3v3 có 5 bot và Đặt Bom 5v5 có 9 bot chạy trên máy của bạn.
 
+## Chiến dịch · ECHO
+
+Chuyển giữa **OUTBREAK** và **ECHO** bằng nút, phím mũi tên hoặc vuốt. Chọn Thường, Khó hoặc Ác Mộng rồi vào sảnh bốn người. Đội hình đi qua BREACH, TRANSIT, MIRAGE và NEXUS. Mỗi màn có bốn đợt. Phiên ECHO lưu mốc tối đa ba giờ, tính xu và XP riêng, không mở hòm The Hive.
+
+Dùng `npm run build` và phục vụ thư mục `dist` để chạy bản tích hợp. Các tệp `assets/models/echo/*.bin` là GLB nén gzip cho 14 kẻ địch và thiết bị. Đặc vụ và vũ khí dùng chung tài nguyên của game.
+
 ## Chiến dịch · OUTBREAK
 
 Từ sảnh, chọn **Chiến dịch → OUTBREAK → độ khó**. Chọn một trong 12 đặc vụ để cùng ba bot bắt đầu tại **DOCK 07**. Các liên kết chơi thử [02 STATION](./scenario.html?stage=2), [03 GREENHOUSE](./scenario.html?stage=3) và [04 HIVEMIND](./scenario.html?stage=4) không thưởng xu, kể cả khi hạ The Hive.
@@ -14,7 +20,7 @@ Chọn **Thường**, **Khó** hoặc **Ác Mộng**. Mức cao hơn có bầy �
 
 ### Lộ trình chiến dịch
 
-Trong OUTBREAK và bản thử ECHO, chừng nào mục tiêu tương tác còn dang dở, địch vẫn đến theo nhóm. Đội hoàn thành mục tiêu sẽ chặn các nhóm tiếp theo và chỉ cần dọn địch đã xuất hiện cùng boss bắt buộc của đợt. Khi thiết bị hỏng, địch mới tạm ngừng xuất hiện. Lần sửa thành công đầu tiên sẽ khởi động lại các đợt tấn công.
+Trong OUTBREAK và ECHO, chừng nào mục tiêu tương tác còn dang dở, địch vẫn đến theo nhóm. Đội hoàn thành mục tiêu sẽ chặn các nhóm tiếp theo và chỉ cần dọn địch đã xuất hiện cùng boss bắt buộc của đợt. Khi thiết bị hỏng, địch mới tạm ngừng xuất hiện. Lần sửa thành công đầu tiên sẽ khởi động lại các đợt tấn công.
 
 Sau mỗi đợt thắng thông thường, **Wave [x] completed!** hiện cùng đồng hồ đếm ngược 5 giây. Số đợt tính từ 1 đến 4 trên mỗi bản đồ. Trong 5 giây này bạn vẫn có thể di chuyển, ngắm bắn, nạp đạn, dùng kỹ năng, vật phẩm và cứu đồng đội. Hết giờ, cửa hàng mở cho đợt kế tiếp. Ở DOCK 07 và STATION, đợt 4 kết thúc bằng cảnh rút lui, sau đó hiện thẻ chọn cho màn tiếp theo. Đoạn phim không cộng vào thời gian chơi, sát thương hay phần thưởng. Các bản thử một màn dừng ở bảng tổng kết. Khi cả đội bị hạ, bảng kết quả hiện ngay.
 

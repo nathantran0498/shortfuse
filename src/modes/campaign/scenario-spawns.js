@@ -8,7 +8,7 @@ export function reinforcements(s,add){
   const bosses=new Set(w.groups.join('').split('').filter(c=>types[codes[c]].boss));
   const waitForSignal=s.wave===3&&(!!s.dock||!!s.station);
   const clock=objectivePressure(1.6);
-  let index=0,signal=false,powerReady=false;
+  let index=0,signal=false;
   s.remaining=0;
   function closed(){
     if(mission.done)return true;
@@ -54,11 +54,6 @@ export function reinforcements(s,add){
         // Fast teams still face the required boss exactly once.
         if(bosses.size&&!s.garden?.powered)schedule([...bosses].join(''),s.clock);
       }else{
-        if(s.dock?.generatorPending&&!powerReady){
-          // Refuelling is an intermediate milestone. Press the switch under
-          // attack, even if the last pack fell just before the second fill.
-          powerReady=true;clock.reset(s.clock);
-        }
         if(index&&waitForSignal&&mission.active&&!signal){
           signal=true;index=1;
           // Dispatch starts the train clock even if the entry pack is

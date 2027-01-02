@@ -9,6 +9,7 @@ import {agents} from '../../../src/agents/agents.js';
 import {kit,guide} from '../../../src/modes/campaign/echo-kit.js';
 import {campaign,attach,advance,draft,restore,defaultTeam,maps,levels,bonus,boundary,defeat} from '../../../src/modes/campaign/echo-campaign.js';
 
+const live=typeof ECHO_LIVE!=='undefined'&&ECHO_LIVE?window.echoSession:null;
 const stages=[null,transit,mirage,nexus];
 const core=['Arsenal','Hands','WeaponDriver','Trooper','Engineer','Sentry','Marksman','Wasp','Specter','Bulwark'];
 const extras=[['Sentinel'],['Juggernaut','Griffin'],['Juggernaut','Alpha','Beta'],['Juggernaut','Replica','Architect']];
@@ -22,6 +23,7 @@ const read=()=>{
   }catch{return null}
 };
 function persist(run){
+  if(live)return run?live.save(run):true;
   try{
     if(!run)localStorage.removeItem(saveKey);
     else localStorage.setItem(saveKey,JSON.stringify({time:Date.now(),run}));
@@ -29,6 +31,11 @@ function persist(run){
   }catch{return false} // Some file:// profiles disallow storage.
 }
 function script(name){
+  if(live){
+    if(!MODEL_URLS[name])throw Error('Thiếu model '+name);
+    PACK[name]=MODEL_URLS[name];
+    return;
+  }
   return new Promise((ok,fail)=>{
     const tag=document.createElement('script');
     tag.src='data/'+name+'.js';
@@ -50,7 +57,14 @@ function table(g){
 }
 function flow({show,button,actions,load,reset,play,shop,paint,release}){
   let team=[...defaultTeam],slot=0,level=0,run,offers,arrival=false,game,stamp=0;
+  let initialized=false;
   function select(){
+    if(live){
+      if(initialized){live.exit();return}
+      initialized=true;team=live.team;level=live.level;
+      if(live.run){run=live.run;enter()}else start();
+      return;
+    }
     const hero=team[slot],resume=read();
     show('selection','<div class="assembly"><header><div><small>SHORTFUSE　 /　 CHIẾN DỊCH</small><h1>ECHO</h1></div>'+route(0)+'</header>'+
       '<div class="choose"><section><h3>01　/　Đội hình</h3><div class="slots">'+team.map((h,i)=>
@@ -96,7 +110,7 @@ function flow({show,button,actions,load,reset,play,shop,paint,release}){
       '<div class="crew">'+game.party.map(p=>'<div>'+face(p.hero)+p.hero+'</div>').join('')+'</div>'+
       '<p>'+levels[run.level]+'　/　'+me.gun.toUpperCase()+'　·　Sát thương '+me.upgrades.damage+'/5　·　$'+me.money+'</p>'+
       '<p>'+me.chipNames.join('　/　')+'</p>'+actions(button('deploy',arrival?'Mở tiếp tế　 →':'Vào trận　 →',true),button('help','Điều khiển'))+
-      '<div class="line">Chơi thử ngoại tuyến　·　Không ghi vào hồ sơ chính thức</div>');
+      (live?'':'<div class="line">Chơi thử ngoại tuyến　·　Không ghi vào hồ sơ chính thức</div>'));
     paint(.016);
     document.body.dataset.ready=String(run.stage+1);
   }
@@ -109,14 +123,14 @@ function flow({show,button,actions,load,reset,play,shop,paint,release}){
         offers[0].map((key,i)=>card(g.me.hero,key,i,maps[n+1])).join('')+'</div>'+table(g),true);
       return;
     }
-    if(win)persist(null);
+    if(win){if(live)live.settle(g,true);else persist(null)}
     else if(!run.defeat){run.defeat=defeat(g);persist(run)}
     const count=win?4:n,place=rankSquad(g.party).indexOf(g.me)+1;
     const sum=campaignReward(g.me.damage,place,count),xp=campaignXP(g.me.damage,place,count);
     show('results',route(win?4:n)+'<small>ECHO　/　'+levels[run.level]+'</small><h2>'+(win?'Hoàn thành chiến dịch':g.s.status==='timeout'?'Hết thời gian tự hủy':'Tổ đội đã bị hạ')+'</h2>'+
       '<p>'+(win?nexus.outcome(g):'Chơi lại sẽ khôi phục đội hình và trang bị lúc bắt đầu '+maps[n]+'.')+'</p>'+table(g)+
-      '<p><b>'+(win?'Hoàn thành':'Nếu kết thúc')+'　·　'+sum.total+' xu　·　'+xp+' XP</b><br>Ước tính ngoại tuyến, không cộng vào tài khoản.</p>'+
-      actions(...(win?[]:[button('restart','Chơi lại '+maps[n],true)]),button('finish',win?'Chọn đội mới':'Kết thúc lượt',win))+'<p>Thống kê của cả chiến dịch　·　Bản thử ngoại tuyến</p>',true);
+      '<p><b>'+(win?'Hoàn thành':'Nếu kết thúc')+'　·　'+sum.total+' xu　·　'+xp+' XP</b>'+(live?'':'<br>Ước tính ngoại tuyến, không cộng vào tài khoản.')+'</p>'+
+      actions(...(win?[]:[button('restart','Chơi lại '+maps[n],true)]),button('finish',win?(live?'Về chiến dịch':'Chọn đội mới'):'Kết thúc lượt',win))+'<p>Thống kê của cả chiến dịch'+(live?'':'　·　Bản thử ngoại tuyến')+'</p>',true);
   }
   function click(b){
     const {slot:i,hero,diff,chip,do:action}=b.dataset;
@@ -158,7 +172,7 @@ function flow({show,button,actions,load,reset,play,shop,paint,release}){
           break;
         }
         game=null;release();select();break;
-      case 'finish':persist(null);game=null;release();select();break;
+      case 'finish':if(live&&game.mode!=='won')live.settle(game,false);persist(null);game=null;release();select();break;
       case 'squad':select();break;
       default:return false;
     }
@@ -170,6 +184,6 @@ function flow({show,button,actions,load,reset,play,shop,paint,release}){
     return supplies(game,phase,button);
   }
   return {select,click,result,skills,store,get arrival(){return arrival},attach(g){game=attach(g,run)},
-    refresh(){if(performance.now()-stamp>60000){persist(run);stamp=performance.now()}}};
+    refresh(){if(!live&&performance.now()-stamp>60000){persist(run);stamp=performance.now()}}};
 }
 launch(null,flow);

@@ -38,7 +38,7 @@ async function handle(req,env,verify){
   if(path==='/health' && req.method==='GET'){
     await env.DB.prepare('SELECT revision FROM players LIMIT 1').first();
     await env.DB.prepare('SELECT expires_at FROM active_sessions LIMIT 1').first();
-    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID,careerVersion:1,outbreakGifts:1,autoGifts:1,sessions:1,gildedSpring:2,springEnd:gildedSpring.end});
+    return response({ok:true,projectId:env.FIREBASE_PROJECT_ID,careerVersion:1,echo:1,outbreakGifts:1,autoGifts:1,sessions:1,gildedSpring:2,springEnd:gildedSpring.end});
   }
   const session=path==='/v1/session';
   if(!session&&path!=='/v1/save')return error('not_found',404);

@@ -25,6 +25,7 @@
     <div class="brief">
       <div><strong>Chơi phối hợp</strong><h1 id="campaignTitle">Chọn chiến dịch</h1></div>
     </div>
+    <div class="campaignSlides" aria-live="polite" aria-atomic="true">
     <a class="campaignCard" data-campaign="outbreak" href="scenario.html?campaign=outbreak" aria-labelledby="outbreakTitle" aria-describedby="outbreakInfo outbreakGoal">
       <div class="campaignArt" aria-hidden="true"></div>
       <div class="campaignCopy">
@@ -35,6 +36,23 @@
         <span class="campaignAction">Chọn độ khó<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></span>
       </div>
     </a>
+    <a class="campaignCard" data-campaign="echo" hidden href="scenario.html?campaign=echo" aria-labelledby="echoTitle" aria-describedby="echoInfo echoGoal">
+      <div class="campaignArt" aria-hidden="true"></div>
+      <div class="campaignCopy">
+        <div class="campaignNumber">Chiến dịch 02</div>
+        <h2 id="echoTitle">ECHO</h2>
+        <div id="echoInfo" class="campaignInfo"></div>
+        <p id="echoGoal">Đột nhập căn cứ HELIOS giữa đèo tuyết. Truy đuổi đoàn tàu chở lõi dữ liệu và ngăn The Architect sao chép tổ đội của bạn.</p>
+        <span class="campaignAction">Chọn độ khó<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></span>
+      </div>
+    </a>
+    </div>
+    <nav class="campaignRail" aria-label="Chuyển chiến dịch">
+      <button type="button" data-step="-1" aria-label="Chiến dịch trước"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button type="button" data-slide="outbreak" aria-pressed="true"><span>01</span> OUTBREAK</button>
+      <button type="button" data-slide="echo" aria-pressed="false"><span>02</span> ECHO</button>
+      <button type="button" data-step="1" aria-label="Chiến dịch tiếp theo"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </nav>
   </section>
   <section id="difficulty" aria-labelledby="difficultyTitle" hidden>
     <div class="brief">

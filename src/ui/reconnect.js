@@ -3,21 +3,21 @@ import {maps} from '../core/game-labels.js';
 import {abandon,currentCheckpoint,selectCheckpoint} from '../cloud/checkpoints.js';
 import {mapArt} from './map-art.js';
 
-const labels={outbreak:'OUTBREAK',defuse:'Đặt bom 5v5',ranked:'Xếp hạng 5v5',tdm:'TDM 3v3'};
-const route=c=>c.mode==='outbreak'?'scenario.html?campaign=outbreak&difficulty='+c.level:
+const labels={echo:'ECHO',outbreak:'OUTBREAK',defuse:'Đặt bom 5v5',ranked:'Xếp hạng 5v5',tdm:'TDM 3v3'};
+const route=c=>['outbreak','echo'].includes(c.mode)?'scenario.html?campaign='+c.mode+'&difficulty='+c.level:
   c.mode==='tdm'?'deathmatch.html':c.mode==='ranked'?'defuse.html?mode=ranked':'defuse.html?map='+c.map;
 
 function show(c,lobby){
-  const outbreak=c.mode==='outbreak',tdm=c.mode==='tdm';
+  const outbreak=['outbreak','echo'].includes(c.mode),tdm=c.mode==='tdm';
   const dialog=document.createElement('dialog');
   dialog.id='sfReconnect';
   dialog.setAttribute('aria-labelledby','reconnectTitle');
-  const art=outbreak?'outbreak/'+c.level:c.map;
+  const art=outbreak?c.mode+'/'+c.level:c.map;
   dialog.style.setProperty('--cover',mapArt(art));
   const team=c.party[0].team;
   const side=tdm||outbreak?team:roundSide(team,c.round,c.mode==='ranked',c.score);
   const score=outbreak?'':c.score[side]+' – '+c.score[1-side];
-  const stage=['DOCK 07','STATION','GREENHOUSE','HIVEMIND'][Math.floor(c.wave/4)];
+  const stage=(c.mode==='echo'?['BREACH','TRANSIT','MIRAGE','NEXUS']:['DOCK 07','STATION','GREENHOUSE','HIVEMIND'])[Math.floor(c.wave/4)];
   const line=outbreak?['Thường','Khó','Ác Mộng'][['normal','hard','nightmare'].indexOf(c.level)]+
     ' · '+(c.cleared&&c.wave%4===0?'Chọn thẻ':'Đợt '+(c.wave%4+1)):
     (tdm?'Phase ':'Ván ')+c.round+' · '+score;
@@ -61,7 +61,7 @@ export async function offerReconnect(mode){
     if(accepted&&mode){location.replace('./');return true;}
     return false;
   }
-  if(mode==='range'||(mode==='defuse'&&url.hash==='#solo'&&url.searchParams.get('mode')!=='ranked')||(mode==='scenario'&&(!url.searchParams.has('difficulty')||Number(url.searchParams.get('stage'))>1)))return false;
+  if(mode==='range'||(mode==='defuse'&&url.hash==='#solo'&&url.searchParams.get('mode')!=='ranked')||(mode==='scenario'&&(!url.searchParams.has('difficulty')||(url.searchParams.get('campaign')!=='echo'&&Number(url.searchParams.get('stage'))>1))))return false;
   const destination=new URL(route(c),location.href);
   if(!mode&&sessionStorage.getItem('shortfuse.defer')===c.id){
     sessionStorage.removeItem('shortfuse.defer');

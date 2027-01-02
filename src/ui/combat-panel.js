@@ -57,4 +57,3 @@ export function weaponPanel(panel,keyLabel,art=id=>'assets/textures/'+id+'.webp?
     panel.style.setProperty('--fill',(gun?item.ammo/size:1)*100+'%');
   };
 }
-

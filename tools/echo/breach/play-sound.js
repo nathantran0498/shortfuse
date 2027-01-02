@@ -5,7 +5,7 @@ export function sound(camera){
   function resume(){
     if(!window.AudioContext)return;
     if(!ctx){
-      ctx=new AudioContext();gain=ctx.createGain();gain.gain.value=.61;
+      ctx=new AudioContext();gain=ctx.createGain();gain.gain.value=window.echoSession?.volume??.61;
       const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;
       gain.connect(limiter);limiter.connect(ctx.destination);
     }
@@ -39,7 +39,7 @@ export function sound(camera){
     silence();
     const line=speaking={p};
     try{
-      const bytes=Uint8Array.from(atob(clip.split(',')[1]),c=>c.charCodeAt(0));
+      const bytes=window.echoSession?new Uint8Array(await (await fetch(await window.echoSession.voice(clip))).arrayBuffer()):Uint8Array.from(atob(clip.split(',')[1]),c=>c.charCodeAt(0));
       const buffer=await ctx.decodeAudioData(bytes.buffer);
       if(line!==speaking||!p.hp)return;
       const src=line.source=ctx.createBufferSource();
@@ -78,10 +78,11 @@ export function sound(camera){
   let score;
   function stop(){silence();if(score){if(score.buffer)score.stop();score=null}}
   async function music(data){
+    if(window.echoSession?.music===false)return;
     if(!ctx)return;
     stop();
     const source=score=ctx.createBufferSource(),volume=ctx.createGain();
-    const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
+    const bytes=window.echoSession?new Uint8Array(await (await fetch(data)).arrayBuffer()):Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0));
     source.buffer=await ctx.decodeAudioData(bytes.buffer);
     if(source!==score)return;
     volume.gain.value=.63;

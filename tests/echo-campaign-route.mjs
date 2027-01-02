@@ -1,3 +1,4 @@
+import {stamp,validCheckpoint} from '../src/core/checkpoint.js';
 import {battle} from '../src/modes/campaign/breach-combat.js';
 import {transitBattle} from '../src/modes/campaign/echo-transit.js';
 import {mirageBattle} from '../src/modes/campaign/echo-mirage.js';
@@ -26,6 +27,9 @@ function load(g){
 }
 function restart(g){
   run.resume=boundary(g,g.s.phase+1);
+  const wave=run.stage*4+run.resume.phase-1;
+  assert.ok(validCheckpoint(stamp({id:crypto.randomUUID(),mode:'echo',level:'normal',stage:run.stage+1,
+    wave,bestWave:wave,party:run.party.map(p=>({hero:p.hero,name:p.hero})),echo:run})), 'live save at wave '+wave);
   let r=restore(JSON.stringify({time:Date.now(),run}));
   assert.ok(r);
   const next=attach([()=>battle(()=>{},1),()=>transitBattle(blocks,()=>{},203),()=>mirageBattle(null,()=>{},301),()=>nexusBattle(null,()=>{},401)][run.stage](),r);

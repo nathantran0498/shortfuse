@@ -53,6 +53,19 @@ export function validCheckpoint(c){
   try{
     if(c?.version!==1||!validId(c.id)||!int(c.savedAt,Number.MAX_SAFE_INTEGER)||c.expiresAt!==c.savedAt+lifetime||
        !Array.isArray(c.party)||JSON.stringify(c).length>12000)return false;
+    if(c.mode==='echo'){
+      const e=c.echo,phase=e.resume?.phase??1;
+      return levels.indexOf(c.level)===e.level&&int(e.level,2)&&int(e.stage,3)&&e.stage+1===c.stage&&
+        int(phase,4)&&phase>0&&c.wave===4*e.stage+phase-1&&int(c.bestWave,15)&&
+        c.bestWave>=c.wave&&Math.floor(c.bestWave/4)===e.stage&&c.party.length===4&&
+        new Set(c.party.map(p=>p.hero)).size===4&&c.party.every(p=>heroes.includes(p.hero)&&
+          typeof p.name==='string'&&p.name.length>0&&p.name.length<=64)&&
+        [e,...(e.resume?[e.resume]:[])].every(data=>data.party.length===4&&data.party.every((p,i)=>
+          p.hero===c.party[i].hero&&p.chips.length===c.stage&&p.chips.every(k=>typeof k==='string'&&k.length<=24)&&
+          guns[p.gun]?.slot===1&&guns[p.sidearm]?.slot===2&&number(p.hp,250)&&number(p.damage,2e6)&&
+          number(p.money)&&int(p.med,3)&&int(p.frag,2)&&int(p.ultimate,agents[p.hero].X.max)&&
+          upgrades.every(k=>int(p.upgrades[k],shopItems[k].prices.length))));
+    }
     if(c.mode==='outbreak'){
       return levels.includes(c.level)&&int(c.stage,4)&&c.stage>0&&int(c.wave,15)&&typeof c.cleared==='boolean'&&
         Math.floor((c.wave-Number(c.cleared))/4)+1===c.stage&&number(c.time)&&int(c.kills)&&int(c.railKills)&&

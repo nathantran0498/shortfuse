@@ -25,8 +25,8 @@ export function drawDue(state,now){
 // the entire checkpoint without losing the ordering of a delayed final packet.
 export function rememberRun(state){
   const r=state.run;
-  if(r?.mode==='outbreak'){
-    state.finish={id:r.id,level:r.level,wave:r.wave,at:r.waveAt??state.lastStart?.at,until:r.expiresAt};
+  if(r?.mode==='outbreak'||r?.mode==='echo'){
+    state.finish={...(r.mode==='echo'?{mode:'echo'}:{}),id:r.id,level:r.level,wave:r.wave,at:r.waveAt??state.lastStart?.at,until:r.expiresAt};
   }
 }
 export function delayedResult(state,cmd,now){

@@ -144,7 +144,7 @@ export function applyCommands(state,commands){
         check(validCheckpoint(c));
         if(c.id!==run?.id||c.expiresAt<=now)break;
         check(run.mode===c.mode&&ownsAgent(career,c.party[0].hero));
-        if(c.mode==='outbreak')check(run.wave===(c.bestWave??c.wave)&&run.level===c.level);
+        if(c.mode==='outbreak'||c.mode==='echo')check(run.wave===(c.bestWave??c.wave)&&run.level===c.level);
         else check(run.map===c.map&&c.round>=(run.checkpoint?.round??1));
         if(run.checkpoint)check(run.checkpoint.party.every((p,i)=>p.hero===c.party[i].hero&&p.team===c.party[i].team));
         run.expiresAt=Math.min(c.expiresAt,now+lifetime);
@@ -161,7 +161,8 @@ export function applyCommands(state,commands){
         break;
       case 'matchStart':
       case 'campaignStart':{
-        const campaign=type==='campaignStart';
+        const campaign=type==='campaignStart',echo=campaign&&cmd.campaign==='echo';
+        if(echo)check(!!cmd.runId);
         if(campaign)check(['normal','hard','nightmare'].includes(level));
         else check(['defuse','ranked','tdm'].includes(cmd.mode)&&Object.hasOwn(maps,cmd.map)&&
           (cmd.mode==='tdm')===(cmd.map==='port'));
@@ -178,18 +179,18 @@ export function applyCommands(state,commands){
         }
         delete state.finish;
         if(cmd.at+lifetime<=now){
-          if(campaign)state.finish={id:cmd.runId,level,wave:0,at:cmd.at,until:cmd.at+lifetime};
+          if(campaign)state.finish={...(echo?{mode:'echo'}:{}),id:cmd.runId,level,wave:0,at:cmd.at,until:cmd.at+lifetime};
           break;
         }
         state.run={id:cmd.runId,expiresAt:Math.min(now,cmd.at)+lifetime,
-          ...campaign?{mode:'outbreak',level,wave:0}:{mode:cmd.mode,map:cmd.map}};
+          ...campaign?{mode:echo?'echo':'outbreak',level,wave:0}:{mode:cmd.mode,map:cmd.map}};
         break;
       }
       case 'wave':{
         const run=state.run;
         check(cmd.runId===run?.id&&cmd.wave<16&&(cmd.wave===1&&!run?.id||
           (run?.level===level&&cmd.wave===run.wave+1)));
-        advanceProgress(save.outbreak??={},level,cmd.wave);
+        if(run?.mode!=='echo')advanceProgress(save.outbreak??={},level,cmd.wave);
         state.run={...run,level,wave:cmd.wave,expiresAt:now+lifetime};
         if(cmd.runId&&Number.isSafeInteger(cmd.at))state.run.waveAt=Math.min(now,cmd.at);
         break;
@@ -204,7 +205,7 @@ export function applyCommands(state,commands){
         // Partial payouts use whole maps from the ordered wave journal only.
         const stages=won?4:Math.floor(run.wave/4);
         wallet.coins+=campaignReward(cmd.damage,cmd.place,stages).total;
-        if(won){
+        if(won&&run.mode!=='echo'){
           advanceProgress(save.outbreak??={},level,16,true);
           const recorded=Number.isSafeInteger(cmd.time)&&cmd.time>0?Math.min(cmd.time,now):now;
           issueGift(career,level,recorded);

@@ -81,11 +81,19 @@ export async function playScene(canvas,progress,stage=null,roster=['Myth','Scout
   let n=0;
   async function decode(){
     while(names.length){
-      const k=names.shift(),str=atob(PACK[k]),bytes=new Uint8Array(str.length);
+      const k=names.shift(),live=typeof ECHO_LIVE!=='undefined'&&ECHO_LIVE;
+      let data;
+      if(live){
+        const response=await fetch(PACK[k]);
+        if(!response.ok)throw Error('Không tải được '+k+' ('+response.status+')');
+        data=PACK[k].endsWith('.bin')?await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await response.arrayBuffer();
+      }else{
+        const bytes=Uint8Array.from(atob(PACK[k]),c=>c.charCodeAt(0));
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        data=await new Response(stream).arrayBuffer();
+      }
       delete PACK[k];
-      for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i);
-      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-      const asset=await loader.parseAsync(await new Response(stream).arrayBuffer(),'');
+      const asset=await loader.parseAsync(data,'');
       asset.scene.traverse(o=>{
         if(o.isSkinnedMesh)o.frustumCulled=false;
         if(['Hands','WeaponDriver','Arsenal'].includes(k))finish(o.material);

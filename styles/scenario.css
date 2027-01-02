@@ -493,3 +493,45 @@ body[data-stage="4"] #over h1{color:#ffca7c}
 #droneHeal{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,transparent 62%,#35f5b52b)}
 #droneHeal b{position:absolute;bottom:calc(var(--base) + 17px);left:calc(var(--edge) + 218px);padding:3px 6px;border-radius:3px;background:#041d24bd;font-size:14px;color:#98ffda;text-shadow:0 1px 3px #001914,0 0 8px #00ffb188}
 @media(max-width:800px){#droneHeal b{left:calc(var(--edge) + 185px);font-size:12px}}
+
+/* Campaign carousel */
+.campaignSlides{overflow:hidden;touch-action:pan-y pinch-zoom}
+.campaignRail{margin:2vh auto 0;display:flex;align-items:stretch;gap:clamp(6px,.7vw,16px);justify-content:center}
+.campaignRail button{
+  border:1px solid #9bc7e836;color:#c9deeb;background:#081928c9;cursor:pointer;
+  display:flex;justify-content:center;align-items:center;gap:.75em;min-width:44px;min-height:44px;
+  font:800 .9em var(--ui);letter-spacing:.06em;transition:background .18s,color .18s
+}
+.campaignRail [data-slide]{width:14em;padding:1em}
+.campaignRail span{color:#7da0b5;font-variant-numeric:tabular-nums}
+.campaignRail [data-slide=echo]{--mint:#ffb393}
+.campaignRail [aria-pressed=true]{background:#112a39;color:var(--mint);box-shadow:inset 0 -3px var(--mint)}
+.campaignRail button:is(:hover,:focus-visible){background:#254057;color:white;border-color:currentColor}
+[data-campaign=echo]{--mint:#ffb393}
+[data-campaign=echo] .campaignArt:before{background-image:url(../assets/textures/echo/campaign.webp);background-position:68% 38%}
+#campaignMenu[data-current=echo]{
+  --stage-art:url(../assets/textures/echo/campaign.webp);
+  --splash:url(../assets/textures/echo/campaign.webp);--art-y:36%
+}
+#campaignMenu[data-current=echo]:has(.levelCard[data-level=normal]:is(:hover,:focus-visible)){--splash:url(../assets/textures/echo/normal.webp)}
+#campaignMenu[data-current=echo]:has(.levelCard[data-level=hard]:is(:hover,:focus-visible)){--splash:url(../assets/textures/echo/hard.webp)}
+#campaignMenu[data-current=echo]:has(.levelCard[data-level=nightmare]:is(:hover,:focus-visible)){--splash:url(../assets/textures/echo/nightmare.webp)}
+#campaignMenu[data-current=echo] .levelArt img{object-position:50% 32%}
+#campaignMenu[data-current=echo] .levelCard[data-level=hard] img{object-position:50% 46%}
+@media(min-width:761px) and (min-height:501px){
+  #campaignMenu[data-current=echo] .levelCard{min-height:clamp(138px,31vh,400px)}
+}
+#campaignMenu[data-current=echo] #missionInfo{padding:.4em .8em;background:#04111ed9;border-left:2px solid #ffb393}
+#campaignMenu[data-current=echo]:has(#campaigns:not([hidden])){background:radial-gradient(ellipse at 76% 40%,#25425a 0%,#0c1f30 48%,#06111e 94%)}
+@media(max-width:760px) and (min-height:501px){
+  #campaignMenu[data-current=echo] .levelCard{min-height:clamp(86px,13vh,135px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .campaignCard:not([hidden]){animation:campaignIn .32s ease-out}
+  @keyframes campaignIn{from{opacity:.35;transform:translateX(1.5%)}}
+}
+@media(max-width:650px){
+  .campaignRail [data-slide]{font-size:11px;padding:.5em;gap:.4em}
+  [data-campaign=echo] .campaignArt:before{background-position:80% 40%}
+}
+#echoGame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:110;background:#071420}
